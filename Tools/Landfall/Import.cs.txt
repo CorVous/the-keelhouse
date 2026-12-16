@@ -1,0 +1,43 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Landfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var folder="Assets/Nightjar/Keelhouse/Landfall/";
+if(scene.isDirty||System.IO.Directory.Exists(folder))return "Busy or existing folder";
+AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Landfall");
+System.IO.File.Copy("Tools/Landfall/Weather.shader.txt",folder+"Weather.shader");
+AssetDatabase.ImportAsset(folder+"Weather.shader",ImportAssetOptions.ForceSynchronousImport);
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(folder+"Weather.shader");
+if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader))return "Shader error";
+var mat=new Material(shader);
+var sizes=new List<string>();
+foreach(var key in new[]{"Front","Chalk"}){
+ int w=key=="Front"?4096:512;int h=key=="Front"?1024:512;
+ var src=new Texture2D(w,h,TextureFormat.RGB24,false,true);
+ var name=folder+key+".png";
+ try{
+  src.LoadRawTextureData(System.IO.File.ReadAllBytes(outdir+key+".rgb"));
+  src.Apply();
+  System.IO.File.WriteAllBytes(name,ImageConversion.EncodeToPNG(src));
+ }finally{UnityEngine.Object.DestroyImmediate(src);}
+ AssetDatabase.ImportAsset(name,ImportAssetOptions.ForceSynchronousImport);
+ var ti=AssetImporter.GetAtPath(name) as TextureImporter;
+ ti.textureType=TextureImporterType.Default;ti.sRGBTexture=false;
+ ti.alphaSource=TextureImporterAlphaSource.None;ti.mipmapEnabled=true;ti.isReadable=false;
+ ti.wrapModeU=key=="Front"?TextureWrapMode.Repeat:TextureWrapMode.Clamp;ti.wrapModeV=TextureWrapMode.Clamp;
+ ti.filterMode=FilterMode.Trilinear;ti.anisoLevel=1;ti.maxTextureSize=w;
+ var platform=ti.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=w;platform.format=TextureImporterFormat.BC7;platform.compressionQuality=90;
+ ti.SetPlatformTextureSettings(platform);ti.SaveAndReimport();
+ var tex=AssetDatabase.LoadAssetAtPath<Texture2D>(name);
+ sizes.Add(tex.name+" "+tex.width+"x"+tex.height+" "+tex.format+" "+tex.mipmapCount+" mips "+UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(tex));
+ if(tex.width!=w||tex.height!=h||tex.format!=TextureFormat.BC7)return "Texture import "+sizes.Last();
+ mat.SetTexture("_"+key,tex);
+}
+mat.name="Cape sky";mat.enableInstancing=true;
+mat.SetVector("_Sunward",(Vector4)(-RenderSettings.sun.transform.forward));
+AssetDatabase.CreateAsset(mat,folder+"Cape sky.mat");
+EditorUtility.SetDirty(mat);AssetDatabase.SaveAssetIfDirty(mat);
+return new{scene.isDirty,shader=shader.name,settings=sizes.ToArray()};

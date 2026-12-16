@@ -1,0 +1,35 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Landfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var phase="@PHASE@";var folder="Assets/Nightjar/Keelhouse/Landfall/";
+var src=System.IO.File.ReadAllText("Tools/Landfall/Weather.shader.txt");
+var preview=phase.StartsWith("Test");var active=phase=="Saved";
+var shader=preview?ShaderUtil.CreateShaderAsset(src,false):AssetDatabase.LoadAssetAtPath<Shader>(folder+"Weather.shader");
+if(!shader)return "No shader";
+var errors=ShaderUtil.GetShaderMessages(shader);
+if(errors.Any(a=>a.severity.ToString()=="Error"))return string.Join(" / ",errors.Select(a=>a.message+" "+a.line));
+var material=preview?new Material(shader):AssetDatabase.LoadAssetAtPath<Material>(folder+"Cape sky.mat");
+var temps=new List<Texture2D>();
+try{
+ if(preview){
+  material.hideFlags=HideFlags.HideAndDontSave;
+  foreach(var name in new[]{"Front","Chalk"}){
+   int w=name=="Front"?4096:512;int h=name=="Front"?1024:512;
+   var t=new Texture2D(w,h,TextureFormat.RGB24,true,true);temps.Add(t);
+   t.SetPixelData<byte>(System.IO.File.ReadAllBytes(outdir+name+".rgb"),0);t.Apply(true);
+   t.wrapModeU=name=="Front"?TextureWrapMode.Repeat:TextureWrapMode.Clamp;t.wrapModeV=TextureWrapMode.Clamp;
+   t.filterMode=FilterMode.Trilinear;
+   material.SetTexture("_"+name,t);
+  }
+ }
+ if(active&&RenderSettings.skybox!=material)return "Sky not assigned";
+ // CAMERA
+ return new{phase,shader=shader.name,shader.isSupported,errors=ShaderUtil.GetShaderMessages(shader).Select(a=>a.message).Take(2).ToArray(),scene.isDirty};
+}finally{
+ foreach(var t in temps)UnityEngine.Object.DestroyImmediate(t);
+ if(preview){UnityEngine.Object.DestroyImmediate(material);UnityEngine.Object.DestroyImmediate(shader);}
+}

@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Landfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Landfall/Cape sky.mat");
+if(scene.isDirty||RenderSettings.skybox.name!="Evening sky"||!mat||ShaderUtil.ShaderHasError(mat.shader)||!mat.shader.isSupported||System.IO.Directory.GetFiles(outdir+"Compressed","*.jpg").Length!=15)return "Unexpected editor, shader or review";
+if(Vector3.Dot(-RenderSettings.sun.transform.forward,(Vector3)mat.GetVector("_Sunward"))<.999999f)return "Sun changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity"))||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Changes";
+var original=RenderSettings.skybox;
+try{
+ var fn=typeof(RenderSettings).GetMethod("GetRenderSettings",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+ var settings=fn==null?null:fn.Invoke(null,null) as UnityEngine.Object;
+ if(settings)Undo.RecordObject(settings,"Set the Keelhouse sky");
+ RenderSettings.skybox=mat;
+ Undo.FlushUndoRecordObjects();
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+ return new{sky=RenderSettings.skybox.name,scene.isDirty,scene.path,undo=settings!=null};
+}catch{RenderSettings.skybox=original;throw;}

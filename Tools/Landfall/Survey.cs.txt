@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Landfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+var cams=roots.SelectMany(o=>o.GetComponentsInChildren<Camera>(true)).ToArray();
+var deck=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.bounds.center.y>350||r.bounds.center.x< -340||r.bounds.center.x>1450||Mathf.Abs(r.bounds.center.z)>2750).ToArray();
+System.IO.File.WriteAllLines(outdir+"Deck.tsv",deck.Select(r=>r.transform.root.name+"\t"+r.name+"\t"+r.bounds.center.ToString("F2")+"\t"+r.bounds.size.ToString("F2")));
+System.IO.File.WriteAllLines(outdir+"Settings.txt",new[]{(-sun.transform.forward).ToString("F8"),sun.color.ToString("F3"),sun.intensity.ToString(),AssetDatabase.GetAssetPath(sky),ColorSpace.Linear.ToString(),QualitySettings.activeColorSpace.ToString()});
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "copy failed";
+return new{scene.isDirty,sky=sky.name,shader=sky.shader.name,direction=(-sun.transform.forward).ToString("F6"),sun.intensity,tone=sun.color.ToString("F3"),space=QualitySettings.activeColorSpace.ToString(),camera=cams.Select(c=>c.name+" "+c.clearFlags+" "+c.farClipPlane).Take(6).ToArray(),decks=deck.Length};
