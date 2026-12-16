@@ -1,0 +1,117 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Cambers/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+bool save=@save@,check=@check@;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Cambers.asset";
+if(check!=System.IO.File.Exists(asset))return "Unexpected installation";
+var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).ToArray();
+var cols=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).ToArray();
+Mesh Read(Component c)=>c is MeshCollider?((MeshCollider)c).sharedMesh:((MeshFilter)c).sharedMesh;
+void Assign(Component c,Mesh m){
+ if(c is MeshCollider)((MeshCollider)c).sharedMesh=m;
+ else ((MeshFilter)c).sharedMesh=m;
+}
+bool done=false;
+var old=new Dictionary<Component,Mesh>();var edits=new Dictionary<Component,Mesh>();
+try{
+ var shared=new Dictionary<Mesh,Mesh>();
+ foreach(var line in System.IO.File.ReadLines("Tools/Cambers/Pieces.tsv")){
+  var r=line.Split('\t');int id=int.Parse(r[0]);
+  var src=AssetDatabase.LoadAllAssetsAtPath(r[5]).OfType<Mesh>().Single(z=>z.name==r[4]);
+  Component c=r[3]=="True"?(Component)cols.Single(z=>z.name==r[1]&&z.transform.parent.name==r[2]):filters.Single(z=>z.name==r[1]&&z.transform.parent.name==r[2]);
+  if(!check&&Read(c)!=src||src.vertexCount!=int.Parse(r[6])||src.subMeshCount!=1||src.triangles.Length!=3*int.Parse(r[7]))return "Source "+id;
+  old.Add(c,Read(c));var m=UnityEngine.Object.Instantiate(src);m.name="Camber "+id;edits.Add(c,m);
+  var vs=m.vertices;var ts=m.triangles;var omit=new HashSet<int>();
+  using(var rd=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+id+".patch"))){
+   for(int k=0;k<int.Parse(r[10]);k++){
+    int j=rd.ReadInt32();var newWorld=new Vector3(rd.ReadSingle(),rd.ReadSingle(),rd.ReadSingle());
+    var q=c.transform.InverseTransformPoint(newWorld);
+    if(Vector3.Distance(q,vs[j])>2f)return "Source moved "+id;
+    vs[j]=q;
+   }
+   while(rd.BaseStream.Position<rd.BaseStream.Length)omit.Add(rd.ReadInt32());
+  }
+  if(omit.Count!=int.Parse(r[11]))return "Wrong cut "+id;
+  m.vertices=vs;
+  if(omit.Count>0)m.triangles=ts.Where((t,k)=>!omit.Contains(k/3)).ToArray();
+  if(id==1||id==2){
+   using(var rd=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+id+".split"))){
+    int extra=rd.ReadInt32();int faces=rd.ReadInt32();var final=new int[faces*3];var original=src.vertices.ToList();var normals=src.normals.ToList();var colors=src.colors32.ToList();var tangents=src.tangents.ToList();
+    var layers=new List<List<Vector4>>();
+    for(int k=0;k<8;k++){var chan=new List<Vector4>();src.GetUVs(k,chan);layers.Add(chan);}
+    for(int j=0;j<extra;j++){
+     int a=rd.ReadInt32(),b=rd.ReadInt32();float t=rd.ReadSingle();
+     original.Add(Vector3.Lerp(original[a],original[b],t));
+     if(normals.Count>0)normals.Add(Vector3.Lerp(normals[a],normals[b],t).normalized);
+     if(colors.Count>0)colors.Add(Color32.Lerp(colors[a],colors[b],t));
+     if(tangents.Count>0)tangents.Add(Vector4.Lerp(tangents[a],tangents[b],t));
+     foreach(var layer in layers)if(layer.Count>0)layer.Add(Vector4.Lerp(layer[a],layer[b],t));
+    }
+    for(int j=0;j<vs.Length;j++)original[j]=vs[j];
+    for(int k=0;k<final.Length;k++)final[k]=rd.ReadInt32();
+    m.SetVertices(original);m.triangles=final;
+    if(normals.Count>0)m.SetNormals(normals);if(colors.Count>0)m.SetColors(colors);if(tangents.Count>0)m.SetTangents(tangents);
+    for(int k=0;k<8;k++)if(layers[k].Count>0)m.SetUVs(k,layers[k]);
+    if(src.GetVertexBufferStride(0)!=m.GetVertexBufferStride(0))return "Vertex data "+id+" "+m.GetVertexBufferStride(0);
+   }
+  }
+  m.RecalculateBounds();
+  if(shared.TryGetValue(src,out var twin)&&m.vertices.SequenceEqual(twin.vertices)&&m.triangles.SequenceEqual(twin.triangles)){
+   edits[c]=twin;UnityEngine.Object.DestroyImmediate(m);
+  }else shared[src]=m;
+ }
+ foreach(var kv in edits){
+  if(!check)Assign(kv.Key,kv.Value);
+  else{
+   var mesh=Read(kv.Key);
+   if(!mesh.vertices.SequenceEqual(kv.Value.vertices)||!mesh.triangles.SequenceEqual(kv.Value.triangles)||!mesh.colors32.SequenceEqual(kv.Value.colors32))return "Saved mismatch "+kv.Key.name;
+  }
+ }
+ Physics.SyncTransforms();
+{
+ // Fit the outside row of each metal crossing to the load-bearing roadway.
+ var bed=cols.Single(z=>z.name=="11  Walking network");
+ var lines=System.IO.File.ReadAllLines("Tools/Cambers/Lines.tsv").Select(line=>line.Split('\t')).ToArray();
+ var lipLog=new List<string>();
+ foreach(var id in new[]{0,21}){
+  var holder=cols.Single(z=>z.name==(id==0?"Meridian traffic deck":"Salt kerbs and aprons"));
+  var src=AssetDatabase.LoadAllAssetsAtPath(id==0?"Assets/Nightjar/Keelhouse/Evenfall/Sills.asset":"Assets/Nightjar/Keelhouse/Verge/Verge deck and rails.asset").OfType<Mesh>().Single(m=>m.name==(id==0?"Chart approaches":"Verge deck and rails"));
+  if(!check&&holder.sharedMesh!=src)return "Apron source changed";
+  var mesh=UnityEngine.Object.Instantiate(src);mesh.name="Return "+id;
+  old.Add(holder,holder.sharedMesh);edits.Add(holder,mesh);
+  var vs=src.vertices;
+  var tr=holder.transform;
+  var world=vs.Select(q=>tr.TransformPoint(q)).ToArray();
+  foreach(var r in lines.Where(x=>int.Parse(x[0])==id)){
+   var p=new Vector3(float.Parse(r[6]),float.Parse(r[7]),float.Parse(r[8]));
+   var d=new Vector3(float.Parse(r[9]),0,float.Parse(r[10]));
+   var center=p;
+   var lat=Vector3.Cross(Vector3.up,d)*(r[3]=="0"?1:-1);
+   // Probe just inside the edge so that a ray cannot fall outside the curb.
+   if(r[4]=="0")center+=lat*.025f;
+   if(r[4]==r[5]&&!(id==21&&r[2]=="3"))center-=lat*.025f;
+   var hit=bed.Raycast(new Ray(center+Vector3.up*.16f,Vector3.down),out var floor,.38f);
+   int match=0;float drop=hit?p.y-floor.point.y-.0015f:0;
+   for(int j=0;j<world.Length;j++){
+    if(Mathf.Abs(p.x-world[j].x)>.0015f||(world[j]-p).sqrMagnitude>.00000225f)continue;
+    match++;if(hit&&Mathf.Abs(drop)<.145f)vs[j]=tr.InverseTransformPoint(world[j]-Vector3.up*drop);
+   }
+   lipLog.Add(string.Join("\t",r.Take(6))+"\t"+match+"\t"+hit+"\t"+drop);
+  }
+  mesh.vertices=vs;mesh.RecalculateBounds();
+  if(!check)Assign(holder,mesh);
+  else if(!holder.sharedMesh.vertices.SequenceEqual(vs)||!holder.sharedMesh.triangles.SequenceEqual(mesh.triangles))return "Apron readback";
+ }
+ System.IO.File.WriteAllLines(outdir+"Lips@phase@.tsv",lipLog);
+ Physics.SyncTransforms();
+}
+ // CHECKS
+ // ACTION
+ return new{count=edits.Count,total=edits.Values.Distinct().Count(),scene.isDirty};
+}finally{
+ if(!check&&!done)foreach(var kv in old)if(kv.Value!=Read(kv.Key))Assign(kv.Key,kv.Value);
+ foreach(var mesh in edits.Values.Distinct())if(mesh&&!AssetDatabase.Contains(mesh))UnityEngine.Object.DestroyImmediate(mesh);
+ Physics.SyncTransforms();
+}

@@ -1,0 +1,25 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Cambers/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).ToArray();
+var cols=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).ToArray();
+var sums=new List<string>();
+foreach(var line in System.IO.File.ReadLines(outdir+"Sources.tsv")){
+ var r=line.Split('\t');int id=int.Parse(r[0]);
+ if(id<94&&!(new[]{0,1,2,12,21,43}.Contains(id)))continue;
+ var m=AssetDatabase.LoadAllAssetsAtPath(r[5]).OfType<Mesh>().Single(z=>z.name==r[4]);
+ Component c=r[3]=="True"?(Component)cols.Single(z=>z.name==r[1]&&z.transform.parent.name==r[2]&&z.sharedMesh==m):filters.Single(z=>z.name==r[1]&&z.transform.parent.name==r[2]&&z.sharedMesh==m);
+ var vs=m.vertices;var ts=m.triangles;var mat=c.transform.localToWorldMatrix;var tint=m.colors32;
+ sums.Add(string.Join("\t",id,c.transform.position.ToString("F3"),c.gameObject.isStatic,string.Join(",",c.GetComponents<Component>().Select(q=>q.GetType().Name)),m.GetVertexBufferStride(0)));
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(outdir+id+".bin"))){
+  f.Write(vs.Length);f.Write(ts.Length/3);
+  for(int i=0;i<vs.Length;i++){
+   var v=mat.MultiplyPoint3x4(vs[i]);f.Write(v.x);f.Write(v.y);f.Write(v.z);
+  }
+  foreach(int i in ts)f.Write(i);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Transforms.tsv",sums);
+return sums.Count;

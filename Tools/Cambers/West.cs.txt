@@ -1,0 +1,28 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Cambers/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var report=new List<string>();var names=new List<string>();int id=151;
+foreach(var c in roots.SelectMany(g=>g.GetComponentsInChildren<Component>()).Where(v=>v is MeshFilter||v is MeshCollider)){
+ var f=c as MeshFilter;var col=c as MeshCollider;
+ if(f&&!f.GetComponent<MeshRenderer>())continue;
+ var bb=f?f.GetComponent<MeshRenderer>().bounds:col.bounds;
+ if(bb.SqrDistance(new Vector3(195,19.8f,-265))>5)continue;
+ var m=f?f.sharedMesh:col.sharedMesh;
+ if(!m||!m.isReadable)continue;
+ var a=c.transform.localToWorldMatrix;
+ var vs=m.vertices.Select(v=>a.MultiplyPoint3x4(v)).ToArray();
+ var near=vs.Where(v=>v.x>192&&v.x<197&&v.z< -263.15&&v.z> -266.9&&v.y>19.30f).ToArray();
+ if(!near.Any())continue;
+ report.Add(string.Join("\t",id,c.name,c.transform.parent.name,col!=null,m.name,AssetDatabase.GetAssetPath(m),vs.Length,m.triangles.Length/3,m.subMeshCount,m.colors32.Length));
+ names.Add(id+" "+c.name+" "+near.Length+" "+near.OrderByDescending(v=>v.x).First().ToString("F3"));
+ using(var f0=new System.IO.BinaryWriter(System.IO.File.Create(outdir+id+".bin"))){
+  f0.Write(vs.Length);f0.Write(m.triangles.Length/3);
+  foreach(var v in vs){f0.Write(v.x);f0.Write(v.y);f0.Write(v.z);}
+  foreach(var k in m.triangles)f0.Write(k);
+ }
+ id++;
+}
+System.IO.File.WriteAllLines(outdir+"Rails.tsv",report);
+return names;

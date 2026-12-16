@@ -1,0 +1,80 @@
+var spots=System.IO.File.ReadAllLines("Tools/Cambers/Spots.tsv").Select(r=>r.Split('\t'));
+var rays=new List<string>();
+foreach(var r in spots){
+ var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));var d=new Vector3(float.Parse(r[4]),0,float.Parse(r[5]));var l=Vector3.Cross(d,Vector3.up);
+ var w=float.Parse(r[6]);var targets=new HashSet<Component>();
+ for(int j=-10;j<=10;j++)for(int k=-50;k<=50;k++){
+  var q=p+l*(w*.095f*j)+d*(k*.06f);
+  var hits=Physics.RaycastAll(q+Vector3.up*2.5f,Vector3.down,5,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.55f).OrderBy(h=>h.distance).ToArray();
+  foreach(var h in hits)if(h.collider is MeshCollider)targets.Add(h.collider);
+  rays.Add(string.Join("\t",r[0],j,k,string.Join("|",hits.Select(h=>h.collider.name+":"+h.triangleIndex+":"+(h.point.y-p.y).ToString("F5")))));
+ }
+ }
+ System.IO.File.WriteAllLines(outdir+"Rays@phase@.tsv",rays);
+void Walk(string stage){
+  Physics.SyncTransforms();
+  var issues=new List<string>();
+  float last=0,max=0;string label="";int n=0;int count=0;
+  using(var stream=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Run"+stage+".bin"))){
+   foreach(var s in System.IO.File.ReadLines("Tools/Meridian/Output/Samples.tsv")){
+    if(!(s.StartsWith("Through ")||s.StartsWith("Door ")||s.StartsWith("Junction ")))continue;
+    var r=s.Split('\t');var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));
+    n++;
+    if(!Physics.Raycast(p+Vector3.up*.357f,Vector3.down,out var hit,.719f,~0,QueryTriggerInteraction.Ignore)||hit.normal.y<.8f){
+     issues.Add(s+"\tmissing");label="";continue;
+    }
+    float delta=r[0]==label?Mathf.Abs(hit.point.y-last):0;
+    if(delta>.105f)issues.Add(s+"\tstep\t"+delta+"\t"+hit.collider.name);
+    bool blocked=Physics.CheckCapsule(hit.point+.475f*Vector3.up,hit.point+1.94f*Vector3.up,.36f,~0,QueryTriggerInteraction.Ignore);
+    if(blocked)issues.Add(s+"\tblocked");
+    if(label!=r[0])count++;
+    label=r[0];last=hit.point.y;max=Mathf.Max(max,delta);
+    stream.Write(hit.point.y-p.y);stream.Write(delta);
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Walk"+stage+".txt",new[]{n+" "+count+" "+max}.Concat(issues));
+ }
+Walk("@phase@");
+{
+ var study=System.IO.File.ReadAllLines("Tools/Cambers/Spots.tsv").Select(s=>s.Split('\t')).ToList();
+ study.Add("Blue boards\t195.935\t19.082\t-265\t-1\t0\t1.43".Split('\t'));
+ var db=new RaycastHit[32];
+ using(var log=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Wide@phase@.bin"))){
+  foreach(var r in study){
+   var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));
+   var d=new Vector3(float.Parse(r[4]),0,float.Parse(r[5]));var l=Vector3.Cross(d,Vector3.up);
+   bool bend=r[0].StartsWith("Turn");float w=float.Parse(r[6]);
+   if(r[0]=="Door Fifth tide")w=.94f;else if(r[0].StartsWith("Door "))w=1.06f;
+   int span=bend?520:150;
+   for(int j=-14;j<=14;j++){
+    for(int k=-span;k<=span;k++){
+     var q=p+l*(w*.067f*j)+d*(k*.02f);
+     if(r[0]=="Door Fifth tide"&&k>0)q-=l*(k*.00752f);
+     float range=bend?5.6f:1.6f;
+     int count=Physics.RaycastNonAlloc(q+Vector3.up*range,Vector3.down,db,range*2,~0,QueryTriggerInteraction.Ignore);
+     float h=-99;
+     for(int o=0;o<count;o++)if(db[o].normal.y>.69f)h=Mathf.Max(h,db[o].point.y-p.y);
+     log.Write(h);
+    }
+   }
+  }
+ }
+}
+{
+ var seq=System.IO.File.ReadAllLines("Tools/Cambers/Lines.tsv").Select(row=>row.Split('\t'));
+ var series=new List<string>();
+ var buf=new RaycastHit[64];
+ foreach(var row in seq){
+  if(row[4]=="0"||row[4]==row[5])continue;
+  var p=new Vector3(float.Parse(row[6]),float.Parse(row[7]),float.Parse(row[8]));
+  var d=new Vector3(float.Parse(row[9]),0,float.Parse(row[10]));
+  for(int step=-8;step<=8;step++){
+   var q=p+d*(step*.02f);
+   int n=Physics.RaycastNonAlloc(q+Vector3.up*.20f,Vector3.down,buf,.45f,~0,QueryTriggerInteraction.Ignore);
+   float best=-99;string label="";
+   for(int k=0;k<n;k++)if(buf[k].normal.y>.7f&&buf[k].point.y-q.y>best){best=buf[k].point.y-q.y;label=buf[k].collider.name;}
+   series.Add(string.Join("\t",row.Take(5))+"\t"+step+"\t"+best+"\t"+label);
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Sides@phase@.tsv",series);
+}
