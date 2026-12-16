@@ -1,0 +1,64 @@
+
+if(chunks.Count!=24||!System.IO.File.ReadAllLines(output+"Selected/Partition.tsv").SequenceEqual(table))return "Changed partition";
+var dst="Assets/Nightjar/Keelhouse/Brine";
+if(AssetDatabase.IsValidFolder(dst)||System.IO.Directory.Exists(dst))return "Existing destination";
+var oldPairs=source.Select(r=>r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+var oldSettings=beds.Select(b=>b.GetLODs()).ToArray();
+var centres=beds.Select(b=>b.localReferencePoint).ToArray();
+var sizes=beds.Select(b=>b.size).ToArray();
+var names=new List<string>();
+var saved=new Dictionary<string,Mesh>();
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Brine")))return "Folder";
+AssetDatabase.StartAssetEditing();
+try{
+ for(int i=0;i<6;i++){
+  string file=dst+"/Sea fan "+(i+1)+".asset";names.Add(file);
+  var layer=chunks.Where(x=>x.bed==i).SelectMany(x=>x.pair).ToArray();
+  AssetDatabase.CreateAsset(layer[0],file);
+  foreach(var m in layer.Skip(1))AssetDatabase.AddObjectToAsset(m,file);
+  foreach(var m in layer){EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);}
+ }
+}finally{AssetDatabase.StopAssetEditing();}
+foreach(var file in names){
+ foreach(var m in AssetDatabase.LoadAllAssetsAtPath(file).OfType<Mesh>())saved.Add(m.name,m);
+}
+if(saved.Count!=48)return "Saved count "+saved.Count;
+foreach(var src in held){
+ var m=saved[src.name];
+ if(!src.vertices.SequenceEqual(m.vertices)||!src.normals.SequenceEqual(m.normals)||!src.colors32.SequenceEqual(m.colors32)||!src.triangles.SequenceEqual(m.triangles))return "Mesh mismatch "+m.name;
+}
+if(scene.isDirty)return "Scene changed";
+var fresh=new List<GameObject>();var allocated=new List<LODGroup>();
+try{
+ foreach(var job in chunks){
+  var pair=new MeshRenderer[2];
+  LODGroup group;
+  if(job.part==0){
+    group=beds[job.bed];
+    pair[0]=source[job.bed*2];pair[1]=source[job.bed*2+1];
+  }else{
+    var obj=new GameObject("Brine "+(job.bed+1)+" reach "+job.part);
+    fresh.Add(obj);obj.transform.SetParent(yard.transform,false);group=obj.AddComponent<LODGroup>();
+    var second=new GameObject("Distant fronds");second.transform.SetParent(obj.transform,false);
+    for(int s=0;s<2;s++){
+     var g=s==0?obj:second;g.AddComponent<MeshFilter>();pair[s]=g.AddComponent<MeshRenderer>();
+     EditorUtility.CopySerialized(source[job.bed*2+s],pair[s]);g.layer=source[job.bed*2+s].gameObject.layer;
+    }
+  }
+  for(int s=0;s<2;s++){
+    var f=pair[s].GetComponent<MeshFilter>();f.sharedMesh=saved[job.pair[s].name];EditorUtility.SetDirty(f);
+    if(!pair[s].enabled||pair[s].sharedMaterial!=source[0].sharedMaterial||pair[s].transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception(pair[s].name);
+  }
+  setup(group,pair,job.shape,guarded(job.shape));EditorUtility.SetDirty(group);allocated.Add(group);
+ }
+ if(allocated.Count!=24||fresh.Count!=18)throw new Exception("Wrong group count");
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+}catch{
+ foreach(var obj in fresh)if(obj)UnityEngine.Object.DestroyImmediate(obj);
+ for(int i=0;i<source.Count;i++)source[i].GetComponent<MeshFilter>().sharedMesh=oldPairs[i];
+ for(int i=0;i<beds.Length;i++){beds[i].SetLODs(oldSettings[i]);beds[i].localReferencePoint=centres[i];beds[i].size=sizes[i];}
+ throw;
+}
+summary.Add("Fitted "+allocated.Count+" groups with "+saved.Count+" meshes");
+

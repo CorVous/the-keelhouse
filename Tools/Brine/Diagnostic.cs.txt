@@ -1,0 +1,39 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var rootGroups=scene.GetRootGameObjects();
+var rs=rootGroups.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.enabled&&!r.forceRenderingOff&&r.GetComponent<MeshFilter>()!=null).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Camera diagnostic",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;
+cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var photo=new Texture2D(1280,720,TextureFormat.RGB24,false);
+var prev=RenderTexture.active;
+try{
+ var spot=new Vector3(530,4.06f,3861);host.transform.position=spot;host.transform.LookAt(new Vector3(525,22,3744));
+ cam.targetTexture=rt;cam.fieldOfView=64;cam.aspect=16f/9;
+ var line=new List<string>();
+ var sets=new Dictionary<string,MeshRenderer[]>();
+ sets["baseline"]=new MeshRenderer[]{};
+ sets["ferns"]=rs.Where(r=>r.name.EndsWith("seed heads")||r.transform.parent&&r.transform.parent.name.EndsWith("seed heads")).ToArray();
+ sets["garden"]=rs.Where(r=>new[]{"The wick fields","Fleece gardens","The Salt Harp"}.Contains(r.transform.root.name)).ToArray();
+ sets["water"]=rs.Where(r=>r.sharedMaterial&&r.sharedMaterial.shader.name.ToLower().Contains("water")).ToArray();
+ sets["air"]=rs.Where(r=>r.sharedMaterial&&(r.sharedMaterial.shader.name.ToLower().Contains("fog")||r.sharedMaterial.shader.name.ToLower().Contains("mist"))).ToArray();
+ sets["beyond"]=rs.Where(r=>r.bounds.max.z<2900).ToArray();
+ sets["near"]=rs.Where(r=>r.bounds.min.z>2900).ToArray();
+ sets["small"]=rs.Where(r=>r.bounds.max.z<2900&&r.bounds.size.magnitude<110).ToArray();
+ var stopwatch=new System.Diagnostics.Stopwatch();
+ for(int i=0;i<10;i++){
+ foreach(var k in sets.Keys.OrderBy(k=>(sets.Keys.ToList().IndexOf(k)*3+i*5)%sets.Count)){
+   var skip=sets[k];foreach(var r in skip)r.forceRenderingOff=true;
+   stopwatch.Restart();cam.Render();RenderTexture.active=rt;photo.ReadPixels(new Rect(0,0,1280,720),0,0,false);
+   stopwatch.Stop();line.Add(string.Join("\t",k,i,skip.Length,stopwatch.Elapsed.TotalMilliseconds));
+   foreach(var r in skip)r.forceRenderingOff=false;
+ }}
+ System.IO.File.WriteAllLines("Tools/Brine/Output/Diagnostic.tsv",line);
+ var stock=rs.Select(r=>r.GetComponent<MeshFilter>().sharedMesh).Where(m=>m).Distinct().ToArray();
+ var textures=rs.SelectMany(r=>r.sharedMaterials).Where(m=>m).Distinct().SelectMany(m=>m.GetTexturePropertyNames().Select(t=>m.GetTexture(t))).Where(t=>t).Distinct().ToArray();
+ return new{scene.isDirty,meshes=stock.Length,meshBytes=stock.Sum(m=>UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m)),textures=textures.Length,textureBytes=textures.Sum(m=>UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m))};
+}finally{
+ foreach(var r in rs)if(r.forceRenderingOff)r.forceRenderingOff=false;
+ cam.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(photo);UnityEngine.Object.DestroyImmediate(host);
+}

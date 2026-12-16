@@ -1,0 +1,85 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var yard=scene.GetRootGameObjects().Single(x=>x.name=="The high and low gates");
+var beds=yard.GetComponentsInChildren<LODGroup>().Where(r=>r.name.EndsWith("seed heads")).OrderBy(r=>r.name).ToArray();
+var summary=new List<string>();
+var output="Tools/Brine/Output/";System.IO.Directory.CreateDirectory(output);
+if(beds.Length!=6||yard.transform.localToWorldMatrix!=Matrix4x4.identity||PrefabUtility.IsPartOfPrefabInstance(yard))return "Unexpected bed layout";
+var chunks=new List<(int bed,int part,Mesh[] pair,Bounds shape,int plants)>();
+var held=new List<Mesh>();
+var source=new List<MeshRenderer>();
+long oldBytes=0,newBytes=0;
+var total=0;
+try{
+for(int i=0;i<6;i++){
+ var g=beds[i];var lod=g.GetLODs();
+ if(g.name!="Stairs Sea fan "+(i+1)+" seed heads"||!g.enabled||lod.Length!=2||g.fadeMode!=LODFadeMode.None||g.GetComponentsInChildren<Collider>().Length>0||lod[1].screenRelativeTransitionHeight!=0)return "Unexpected group "+g.name;
+ var meshes=new Mesh[2];
+ for(int s=0;s<2;s++){
+  var r=(MeshRenderer)lod[s].renderers.Single();source.Add(r);
+  if(r.transform.localToWorldMatrix!=Matrix4x4.identity||!r.enabled||r.forceRenderingOff||r.HasPropertyBlock()||r.sharedMaterials.Length!=1||r.sharedMaterial!=source[0].sharedMaterial||r.lightmapIndex>=0||r.additionalVertexStreams)return "Unexpected renderer "+r.name;
+  var m=r.GetComponent<MeshFilter>().sharedMesh;meshes[s]=m;
+  if(!m.isReadable||m.subMeshCount!=1||m.vertexCount%4!=0||m.GetVertexBufferStride(0)!=28||m.GetIndexCount(0)!=m.vertexCount/4*6)return "Unexpected data "+m.name;
+  oldBytes+=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m);
+ }
+ var pos=meshes.Select(m=>m.vertices).ToArray();var co=meshes.Select(m=>m.colors32).ToArray();var no=meshes.Select(m=>m.normals).ToArray();
+ var idx=meshes.Select(m=>m.triangles).ToArray();
+ var near=pos[0];var far=pos[1];
+ bool Match(int j,int k)=>j<near.Length&&k<far.Length&&Mathf.Abs(near[j].x-far[k].x)<.001f&&Mathf.Abs(near[j].z-far[k].z)<.001f;
+ // FlowVerge emits either a pleated fan or a stand of blades with optional fallen leaves.
+ // The Waders pass only trims height. Never cut a plant across two detail groups.
+ var buckets=new SortedDictionary<int,List<(int a,int b,int n,int f)>>();
+ int j=0,k=0;
+ while(j<near.Length){
+  if(!Match(j,k)||k+4>=far.Length)return "Root mismatch "+i+" "+j;
+  bool blade=far[k]==far[k+4];
+  int n=blade?(Match(j+84,k+12)||j+84==near.Length?84:120):680;
+  int f=blade?12:108;
+  int cell=Mathf.Clamp((int)Math.Floor((near[j].x-106)/212f),0,3);
+  if(!buckets.ContainsKey(cell))buckets[cell]=new List<(int,int,int,int)>();
+  buckets[cell].Add((j,k,n,f));total++;j+=n;k+=f;
+ }
+ if(j!=near.Length||k!=far.Length)return "Unpaired plant "+i;
+ int section=0;
+ foreach(var item in buckets){
+  var pair=new Mesh[2];
+  for(int s=0;s<2;s++){
+   var p=new List<Vector3>();var c=new List<Color32>();var normals=new List<Vector3>();var t=new List<int>();
+   foreach(var row in item.Value){
+    int start=s==0?row.a:row.b,count=s==0?row.n:row.f,shift=p.Count-start;
+    for(int q=start;q<start+count;q++){
+     p.Add(pos[s][q]);c.Add(co[s][q]);normals.Add(no[s][q]);
+    }
+    for(int q=start/4*6;q<(start+count)/4*6;q++){
+     int v=idx[s][q];if(v<start||v>=start+count)return "Crossed plant boundary";
+     t.Add(v+shift);
+    }
+   }
+   if(p.Count>=65535)return "Cell too large";
+   var a=new Mesh{name="Sea fan "+(i+1)+" reach "+section+(s==0?" folds":" outline")};held.Add(a);pair[s]=a;
+   a.SetVertices(p);a.SetNormals(normals);a.SetColors(c);a.SetTriangles(t,0,true);
+   if(a.GetVertexBufferStride(0)!=28||a.vertexCount!=p.Count||a.GetIndexCount(0)!=t.Count)return "Channel mismatch";
+   newBytes+=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(a);
+  }
+  var shape=pair[0].bounds;shape.Encapsulate(pair[1].bounds);
+  chunks.Add((i,section++,pair,shape,item.Value.Count));
+ }
+ for(int s=0;s<2;s++)if(chunks.Where(x=>x.bed==i).Sum(x=>x.pair[s].vertexCount)!=meshes[s].vertexCount)return "Count mismatch";
+}
+if(total!=2818)return "Count "+total;
+summary.Add("Plants "+total+", groups "+chunks.Count+", mesh allocation "+oldBytes+" to "+newBytes);
+var table=chunks.Select(x=>string.Join("\t",x.bed,x.part,x.plants,x.pair[0].vertexCount,x.pair[1].vertexCount,x.shape.center.ToString("F3"),x.shape.size.ToString("F3"))).ToArray();
+System.IO.File.WriteAllLines(output+"Partition.tsv",table);
+Func<Bounds,float> guarded=shape=>Mathf.Min(.52f,Mathf.Max(shape.size.x,shape.size.z)/(2f*1.429f*(shape.extents.magnitude+42f)));
+Action<LODGroup,MeshRenderer[],Bounds,float> setup=(group,both,shape,cut)=>{
+ group.SetLODs(new[]{new LOD(cut,new Renderer[]{both[0]}),new LOD(0,new Renderer[]{both[1]})});
+ group.localReferencePoint=shape.center;
+ group.size=Mathf.Max(shape.size.x,shape.size.z);
+};
+Action<MeshRenderer,MeshRenderer> mirror=(r,model)=>{
+ r.sharedMaterial=model.sharedMaterial;r.shadowCastingMode=model.shadowCastingMode;r.receiveShadows=model.receiveShadows;
+ r.lightProbeUsage=model.lightProbeUsage;r.reflectionProbeUsage=model.reflectionProbeUsage;
+ r.motionVectorGenerationMode=model.motionVectorGenerationMode;r.allowOcclusionWhenDynamic=model.allowOcclusionWhenDynamic;
+ r.gameObject.layer=model.gameObject.layer;
+};
+

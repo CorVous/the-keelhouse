@@ -1,0 +1,84 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var yard=scene.GetRootGameObjects().Single(x=>x.name=="The high and low gates");
+var beds=yard.GetComponentsInChildren<LODGroup>().Where(r=>r.name.EndsWith("seed heads")).OrderBy(r=>r.name).ToArray();
+var summary=new List<string>();
+var output="Tools/Brine/Output/Saved/";System.IO.Directory.CreateDirectory(output);
+var groups=yard.GetComponentsInChildren<LODGroup>().Where(r=>r.name.EndsWith("seed heads")||r.name.StartsWith("Brine ")).ToArray();
+if(groups.Length!=24)return "Group count "+groups.Length;
+var source=new List<MeshRenderer>();
+var memory=new List<long>();
+var boundsLog=new List<string>();
+foreach(var g in groups){
+ var l=g.GetLODs();
+ if(!g.enabled||l.Length!=2||l[1].screenRelativeTransitionHeight!=0||g.fadeMode!=LODFadeMode.None||g.GetComponentsInChildren<Collider>().Length>0)return "Unexpected group "+g.name;
+ Bounds shape=new Bounds();
+ for(int i=0;i<2;i++){
+  var r=(MeshRenderer)l[i].renderers.Single();var m=r.GetComponent<MeshFilter>().sharedMesh;
+  if(!AssetDatabase.GetAssetPath(m).StartsWith("Assets/Nightjar/Keelhouse/Brine/")||!r.enabled||r.forceRenderingOff||r.HasPropertyBlock()||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.sharedMaterial.name!="fern")return "Unexpected surface "+r.name;
+  source.Add(r);
+  if(i==0)shape=m.bounds;else shape.Encapsulate(m.bounds);
+  memory.Add(UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m));
+ }
+ var margin=g.size/(2*Mathf.Tan(55*Mathf.Deg2Rad)*l[0].screenRelativeTransitionHeight)-shape.extents.magnitude;
+ if((g.localReferencePoint-shape.center).magnitude>.01f||margin<41.97f)return "Reference "+g.name+" margin "+margin;
+ boundsLog.Add(string.Join("\t",g.name,g.size,l[0].screenRelativeTransitionHeight,margin));
+}
+System.IO.File.WriteAllLines(output+"Bounds.tsv",boundsLog);
+summary.Add("Editor bytes "+memory.Sum());
+var made=new List<GameObject>();var replacements=new List<MeshRenderer>();
+var views=System.IO.File.ReadAllLines("Tools/Brine/Views.tsv").Select(r=>r.Split('\t')).ToArray();
+var active=new List<LODGroup>();
+var previous=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var ids=RenderTexture.GetTemporary(256,256,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);var stamp=new Texture2D(256,256,TextureFormat.RGBA32,false,true);
+var shader=Shader.Find("Hidden/Nightjar/Horizon recorder");
+Func<string,GameObject> make=name=>{var go=EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);made.Add(go);return go;};
+var host=make("Review sea fan transitions");var camera=host.AddComponent<Camera>();
+camera.enabled=false;camera.nearClipPlane=.055f;camera.farClipPlane=18000;
+var all=new List<MeshRenderer>(source);
+try{
+ if(!shader||!shader.isSupported||QualitySettings.lodBias!=2)return "Recorder or quality";
+ Action<string[],bool> aim=(a,record)=>{
+  Func<int,Vector3> v=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  camera.clearFlags=record?CameraClearFlags.SolidColor:CameraClearFlags.Skybox;camera.backgroundColor=Color.black;
+  camera.targetTexture=record?ids:rt;camera.aspect=16f/9;camera.fieldOfView=float.Parse(a[7]);camera.allowHDR=!record;camera.allowMSAA=!record;
+  camera.depthTextureMode=record?DepthTextureMode.None:DepthTextureMode.Depth;
+  host.transform.position=v(1);host.transform.LookAt(v(4));
+ };
+ Action render=()=>{camera.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);};
+
+ var stats=new List<string>();var names=new[]{"High"};
+ foreach(var a in views){
+  aim(a,false);render();pic.Apply();
+  System.IO.File.WriteAllBytes(output+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+ var block=new MaterialPropertyBlock();
+ for(int i=0;i<all.Count;i++){block.SetFloat("_SurveyIndex",i+1);all[i].SetPropertyBlock(block);}
+ foreach(var a in views){
+  aim(a,true);
+  for(int k=0;k<names.Length;k++){
+   camera.RenderWithShader(shader,"");RenderTexture.active=ids;
+   stamp.ReadPixels(new Rect(0,0,256,256),0,0,false);
+   var pix=stamp.GetPixels32();long tris=0;int detail=0,far=0;
+   var seen=new HashSet<int>();
+   for(int p=0;p<pix.Length;p++)if(pix[p].r>200){
+    int id=(p>=32768?(p^(255<<8)):p)-1;
+    if(id<0||id>=all.Count||!seen.Add(id/2))return "Unexpected selection "+a[0]+" "+k+" "+id;
+    if(id%2==0)detail++;else far++;
+    tris+=all[id].GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3;
+   }
+   stats.Add(string.Join("\t",a[0],names[k],detail,far,tris));
+  }
+ }
+
+ System.IO.File.WriteAllLines(output+"Stats.tsv",stats);
+ if(!stats.SequenceEqual(System.IO.File.ReadAllLines("Tools/Brine/Output/Selected/Stats.tsv").Where(s=>s.Contains("\tHigh\t"))))return "Different selection";
+ summary.Add("All "+stats.Count+" selection counts match the trial");}finally{
+ foreach(var r in source){r.forceRenderingOff=false;r.SetPropertyBlock(null);}
+ camera.targetTexture=null;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(ids);RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(stamp);
+ foreach(var obj in made)if(obj)UnityEngine.Object.DestroyImmediate(obj);
+}
+return new{summary,scene.isDirty};
