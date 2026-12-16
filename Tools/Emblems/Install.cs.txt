@@ -1,0 +1,40 @@
+Physics.SyncTransforms();
+var tests=new List<string>();
+foreach(var p in poles){
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+  var a=p+new Vector3(.12f*i,.32f,.12f*j);
+  var floors=Physics.RaycastAll(a,Vector3.down,.42f,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.85f&&Mathf.Abs(h.point.y-2)<.05f).ToArray();
+  if(floors.Length<1)return "No deck "+a;
+  tests.Add(string.Join("\t",a.ToString("F3"),floors[0].collider.name,floors[0].point.y));
+ }
+ foreach(var col in Physics.OverlapBox(p+Vector3.up*1.47f,new Vector3(.147f,1.38f,.147f),Quaternion.identity,~0,QueryTriggerInteraction.Ignore)){
+  if(col.GetComponentInParent<Rigidbody>())continue;
+
+  return "Post collision "+p.ToString()+" "+col.name;
+ }
+}
+System.IO.File.WriteAllLines(dir+"Supports.tsv",tests);
+var folder="Assets/Nightjar/Keelhouse/Emblems";
+if(AssetDatabase.IsValidFolder(folder)||System.IO.Directory.Exists(folder))return "Destination exists";
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Emblems")))return "Folder failed";
+AssetDatabase.StartAssetEditing();
+try{
+ foreach(var m in models){AssetDatabase.CreateAsset(m,folder+"/"+m.name+".asset");EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);}
+}finally{AssetDatabase.StopAssetEditing();}
+var stock=models.Select(m=>AssetDatabase.LoadAssetAtPath<Mesh>(folder+"/"+m.name+".asset")).ToList();
+if(stock.Count!=16||stock.Any(m=>!m)||scene.isDirty)return "Mesh check";
+var market=new GameObject("The trading marks");
+try{
+ market.transform.SetParent(root.transform,false);
+ Build(market.transform,stock,name=>new GameObject(name));
+ foreach(var p in poles){
+  var post=new GameObject("Umbrella signpost");post.transform.SetParent(market.transform,false);
+  post.layer=style.gameObject.layer;
+  post.transform.localPosition=p+Vector3.up*1.39f;
+  post.AddComponent<BoxCollider>().size=new Vector3(.16f,2.78f,.16f);
+ }
+ if(market.GetComponentsInChildren<LODGroup>().Length!=8||market.GetComponentsInChildren<MeshRenderer>().Length!=16||market.GetComponentsInChildren<BoxCollider>().Length!=7)throw new Exception("Incomplete installation");
+ Undo.RegisterCreatedObjectUndo(market,"Place enamel trading marks");
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save");
+}catch{UnityEngine.Object.DestroyImmediate(market);throw;}

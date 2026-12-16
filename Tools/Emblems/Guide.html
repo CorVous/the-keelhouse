@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>The trading marks · Keelhouse</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102f31;--paper:#f6eed9;--gold:#f0b45e}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,footer{background:var(--ink);color:var(--paper)}
+main,.cap{max-width:1240px;margin:auto;padding:22px clamp(14px,4vw,56px)}
+.cap,.tools,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,.cap,.label{font:600 12px/1.5 system-ui;letter-spacing:.12em;text-transform:uppercase}
+.label{color:#88451d}a{color:inherit}header a,footer a{color:var(--gold)}
+h1,h2{font:normal clamp(34px,5.5vw,72px)/1 Georgia;margin:10px 0}
+h2{font-size:clamp(29px,3vw,44px)}
+.intro{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;margin:12px 0}
+p{margin:10px 0;max-width:66ch}
+button,select,input{font:inherit;border:1px solid #809186;color:inherit;background:transparent;padding:9px 12px;cursor:pointer;border-radius:3px;max-width:100%}
+button[aria-pressed=true],button:hover{background:var(--ink);color:var(--paper)}
+input{cursor:text;background:#fff9e9;width:200px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #cb6a2b;outline-offset:3px}
+img{display:block;width:100%;background:#183e40}
+#view{aspect-ratio:16/9}
+.tools{margin:12px 0 20px}
+#guide{border-top:1px solid #9b998b;margin:32px 0;padding-top:28px}
+#shops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px}
+.card{display:block;text-align:left;padding:0;border:none;background:#fffaeb;overflow:hidden;box-shadow:0 1px 1px #16332124}
+.card img{aspect-ratio:1}.card span{display:block;padding:12px 14px}
+.card b{font:normal clamp(18px,2vw,24px) Georgia;display:block}
+.card small{letter-spacing:.065em}.card i{font-family:Georgia;font-size:18px;color:#a14f27}
+.card:hover i{color:var(--gold)}
+dialog{width:min(96%,570px);padding:15px;background:var(--paper);color:var(--ink);border:none}
+dialog::backdrop{background:#092327db}
+dialog img{max-height:56vh;object-fit:contain;margin:12px 0}
+#name{font-size:30px}
+@media(max-width:760px){.intro{grid-template-columns:1fr;gap:0}#shops{grid-template-columns:1fr 1fr;gap:10px}.card span{padding:9px}.row{gap:6px}.tools{gap:8px}.cap{padding:15px}.tools>*{flex-grow:1}input{width:140px}}
+</style>
+<header><div class=cap><span>The Keelhouse　 /　 Lockwater</span><a href="#guide">Market directory ↓</a></div></header>
+<main>
+<div class=intro><div><div class=label>The Exchange · 32 pitches</div><h1>The trading marks</h1></div>
+<p>Find the little sailing boat at the entrance to the west aisle. Across from it a loose thread trails from a spool. Follow the signs north, or cross the canal for the last pot of tea.</p></div>
+<img id=view src="After/Aisle.jpg" alt="Looking along the Exchange under a vaulted glass roof">
+<div class=tools><div class=row><button id=prev aria-label="Previous view">←</button><select id=views aria-label="Market view"></select><button id=next aria-label="Next view">→</button></div><div class=row><button id=old>Before</button><button id=fresh aria-pressed=true>With signs</button></div></div>
+<section id=guide>
+<div class=label>Read the enamel</div><h2>Two banks, eight bays each</h2>
+<p>Count bays from the south end of the market. Each pair of shops faces across one aisle. Select a sign to look at its reverse or find its neighbour.</p>
+<p>Look for <i>biyo</i> under the steaming cup. At the far end of the opposite bank the moonlit cup reads <i>po·bi·yo</i>. The extra syllable means “last”.</p>
+<div class=tools><div class=row><button id=all>All</button><button id=west>West</button><button id=east>East</button></div><input id=query type=search placeholder="Find a trade or word" aria-label="Find a trade or word"><span id=count aria-live=polite></span></div>
+<div id=shops></div></section></main>
+<footer><div class=cap><span>Unity editor photographs</span><a href="Court/Index.html">Distance study · 25 views →</a></div></footer>
+<dialog id=detail><div class=row><small id=loc></small><button id=close>Close</button></div>
+<img id=sign alt=""><div class=row><h2 id=name></h2><i id=word></i></div>
+<div class=row><button id=turn>See reverse</button><button id=across>Across the aisle →</button></div></dialog>
+<script>
+const trades=TRADE_ITEMS,views=VIEW_ITEMS,$=id=>document.getElementById(id);
+let current=0,before=false,side=0,shop=0,rev=false;
+views.forEach(([id,label],i)=>$('views').add(new Option(label,i)))
+function show(j){current=(j+views.length)%views.length;$('views').selectedIndex=current;
+ $('view').src=(before?'Before/':'After/')+views[current][0]+'.jpg';$('view').alt=views[current][1];
+ $('old').setAttribute('aria-pressed',String(before));$('fresh').setAttribute('aria-pressed',String(!before))}
+$('old').onclick=()=>{before=true;show(current)};$('fresh').onclick=()=>{before=false;show(current)}
+$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('views').onchange=()=>show(+$('views').value);
+const bank=i=>i<16?'West':'East',bay=i=>1+Math.floor(i%16/2),pic=(i,r)=>'Faces/'+String(i).padStart(2,'0')+(r?'S':'N')+'.jpg';
+function openSign(i,r){
+ shop=i;rev=r;const [name,w]=trades[i];$('sign').src=pic(i,r);$('sign').alt=name+' in Lettersea';
+ $('loc').textContent=bank(i)+' · Bay '+bay(i)+' · Facing '+(r?'south':'north')+' as you walk';
+ $('name').textContent=name;$('word').textContent=w.match(/../g).join(' · ');
+ $('turn').textContent=r?'See front':'See reverse';
+ $('across').textContent=trades[i^1][0]+' →';
+ if(!$('detail').open)$('detail').showModal();
+}
+$('turn').onclick=()=>openSign(shop,!rev);$('across').onclick=()=>openSign(shop^1,rev);
+$('close').onclick=()=>$('detail').close();
+function render(){
+ const q=$('query').value.trim().toLowerCase();const grid=$('shops');grid.textContent='';
+ ['all','west','east'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===side)))
+ trades.forEach(([n,w],i)=>{
+  if(side&&side!==(i<16?1:2)||!(n+' '+w).toLowerCase().includes(q))return;
+  let card=document.createElement('button');card.className='card';card.onclick=()=>openSign(i,false)
+  card.innerHTML='<img loading=lazy alt="" src="'+pic(i,false)+'"><span><small>'+bank(i)+' · Bay '+bay(i)+'</small><b>'+n+'</b><i>'+w+'</i></span>';grid.appendChild(card)
+ });$('count').textContent=grid.children.length+' / 32';
+}
+['all','west','east'].forEach((id,i)=>$(id).onclick=()=>{side=i;render()});$('query').oninput=render;render();show(0)
+</script></html>

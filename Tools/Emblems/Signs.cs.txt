@@ -1,0 +1,53 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var root=scene.GetRootGameObjects().Single(x=>x.name=="The Exchange and the long court");
+var dir="Tools/Emblems/Output/";
+var mat=root.GetComponentsInChildren<MeshRenderer>().First(r=>r.name=="Lace Exchange Waxed thread").sharedMaterial;
+if(mat.name!="The Exchange"||root.transform.localToWorldMatrix!=Matrix4x4.identity||root.transform.Find("The trading marks"))return "Unexpected parent";
+var models=new List<Mesh>();var poles=new List<Vector3>();
+var made=new List<GameObject>();
+GameObject Make(string name){
+ var g=EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+ made.Add(g);return g;
+}
+var style=root.GetComponentsInChildren<MeshRenderer>().First(r=>r.name=="Lace Exchange Waxed thread");
+void Build(Transform parent,List<Mesh> source,Func<string,GameObject> make){
+ for(int i=0;i<8;i++){
+  var go=make("Marks "+(i+1));go.transform.SetParent(parent,false);
+  var pair=new MeshRenderer[2];
+  for(int j=0;j<2;j++){
+   var obj=go;
+   if(j==1){obj=make("Distant enamel");obj.transform.SetParent(go.transform,false);}
+   obj.AddComponent<MeshFilter>().sharedMesh=source[2*i+j];
+   var r=obj.AddComponent<MeshRenderer>();pair[j]=r;
+   r.sharedMaterial=mat;r.gameObject.layer=style.gameObject.layer;
+   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   r.reflectionProbeUsage=style.reflectionProbeUsage;r.lightProbeUsage=style.lightProbeUsage;
+  }
+  var shape=source[i*2].bounds;var g=go.AddComponent<LODGroup>();
+  float size=Mathf.Max(shape.size.x,shape.size.z);
+  g.SetLODs(new[]{new LOD(size/101f,new Renderer[]{pair[0]}),new LOD(0,new Renderer[]{pair[1]})});g.size=size;g.localReferencePoint=shape.center;
+ }
+}
+try{
+ using(var s=new System.IO.BinaryReader(System.IO.File.OpenRead(dir+"Counters.bin"))){
+  Vector3 xyz()=>new Vector3(s.ReadSingle(),s.ReadSingle(),s.ReadSingle());
+  for(int i=0;i<16;i++){
+   var m=new Mesh{name="Pitch "+(i+1).ToString("D2")};models.Add(m);
+   int n=s.ReadInt32(),k=s.ReadInt32();
+   var pos=new Vector3[n];var no=new Vector3[n];var col=new Color32[n];var uv=new Vector4[n];var ix=new int[k];
+   for(int j=0;j<n;j++){
+    pos[j]=xyz();no[j]=xyz();col[j]=new Color32(s.ReadByte(),s.ReadByte(),s.ReadByte(),s.ReadByte());uv[j]=new Vector4(0,0,0,s.ReadSingle());
+   }
+   for(int j=0;j<k;j++)ix[j]=s.ReadUInt16();
+   m.vertices=pos;m.normals=no;m.colors32=col;m.SetUVs(3,uv);m.SetTriangles(ix,0,true);
+  }
+  for(int i=0;i<7;i++)poles.Add(new Vector3(s.ReadSingle(),2,s.ReadSingle()));
+  if(s.BaseStream.Position!=s.BaseStream.Length)return "Trailing data";
+ }
+ // ACTION
+ return new{scene.isDirty,verts=models.Sum(m=>m.vertexCount),triangles=models.Sum(m=>m.triangles.Length/3)};
+}finally{
+ foreach(var g in made)if(g)UnityEngine.Object.DestroyImmediate(g);
+ foreach(var m in models)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

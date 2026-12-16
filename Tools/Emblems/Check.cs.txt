@@ -1,0 +1,82 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var dir="Tools/Emblems/Output/";
+var root=scene.GetRootGameObjects().Single(x=>x.name=="The Exchange and the long court");
+var signs=root.transform.Find("The trading marks");
+if(!signs||signs.GetComponentsInChildren<LODGroup>().Length!=8||signs.GetComponentsInChildren<BoxCollider>().Length!=7)return "Counts";
+var models=signs.GetComponentsInChildren<MeshFilter>().Select(f=>f.sharedMesh).OrderBy(m=>m.name).ToArray();
+using(var s=new System.IO.BinaryReader(System.IO.File.OpenRead(dir+"Counters.bin"))){
+ foreach(var m in models){
+  int vertices=s.ReadInt32(),indices=s.ReadInt32();
+  var v=m.vertices;var n=m.normals;var c=m.colors32;var u=new List<Vector4>();m.GetUVs(3,u);
+  Vector3 point()=>new Vector3(s.ReadSingle(),s.ReadSingle(),s.ReadSingle());
+  for(int i=0;i<vertices;i++){
+   if(!v[i].Equals(point())||!n[i].Equals(point())||!c[i].Equals(new Color32(s.ReadByte(),s.ReadByte(),s.ReadByte(),s.ReadByte()))||s.ReadSingle()!=u[i].w)return "Attribute "+m.name;
+  }
+  var ix=m.triangles;
+  if(v.Length!=vertices||ix.Length!=indices)return "Size";
+  foreach(var i in ix)if(i!=s.ReadUInt16())return "Index "+m.name;
+ }
+ foreach(var post in signs.GetComponentsInChildren<BoxCollider>()){
+  if((post.transform.position-new Vector3(s.ReadSingle(),3.39f,s.ReadSingle())).sqrMagnitude>1e-8f)return "Post position";
+ }
+}
+foreach(var g in signs.GetComponentsInChildren<LODGroup>()){
+ var levels=g.GetLODs();
+ if(levels.Length!=2||levels[1].screenRelativeTransitionHeight!=0||levels.Any(l=>l.renderers[0].sharedMaterial.name!="The Exchange"))return "Level";
+}
+GameObject Make(string name)=>EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+var host=Make("Trade sign review");var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ var clock=new System.Diagnostics.Stopwatch();
+ var times=new List<string>();var diffs=new List<string>();
+ var phases=new[]{"Saved"};
+ foreach(var p in phases)System.IO.Directory.CreateDirectory(dir+p);
+ foreach(var view in System.IO.File.ReadAllLines("Tools/Emblems/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  Color32[] original=null;
+  int runs=1;
+  for(int j=0;j<runs;j++)for(int p=0;p<phases.Length;p++){
+   int phase=(p+j)%phases.Length;
+   
+   clock.Restart();cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);clock.Stop();
+   times.Add(string.Join("\t",id,j,phases[phase],clock.Elapsed.TotalMilliseconds));
+   if(j>0)continue;
+   pic.Apply();
+   System.IO.File.WriteAllBytes(dir+phases[phase]+"/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+   var image=pic.GetPixels32();
+   if(original==null){original=image;continue;}
+   long sum=0;int changed=0,high=0;
+   for(int i=0;i<image.Length;i++){
+    var x=image[i];var y=original[i];int d=Math.Max(Math.Max(Math.Abs(x.r-y.r),Math.Abs(x.g-y.g)),Math.Abs(x.b-y.b));
+    if(d>12)changed++;if(d>48)high++;sum+=d;
+   }
+   diffs.Add(string.Join("\t",id,changed,high,(double)sum/image.Length));
+  }
+ }
+ System.IO.File.WriteAllLines(dir+"SavedTimes.tsv",times);System.IO.Directory.CreateDirectory(dir+"Faces");
+ cam.aspect=1;cam.fieldOfView=34f;
+ var square=RenderTexture.GetTemporary(512,512,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+ var image2=new Texture2D(512,512,TextureFormat.RGB24,false);
+ try{
+  cam.targetTexture=square;
+  for(int i=0;i<32;i++){
+   int half=i<16?-1:1,f=half*(i%2==0?1:-1);
+   float x=9+half*(i%2==0?14.75f:26.85f)+3.59f*f;
+   float z=211+14*((i/2)%8)+(i%2==0?-1:1)*(3.52f+.23f*(i%4));
+   var spot=new Vector3(x,5.04f,z);
+   foreach(int d in new[]{1,-1}){
+    host.transform.position=spot+new Vector3(.27f*f,-.68f,d*3.09f);host.transform.LookAt(spot);
+    cam.Render();RenderTexture.active=square;image2.ReadPixels(new Rect(0,0,512,512),0,0,false);image2.Apply();
+    System.IO.File.WriteAllBytes(dir+"Faces/"+i.ToString("D2")+(d==1?"S":"N")+".jpg",ImageConversion.EncodeToJPG(image2,95));
+   }
+  }
+ }finally{cam.targetTexture=rt;RenderTexture.active=old;RenderTexture.ReleaseTemporary(square);UnityEngine.Object.DestroyImmediate(image2);}
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
+return new{scene.isDirty,meshCount=models.Length};

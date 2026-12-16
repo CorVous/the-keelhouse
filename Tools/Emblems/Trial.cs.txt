@@ -1,0 +1,38 @@
+var exhibit=Make("Trial signs");
+Build(exhibit.transform,models,Make);
+var host=Make("Trade sign review");var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ var clock=new System.Diagnostics.Stopwatch();
+ var times=new List<string>();var diffs=new List<string>();
+ var phases=new[]{"Before","Trial"};
+ foreach(var p in phases)System.IO.Directory.CreateDirectory(dir+p);
+ foreach(var view in System.IO.File.ReadAllLines("Tools/Emblems/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  Color32[] original=null;
+  int runs=1;
+  for(int j=0;j<runs;j++)for(int p=0;p<phases.Length;p++){
+   int phase=(p+j)%phases.Length;
+   exhibit.SetActive(phase==1);
+   clock.Restart();cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);clock.Stop();
+   times.Add(string.Join("\t",id,j,phases[phase],clock.Elapsed.TotalMilliseconds));
+   if(j>0)continue;
+   pic.Apply();
+   System.IO.File.WriteAllBytes(dir+phases[phase]+"/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+   var image=pic.GetPixels32();
+   if(original==null){original=image;continue;}
+   long sum=0;int changed=0,high=0;
+   for(int i=0;i<image.Length;i++){
+    var x=image[i];var y=original[i];int d=Math.Max(Math.Max(Math.Abs(x.r-y.r),Math.Abs(x.g-y.g)),Math.Abs(x.b-y.b));
+    if(d>12)changed++;if(d>48)high++;sum+=d;
+   }
+   diffs.Add(string.Join("\t",id,changed,high,(double)sum/image.Length));
+  }
+ }
+ System.IO.File.WriteAllLines(dir+"Times.tsv",times);System.IO.File.WriteAllLines(dir+"Pixels.tsv",diffs);
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);}
