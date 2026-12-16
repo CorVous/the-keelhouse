@@ -1,0 +1,86 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Dive/Output/";System.IO.Directory.CreateDirectory(outdir);
+var pool=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name=="Mochie/Water")).ToList();
+var sea=pool.Single(r=>r.name=="13  Tidal datum");
+var names=new[]{"Floodplain - fall through to respawn","17 Nursery pool","18 Sling pool"};
+var swimmer=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>(true)).Single();
+bool check=@CHECK@;
+var holder=sea.GetComponent<MeshFilter>();
+var old=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Ripple/Two waters.asset");
+var asset="Assets/Nightjar/Keelhouse/Ripple/Pool margins.asset";
+var legacy=pool.Single(r=>r.name==names[0]);
+var nursery=pool.Single(r=>r.name==names[1]);var sling=pool.Single(r=>r.name==names[2]);
+if(!old||old.vertexCount!=1136||old.subMeshCount!=6||(!check&&holder.sharedMesh!=old)||sea.localToWorldMatrix!=Matrix4x4.identity||legacy.enabled==check||!nursery.enabled||!sling.enabled||legacy.GetComponent<Collider>())return "Unexpected water";
+var remove=System.IO.File.ReadAllLines(outdir+"Removed.txt").Select(int.Parse).ToHashSet();
+var replace=System.IO.File.ReadAllLines(outdir+"Patch.tsv").Select(s=>s.Split('\t')).ToArray();
+if(!remove.SetEquals(new[]{1037,1040,1041,1042,1043})||replace.Length!=31)return "Bad patch";
+var p=old.vertices.ToList();var n=old.normals.ToList();var c=old.colors32.ToList();var t=old.tangents.ToList();var u=old.uv.ToList();
+var q=old.GetTriangles(0);var ix=new List<int>();
+if(n.Count!=p.Count||c.Count!=p.Count||t.Count!=p.Count||u.Count!=p.Count||q.Length!=3840)return "Vertex streams";
+for(int j=0;j<q.Length;j+=3)if(!remove.Contains(j/3)){ix.Add(q[j]);ix.Add(q[j+1]);ix.Add(q[j+2]);}
+int Interpolate(int j,float x,float z){
+ int a=q[j*3],b=q[j*3+1],d=q[j*3+2];
+ var v=new Vector3(x,p[a].y,z);var l=p[b]-p[a];var r=p[d]-p[a];
+ float denom=Vector3.Cross(l,r).y;
+ float beta=Vector3.Cross(v-p[a],r).y/denom;
+ float gamma=Vector3.Cross(l,v-p[a]).y/denom;
+ float alpha=1-beta-gamma;
+ if(Mathf.Min(alpha,Mathf.Min(beta,gamma))<-.00003f)throw new Exception("Extrapolation "+j);
+ p.Add(v);n.Add((n[a]*alpha+n[b]*beta+n[d]*gamma).normalized);
+ t.Add(t[a]*alpha+t[b]*beta+t[d]*gamma);u.Add(u[a]*alpha+u[b]*beta+u[d]*gamma);
+ c.Add((Color)c[a]*alpha+(Color)c[b]*beta+(Color)c[d]*gamma);
+ return p.Count-1;
+}
+foreach(var a in replace){
+ int j=int.Parse(a[0]);
+ for(int k=1;k<7;k+=2)ix.Add(Interpolate(j,float.Parse(a[k]),float.Parse(a[k+1])));
+}
+var edge=new[]{new Vector2(37,-269),new Vector2(37,-153),new Vector2(44,-153),new Vector2(44,-26),new Vector2(102,-26),new Vector2(102,-153),new Vector2(109,-153),new Vector2(109,-269)};
+int edge0=p.Count;
+foreach(var a in edge){
+ int j=remove.First(id=>{
+   var pt=new Vector3(a.x,0,a.y);
+   for(int k=0;k<3;k++){
+     var start=p[q[id*3+k]];var end=p[q[id*3+(k+1)%3]];
+     if(Vector3.Cross(end-start,pt-start).y<-.01f)return false;
+   }return true;
+ });
+ int bottom=Interpolate(j,a.x,a.y);
+ int top=Interpolate(j,a.x,a.y);
+ p[top]=new Vector3(a.x,nursery.bounds.center.y,a.y);
+}
+for(int k=0;k<edge.Length;k++){
+ int a=edge0+2*k,b=edge0+2*((k+1)%edge.Length);
+ ix.AddRange(new[]{a,b,b+1,a,b+1,a+1});
+}
+double Area(List<int> ids){
+ double sum=0;
+ for(int j=0;j<ids.Count;j+=3){
+  var a=p[ids[j]];var b=p[ids[j+1]];var d=p[ids[j+2]];
+  var area=((double)b.z-a.z)*((double)d.x-a.x)-((double)d.z-a.z)*((double)b.x-a.x);
+  if(area<-.00001)throw new Exception("Reversed face");
+  sum+=area*.5;
+ }
+ return sum;
+}
+var loss=Area(q.ToList())-Area(ix);
+if(Math.Abs(loss-15718)>.04)return "Apertures "+loss;
+var candidate=new Mesh{name="Pool margins"};
+var priorMesh=holder.sharedMesh;bool wasEnabled=legacy.enabled;bool saved=false;
+try{
+ candidate.SetVertices(p);candidate.SetNormals(n);candidate.SetColors(c);candidate.SetTangents(t);candidate.SetUVs(0,u);
+ candidate.subMeshCount=6;candidate.SetTriangles(ix,0,false);
+ for(int k=1;k<6;k++)candidate.SetTriangles(old.GetTriangles(k),k,false);
+ candidate.RecalculateBounds();
+ if(check){
+  var m=holder.sharedMesh;
+  if(AssetDatabase.GetAssetPath(m)!=asset||!m.vertices.SequenceEqual(p)||!m.normals.SequenceEqual(n)||!m.colors32.SequenceEqual(c)||!m.tangents.SequenceEqual(t)||!m.uv.SequenceEqual(u)||m.subMeshCount!=6||Enumerable.Range(0,6).Any(k=>!m.GetTriangles(k).SequenceEqual(candidate.GetTriangles(k))))return "Saved geometry mismatch";
+ }
+ // ACTION
+ return new{loss,vertices=p.Count,sea=holder.sharedMesh.name,legacy.enabled,scene.isDirty};
+}finally{
+ if(!saved&&!check){if(holder.sharedMesh!=priorMesh)holder.sharedMesh=priorMesh;if(legacy.enabled!=wasEnabled)legacy.enabled=wasEnabled;}
+ if(candidate&&!AssetDatabase.Contains(candidate))UnityEngine.Object.DestroyImmediate(candidate);
+}

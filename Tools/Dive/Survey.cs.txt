@@ -1,0 +1,35 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Dive/Output/";System.IO.Directory.CreateDirectory(outdir);
+var pool=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name=="Mochie/Water")).ToList();
+var sea=pool.Single(r=>r.name=="13  Tidal datum");
+var names=new[]{"Floodplain - fall through to respawn","17 Nursery pool","18 Sling pool"};
+var swimmer=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>(true)).Single();
+var results=new List<string>();var floor=new Dictionary<string,int>();
+foreach(var r in pool.Where(q=>q==sea||names.Contains(q.name))){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ results.Add(r.name+" "+string.Join(",",r.sharedMaterials.Select(o=>o.name))+" "+r.bounds+" "+m.subMeshCount+" "+m.vertexCount+" "+(r.enabled&&r.gameObject.activeInHierarchy));
+ for(int k=0;k<m.subMeshCount;k++){
+  var ix=m.GetTriangles(k);var p=m.vertices;
+  float lo=9999,hi=-9999;int n=0;
+  for(int j=0;j<ix.Length;j+=3){
+   var a=r.transform.TransformPoint(p[ix[j]]);var b=r.transform.TransformPoint(p[ix[j+1]]);var c=r.transform.TransformPoint(p[ix[j+2]]);
+   var y=Vector3.Cross(b-a,c-a).y;if(Mathf.Abs(y)<1e-6f)continue;
+   if(y>0)n++;
+   lo=Mathf.Min(lo,a.y,b.y,c.y);hi=Mathf.Max(hi,a.y,b.y,c.y);
+  }
+  results.Add(" "+r.sharedMaterials[k].name+" "+n+"/"+ix.Length/3+" "+lo+".."+hi+" "+AssetDatabase.GetAssetPath(r.sharedMaterials[k]));
+ }
+ foreach(var c in r.GetComponents<Collider>())results.Add(c.name+" "+c.bounds+" "+c.enabled+" "+c.gameObject.layer);
+}
+var samples=new List<string>();
+for(int x=-215;x<288;x+=4)for(int z=-181;z<355;z+=4){
+ var hits=Physics.RaycastAll(new Vector3(x,0,z),Vector3.down,25,~0,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).ToArray();
+ if(hits.Length==0)continue;
+ var h=hits[0];var key=h.collider.name;floor[key]=floor.TryGetValue(key,out int old)?old+1:1;
+ samples.Add(string.Join("\t",x,z,key,h.point.y,h.collider.gameObject.layer));
+}
+System.IO.File.WriteAllLines(outdir+"Bottom.tsv",samples);
+System.IO.File.WriteAllLines(outdir+"Sea.txt",results);
+return new {n=pool.Count,faces=swimmer.cornerA.Length,floor=floor.OrderByDescending(t=>t.Value).Take(6),scene.isDirty};

@@ -1,0 +1,20 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Dive/Output/";System.IO.Directory.CreateDirectory(outdir);
+var pool=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name=="Mochie/Water")).ToList();
+var sea=pool.Single(r=>r.name=="13  Tidal datum");
+var names=new[]{"Floodplain - fall through to respawn","17 Nursery pool","18 Sling pool"};
+var swimmer=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>(true)).Single();
+var m=sea.GetComponent<MeshFilter>().sharedMesh;
+var pts=m.vertices;var all=new List<string>();
+for(int k=0;k<m.subMeshCount;k++){
+ var q=m.GetTriangles(k);
+ for(int j=0;j<q.Length;j+=3){
+  string P(int v){var p=sea.transform.TransformPoint(pts[v]);return p.x.ToString("R")+"\t"+p.y.ToString("R")+"\t"+p.z.ToString("R");}
+  all.Add(k+"\t"+P(q[j])+"\t"+P(q[j+1])+"\t"+P(q[j+2]));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Ocean.tsv",all);
+var extras=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.bounds.size.x>72&&r.bounds.size.z>70&&r.bounds.size.y<.5f&&Mathf.Abs(r.bounds.center.y)<1.8f).Select(r=>r.name+" "+r.bounds.center.y+" "+r.sharedMaterial?.name).ToArray();
+return new {extras,mesh=m.name,local=sea.transform.localToWorldMatrix.ToString(),binding=AssetDatabase.GetAssetPath(m),info=m.GetVertexAttributes().Select(a=>a.attribute.ToString()+a.dimension).ToArray(),scene.isDirty};

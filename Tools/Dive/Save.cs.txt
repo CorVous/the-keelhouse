@@ -1,0 +1,14 @@
+if(check||AssetDatabase.LoadAssetAtPath<Mesh>(asset)||System.IO.File.Exists(asset))return "Unexpected asset";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true))return "Comparison failed";
+if(!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Preflight.unity")))return "Snapshot changed";
+if(!System.IO.File.Exists(outdir+"Preflight.unity")||!System.IO.File.Exists(outdir+"Preview/Old waterline.jpg"))return "Need scene comparison";
+AssetDatabase.CreateAsset(candidate,asset);EditorUtility.SetDirty(candidate);AssetDatabase.SaveAssetIfDirty(candidate);
+if(AssetDatabase.LoadAssetAtPath<Mesh>(asset)!=candidate)return "Mesh import";
+Undo.IncrementCurrentGroup();var step=Undo.GetCurrentGroup();
+Undo.RecordObject(holder,"Join water at two pools");Undo.RecordObject(legacy,"Remove overlapping surface");
+holder.sharedMesh=candidate;legacy.enabled=false;
+EditorUtility.SetDirty(holder);EditorUtility.SetDirty(legacy);
+Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(step);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Water save failed");
+saved=true;

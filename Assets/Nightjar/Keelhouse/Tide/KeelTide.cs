@@ -14,7 +14,8 @@ namespace Nightjar {
     [HideInInspector] public bool swimming;
     [HideInInspector] public float level;
     private float across,along,releaseAt,jumpUntil;
-    private bool hop;
+    private bool hop,submerged,surfacing;
+    private float heldDepth;
     private int oldFace=-1;
     private Vector3 stroke;
 
@@ -48,7 +49,7 @@ namespace Nightjar {
     public override void InputMoveVertical(float value,UdonInputEventArgs args){along=value;}
     public override void InputJump(bool value,UdonInputEventArgs args){if(value&&swimming)hop=true;}
     public void Release(){
-        swimming=false;hop=false;stroke=Vector3.zero;oldFace=-1;
+        swimming=false;hop=false;submerged=false;surfacing=false;heldDepth=0;stroke=Vector3.zero;oldFace=-1;
     }
     public void LeaveSeat(){Release();occupied=null;releaseAt=Time.time+.24f;}
     public override void OnPlayerRespawn(VRCPlayerApi p){
@@ -81,20 +82,31 @@ namespace Nightjar {
         Vector3 fwd=new Vector3(gaze.x,0,gaze.z);
         if(fwd.sqrMagnitude<.0025f)fwd=p.GetRotation()*Vector3.forward;
         fwd.Normalize();
-        Vector3 wish=Vector3.ClampMagnitude(fwd*along+Vector3.Cross(Vector3.up,fwd)*across,1);
+        // A little pitch while looking around should not start a dive. Steeper
+        // pitches direct part of the forward stroke vertically.
+        float pitch=Mathf.InverseLerp(.30f,.76f,Mathf.Abs(gaze.y));
+        float steer=Mathf.InverseLerp(.12f,1f,along)*pitch;
+        float vertical=gaze.y<0?-steer:steer;
+        float forwardScale=along>0?Mathf.Sqrt(Mathf.Max(0,1f-gaze.y*gaze.y)):1;
+        Vector3 wish=Vector3.ClampMagnitude(fwd*(along*forwardScale)+Vector3.Cross(Vector3.up,fwd)*across,1);
         float dt=Time.fixedDeltaTime;
         stroke=Vector3.MoveTowards(stroke,wish*2.35f,dt*5.6f);
         // Short reach ahead of the chest. Lift over a submerged coping, then let the feet settle.
         int mask=1|(1<<11);
         RaycastHit hit;
         Vector3 top=new Vector3(feet.x,level+.12f,feet.z);
-        if(Physics.Raycast(top,Vector3.down,out hit,Mathf.Max(target+.22f,1.02f),mask,QueryTriggerInteraction.Ignore)
+        if(depth<=target+.4f&&Physics.Raycast(top,Vector3.down,out hit,Mathf.Max(target+.22f,1.02f),mask,QueryTriggerInteraction.Ignore)
             && hit.normal.y>.55f && hit.point.y<=level+.095f && feet.y>hit.point.y-.11f){
             Release();return;
         }
-        if(wish.sqrMagnitude>.01f&&Physics.Raycast(top+wish.normalized*.85f,Vector3.down,out hit,target+.25f,mask,QueryTriggerInteraction.Ignore)
+        if(depth<=target+.4f&&wish.sqrMagnitude>.01f&&Physics.Raycast(top+wish.normalized*.85f,Vector3.down,out hit,target+.25f,mask,QueryTriggerInteraction.Ignore)
             &&hit.normal.y>.55f)target=Mathf.Min(target,Mathf.Max(.22f,level-hit.point.y-.15f));
-        if(hop && depth<=target+.51f){
+        if(hop && (submerged||depth>target+.51f)){
+            // A press starts the entire ascent, even if the swimmer is still
+            // looking down. Re-arm diving once the forward dive input clears.
+            surfacing=true;submerged=false;hop=false;
+        }
+        if(hop){
             hop=false;
             float takeoff=Mathf.Sqrt(2f*Mathf.Abs(Physics.gravity.y)*p.GetGravityStrength()*(depth+.63f));
             p.SetVelocity(stroke+Vector3.up*Mathf.Min(takeoff,7.7f));
@@ -102,7 +114,22 @@ namespace Nightjar {
         }
         hop=false;
         float v=Mathf.Clamp((depth-target)*4.2f,-1.55f,2.55f);
-        if(along>.4f&&gaze.y<-.72f&&depth<5f)v=Mathf.Lerp(v,-1.75f,Mathf.InverseLerp(.72f,.95f,-gaze.y)*along);
+        if(surfacing && depth<=target+.15f && vertical>-.04f)surfacing=false;
+        if(!surfacing && !submerged && vertical<-.075f){
+            submerged=true;
+            heldDepth=Mathf.Max(target,depth);
+        }
+        if(submerged){
+            // The small Trials basin sits above a shallower respawn plane.
+            // Keep a safety margin in both it and the full Sound.
+            Vector4 pool=boundsXZ[0];
+            float limit=Mathf.Min(pool.z-pool.x,pool.w-pool.y)<100f?6f:21f;
+            heldDepth=Mathf.Clamp(heldDepth-vertical*2.25f*dt,target,limit);
+            // Resist winding up a large command against the bed or a roof.
+            heldDepth=Mathf.Clamp(heldDepth,depth-.52f,depth+.52f);
+            v=Mathf.Clamp((depth-heldDepth)*5.4f,-2.3f,2.55f);
+            if(vertical>.04f && depth<=target+.14f && heldDepth<=target+.02f)submerged=false;
+        }
         // Velocity only. The SDK retains gravity, voice, land speed, jump and player ownership.
         p.SetVelocity(stroke+Vector3.up*v);
     }
