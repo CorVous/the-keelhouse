@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Evenfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+var g=roots.Single(t=>t.name=="Rain Comb");
+var cs=g.GetComponentsInChildren<MeshFilter>().Where(t=>t.name.Contains("Menders")||t.name.Contains("Peat")||t.transform.parent.name.Contains("Menders")).ToArray();
+var list=new List<string>();
+foreach(var t in cs){
+ var m=t.sharedMesh;var ts=m.triangles;var vs=m.vertices;
+ list.Add(t.name+" "+m.name+" "+vs.Length+" "+ts.Length+" "+m.subMeshCount+" "+m.GetVertexBufferStride(0)+" "+t.GetComponent<MeshRenderer>().sharedMaterial.name);
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+m.name+".bin"))){
+ b.Write(vs.Length);b.Write(ts.Length);
+ foreach(var v in vs){var q=t.transform.TransformPoint(v);b.Write(q.x);b.Write(q.y);b.Write(q.z);}
+ foreach(int k in ts)b.Write(k);}
+}
+return new{list,scene.isDirty};

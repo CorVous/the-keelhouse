@@ -1,0 +1,20 @@
+if(!save||check||patched.Count!=5||heights.Any(x=>x.StartsWith("New")))return "Check walk";
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Step.unity")))return "Scene changed";
+for(int i=0;i<4;i++)Set(i,originals[i]);Set(4,oldFoot);
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(patched[0],path);
+ foreach(var m in patched.Skip(1))AssetDatabase.AddObjectToAsset(m,path);
+ EditorUtility.SetDirty(patched[0]);AssetDatabase.SaveAssetIfDirty(patched[0]);
+}finally{AssetDatabase.StopAssetEditing();}
+var held=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().ToArray();
+if(held.Length!=5||patched.Any(m=>!held.Contains(m)))return "Import mismatch";
+Undo.IncrementCurrentGroup();int step=Undo.GetCurrentGroup();
+var touched=filters.Cast<UnityEngine.Object>().Concat(new UnityEngine.Object[]{foot,bearer.GetComponent<MeshCollider>(),peat.GetComponent<MeshCollider>()}).ToArray();
+Undo.RecordObjects(touched,"Refit Menders catwalk");
+for(int i=0;i<5;i++)Set(i,patched[i]);
+foreach(var t in touched)EditorUtility.SetDirty(t);
+Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(step);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+done=true;

@@ -1,0 +1,111 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Evenfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+var rain=roots.Single(t=>t.name=="Rain Comb");
+var meshes=rain.GetComponentsInChildren<MeshFilter>();
+var deck=meshes.Single(m=>m.name=="Menders catwalk deck");
+var bearer=meshes.Single(m=>m.name=="Menders catwalk frames");
+var horizon=bearer.GetComponentsInChildren<MeshFilter>().Single(m=>m!=bearer);
+var peat=meshes.Single(m=>m.name=="Rain Peat");
+var filters=new[]{bearer,horizon,peat,deck};
+var originals=filters.Select(m=>m.sharedMesh).ToArray();
+var foot=deck.GetComponent<MeshCollider>();
+var oldFoot=foot.sharedMesh;
+var patched=new List<Mesh>();
+var path="Assets/Nightjar/Keelhouse/Evenfall/Abutment.asset";bool save=@save@,check=@check@;
+if(check!=System.IO.File.Exists(path))return "Unexpected assets";
+var sources=new[]{"Assets/Nightjar/Keelhouse/Spool/Menders catwalk frames.asset","Assets/Nightjar/Keelhouse/Reach/Models/6c74d2cbbd0d50441ac599b2fe109e16.asset","Assets/Nightjar/Keelhouse/Outer Works/Rain Peat.asset"};
+if(!check)System.IO.File.WriteAllText(outdir+"Horizon.txt",sources[1]);
+void Set(int i,Mesh m){
+ if(i==4){foot.sharedMesh=m;return;}
+ var f=filters[i];f.sharedMesh=m;
+ if(i<3&&i!=1)f.GetComponent<MeshCollider>().sharedMesh=m;
+}
+bool done=false;
+try{
+ for(int i=0;i<3;i++){
+  var f=filters[i];var src=AssetDatabase.LoadAllAssetsAtPath(sources[i]).OfType<Mesh>().Single(t=>t.name==new[]{"Menders catwalk frames","Reach Menders catwalk frames","Rain Peat"}[i]);
+  if(!check&&src!=originals[i])return "Wrong input";
+  var m=UnityEngine.Object.Instantiate(src);patched.Add(m);
+  m.name=new[]{"Seated crossbeams","Distant crossbeams","Graded turf"}[i];
+  var v=m.vertices;var tr=m.triangles;
+  Vector3 Pos(int j)=>f.transform.TransformPoint(v[j]);
+  if(i<2){
+   var starts=i==0?new[]{360,720,968,1248,1704,2016}:new[]{204,404,556,724,980,1164};
+   foreach(var first in starts){
+    int offset=3*first,length=i==0?48:36;
+    var idx=tr.Skip(offset).Take(length).Distinct().ToArray();
+    var xx=idx.Max(j=>Pos(j).y);
+    if(Mathf.Abs(xx-idx.Min(j=>Pos(j).y)-.66f)>.002f)return "Beam dimensions";
+    if(tr.Take(offset).Concat(tr.Skip(offset+length)).Intersect(idx).Any())return "Shared edge";
+    foreach(int j in idx)v[j]=f.transform.InverseTransformPoint(Pos(j)-Vector3.up*.367f);
+   }
+  }else{
+   for(int k=0;k<v.Length;k++){
+    var p=Pos(k);
+    if(p.x<1239.9f||p.x>1248.1f)continue;
+    if(Mathf.Abs(p.z-770)<.02f)p.y=p.x<1241?16.485f:16.355f;
+    else if(Mathf.Abs(p.z-766)<.02f)p.y=p.x<1241?16.93f:16.65f;
+
+    else continue;
+    v[k]=f.transform.InverseTransformPoint(p);
+   }
+  }
+  if(i<2)for(int j=0;j<v.Length;j++){
+   var p=Pos(j);if(Mathf.Abs(p.x-1243f)<.001f&&p.y>27.7f&&Mathf.Abs(p.z-786)<1.38f)v[j]=f.transform.InverseTransformPoint(p+Vector3.right*.5f);
+  }
+  m.vertices=v;m.RecalculateBounds();
+  if(i<2){
+   var ps=v.ToList();var ns=m.normals.ToList();var colors=m.colors32.ToList();var ids=m.triangles.ToList();
+   using(var rd=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Landing trim.bin"))){
+    for(int j=0;j<1056;j++){
+     Vector3 Vec()=>new Vector3(rd.ReadSingle(),rd.ReadSingle(),rd.ReadSingle());
+     ps.Add(f.transform.InverseTransformPoint(Vec()));ns.Add(f.transform.InverseTransformDirection(Vec()));colors.Add(new Color32(rd.ReadByte(),rd.ReadByte(),rd.ReadByte(),rd.ReadByte()));
+    }
+    for(int j=0;j<624*3;j++)ids.Add(rd.ReadUInt16()+v.Length);
+    if(rd.BaseStream.Position!=rd.BaseStream.Length)return "Trim mismatch";
+   }
+   m.SetVertices(ps);m.SetNormals(ns);m.SetColors(colors);m.SetTriangles(ids,0);m.RecalculateBounds();
+  }
+  if(i==2)m.RecalculateNormals();
+  if(check&&(!m.vertices.SequenceEqual(originals[i].vertices)||!m.triangles.SequenceEqual(originals[i].triangles)))return "Saved mismatch";
+ }
+ var oak=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Reach/Bridges/452d15fab0661834e960ab4a8d28f119.asset");
+ var grade=AssetDatabase.LoadAllAssetsAtPath("Assets/Nightjar/Keelhouse/Evenfall/Grades.asset").OfType<Mesh>().Single(m=>m.name=="Grade 058");
+ if(!check&&(oak!=originals[3]||oldFoot!=grade))return "Wrong oak";
+ foreach(var original in new[]{oak,grade}){
+  var m=UnityEngine.Object.Instantiate(original);patched.Add(m);
+  m.name=original==oak?"Scribed oak":"Scribed grade";
+  var vs=m.vertices;int n=0;
+  for(int i=0;i<vs.Length;i++){
+   var p=deck.transform.TransformPoint(vs[i]);
+   if(Mathf.Abs(p.x-1243f)<.002f&&p.y>28.1f){vs[i]=deck.transform.InverseTransformPoint(p+Vector3.right*.5f);n++;}
+  }
+  if(n==0)return "Uncut";m.vertices=vs;m.RecalculateBounds();
+  var existingMesh=original==oak?originals[3]:oldFoot;
+  if(check&&!existingMesh.vertices.SequenceEqual(vs))return "Wrong trim";
+ }
+ var heights=new List<string>();
+ void Sweep(string tag){
+  Physics.SyncTransforms();
+  var vs=deck.sharedMesh.vertices;var walk=deck.GetComponent<MeshCollider>();
+  for(int i=0;i<9;i++)for(int j=-4;j<=4;j++)for(int h=0;h<=160;h++){
+   int idx=16*i+8;float u=.5f+.098f*j;float t=(h+.1f)/160.2f;
+   var p=deck.transform.TransformPoint(Vector3.Lerp(Vector3.Lerp(vs[idx],vs[idx+1],u),Vector3.Lerp(vs[idx+3],vs[idx+2],u),t));
+   var hi=Physics.RaycastAll(p+Vector3.up*.46f,Vector3.down,.92f,~0,QueryTriggerInteraction.Ignore).Where(q=>q.normal.y>.55f).OrderBy(q=>q.distance).ToArray();
+   if(hi.Length==0)throw new Exception("Gap "+p);
+   if(hi[0].collider!=walk||Mathf.Abs(hi[0].point.y-p.y)>.004f)heights.Add(string.Join("\t",tag,i,j,h,hi[0].collider.name,p.ToString("F4"),hi[0].point.y-p.y));
+  }
+ }
+ if(!check)Sweep("Old");
+ if(!check)for(int k=0;k<5;k++)Set(k,patched[k]);
+ Sweep("New");
+ System.IO.File.WriteAllLines(outdir+"Bed"+(check?"Saved":"Preview")+".tsv",heights);
+ // ACTION
+ return new{n=heights.Count,scene.isDirty};
+}finally{
+ if(!done&&!check){for(int i=0;i<4;i++)if(originals[i]!=filters[i].sharedMesh)Set(i,originals[i]);if(foot.sharedMesh!=oldFoot)Set(4,oldFoot);}
+ foreach(var m in patched)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}
