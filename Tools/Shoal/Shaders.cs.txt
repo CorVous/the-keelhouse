@@ -1,0 +1,8 @@
+var filenames=new[]{"Assets/Nightjar/BasinAir.cginc","Assets/Nightjar/Keelhouse.shader","Assets/Nightjar/Keelhouse/Swifts/Rivetwork.shader","Assets/Nightjar/Littoral.shader"};
+foreach(var file in filenames){
+ AssetDatabase.ImportAsset(file,ImportAssetOptions.ForceSynchronousImport);
+ if(file.EndsWith(".shader")){
+  var sh=AssetDatabase.LoadAssetAtPath<Shader>(file);
+  if(!sh||ShaderUtil.ShaderHasError(sh))return "Shader error "+file+" "+string.Join(" ",ShaderUtil.GetShaderMessages(sh).Select(q=>q.message));
+ }
+}

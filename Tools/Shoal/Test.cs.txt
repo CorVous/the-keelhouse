@@ -1,0 +1,112 @@
+var links=new List<string>();var routes=new List<string>();var feet=new List<string>();
+var map=coll.ToDictionary(c=>c.name.Substring(5),c=>new HashSet<Vector3>(c.sharedMesh.vertices));
+var verts=meshes.Where(p=>p.Key.StartsWith("c")).ToDictionary(p=>p.Value,p=>p.Value.vertices.Take(36).ToArray());
+var treeNames=read("Trees");
+for(int i=0;i<living.Length;i++){
+ var a=living[i];if(treeNames[i][1]!=a.transform.parent.name)throw new Exception("Tree sequence");
+ var edge=map[anchors[i][7]];float max=0;
+ foreach(var f in a.transform.parent.GetComponentsInChildren<MeshFilter>()){
+  var rawKey=treeNames[i][3];
+  var level=f.name=="Living shell"?"0":f.name=="Whorls"?"1":"2";
+  if(f.sharedMesh!=meshes[variants[rawKey.Substring(0,rawKey.Length-1)+level]])throw new Exception("Variant");
+  var points=verts[f.sharedMesh];
+  foreach(var q in points){
+   var pt=f.transform.TransformPoint(q);
+   if(!edge.Contains(pt))max=Mathf.Max(max,Mathf.Sqrt(edge.Min(e=>(pt-e).sqrMagnitude)));
+  }
+ }
+ if(max>.001f)throw new Exception("Rim gap "+i+" "+max);
+ links.Add(i+"\t"+max);
+}
+foreach(var rec in read("Feet")){
+ float x=float.Parse(rec[2]),y=float.Parse(rec[3]),z=float.Parse(rec[4]),r=float.Parse(rec[5]);
+ float margin=999;
+ for(int k=0;k<17;k++){
+  var a=new Vector3(x,1,z)+(k==16?Vector3.zero:Quaternion.Euler(0,k*22.5f,0)*Vector3.right*r);
+  if(!bed.Raycast(new Ray(a,Vector3.down),out var hit,160))throw new Exception("Seabed");
+  margin=Mathf.Min(margin,hit.point.y-y);
+ }
+ feet.Add(string.Join("\t",rec[0],rec[1],margin,margin>.3?"ok":"gap"));
+}
+System.IO.File.WriteAllLines(outdir+stage+"Feet.tsv",feet);
+System.IO.File.WriteAllLines(outdir+stage+"Links.tsv",links);
+var up=Vector3.up*.62f;
+var detours=new List<string>();var priorPaths=new List<string>();
+var tests=new List<GameObject>();
+try{
+ foreach(var cr in coll){
+  var finger=cr.transform.Find("Spawn");
+  if(!finger)continue;
+  var go=EditorUtility.CreateGameObjectWithHideFlags("Temporary frill check",HideFlags.HideAndDontSave);
+  tests.Add(go);
+  go.AddComponent<MeshCollider>().sharedMesh=finger.GetComponent<MeshFilter>().sharedMesh;
+ }
+ Physics.SyncTransforms();
+foreach(var a in anchors){
+ var p=new Vector3(float.Parse(a[1]),float.Parse(a[2]),float.Parse(a[3]));
+ float min=float.Parse(a[6]);float r=float.Parse(a[4]);
+ var passage="None";
+ foreach(float y in new[]{-13f,-17f,-20f,-9f,-6f,-15f,-19f,-10.2f,-11f,-11.6f,-12.3f,-10.7f}){
+  if(y<p.y-1f&&y>min+1.4f){
+   var c=new Vector3(p.x,y,p.z);
+   if(Physics.CheckCapsule(c-up,c+up,.35f,-1,QueryTriggerInteraction.Ignore))continue;
+   var good=new List<Vector3>();
+   for(int j=0;j<36;j++){
+    var d=Quaternion.Euler(0,j*10,0)*Vector3.forward;
+    if(Physics.CapsuleCast(c-up,c+up,.35f,d,r*1.35f,-1,QueryTriggerInteraction.Ignore))continue;
+    foreach(var o in good)if(Vector3.Dot(d,o)<-.15f){
+     passage=(c+o*r*1.35f).ToString("F2")+" through "+c.ToString("F2")+" to "+(c+d*r*1.35f).ToString("F2");break;
+    }
+    if(passage!="None")break;
+    good.Add(d);
+   }
+  }
+  if(passage!="None")break;
+ }
+ routes.Add(a[0]+"\t"+passage);
+}
+System.IO.File.WriteAllLines(outdir+stage+"Lanes.tsv",routes);
+var dive=System.IO.File.ReadAllLines("Tools/Buttress/Output/SavedDive.txt").Select(l=>l.Trim('(',')').Split(',').Select(float.Parse).ToArray()).Select(a=>new Vector3(a[0],a[1],a[2])).ToArray();
+for(int j=1;j<dive.Length;j++){
+ var c=dive[j-1];var d=dive[j]-c;
+ if(Physics.CapsuleCast(c-up,c+up,.35f,d,out var obstruction,d.magnitude,-1,QueryTriggerInteraction.Ignore))throw new Exception("Blocked bell at "+c+" by "+obstruction.collider.name);
+}
+
+foreach(string pass in new[]{"Buttress","Holdfast"}){
+ foreach(var line in System.IO.File.ReadAllLines("Tools/"+pass+"/Output/SavedLanes.tsv")){
+  var pts=line.Split('\t').Last().Replace(" via ",";").Replace(" to ",";").Split(';').Select(w=>w.Trim('(',')').Split(',').Select(float.Parse).ToArray()).Select(b=>new Vector3(b[0],b[1],b[2])).ToArray();
+  var result="ok";
+  for(int j=1;j<pts.Length;j++){
+   var c=pts[j-1];var d=pts[j]-c;
+   foreach(var hit in Physics.CapsuleCastAll(c-up,c+up,.35f,d,d.magnitude,-1,QueryTriggerInteraction.Ignore))if(hit.collider.transform.parent==host.transform||hit.collider.name=="Temporary frill check")result=hit.collider.name;
+  }
+  priorPaths.Add(pass+"\t"+line.Split('\t')[0]+"\t"+result);
+ }
+}
+System.IO.File.WriteAllLines(outdir+stage+"Existing.tsv",priorPaths);
+
+foreach(var row in routes.Where(t=>t.EndsWith("None"))){
+ var a=anchors[int.Parse(row.Split('\t')[0])];float radius=float.Parse(a[4]);
+ var p=new Vector3(float.Parse(a[1]),0,float.Parse(a[3]));
+ string path="None";
+ foreach(float y in new[]{-4f,-6f,-3f,-7.5f}){
+  for(float mult=1.36f;mult<=2.05f;mult+=.1f){
+   var lane=new List<Vector3>();
+   for(int j=0;j<=108;j++){
+    var v=p+Vector3.up*y+Quaternion.Euler(0,j*5,0)*Vector3.right*mult*radius;
+    if(Physics.CheckCapsule(v-up,v+up,.35f,-1,QueryTriggerInteraction.Ignore)){lane.Clear();continue;}
+    if(lane.Count>0){
+     var c=lane.Last();var d=v-c;
+     if(Physics.CapsuleCast(c-up,c+up,.35f,d,d.magnitude,-1,QueryTriggerInteraction.Ignore))lane.Clear();
+    }
+    lane.Add(v);
+    if(lane.Count>=37){path=string.Join(";",lane.Select(v0=>v0.ToString("F3")));break;}
+   }
+   if(path!="None")break;
+  }
+  if(path!="None")break;
+ }
+ detours.Add(a[0]+"\t"+path);
+}
+System.IO.File.WriteAllLines(outdir+stage+"Bank.tsv",detours);
+}finally{foreach(var go in tests)UnityEngine.Object.DestroyImmediate(go);Physics.SyncTransforms();}

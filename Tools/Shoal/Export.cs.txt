@@ -1,0 +1,36 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Shoal/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var list=new List<string>();var col=new List<string>();
+var all=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).ToArray();
+var bed=all.Single(c=>c.name=="Skein 01 Silt shelf").GetComponent<MeshCollider>();
+int n=0;
+foreach(var c in all.Where(f=>f.name=="Living shell")){
+ var p=c.transform.parent; var m=c.sharedMesh; var t=c.transform;
+ var v=m.vertices.Select(w=>t.TransformPoint(w)).ToArray();var y=v.Min(w=>w.y);
+ var lower=Enumerable.Range(0,v.Length).Where(j=>v[j].y<y+.008f).ToArray();
+ var center=lower.Aggregate(Vector3.zero,(a,j)=>a+v[j])/lower.Length;
+ var bottom=bed.Raycast(new Ray(center+Vector3.up*60,Vector3.down),out var hit,240)?hit.point.y:0;
+ var hits=Physics.RaycastAll(new Vector3(center.x,2,center.z),Vector3.down,160,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).Take(7).Select(h=>h.collider.name+" @"+h.point.y.ToString("F1"));
+ list.Add(string.Join("\t",n,p.name,p.parent.name,m.name,center.x,center.y,center.z,bottom,lower.Length,t.lossyScale.y,string.Join("|",p.GetComponentsInChildren<Collider>().Select(a=>a.name+" "+a.GetType().Name+" "+a.bounds.min.y.ToString("F2"))),string.Join("|",hits),AssetDatabase.GetAssetPath(c.GetComponent<Renderer>().sharedMaterial),t.GetComponent<Renderer>().isPartOfStaticBatch));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+n+".raw"))){
+ var cols=m.colors32;var tri=m.triangles;
+ w.Write(v.Length);w.Write(tri.Length);
+ for(int k=0;k<v.Length;k++){
+  var a=v[k];var clr=cols.Length==v.Length?cols[k]:new Color32(255,255,255,255);
+  w.Write(a.x);w.Write(a.y);w.Write(a.z);w.Write(clr.r);w.Write(clr.g);w.Write(clr.b);w.Write(clr.a);
+ }
+ foreach(var i in tri)w.Write(i);
+ }
+ n++;
+}
+System.IO.File.WriteAllLines(outdir+"Trees.tsv",list);
+var s=bed.sharedMesh;
+using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Shelf.raw"))){
+ var tr=s.triangles;w.Write(s.vertexCount);w.Write(tr.Length);
+ foreach(var v in s.vertices){var a=bed.transform.TransformPoint(v);w.Write(a.x);w.Write(a.y);w.Write(a.z);}
+ foreach(var i in tr)w.Write(i);
+}
+return new{n,bed.name,scene.isDirty};

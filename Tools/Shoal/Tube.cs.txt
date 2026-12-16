@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Shoal/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var floor=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var report=new List<string>();
+for(int z=227;z<=520;z++)for(int x=219;x<=225;x++){
+ var pt=new Vector3(x,4,z);
+ var hits=Physics.RaycastAll(pt,Vector3.down,110,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).Where(h=>h.collider.name.Contains("tube")||h.collider.name.Contains("floor")||h.collider==floor).Select(h=>h.collider.name+"@"+h.point.y.ToString("F3"));
+ report.Add(x+"\t"+z+"\t"+string.Join("|",hits));
+}
+System.IO.File.WriteAllLines(outdir+"Tube.tsv",report);
+var q0=new Vector3(-194,-12,815);
+var rot=Quaternion.LookRotation(new Vector3(-206,-9,826)-q0,Vector3.up);
+var results=new List<string>();
+foreach(int x in new[]{918,1087}){
+ var dir=rot*new Vector3((x-640)/623.5f,(360-440)/623.5f,1).normalized;
+ var hits=Physics.RaycastAll(q0,dir,1300,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance);
+ results.Add(string.Join("|",hits.Take(8).Select(h=>h.collider.name+"@"+h.point.ToString("F2"))));
+}
+return new{centre=report[134*7+3],results};

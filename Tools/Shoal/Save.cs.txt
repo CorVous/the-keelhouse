@@ -1,0 +1,25 @@
+if(!save||check||meshes.Count!=322||coll.Count!=143||links.Count!=605||feet.Count!=1821||priorPaths.Count!=113||detours.Count!=3||detours.Any(a=>a.EndsWith("None"))||priorPaths.Any(a=>!a.EndsWith("ok"))||feet.Any(a=>a.EndsWith("gap")))return "Failed inspection";
+foreach(string k in new[]{"Feet","Links","Lanes","Bank","Existing"}){
+ if(!System.IO.File.ReadAllBytes(outdir+"Save"+k+".tsv").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+k+".tsv")))return "Changed test "+k;
+}
+if(!System.IO.File.Exists(outdir+"Final/Nurse.jpg"))return "Missing preview";
+clear();
+if(scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Unexpected scene change";
+var main=meshes[chunks[0][0]];
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(main,asset);
+ foreach(var m in meshes.Values.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+ EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+}finally{AssetDatabase.StopAssetEditing();}
+var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(held.Length!=meshes.Count||meshes.Values.Any(m=>!held.Contains(m))||scene.isDirty)return "Import";
+Undo.IncrementCurrentGroup();int number=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(name);
+try{
+ attach(true);
+ if(coll.Count!=143||filters.Any(f=>!held.Contains(f.sharedMesh)))throw new Exception("Reference");
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(number);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ installed=true;
+}catch{Undo.RevertAllDownToGroup(number);throw;}

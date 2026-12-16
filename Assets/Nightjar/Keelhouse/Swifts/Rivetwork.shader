@@ -155,7 +155,7 @@ Shader "Nightjar/Keelhouse Rivetwork"
         washed*=lerp(1.,float3(.42,.67,.53),shore);
         color=washed;
      }
-     color=BasinAir(color,range);
+     color=BasinColumn(color,range,i.world.y);
      #ifdef UNITY_COLORSPACE_GAMMA
      color=LinearToGammaSpace(color);
      #endif

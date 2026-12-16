@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Shoal/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var list=new List<string>();var st=new List<string>();
+var batch=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name=="Living shell").ToArray();
+for(int i=0;i<batch.Length;i++){
+ var q=batch[i];var p=q.transform.parent;var group=p.GetComponent<LODGroup>();var coll=p.GetComponent<MeshCollider>();
+ var line=new List<string>{i.ToString(),p.name,group?group.size.ToString():"-",coll?coll.sharedMesh.name:"None"};
+ if(group)foreach(var l in group.GetLODs()){
+  var mf=l.renderers.First().GetComponent<MeshFilter>();var m=mf.sharedMesh;var v=m.vertices;var ns=m.normals;var uv=m.uv;var c=m.colors32;
+  var y=v.Min(a=>a.y);
+  int count=0;
+  for(int j=0;j<v.Length;j++){
+   if(v[j].y>y+.0005f)continue;
+   var a=mf.transform.TransformPoint(v[j]);var b=mf.transform.TransformDirection(ns[j]);
+   st.Add(string.Join("\t",i,mf.name,j,a.x.ToString("R"),a.y.ToString("R"),a.z.ToString("R"),b.x,b.y,b.z,uv[j].x,uv[j].y,c[j].r,c[j].g,c[j].b));count++;
+  }
+  line.Add(mf.name+" "+count+" "+l.screenRelativeTransitionHeight);
+ }
+ list.Add(string.Join("\t",line));
+}
+System.IO.File.WriteAllLines(outdir+"Details.tsv",list);
+System.IO.File.WriteAllLines(outdir+"Rims.tsv",st);
+return new{st.Count,first=list[0],scene.isDirty};

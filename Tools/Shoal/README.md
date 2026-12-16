@@ -1,0 +1,9 @@
+# The drowned coast
+
+The White Forest continues to the shelf in four forms. The 605 existing crowns cover 6.3 km north to south. Three end in shallow ground, with a clear way around them. Each of the others has a tested passage under the tree. The longest exposed roots continue far below normal diving depth. Their dimensions follow the local silt shelf, with the same geometry used for collision. The finger-sized details have no player collision. Temporary copies include these in the passage tests.
+
+Use Unity 2022.3 and Python 3 from the Nightjar root. The Roslyn blocks are an installation record for a local copy of 48760fbd. Start with only the clean Keelhouse scene open. Survey, Export and Lip collect active objects, the tree sources, first rim of each level and the shelf. Models.tsv in Output records the 36 variants in first appearance order. The original asset meshes stay intact. Run python -B Tools/Shoal/grow.py. The new shared meshes only change the lower parts of the original models. Their first 36 positions, normals and growth coordinates match across levels.
+
+In Layout substitute Final, Save or Saved at @stage@. Insert Test at // TEST. Use Camera with @phase@ replaced by the stage at // PHOTO except for Save, which inserts Save at // SAVE. Final is temporary. The save requires a matching local snapshot and test outputs. Read back saved geometry, then run scene.py, pack.py and node Tools/Shoal/test.cjs. The large test inputs in Output include previous route data from Holdfast and Buttress. Check the gallery notes for limitations. The shader shares the submerged light path between two structural finishes and the trees. Dry wells use conservative exclusions. No new textures or runtime scripts.
+
+Remaining leads from the shore survey include unsupported post ends at Walking Wood and the Second Wash quay. Keep floating structures separate. Verify the earlier orchard shell near X 71 Z -7 against the new caisson wall.

@@ -66,7 +66,30 @@ Shader "Nightjar/White Forest"{
     float patina=1-smoothstep(-.4,2.8,p.y+.52*cloud.a);
     rgb*=lerp(float3(1,1,1),float3(.42,.84,.76),patina);
     if(d<65)rgb+=min(LightVolumeAdditiveSH_L0(p,n*.025,n,2),3)*(.21+rgb)*saturate(1-d/65);
-    rgb=BasinAir(rgb,d);
+    // Use the same wavelength-dependent water column as the silt shelf.
+    // Only the submerged part of a ray contributes to absorption.
+    float dz=-.608-p.y;
+    if(dz>0){
+      float sun=exp2(-.071*dz);
+      float3 filtered=lerp(float3(.14,.34,.41),float3(1.03,1.05,1.06),sun);
+      rgb*=filtered;
+      // Pale bands line the underside of each growth plate. Narrow seams
+      // fade out before they turn into sparkling lines in the distance.
+      float age=smoothstep(.6,3.1,dz);
+      float r=g*7.83+.82*cloud.g+.59*cloud.b+.39*chips.b;
+      float span=fwidth(r);
+      float crest=smoothstep(.53,.995,cos(r))*saturate(1-span*1.18);
+      float grain=smoothstep(.58,.98,cos(5*r+cloud.b*3))*saturate(1-span*3.6);
+      float3 tissue=lerp(float3(.64,.34,.21),float3(.13,.6,.55),id);
+      float3 mosaic=lerp(tissue,float3(.91,.79,.57),smoothstep(-.22,.38,cloud.r+cloud.g));
+      float3 glint=(.11+.24*crest+.083*grain+.26*glance)*(.52+.48*light)*mosaic;
+      rgb+=age*(.24+sun)*(glint+.17*film*film*glance);
+      rgb+=age*float3(.88,.76,.52)*(.04+.05*inside)*sun;
+      float lightTip=saturate(1-i.c.a);
+      float3 tip=lerp(float3(1.21,.30,.065),float3(.14,.9,.85),smoothstep(.17,.44,id));
+      rgb+=tip*lightTip*lightTip*(1.7+.38*cloud.r);
+    }
+    rgb=BasinColumn(rgb,d,p.y);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

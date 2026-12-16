@@ -1,0 +1,109 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Shoal/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var stage="@stage@";bool check=stage=="Saved",save=stage=="Save";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Shoal.asset";
+var living=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name=="Living shell").ToArray();
+var filters=living.SelectMany(c=>c.transform.parent.GetComponentsInChildren<MeshFilter>()).ToArray();
+var parent=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Single(t=>t.name=="The living banks");
+var name="The drowned coast";
+var mat=living.First().GetComponent<MeshRenderer>().sharedMaterial;
+if(stage=="First"||stage=="Second")AssetDatabase.ImportAsset("Assets/Nightjar/Littoral.shader",ImportAssetOptions.ForceSynchronousImport);
+if(ShaderUtil.ShaderHasError(mat.shader))return string.Join(" ",ShaderUtil.GetShaderMessages(mat.shader).Select(a=>a.message));
+if(living.Length!=605||filters.Length!=1815||parent.localToWorldMatrix!=Matrix4x4.identity||mat.name!="Tidal ivory")return "Selection "+living.Length+" "+filters.Length;
+if(check!=(parent.Find(name)!=null)||check!=System.IO.File.Exists(asset))return "Unexpected installation";
+if(save&&!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Changed scene";
+Func<string,string[][]> read=f=>System.IO.File.ReadAllLines(outdir+f+".tsv").Select(s=>s.Split('\t')).ToArray();
+var variants=read("Variants").ToDictionary(a=>a[1],a=>a[0]);
+var chunks=read("Chunks");var models=filters.Select(f=>f.sharedMesh).ToArray();
+var meshes=new Dictionary<string,Mesh>();
+var names=variants.Values.Concat(chunks.Select(r=>r[0])).Concat(chunks.Where(r=>r[3]!="0").Select(r=>r[0]+"d")).ToArray();
+var bed=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var anchors=read("Positions");
+var coll=new List<MeshCollider>();
+GameObject host=null;
+Func<string,bool,GameObject> make=(n,keep)=>keep?new GameObject(n):EditorUtility.CreateGameObjectWithHideFlags(n,HideFlags.HideAndDontSave);
+Action<bool> attach=keep=>{
+ if(check)host=parent.Find(name).gameObject;
+ else{
+  host=make(name,keep);
+  if(keep){host.transform.SetParent(parent,false);Undo.RegisterCreatedObjectUndo(host,name);}
+  for(int i=0;i<filters.Length;i++){
+    var mf=filters[i];Mesh m=meshes[variants[models[i].name]];
+    if(keep)Undo.RecordObject(mf,name);
+    mf.sharedMesh=m;
+    if(keep)EditorUtility.SetDirty(mf);
+  }
+ }
+ foreach(var row in chunks){
+  string k=row[0];
+  if(!check){
+   var o=make("Bank "+k,keep);o.transform.SetParent(host.transform,false);
+   o.AddComponent<MeshFilter>().sharedMesh=meshes[k];var mr=o.AddComponent<MeshRenderer>();mr.sharedMaterial=mat;
+   mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   var block=o.AddComponent<MeshCollider>();block.sharedMesh=meshes[k];
+   if(row[3]!="0"){
+    var small=make("Spawn",keep);small.transform.SetParent(o.transform,false);
+    var deco=meshes[k+"d"];small.AddComponent<MeshFilter>().sharedMesh=deco;
+    var vr=small.AddComponent<MeshRenderer>();vr.sharedMaterial=mat;vr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    var lod=small.AddComponent<LODGroup>();var b=deco.bounds;
+    lod.SetLODs(new[]{new LOD(.45f,new Renderer[]{vr})});lod.size=.9f*(b.extents.magnitude+86);lod.localReferencePoint=b.center;
+   }
+  }
+  var obj=host.transform.Find("Bank "+k);
+  var cc=obj.GetComponent<MeshCollider>();
+  if(!cc||!cc.enabled||cc.sharedMesh!=meshes[k]||obj.GetComponent<MeshFilter>().sharedMesh!=cc.sharedMesh||obj.GetComponent<Renderer>().sharedMaterial!=mat)throw new Exception("Root "+k);
+  if(row[3]!="0"&&obj.Find("Spawn").GetComponent<MeshFilter>().sharedMesh!=meshes[k+"d"])throw new Exception("Growth "+k);
+  coll.Add(cc);
+ }
+ Physics.SyncTransforms();
+};
+Action clear=()=>{
+ if(!check){
+  if(host)UnityEngine.Object.DestroyImmediate(host);
+  for(int i=0;i<filters.Length;i++)filters[i].sharedMesh=models[i];
+  coll.Clear();Physics.SyncTransforms();
+ }
+};
+bool installed=false;
+try{
+ if(check){
+  foreach(var m in AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>())meshes[m.name=="Shoal"?chunks[0][0]:m.name.Substring(6)]=m;
+  if(meshes.Count!=names.Length)return "Asset count";
+ }
+ foreach(var key in names){
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+key+".dat"))){
+   int n=r.ReadInt32(),nt=r.ReadInt32();var v=new Vector3[n];var co=new Color32[n];var uv=new Vector2[n];var norm=new Vector3[n];var ts=new int[nt];
+   for(int j=0;j<n;j++){
+    v[j]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    norm[j]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    co[j]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+    uv[j]=new Vector2(r.ReadSingle(),r.ReadSingle());
+   }
+   for(int j=0;j<nt;j++)ts[j]=r.ReadInt32();
+   if(n>65534||r.BaseStream.Length!=r.BaseStream.Position)return "Input length";
+   if(check){
+    var m=meshes[key];
+    if(!v.SequenceEqual(m.vertices)||!uv.SequenceEqual(m.uv)||!co.SequenceEqual(m.colors32)||!ts.SequenceEqual(m.triangles))return "Saved mesh mismatch "+key;
+   }else{
+    var m=new Mesh{name=key==chunks[0][0]?"Shoal":"Shoal "+key};
+    meshes.Add(key,m);m.vertices=v;m.colors32=co;m.uv=uv;m.triangles=ts;
+    m.RecalculateNormals();var ns=m.normals;
+    for(int j=0;j<n;j++)if(norm[j].sqrMagnitude>.1f)ns[j]=norm[j];
+    m.normals=ns;m.RecalculateBounds();
+   }
+  }
+ }
+ attach(false);
+ // TEST
+ // PHOTO
+ // SAVE
+ return new{stage,scene.isDirty,count=coll.Count,filters=filters.Length,meshCount=meshes.Count,links=links.Count,blocked=routes.Count(r=>r.EndsWith("None")),shortFeet=feet.Count(r=>r.EndsWith("gap"))};
+}finally{
+ if(!check&&!installed){
+  clear();
+  foreach(var m in meshes.Values)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);
+ }
+}

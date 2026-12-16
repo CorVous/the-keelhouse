@@ -111,7 +111,7 @@ Shader "Nightjar/Keelhouse Clay"
         if(range<218)washed*=KeelFinish(i.world,n,i.tint,range,eye);
         color=washed;
      }
-     color=BasinAir(color,range);
+     color=BasinColumn(color,range,i.world.y);
      #ifdef UNITY_COLORSPACE_GAMMA
      color=LinearToGammaSpace(color);
      #endif
