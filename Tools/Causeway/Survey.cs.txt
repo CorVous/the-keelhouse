@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Causeway/Output/";Physics.SyncTransforms();
+var region=new Bounds(new Vector3(301,15,-549),new Vector3(265,46,182));
+var all=scene.GetRootGameObjects();
+var nearby=all.SelectMany(g=>g.GetComponentsInChildren<Renderer>()).Where(r=>r.bounds.Intersects(region)).ToList();
+System.IO.File.WriteAllLines(dir+"east.tsv",nearby.Select(r=>r.transform.root.name+"\t"+r.name+"\t"+r.bounds.center.ToString("F3")+"\t"+r.bounds.extents.ToString("F3")+"\t"+(r.sharedMaterial?r.sharedMaterial.name:"")));
+var deck=new List<string>();for(int i=0;i<=260;i++)for(int k=0;k<=170;k++){
+ int x=170+i,z=-634+k;
+ foreach(var hit in Physics.RaycastAll(new Vector3(x,47,z),Vector3.down,47,-1,QueryTriggerInteraction.Ignore)){
+  if(hit.normal.y<.8)continue;
+  deck.Add(x+"\t"+z+"\t"+hit.point.y.ToString("F3")+"\t"+hit.collider.name);
+ }
+}
+System.IO.File.WriteAllLines(dir+"survey.tsv",deck);
+return new{nearby.Count,points=deck.Count,scene.isDirty};

@@ -1,0 +1,40 @@
+if(total!=3679||misses.Count+obstacles.Count>0)return report;
+ var levels=store.GetComponentsInChildren<LODGroup>();
+ if(levels.Length!=7||store.GetComponentsInChildren<BoxCollider>().Length!=27)return "Layout";
+ for(int i=0;i<7;i++){
+  var g=store.transform.GetChild(i);var pair=g.GetComponent<LODGroup>().GetLODs();
+  if(pair.Length!=2||pair[1].screenRelativeTransitionHeight!=0)return "Distance";
+  for(int j=0;j<2;j++){
+   var r=pair[j].renderers.Single();var m=r.GetComponent<MeshFilter>().sharedMesh;var source=meshes[i+7*j];
+   if(!r.enabled||r.sharedMaterial!=mat||!AssetDatabase.Contains(m)||m.name!=source.name||r.transform.position!=V(specs[i],2)||!m.triangles.SequenceEqual(source.triangles)||!m.vertices.SequenceEqual(source.vertices)||!m.colors32.SequenceEqual(source.colors32)||!m.normals.SequenceEqual(source.normals))return "Mismatch "+m.name;
+  }
+ }
+ var walk=store.GetComponentInChildren<MeshCollider>().sharedMesh;
+ if(!AssetDatabase.Contains(walk)||!walk.triangles.SequenceEqual(contact.triangles)||!walk.vertices.SequenceEqual(contact.vertices))return "Walking mesh";
+ var samples=new List<string>();
+ foreach(var car in scene.GetRootGameObjects().Single(r=>r.name=="Quay railway").GetComponentsInChildren<Transform>().Where(t=>t.name=="Cabin 04"||t.name=="Cabin 10")){
+  var rs=car.GetComponentsInChildren<Renderer>();
+  if(rs.Length==0)continue;
+  var bot=rs.Min(r=>r.bounds.min.y)-car.position.y;
+  var far=rs.Max(r=>new Vector2(Mathf.Abs(r.bounds.center.x-car.position.x)+r.bounds.extents.x,Mathf.Abs(r.bounds.center.z-car.position.z)+r.bounds.extents.z).magnitude);
+  samples.Add(car.name+"\t"+car.position.ToString("F4")+"\t"+bot+"\t"+far);
+ }
+ System.IO.File.WriteAllLines(dir+"Clearance.tsv",samples);
+ report.AddRange(samples);
+ System.IO.Directory.CreateDirectory(dir+"Saved");
+var host=EditorUtility.CreateGameObjectWithHideFlags("Crossing study",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1152,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1152,720,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ foreach(var view in System.IO.File.ReadAllLines("Tools/Causeway/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1152,720),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(dir+"Saved/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
