@@ -1,5 +1,14 @@
 # The Keelhouse
 
+Open [Keelhouse](Assets/Scenes/Keelhouse.unity) for the world. Use **Tools → Nightjar → Open trials** for [Keelhouse Trials](Assets/Scenes/Keelhouse%20Trials.unity), then **Leave trials** to return. Save edits before switching. The third scene, Nightjar, is retained for its baked lighting reference. Keep adjacent data directories intact. Use commits for revisions of the two working scenes.
+
+## History
+
+- `upload/keelhouse-v1` preserves the scene bytes from the private upload and the separate Recital Trials scene under their stable paths. The two scenes have distinct world IDs.
+- `archive/scene-shelf` contains all 107 earlier scene files and their original metadata with the shared assets present at migration time. Historical scene files do not reconstruct every past version of a dependency. The original files called Keelhouse and Keelhouse Trials on this tag are early studies. The uploaded sources on the tag were Keelhouse Yoke and Keelhouse Recital Trials.
+- List earlier files with `git ls-tree -r --name-only archive/scene-shelf -- Assets/Scenes`. To inspect a snapshot, run `git archive --format=zip --output="../Yoke-review.zip" archive/scene-shelf -- "Assets/Scenes/Keelhouse Yoke.unity" "Assets/Scenes/Keelhouse Yoke.unity.meta"` from this directory with an unused output filename. Extract outside Unity. Keep duplicate GUIDs out of Assets.
+- Some one-off editor generators refer to historical scenes. Use the working scenes directly for normal editing and testing.
+
 A VRChat world set in a working reef yard. Lockwater sits along the interior waterline. Start with the [creative brief](Concepts/Keelhouse/Creative%20brief.md) and [asset ledger](Concepts/Keelhouse/Asset%20ledger.md).
 
 ## Local project

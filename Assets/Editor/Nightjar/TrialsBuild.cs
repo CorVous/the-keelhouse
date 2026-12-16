@@ -23,41 +23,18 @@ namespace Nightjar {
     }
     const string QuOrigin="Nightjar.Trials.ReturnScene";
     [MenuItem("Tools/Nightjar/Leave trials")] static void QuLeave(){
-        if(SceneManager.GetActiveScene().path==QuRecital || SceneManager.GetActiveScene().path==QuSweep){
-            HpClean();
-            var origin=SessionState.GetString(QuOrigin,QuYardWorld);
-            if(!origin.StartsWith("Assets/Scenes/Keelhouse ",StringComparison.Ordinal)||origin.EndsWith(" Trials.unity",StringComparison.Ordinal)||!File.Exists(origin))origin=QuYardWorld;
-            EditorSceneManager.OpenScene(origin);
-            SessionState.EraseString(QuOrigin);
-            return;
-        }
-        if(QuSafe().path!=QuScene)return;
-        var current=File.Exists(ByScene)&&File.Exists(ByOut+"/Walk.txt")?ByScene:File.Exists(UtScene)&&File.Exists(UtOut+"/Lines.tsv")?UtScene:File.Exists(GsScene)&&File.Exists(GsOut+"/After/Views.tsv")?GsScene:File.Exists(WaScene)?WaScene:File.Exists(HpScene)?HpScene:NkScene;
-        // After an editor restart use the scene that passed the latest saved Trials comparison.
-        string report=QuOut+"/Saved/Current.tsv";
-        if(File.Exists(report)){
-            var cols=(File.ReadLines(report).FirstOrDefault()??"").Split('\t');
-            if(cols.Length==5&&cols[0]=="Script"&&cols[4]=="Trials"&&cols[3].Length>0&&cols[3].All(c=>char.IsLetterOrDigit(c)||c==' ')){
-                string reviewed="Assets/Scenes/Keelhouse "+cols[3]+".unity";
-                if(reviewed!=QuScene&&File.Exists(reviewed))current=reviewed;
-            }
-        }
-        var path=SessionState.GetString(QuOrigin,current);
-        if(!File.Exists(path)||path==QuScene||!path.StartsWith("Assets/Scenes/Keelhouse ",StringComparison.Ordinal))path=NkScene;
-        EditorSceneManager.OpenScene(path);
-        SessionState.EraseString(QuOrigin);
+        QuSwitchScene(QuScene,SceneFile);
     }
-    const string QuSweep="Assets/Scenes/Keelhouse Sweep Trials.unity";
-    const string QuRecital="Assets/Scenes/Keelhouse Recital Trials.unity";
-    const string QuYardWorld="Assets/Scenes/Keelhouse Brocade.unity";
     [MenuItem("Tools/Nightjar/Open trials")] static void QuOpenRecital(){
+        QuSwitchScene(SceneFile,QuScene);
+    }
+    static void QuSwitchScene(string from,string to){
         HpClean();
         string here=SceneManager.GetActiveScene().path;
-        if(here==QuRecital)return;
-        if(!here.StartsWith("Assets/Scenes/Keelhouse ",StringComparison.Ordinal)||!File.Exists(here))throw new Exception("Open a saved Keelhouse scene");
-        if(!File.Exists(QuRecital))throw new FileNotFoundException(QuRecital);
-        if(!here.EndsWith(" Trials.unity",StringComparison.Ordinal))SessionState.SetString(QuOrigin,here);
-        EditorSceneManager.OpenScene(QuRecital);
+        if(here==to)return;
+        if(here!=from)throw new Exception("Open "+from+" first");
+        if(!File.Exists(to))throw new FileNotFoundException(to);
+        EditorSceneManager.OpenScene(to);
     }
     // Earlier generation and playtest tools still target their original layout.
     static void QuOpen(){
@@ -67,8 +44,9 @@ namespace Nightjar {
         SessionState.SetString(QuOrigin,path);
         EditorSceneManager.OpenScene(QuScene);
     }
-    [MenuItem("Tools/Nightjar/Build trials")]
+    // Historic Needle conversion. The live Trials scene has its own world ID.
     static void QuBuild(){
+        if(File.Exists(QuScene))throw new InvalidOperationException("Protecting the existing Trials scene.");
         var s=QuSafe();
         if(s.path!=NkScene)s=EditorSceneManager.OpenScene(NkScene);
         var source=AssetDatabase.LoadAssetAtPath<Material>(Dir+"/Lace/Water/Sound.mat");

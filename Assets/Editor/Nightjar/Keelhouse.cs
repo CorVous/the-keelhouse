@@ -542,9 +542,10 @@ namespace Nightjar
             EditorUtility.SetDirty(mat);return mat;
         }
 
-        [MenuItem("Tools/Nightjar/Block Keelhouse")]
+        // Historic blockout generator. Never overwrite the working scene.
         static void Build()
         {
+            if(File.Exists(SceneFile))throw new InvalidOperationException("Protecting the existing Keelhouse scene.");
             var source=SceneManager.GetActiveScene();
             if(source.path!=District.ScenePath || EditorApplication.isPlayingOrWillChangePlaymode || !GameObject.Find(District.RootName))
                 throw new Exception("Run with Lockwater active in Edit mode.");
