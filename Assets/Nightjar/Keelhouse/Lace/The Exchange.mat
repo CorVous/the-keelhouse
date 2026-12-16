@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: The Exchange
+  m_Shader: {fileID: 4800000, guid: a8dd264090eb98d4a93226398f64cb42, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Bronze:
+        m_Texture: {fileID: 2800000, guid: 0da1de1ce45903b48a9aebc8fc23cc1c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Field:
+        m_Texture: {fileID: 2800000, guid: 49e0f69ae5a223b4281de06bde35d88b, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Linen:
+        m_Texture: {fileID: 2800000, guid: 0ecbd010b4175014d9a9c55edd188780, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 0ee0749f924232243baf37f9ebc8b0b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Rush:
+        m_Texture: {fileID: 2800000, guid: 2706d4ebc59e68e4695fa37fab1f2d73, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Salt:
+        m_Texture: {fileID: 2800000, guid: ab9f5e52d895dc74b884ffbf2cb671e7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Stone:
+        m_Texture: {fileID: 2800000, guid: bba27c4cccc1c7d4099fdd633e96eb8a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _SunHeight: 48
+    - _UseRush: 1
+    m_Colors:
+    - _SunBounds: {r: 154, g: -126, b: 348, a: 260}
+  m_BuildTextureStacks: []

@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Shell lime 1
+  m_Shader: {fileID: 4800000, guid: 9d94fb8d0e217e34382d2e34ed795298, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Crown:
+        m_Texture: {fileID: 2800000, guid: 9c662626d03c9ba40ac969a53f31950a, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Dock:
+        m_Texture: {fileID: 2800000, guid: bf2b2accba3471a4991ca356ace1a1c5, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GripSkin:
+        m_Texture: {fileID: 2800000, guid: 0da1de1ce45903b48a9aebc8fc23cc1c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: a6d3a7d1e40a58b49b171b29ec5eb3af, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PaintSkin:
+        m_Texture: {fileID: 2800000, guid: 39da5de317c7aa64f82d4a55519d8cb5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SaltSkin:
+        m_Texture: {fileID: 2800000, guid: ab9f5e52d895dc74b884ffbf2cb671e7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _VaultSkin:
+        m_Texture: {fileID: 2800000, guid: e6759ecf6d7b40b48a2f00fc79904ce6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _FinishKind: 1.25
+    - _Ink: 0
+    - _NewSkins: 15
+    - _Vehicle: 0
+    - _Zone: 1
+    m_Colors:
+    - _Map: {r: 3, g: 1.51, b: 0.85, a: 0.17}
+  m_BuildTextureStacks: []

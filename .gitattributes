@@ -1,0 +1,24 @@
+# Preserve authored YAML bytes, GUIDs and original line endings across platforms.
+* -text
+*.unity diff
+*.meta diff
+*.prefab diff
+*.mat diff
+*.cs diff
+*.shader diff
+*.cginc diff
+
+# Generated Unity mesh buffers, texture assets and packaged source media.
+Assets/Nightjar/**/*.asset -text -diff
+Assets/Scenes/**/*.asset -text -diff
+*.fbx -text -diff
+*.FBX -text -diff
+*.blend -text -diff
+*.png -text -diff
+*.jpg -text -diff
+*.jpeg -text -diff
+*.tga -text -diff
+*.exr -text -diff
+*.wav -text -diff
+*.ogg -text -diff
+*.mp3 -text -diff

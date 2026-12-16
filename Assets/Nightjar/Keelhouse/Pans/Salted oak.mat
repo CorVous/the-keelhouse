@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Salted oak
+  m_Shader: {fileID: 4800000, guid: 8a8ccc26716ce29408d96e7e2cfaa118, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2000
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Bench:
+        m_Texture: {fileID: 2800000, guid: 2f29e7b2175092d47aad0bdcedf08415, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Feet:
+        m_Texture: {fileID: 2800000, guid: e38b40450026abb4dbd16a3f061cd8be, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Field:
+        m_Texture: {fileID: 2800000, guid: 9c662626d03c9ba40ac969a53f31950a, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 0ee0749f924232243baf37f9ebc8b0b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Depth: 1
+    - _Dst: 0
+    - _Finish: 0
+    - _Src: 1
+    m_Colors:
+    - _Map: {r: 2.06, g: 2.72, b: 0.79, a: 0.049}
+  m_BuildTextureStacks: []

@@ -1,0 +1,56 @@
+#ifndef NIGHTJAR_KEELSURFACE
+#define NIGHTJAR_KEELSURFACE
+sampler2D _VaultSkin,_PaintSkin,_GripSkin,_SaltSkin;
+float _FinishKind,_NewSkins;
+float JointKS(float x,float w,float aa){
+ return 1.-smoothstep(w-aa,w+aa,x);
+}
+// Coordinates stay in metres, including on sloping members. Moving stock supplies local p.
+half3 KeelFinish(float3 p,float3 n,float3 tint,float range,float3 v){
+ float3 a=abs(n);
+ float2 q=a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy;
+ bool masonry=_FinishKind<1.5 && (_FinishKind>1.1 || (tint.g>.17 && tint.r<tint.g*1.66 && tint.b<tint.r*1.48));
+ bool rail=!masonry && tint.r>tint.g*1.45 && tint.r>.12;
+ float2 fw=max(fwidth(q),.00001);
+ float fade=1-smoothstep(.011,.145,max(fw.x,fw.y));
+ float3 surface;
+ float3 l=normalize(float3(-.42,1.,-.295));
+ float salt=tex2D(_SaltSkin,q/float2(2.43,3.27)+.24*sin(q.yx*.39)).r;
+ salt=lerp(smoothstep(.27,.48,salt),salt,step(7.5,_NewSkins));
+ float spread=tex2D(_VaultSkin,q.yx*.063+q*.022).g;
+ float coarse=saturate(.72*spread+.22*cos(p.y*.77+spread)+.31);
+ if(masonry){
+    float3 cast=tex2D(_VaultSkin,q*.4).rgb;
+    float mortar=dot(cast,float3(.30,.58,.12));
+    float raw=clamp((mortar-.75)*2.85+1.,.52,1.42);
+    surface=lerp(1.,raw,.74)*(.85+.24*coarse);
+    float2 size=float2(3.66,1.83);
+    float2 panel=frac(q/size);
+    float2 d=min(panel,1-panel)*size;
+    float2 edge=d+float2(.003,.002)*(mortar-.3);
+    float seam=max(JointKS(edge.x,.009,fw.x),JointKS(edge.y,.011,fw.y));
+    float hole=length(d-float2(.245,.207));
+    float tie=JointKS(hole,.022,max(fw.x,fw.y));
+    float edgeLight=JointKS(abs(hole-.027),.005,max(fw.x,fw.y));
+    float3 t=frac(floor(q/size).xyx*float3(.127,.286,.674));
+    surface*=.97+.067*frac((t.x+t.z)*6.71+t.y*5.36);
+    surface*=1+fade*(.12*edgeLight-.39*seam-.63*tie);
+    surface+=salt*.71*smoothstep(.2,.81,coarse)*float3(1,.98,.88);
+ }else{
+    float3 sampleE=tex2D(_PaintSkin,q*.977).rgb;
+    float3 grip=tex2D(_GripSkin,q*2.857).rgb;
+    float enamel=dot(sampleE,float3(.28,.59,.13));
+    float bronze=dot(grip,float3(.3,.55,.15));
+    float wear=rail?bronze:enamel;
+    float height=lerp(1.,clamp(.57+wear*(rail?2.35:10.3),.54,1.56),.77);
+    surface=height*(.79+.27*coarse);
+    float rust=saturate((sampleE.r-sampleE.g)*5.4)*step(1.5,fmod(_NewSkins,4.));
+    surface*=lerp(float3(1,1,1),float3(2.4,.62,.32),rust*.88);
+    float glint=pow(saturate(dot(reflect(-v,n),l)),21);
+    float polish=saturate(.21+.72*n.y+.33*wear);
+    surface+=polish*(.49*glint+.18*max(0.,reflect(-v,n).y));
+    surface+=salt*.26*float3(.76,.95,1.)*(1-polish);
+ }
+ return lerp(1.,clamp(surface,.25,2.),1.-smoothstep(63.,218.,range));
+}
+#endif

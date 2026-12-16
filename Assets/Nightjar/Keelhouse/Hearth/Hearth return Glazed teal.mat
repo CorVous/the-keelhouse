@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hearth return Glazed teal
+  m_Shader: {fileID: 4800000, guid: 0b834c25694f2b947bcdf3d903be13b5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Bronze:
+        m_Texture: {fileID: 2800000, guid: 0da1de1ce45903b48a9aebc8fc23cc1c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Field:
+        m_Texture: {fileID: 2800000, guid: 90c3eefbe7967894fbf9d8aa189f299e, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Linen:
+        m_Texture: {fileID: 2800000, guid: 0ecbd010b4175014d9a9c55edd188780, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 0ee0749f924232243baf37f9ebc8b0b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Plaster:
+        m_Texture: {fileID: 2800000, guid: bbd1d0d4104b4544f9b2ff77134c0cf7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Salt:
+        m_Texture: {fileID: 2800000, guid: ab9f5e52d895dc74b884ffbf2cb671e7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Return: 4
+    m_Colors:
+    - _Base: {r: 0.27843136, g: 0.5294118, b: 0.5411765, a: 1}
+  m_BuildTextureStacks: []

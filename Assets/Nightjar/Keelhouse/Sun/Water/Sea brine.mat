@@ -1,0 +1,403 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sea brine
+  m_Shader: {fileID: 4800000, guid: 7e018b47cc1d059439656129107b3445, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _LIGHTVOLUMES_ON
+  - _REFLECTIONS_MANUAL_ON
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2900
+  stringTagMap:
+    MochieWaterMap: 7609dcf6b82ebb49|1014599ee23350cb2b47fc3ee9aaec51
+  disabledShaderPasses:
+  - SHADOWCASTER
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AreaLitMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BlendNoise:
+        m_Texture: {fileID: 2800000, guid: 352f401c145570f488487622cd5fdaa6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FlowMap:
+        m_Texture: {fileID: 2800000, guid: 923a20e8c8f439648bdf7025c790db42, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamNoiseTex:
+        m_Texture: {fileID: 2800000, guid: dfbb7eeed695dc14d82b08d887041406, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamTex:
+        m_Texture: {fileID: 2800000, guid: 6c6c8f6678ed78e4eb543b06dcbc5b8a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamTex2:
+        m_Texture: {fileID: 2800000, guid: 75c161495a7f6654db12a3cd484dab16, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LTCGI_amp:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LTCGI_mat:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LightMesh:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LightTex0:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LightTex1:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LightTex2:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LightTex3:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NoiseTexSSR:
+        m_Texture: {fileID: 2800000, guid: b7359cc7e3e84444b88656ff6c166220, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap0:
+        m_Texture: {fileID: 2800000, guid: 8c0fe4ffb1eaa3748a17395d8c9bd71a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap1:
+        m_Texture: {fileID: 2800000, guid: 4229641ad60880a4a8e7c5614adf58a3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMapCaustics0:
+        m_Texture: {fileID: 18700000, guid: 1c4dfc071ed1452d82f09ab3eb2404b6, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMapCaustics1:
+        m_Texture: {fileID: 18700000, guid: be7f1457e5a74a0bb53e78780ac1cf18, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMapFlipbook:
+        m_Texture: {fileID: 18700000, guid: a8c438561072d124da8228cedc01ac9d, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMapFlipbookCaustics:
+        m_Texture: {fileID: 18700000, guid: 23befa52e67e49409ba95d35da8e0efd, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OpacityMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflCube:
+        m_Texture: {fileID: 8900000, guid: ea8d5d0ea557a774c81aa5416f1e864f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RippleMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RoughnessMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TANoiseTex:
+        m_Texture: {fileID: 2800000, guid: c29b465ac9f3944508dfdf1555925ed5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _VertOffsetFlipbook:
+        m_Texture: {fileID: 18700000, guid: f9e27b340e9c5194199078a54772ec10, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _VertexOffsetMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterAirlightTable:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterMap:
+        m_Texture: {fileID: 18700000, guid: d186f1c29852ca34ab2502d630b3fdaa, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterMapHeights:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterMapMoments:
+        m_Texture: {fileID: 8949393132052301759, guid: d186f1c29852ca34ab2502d630b3fdaa,
+          type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterMapShoreFix:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AbsorptionDepth: 0.5
+    - _AbsorptionDistance: 5
+    - _AbsorptionToggle: 0
+    - _AdditiveLightVolumeStrength: 0.24
+    - _AdditiveLightVolumesToggle: 1
+    - _AreaLitRoughnessMult: 1
+    - _AreaLitSpecularOcclusion: 0
+    - _AreaLitStrength: 1
+    - _AreaLitToggle: 0
+    - _AudioLink: 0
+    - _AudioLinkBand: 0
+    - _AudioLinkStrength: 1
+    - _AutoRebake: 0
+    - _BAKERY_LMSPEC: 0
+    - _BakeryLMSpecStrength: 1
+    - _BakeryMode: 0
+    - _BaseColorDistortionStrength: 0.1
+    - _BaseColorFlowToggle: 1
+    - _BaseColorStochasticToggle: 0
+    - _BicubicSampling: 1
+    - _BlendNoiseSource: 0
+    - _BlurDepthAware: 0
+    - _BlurSamples: 16
+    - _BlurStr: 1.3
+    - _CausticsDisp: 0.5
+    - _CausticsOpacity: 1
+    - _CausticsSway: 1
+    - _CausticsToggle: 0
+    - _CrestFoamStrength: 3
+    - _CrestFoamThreshold: 0.185
+    - _CrestFoamToggle: 1
+    - _CullMode: 0
+    - _DepthEffectsToggle: 1
+    - _DistortionStrength: 0.27
+    - _DoFToggle: 0
+    - _DstBlend: 10
+    - _EdgeCalm: 0
+    - _EdgeFadeOffset: 1
+    - _EdgeFadePower: 300
+    - _EdgeFadeSSR: 0.1
+    - _EdgeFadeToggle: 0
+    - _EdgeFoamToggle: 1
+    - _EmissionDistortionStrength: 0
+    - _EmissionFlowToggle: 0
+    - _EmissionToggle: 0
+    - _Fade: 1.25
+    - _FalloffDepth: 10
+    - _FlowMapUV: 0
+    - _FlowSpeed: 0.25
+    - _FlowStrength: 0.3
+    - _FlowToggle: 0
+    - _FoamEdgeStrength: 1.5
+    - _FoamFlowToggle: 1
+    - _FoamMapUVSet: 0
+    - _FoamMode: 0
+    - _FoamNoiseTexStrength: 0.5
+    - _FoamNormalStrength: 1
+    - _FoamNormalToggle: 1
+    - _FoamPower: 200
+    - _FoamRoughness: 1
+    - _FoamStrength: 1
+    - _FoamSwayStrength: 1
+    - _FoamSwayThreshold: 1
+    - _FoamTex2Core: 0
+    - _FoamTexCore: 0
+    - _FoamThreshold: 0
+    - _FoamThreshold2: 0
+    - _FoamToggle: 0
+    - _FoamVertexColorChannel: 0
+    - _FogContribution: 1
+    - _FogDistance: 0.19
+    - _FogGradient: 0.13
+    - _FogShade: 0.75
+    - _FogSunGlow: 0.5
+    - _FogToggle: 1
+    - _GlobalTexCoordScaleUV: 0.11
+    - _GlobalTexCoordScaleWorld: 0.11
+    - _GodRaysLightmapThresholdMax: 0.3
+    - _GodRaysLightmapThresholdMin: 0
+    - _IndirectSaturation: 1
+    - _IndirectStrength: 1
+    - _LTCGI: 0
+    - _LTCGIRoughness: 1
+    - _LTCGISpecularOcclusion: 0
+    - _LTCGIStrength: 1
+    - _LightDirToggle: 0
+    - _LightVolumeBias: 0
+    - _LightVolumeSpecularity: 0
+    - _LightVolumeSpecularityStrength: 1
+    - _LightVolumeStrength: 1
+    - _LightVolumesToggle: 1
+    - _LightmapDistortion: 0.1
+    - _Metallic: 0
+    - _MetallicFlowToggle: 1
+    - _MirrorNormalOffsetSwizzle: 1
+    - _MochieMaterialVersion: 20002
+    - _Normal0StochasticToggle: 0
+    - _Normal1StochasticToggle: 0
+    - _NormalFlowToggle: 1
+    - _NormalMapFlipbookSpeed: 8
+    - _NormalMapFlipbookStrength: 0.2
+    - _NormalMapMode: 0
+    - _NormalStr0: 0.066
+    - _NormalStr1: 0.03762
+    - _Opacity: 1
+    - _OpaqueLights: 1
+    - _PlacedFoamToggle: 0
+    - _QueueOffset: -100
+    - _Radius: 1
+    - _RainToggle: 0
+    - _ReflStrength: 1.14
+    - _Reflections: 1
+    - _ReflectionsToggle: 1
+    - _RippleDensity: 4.712389
+    - _RippleScale: 24
+    - _RippleSize: 3.18
+    - _RippleSpeed: 10
+    - _RippleStr: 1.4
+    - _Roughness: 0.135
+    - _RoughnessFlowToggle: 1
+    - _SSR: 0
+    - _SSRSteps: 20
+    - _SSRStrength: 1
+    - _SnellsWindow: 1
+    - _SnellsWindowBrightness: 1.27
+    - _SpecStrength: 0.54
+    - _SpecularOcclusionStrength: 1
+    - _SpecularOcclusionToggle: 0
+    - _SpecularToggle: 1
+    - _SrcBlend: 1
+    - _StencilCompBack: 8
+    - _StencilCompFront: 8
+    - _StencilRef: 65
+    - _StencilWaterRef: 65
+    - _StencilWriteMask: 255
+    - _SubsurfaceStrength: 1
+    - _SubsurfaceThreshold: 0.5
+    - _SubsurfaceToggle: 0
+    - _TexCoordSpace: 1
+    - _TimeSource: 0
+    - _TransparencyMode: 2
+    - _UnderwaterStencilMask: 160
+    - _UnderwaterStencilRef: 128
+    - _UnderwaterToggle: 0
+    - _VRSSR: 1
+    - _VertOffsetFlipbookSpeed: 8
+    - _VertOffsetFlipbookStrength: 0.2
+    - _VertOffsetFlipbookToggle: 0
+    - _VertOffsetToggle: 0
+    - _VertexOffsetMaskChannel: 0
+    - _VertexOffsetMaskStrength: 1
+    - _VisualizeFlowmap: 0
+    - _VolumetricLighting: 0
+    - _WaterMapHeight: 962.9791
+    - _WaterMapSize: 512
+    - _WaterlineStencilComp: 3
+    - _WaveDirection0: 0
+    - _WaveDirection1: 335
+    - _WaveDirection2: 13
+    - _WaveDirection3: 350
+    - _WaveDirectionGlobal: 0
+    - _WaveScale0: 4
+    - _WaveScale1: 2
+    - _WaveScale2: 1.5
+    - _WaveScale3: 2
+    - _WaveScaleGlobal: 1.5
+    - _WaveSpeed0: 1
+    - _WaveSpeed1: 1.1
+    - _WaveSpeed2: 1.2
+    - _WaveSpeed3: 0.5
+    - _WaveSpeedGlobal: 3
+    - _WaveStrength0: 0.1
+    - _WaveStrength1: 0.1
+    - _WaveStrength2: 0.1
+    - _WaveStrength3: 0.1
+    - _WaveStrengthGlobal: 1
+    - _WaveToggle0: 1
+    - _WaveToggle1: 1
+    - _WaveToggle2: 1
+    - _WaveToggle3: 1
+    - _WaveWarpScale: 0.1
+    - _WaveWarpSpeed: 0.1
+    - _WaveWarpStrength: 1.5
+    - _WetnessDryingTime: 7
+    - _WetnessMapSize: 512
+    - _WetnessToggle: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _AbsorptionColor: {r: 0.34999996, g: 0.8, b: 0.85, a: 1}
+    - _BakedSunDir: {r: 0, g: 0, b: 0, a: 0}
+    - _BlendNoiseScale: {r: 2, g: 2, b: 0, a: 0}
+    - _CausticsColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 0.8862745, g: 1, b: 1, a: 1}
+    - _DepthTint: {r: 0.45882353, g: 0.7372549, b: 0.7137255, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _EmissionMapScroll: {r: 0, g: 0, b: 0, a: 0}
+    - _FlowMapScale: {r: 2, g: 2, b: 0, a: 0}
+    - _FoamColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FoamNoiseTexScale: {r: 3, g: 3, b: 0, a: 0}
+    - _FoamNoiseTexScroll: {r: 0.1, g: 0.1, b: 0, a: 0}
+    - _FoamTex2Scale: {r: 3, g: 3, b: 0, a: 0}
+    - _FoamTexScale: {r: 10, g: 10, b: 0, a: 0}
+    - _FoamTexScroll: {r: 0, g: 0, b: 0, a: 0}
+    - _LTCGI_SpecularColor: {r: 1, g: 1, b: 1, a: 1}
+    - _LightDir: {r: 0, g: 0.75, b: 1, a: 0}
+    - _MainTexScroll: {r: 0, g: 0.1, b: 0, a: 0}
+    - _NormalMapCausticsData0: {r: 0.29416287, g: 8, b: 0, a: 0}
+    - _NormalMapCausticsData1: {r: 0.399718, g: 8, b: 0, a: 0}
+    - _NormalMapFlipbookCausticsData: {r: 0.43865162, g: 8, b: 8, a: 16}
+    - _NormalMapFlipbookScale: {r: 3, g: 3, b: 0, a: 0}
+    - _NormalMapScale0: {r: 1.44, g: 2.08, b: 0, a: 0}
+    - _NormalMapScale1: {r: 4.12, g: 3.41, b: 0, a: 0}
+    - _NormalMapScroll0: {r: 0.0041514, g: -0.0087912, b: 0, a: 0}
+    - _NormalMapScroll1: {r: -0.006105, g: 0.0029304002, b: 0, a: 0}
+    - _OpacityMaskScroll: {r: 0, g: 0, b: 0, a: 0}
+    - _ReflCubeRotation: {r: 0, g: 0, b: 0, a: 0}
+    - _ReflTint: {r: 1, g: 1, b: 1, a: 1}
+    - _RestToUV0: {r: 1, g: 0, b: 0, a: 0}
+    - _RestToUV1: {r: 0, g: 1, b: 0, a: 0}
+    - _SpecTint: {r: 1, g: 1, b: 1, a: 1}
+    - _WaterArea: {r: -1000000, g: -1000000, b: 1000000, a: 1000000}
+    - _WaterMapHeightsUV: {r: 0, g: 0, b: 0, a: 0}
+    - _WaterMapMomentsInfo: {r: 1, g: 0, b: 0, a: 0}
+    - _WaterMapShoreFixUV: {r: 0, g: 0, b: 0, a: 0}
+    - _WaterMapUV: {r: 0.007623511, g: 0.009424867, b: -3.8503232, a: -13.439378}
+    - _WaterSunMapDir: {r: 0.63022256, g: 0.52991927, b: -0.56745493, a: 1}
+  m_BuildTextureStacks: []
