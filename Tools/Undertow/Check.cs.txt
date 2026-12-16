@@ -1,0 +1,15 @@
+var probes=new List<GameObject>();
+var hits=new List<string>();var samples=System.IO.File.ReadAllLines(dir+"Samples.tsv");
+try{
+ foreach(var f in store.GetComponentsInChildren<MeshFilter>().Where(q=>q.name!="Distant profile")){
+  var g=EditorUtility.CreateGameObjectWithHideFlags(f.name+" skin",HideFlags.HideAndDontSave);
+  probes.Add(g);g.transform.position=f.transform.position;g.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;
+ }
+ Physics.SyncTransforms();
+ foreach(var s in samples){
+  var p=V(s.Split('\t'),1);
+  foreach(var hit in Physics.OverlapCapsule(p-Vector3.up*.70f,p+Vector3.up*.70f,.38f,~0,QueryTriggerInteraction.Ignore))hits.Add(s+"\t"+hit.name);
+ }
+}finally{foreach(var g in probes)UnityEngine.Object.DestroyImmediate(g);Physics.SyncTransforms();}
+System.IO.File.WriteAllLines(dir+"Check.tsv",hits);
+if(hits.Count>0)return new{hits=hits.Count,example=hits.GroupBy(s=>s.Split('\t')[0]).Select(gr=>gr.First()).Take(9).ToArray()};

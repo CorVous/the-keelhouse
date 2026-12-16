@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Undertow/Output/";System.IO.Directory.CreateDirectory(outdir);
+var market=roots.Single(r=>r.name=="The Exchange and the long court");
+var pieces=market.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name.StartsWith("Wash Lace exchange piles")||r.name=="Wash Lace tied launches"||r.name.StartsWith("Wash Lace exchange boards")).ToList();
+foreach(var r in pieces){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ var v=m.vertices;var ix=m.triangles;
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+r.name+".bin"))){
+  w.Write(v.Length);w.Write(ix.Length);
+  foreach(var a in v){var p=r.localToWorldMatrix.MultiplyPoint3x4(a);w.Write(p.x);w.Write(p.y);w.Write(p.z);}
+  foreach(var j in ix)w.Write(j);
+ }
+}
+var queries=new List<string>();
+Physics.SyncTransforms();
+for(int x=-29;x<=47;x++){
+ for(int z=186;z<=339;z++){
+  var hits=Physics.RaycastAll(new Vector3(x,-.9f,z),Vector3.down,25,~0,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance);
+  foreach(var h in hits)queries.Add(string.Join("\t",x,z,h.point.y,h.collider.name));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Depth.tsv",queries);
+var phase="Initial";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Undertow/Survey.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Under the market",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+
+return new {pieces=pieces.Count,records=queries.Count,scene.isDirty};
