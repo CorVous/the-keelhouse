@@ -1,0 +1,22 @@
+if(total!=10360||misses.Count+obstacles.Count>0)return report;
+ var levels=store.GetComponentsInChildren<LODGroup>();
+ if(levels.Length!=5||store.GetComponentsInChildren<BoxCollider>().Length!=6)return "Layout";
+ for(int i=0;i<5;i++){
+  var g=store.transform.GetChild(i);var pair=g.GetComponent<LODGroup>().GetLODs();
+  if(pair.Length!=2||pair[1].screenRelativeTransitionHeight!=0)return "Distance";
+  for(int j=0;j<2;j++){
+   var r=pair[j].renderers.Single();var m=r.GetComponent<MeshFilter>().sharedMesh;var source=meshes[i+5*j];
+   if(!r.enabled||r.sharedMaterial!=mat||!AssetDatabase.Contains(m)||m.name!=source.name||r.transform.position!=store.transform.TransformPoint(V(specs[i],2))||!m.triangles.SequenceEqual(source.triangles)||!m.vertices.SequenceEqual(source.vertices)||!m.colors32.SequenceEqual(source.colors32)||!m.normals.SequenceEqual(source.normals))return "Mismatch "+m.name;
+  }
+ }
+ var walk=store.GetComponentInChildren<MeshCollider>().sharedMesh;
+ if(!AssetDatabase.Contains(walk)||!walk.triangles.SequenceEqual(contact.triangles)||!walk.vertices.SequenceEqual(contact.vertices))return "Walking mesh";
+
+ if(Vector3.Distance(store.transform.position,new Vector3(317.5f,704,347.5f))>.001f)return "Anchor";
+ report.Add("All ten meshes, walking surface, five near/far pairs and 6 solids present.");
+
+foreach(var line in System.IO.File.ReadAllLines(dir+"Solids.tsv")){
+ var a=line.Split('\t');
+ if(!store.GetComponentsInChildren<BoxCollider>().Any(c=>!c.isTrigger&&c.enabled&&c.name==a[0]&&c.transform.localPosition==V(a,1)&&c.size==V(a,4)))return "Changed contact "+line;
+}
+System.IO.File.WriteAllLines(dir+"Verified.txt",report);

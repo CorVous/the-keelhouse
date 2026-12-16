@@ -146,7 +146,10 @@ def verify():
   if not idx:
    before=split(original(files[0]))
    assert [k for k in before if before[k]!=docs.get(k)]==[(1660057539,9223372036854775807)]
-   assert collections.Counter(t for t,i in docs.keys()-before.keys())=={1:251,4:251,114:240,65:80,33:10,23:10}
+   # Limit the addition count to the seat tree so later districts can add roots.
+   _,new=tree('Gale - bench stations')
+   assert not new.keys()&before.keys()
+   assert collections.Counter(t for t,i in new)=={1:251,4:251,114:240,65:80,33:10,23:10}
 if __name__=='__main__':
  target=trial()
  if '--install' in sys.argv:

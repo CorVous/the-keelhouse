@@ -1,0 +1,17 @@
+
+// In a preview only, include visible geometry as temporary contact meshes.
+var visual=new List<MeshCollider>();
+try{
+ foreach(var group in store.GetComponentsInChildren<LODGroup>()){
+  var model=group.GetLODs()[0].renderers[0];
+  var mc=model.gameObject.AddComponent<MeshCollider>();mc.sharedMesh=model.GetComponent<MeshFilter>().sharedMesh;visual.Add(mc);
+ }
+ Physics.SyncTransforms();
+ var touches=new List<string>();
+ foreach(var line in System.IO.File.ReadAllLines(dir+"Walk.tsv")){
+  var a=line.Split('\t');var p=store.transform.TransformPoint(V(a,1));
+  foreach(var c in Physics.OverlapCapsule(p+.48f*Vector3.up,p+1.94f*Vector3.up,.36f,-1,QueryTriggerInteraction.Ignore))if(visual.Contains(c as MeshCollider))touches.Add(a[0]+" "+V(a,1).ToString("F2")+" "+c.name);
+ }
+ report.Add("visual intersections "+touches.Count);report.AddRange(touches.Take(4));System.IO.File.WriteAllLines(dir+"Clearance.txt",touches);
+}finally{foreach(var mc in visual)if(mc)UnityEngine.Object.DestroyImmediate(mc);}
+
