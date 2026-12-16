@@ -1,0 +1,192 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Rivetwork/Output/";System.IO.Directory.CreateDirectory(outdir);
+var selected=roots.SelectMany(r=>r.GetComponentsInChildren<MeshFilter>()).Where(c=>c.name.Contains("caisson wall")||c.name=="07  Calcified bearing trees"||c.name.StartsWith("Keel Grown pier ")).OrderBy(c=>c.name).ToArray();
+var items=Enumerable.Range(0,selected.Length).ToDictionary(i=>i,i=>(Component)selected[i]);
+
+string stage="@phase@";
+bool check=stage=="Saved",save=stage=="Save",done=false;
+var folder="Assets/Nightjar/Keelhouse/Swifts/";
+var file=folder+"Rivetwork.shader";
+AssetDatabase.ImportAsset(file,ImportAssetOptions.ForceSynchronousImport);
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(file);
+if(!shader||ShaderUtil.ShaderHasError(shader))return shader?string.Join(", ",ShaderUtil.GetShaderMessages(shader).Select(m=>m.message)):"No shader";
+
+var asset=folder+"Rivetwork.asset";
+var wallPath=folder+"Caissons.mat";var pierPath=folder+"Piers.mat";
+var parent=selected[0].transform.parent;
+var frames=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(q=>q.name=="East service gallery frames");
+var rain=frames.transform.parent;
+if(parent.name!="Keelhouse - reef yard"||rain.name!="Rain Comb"||parent.localToWorldMatrix!=Matrix4x4.identity||rain.localToWorldMatrix!=Matrix4x4.identity)return "Transform";
+var rf=new[]{frames,frames.transform.Find("Horizon detail").GetComponent<MeshFilter>(),frames.transform.Find("Gossamer long view").GetComponent<MeshFilter>()};
+var rc=frames.GetComponent<MeshCollider>();
+var fm=frames.GetComponent<Renderer>().sharedMaterial;
+var edits=selected.Select(q=>q.GetComponent<Renderer>()).ToArray();
+var chalk=AssetDatabase.LoadAssetAtPath<Material>(folder+"Structure/Chalk.mat");
+var keys=System.IO.File.ReadAllLines(outdir+"Chunks.txt").Append("gallery_high").ToArray();
+var names=new[]{"frames_near","frames_mid","frames_far"};
+
+var extras=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(q=>(q.name=="Head 1"||q.name=="Head 3")&&q.transform.parent.name=="The Keys").OrderBy(q=>q.name).SelectMany(q=>new[]{q,q.transform.Find(q.name+" at distance").GetComponent<MeshFilter>()}).ToArray();
+if(extras.Length!=4)return "Extra count";
+
+var oldHeads=extras.Select(q=>q.sharedMesh).ToArray();
+var priorRails=rf.Select(q=>q.sharedMesh).ToArray();var priorCol=rc.sharedMesh;
+var title="Rivetwork - ";
+if(!check&&(edits.Length!=12||edits.Any(e=>e.sharedMaterial!=chalk)||new[]{wallPath,pierPath,asset}.Any(System.IO.File.Exists)||parent.GetComponentsInChildren<Transform>().Any(q=>q.name.StartsWith(title))))return "Unexpected assets";
+var mats=new[]{wallPath,pierPath}.Select((path,i)=>{
+ if(check)return AssetDatabase.LoadAssetAtPath<Material>(path);
+ var mat=new Material(chalk){shader=shader,name=i==0?"Caissons":"Piers"};mat.SetFloat("_Pier",i);
+ return mat;
+}).ToArray();
+var ms=new Dictionary<string,Mesh>();
+var objs=new List<GameObject>();
+var coll=new List<MeshCollider>();
+var loaded=check?AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray():new Mesh[0];
+Action clear=()=>{
+ if(!check){
+  for(int i=0;i<4;i++)extras[i].sharedMesh=oldHeads[i];
+  for(int i=0;i<3;i++)rf[i].sharedMesh=priorRails[i];rc.sharedMesh=priorCol;
+  foreach(var e in edits)e.sharedMaterial=chalk;
+  foreach(var q in objs)if(q)UnityEngine.Object.DestroyImmediate(q);
+ }
+ objs.Clear();coll.Clear();
+};
+Func<string,string> low=k=>k=="gallery_high"?"gallery_low":k+"~";
+Func<string,string> solid=k=>k=="gallery_high"?"gallery_collision":low(k);
+Action<bool> attach=permanent=>{
+ for(int i=0;i<4;i++)if(!check)extras[i].sharedMesh=ms["head"+i];
+ for(int i=0;i<3;i++)if(!check)rf[i].sharedMesh=ms[names[i]];
+ if(!check)rc.sharedMesh=ms[names[0]];
+ for(int i=0;i<edits.Length;i++)if(!check)edits[i].sharedMaterial=mats[i<2?0:1];
+ foreach(var key in keys){
+  bool bay=key=="gallery_high";
+  var owner=bay?rain:parent;
+  var mat=bay?fm:chalk;
+  var name=title+(bay?"The rain register":key);
+  var o=check?owner.Find(name).gameObject:(permanent?new GameObject(name):EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave));
+  objs.Add(o);
+  if(!check){
+   if(permanent){o.transform.SetParent(owner,false);Undo.RegisterCreatedObjectUndo(o,name);}
+   o.AddComponent<MeshFilter>().sharedMesh=ms[key];
+   var renderer=o.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   o.AddComponent<MeshCollider>().sharedMesh=ms[solid(key)];
+   var lo=permanent?new GameObject("Long view"):EditorUtility.CreateGameObjectWithHideFlags("Long view",HideFlags.HideAndDontSave);
+   lo.transform.SetParent(o.transform,false);
+   lo.AddComponent<MeshFilter>().sharedMesh=ms[low(key)];
+   var far=lo.AddComponent<MeshRenderer>();far.sharedMaterial=mat;far.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   var lod=o.AddComponent<LODGroup>();
+   var bound=ms[key].bounds;
+   float span=bound.size.magnitude;
+   lod.SetLODs(new[]{new LOD(bay?.58f:.84f,new Renderer[]{renderer}),new LOD(0f,new Renderer[]{far})});
+   lod.size=span;lod.localReferencePoint=bound.center;
+  }
+  coll.Add(o.GetComponent<MeshCollider>());
+ }
+ Physics.SyncTransforms();
+};
+try{
+ foreach(string k in keys.Concat(keys.Select(low)).Concat(names).Append("gallery_collision").Concat(Enumerable.Range(0,4).Select(i=>"head"+i))){
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+k+".dat"))){
+   int n=r.ReadInt32(),nt=r.ReadInt32();bool head=k.StartsWith("head");var normals=new Vector3[n]; var v=new Vector3[n];var c=new Color32[n];var t=new int[nt];
+   for(int i=0;i<n;i++){
+    v[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    if(head)normals[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    c[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+   }
+   for(int i=0;i<nt;i++)t[i]=r.ReadInt32();
+   if(r.BaseStream.Position!=r.BaseStream.Length||n>=65535)return "Format "+k;
+   var meshName=k==keys[0]?"Rivetwork":"Rivetwork "+k;
+   if(check){
+    var mm=loaded.Single(x=>x.name==meshName);
+    if(!mm.vertices.SequenceEqual(v)||!mm.triangles.SequenceEqual(t)||!mm.colors32.SequenceEqual(c))return "Readback "+k;
+    ms.Add(k,mm);
+   }else{
+    var m=new Mesh{name=meshName};ms.Add(k,m);m.vertices=v;m.triangles=t;
+    m.colors32=c;if(head)m.normals=normals;else m.RecalculateNormals();m.RecalculateBounds();
+   }
+  }
+ }
+ attach(false);
+ for(int i=0;i<keys.Length;i++){
+  var o=objs[i];var key=keys[i];
+  var mat=key=="gallery_high"?fm:chalk;
+  if(o.transform.localToWorldMatrix!=Matrix4x4.identity||!o.activeInHierarchy||!coll[i].enabled||coll[i].isTrigger||o.GetComponent<Renderer>().sharedMaterial!=mat)return "Component "+i;
+  var child=o.transform.Find("Long view");
+  var lod=o.GetComponent<LODGroup>();var levels0=lod.GetLODs();
+  if(!lod.enabled||levels0.Length!=2||levels0[1].screenRelativeTransitionHeight!=0||levels0[0].renderers.Single()!=o.GetComponent<Renderer>()||levels0[1].renderers.Single()!=child.GetComponent<Renderer>()||child.GetComponent<MeshFilter>().sharedMesh!=ms[low(key)]||child.GetComponent<Renderer>().sharedMaterial!=mat||child.GetComponent<Collider>()||o.GetComponent<MeshFilter>().sharedMesh!=ms[key]||coll[i].sharedMesh!=ms[solid(key)])return "LOD "+i;
+ }
+ if(extras.Where((q,i)=>q.sharedMesh!=ms["head"+i]).Any()||rc.sharedMesh!=ms[names[0]]||rf.Where((m,i)=>m.sharedMesh!=ms[names[i]]).Any()||edits.Where((r,i)=>r.sharedMaterial!=mats[i<2?0:1]).Any()||mats.Any(m=>m.shader!=shader))return "Bindings";
+ var test=new List<string>();
+ foreach(var gate in new[]{new Vector3(1471.5f,41.5f,715.2f),new Vector3(1471.50964f,21.25f,784.85f)}){
+  foreach(var shift in new[]{-.93f,-.66f,-.33f,0f,.33f,.66f,.93f}){
+   for(int i=-20;i<=50;i++){
+    var p=gate+Vector3.forward*shift-Vector3.right*(i*.075f);
+    var hits=Physics.RaycastAll(p+Vector3.up*1.7f,Vector3.down,2.8f,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider==coll.Last()||h.collider.name=="East service gallery deck").OrderByDescending(h=>h.point.y).ToArray();
+    if(hits.Length==0){test.Add("Gap "+p);continue;}
+    var foot=hits[0].point;
+    var block=Physics.OverlapCapsule(foot+Vector3.up*.39f,foot+Vector3.up*1.57f,.29f,-1,QueryTriggerInteraction.Ignore);
+    test.Add(foot.ToString("F3")+"\t"+string.Join("|",block.Select(c=>c.name)));
+   }
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+stage+"-Walk.tsv",test);
+ int issues=test.Count(t=>!t.EndsWith("\t"));
+ if(!save){
+ var phase="@phase@";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Rivetwork/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Rivetwork",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+ }
+ if(ShaderUtil.ShaderHasError(shader))return string.Join(" ",ShaderUtil.GetShaderMessages(shader).Select(m=>m.message));
+ if(save){
+ if(!save||check||ms.Count!=56||!System.IO.File.Exists(outdir+"Final/Entry.jpg"))return "Preview";
+ if(scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ if(issues>0||test.Count!=994||!test.SequenceEqual(System.IO.File.ReadAllLines(outdir+"Final-Walk.tsv")))return "Entrance survey";
+ clear();
+ var main=ms[keys[0]];
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(mats[0],wallPath);AssetDatabase.CreateAsset(mats[1],pierPath);
+  AssetDatabase.CreateAsset(main,asset);
+  foreach(var m in ms.Values.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=ms.Count||ms.Values.Any(m=>!held.Contains(m))||mats.Any(m=>!AssetDatabase.Contains(m))||scene.isDirty)return "Asset import";
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Fit the nine bearings, caisson drains and rain register");
+ try{
+  var edit=edits.Cast<UnityEngine.Object>().Concat(rf).Concat(extras).Append(rc).ToArray();
+  Undo.RecordObjects(edit,"Rivetwork");
+  attach(true);foreach(var r in edit)EditorUtility.SetDirty(r);
+  if(objs.Count!=24||coll.Any(c=>!c||!c.enabled||!c.sharedMesh))throw new Exception("Attachment");
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(group);throw;}}
+ return new{stage,done,issues,count=ms.Count,tri=ms.Values.Sum(m=>m.triangles.Length/3),dirty=scene.isDirty};
+}finally{
+ if(!done)clear();
+ foreach(var m in ms.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ foreach(var m in mats)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

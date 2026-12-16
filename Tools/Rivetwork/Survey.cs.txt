@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Rivetwork/Output/";System.IO.Directory.CreateDirectory(outdir);
+var selected=roots.SelectMany(r=>r.GetComponentsInChildren<MeshFilter>()).Where(c=>c.name.Contains("caisson wall")||c.name=="07  Calcified bearing trees"||c.name.StartsWith("Keel Grown pier ")).OrderBy(c=>c.name).ToArray();
+var items=Enumerable.Range(0,selected.Length).ToDictionary(i=>i,i=>(Component)selected[i]);
+
+var skip=selected.Select(c=>c.GetComponent<Collider>()).ToHashSet();
+var rows=new List<string>();
+foreach(var line in System.IO.File.ReadAllLines(outdir+"solids.tsv")){
+ var a=line.Split(' ');Func<int,Vector3> read=k=>{var b=a[k].Split(',');return new Vector3(float.Parse(b[0]),float.Parse(b[1]),float.Parse(b[2]));};
+ var dir=a.Length==5?Quaternion.LookRotation(Vector3.Cross(read(4),Vector3.up),Vector3.up):Quaternion.LookRotation(Vector3.forward,read(2));
+ var hits=Physics.OverlapBox(read(1),read(3),dir,-1,QueryTriggerInteraction.Ignore).Where(c=>!skip.Contains(c)).Select(c=>c.name).Distinct().ToArray();
+ if(hits.Length>0)rows.Add(a[0]+" "+string.Join("|",hits));
+}
+System.IO.File.WriteAllLines(outdir+"avoid.tsv",rows);
+return rows.Count;

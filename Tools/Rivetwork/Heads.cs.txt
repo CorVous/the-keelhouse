@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Rivetwork/Output/";System.IO.Directory.CreateDirectory(outdir);
+var selected=roots.SelectMany(r=>r.GetComponentsInChildren<MeshFilter>()).Where(c=>c.name.Contains("caisson wall")||c.name=="07  Calcified bearing trees"||c.name.StartsWith("Keel Grown pier ")).OrderBy(c=>c.name).ToArray();
+var items=Enumerable.Range(0,selected.Length).ToDictionary(i=>i,i=>(Component)selected[i]);
+
+var extras=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(q=>(q.name=="Head 1"||q.name=="Head 3")&&q.transform.parent.name=="The Keys").OrderBy(q=>q.name).SelectMany(q=>new[]{q,q.transform.Find(q.name+" at distance").GetComponent<MeshFilter>()}).ToArray();
+if(extras.Length!=4)return "Extra count";
+
+var report=new List<string>();
+for(int j=0;j<extras.Length;j++){
+ var q=extras[j];var m=q.sharedMesh;var c=q.GetComponent<MeshCollider>();
+ var v=m.vertices;var n=m.normals;var col=m.colors32;var t=m.triangles;
+ report.Add(q.name+" "+q.transform.rotation+" "+q.transform.lossyScale+" "+(c?c.sharedMesh.name+" "+c.enabled+" trigger="+c.isTrigger+" same="+(c.sharedMesh==m):"no collider"));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"head"+j+".raw"))){
+ w.Write(v.Length);w.Write(t.Length);
+ for(int i=0;i<v.Length;i++){
+ var p=q.transform.TransformPoint(v[i]);var a=v[i];var b=n[i];
+ foreach(float x in new[]{p.x,p.y,p.z,a.x,a.y,a.z,b.x,b.y,b.z})w.Write(x);
+ w.Write(col[i].r);w.Write(col[i].g);w.Write(col[i].b);w.Write(col[i].a);
+ }
+ foreach(int x in t)w.Write(x);
+ }
+}
+return report;
