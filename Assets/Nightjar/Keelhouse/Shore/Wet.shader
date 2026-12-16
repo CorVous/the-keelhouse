@@ -20,6 +20,7 @@ Shader "Nightjar/Wet pane" {
  #pragma target 4.5
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  float _Kind;
  struct aOcean{float4 p:POSITION;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct bOcean{float4 clip:SV_POSITION;float3 d:TEXCOORD0;UNITY_VERTEX_OUTPUT_STEREO};
@@ -41,6 +42,7 @@ Shader "Nightjar/Wet pane" {
     float3 d=normalize(f.d);
     clip(d.z);
     float3 c=lerp(float3(.009,.073,.113),float3(.024,.289,.36),saturate(.64+2.3*d.y));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif
@@ -59,6 +61,7 @@ Shader "Nightjar/Wet pane" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  float _Kind,_SampleTime;
  sampler2D _MainTex;
  struct vi{float4 p:POSITION;float3 n:NORMAL;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -97,6 +100,7 @@ Shader "Nightjar/Wet pane" {
         rgb=float3(.061,.353,.364)+.31*rim+tide*.47;
         alpha=saturate(.034+.089*wash+.44*rim+.41*tide);
     }
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

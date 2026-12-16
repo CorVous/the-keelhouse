@@ -19,6 +19,7 @@ Shader "Nightjar/First Voice" {
  #pragma multi_compile_instancing
  #pragma target 3.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  float _Study,_Painted,_Metal;
  float4 _Center;
  sampler2D _Plate;
@@ -43,12 +44,12 @@ Shader "Nightjar/First Voice" {
  if(_Study>.5){
  float lum=.32+.52*saturate(dot(n,normalize(float3(.73,.52,-.49))))+.06*n.y;
  lum*=.13+.95*sqrt(max(0,dot(i.c.rgb,float3(.21,.72,.07))));
- return half4(lum,lum,lum,1);}
+ return half4(YardLit(lum.xxx),1);}
  float3 q=i.p-_Center.xyz;
  float r=length(q.xz);
  float chamber=1-smoothstep(47,116,r);
  float shade=smoothstep(0,36,q.y);
- float3 k=normalize(float3(.6,.77,-.21));
+ float3 k=YardBeam(normalize(float3(.6,.77,-.21)));
  float3 grainPos=_TexScale.y>0?q:i.local;
  float2 tile=float2(grainPos.x*.68+grainPos.z,grainPos.y+grainPos.x*.73);
  float cast=vn(tile*.32)+.41*vn(tile*3)+.14*vn(tile*19);
@@ -80,8 +81,9 @@ Shader "Nightjar/First Voice" {
  if(_Painted>.5)diffuse+=float3(.22,.26,.28);
  half3 rgb=col*diffuse+half3(.93,.67,.36)*spec*_Metal*(.14+.35*spill);
  rgb+=half3(.13,.21,.25)*pow(1-saturate(dot(n,v)),4)*(.23+_Metal*.46);
- if(i.c.a<.11)rgb=i.c.rgb*3;
+ if(i.c.a<.11)rgb=YardLocal(i.c.rgb*3);
  rgb=lerp(rgb,half3(.22,.39,.46),1-exp(-d*.00145));
+ rgb=YardLit(rgb);
  #ifdef UNITY_COLORSPACE_GAMMA
  rgb=LinearToGammaSpace(rgb);
  #endif

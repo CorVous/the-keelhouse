@@ -1,0 +1,17 @@
+# Daywatch
+
+High sun occurs every two hours on even UTC hours. The KeelDaywatch UdonSharp component uses network time so a late arrival can derive the same phase without appointing a clock owner. The angle of the shared pole leaves a long twilight. Sunset is around minute 36, midnight at 60 and sunrise around 84. The offshore weather stays anchored to the ship. The star field and the cratered moon turn overhead.
+
+The directional light hands over to the moon through twilight. The same clock sets the ambient colours, RED_SIM fog and eight non-additive volumes, plus renderer property blocks on 57 Mochie/Water slots on 43 renderers. Water keeps its materials. The local lamps retain their own settings. The Gills carry a faint trace along the silt and pale rims at night. The sky uses two more BC7 atlases, about 16 MiB together with mipmaps in Unity. This is a memory estimate. No package changes, downloaded assets or new audio.
+
+The zero state of Daywatch.cginc leaves the other scenes at their authored lighting. Use the [VRChat shader API](https://creators.vrchat.com/worlds/udon/vrc-graphics/) for Udon globals. Leave the first five characters of the names intact. Vertex and material light models remain stylised. Some surfaces use painted occlusion or a fixed height field. The cloud banks interpolate precomputed lighting.
+
+## Recheck in the editor
+
+Use the Nightjar bridge with only Keelhouse open, outside play, build and bake. Run Audit and Install with @CHECK@ set to true. This inspects the serialized arrays in the Udon backing component. A new water renderer needs a fresh binding. Trial is an editor proxy test. Replace @ID@ with a short output label, @LIST@ with the quoted names High, Afternoon, Sunset, Last, Night and Dawn separated by commas, and // CAMERA with Camera.cs.txt. It temporarily sets the lights and restores them. Sweep advances the same math by one second through the wrap. Use python -B Tools/Daywatch/pack.py from the project root, then node Tools/Daywatch/test.cjs to check the offline gallery.
+
+The recorded sweep gave 7,201 samples, maximum key step 0.505 degrees in one second, maximum direction error below 0.000001 and wrap residual below 0.000001. All 64 surveyed shaders including the sky passed the editor error check. All 57 water slots received the property block at all six phases. The gallery covers 22 views. In VRChat check both eyes, late join, shadow handover, reflection brightness underwater, dark walking routes and frame time. No client, bundle or bake test is implied.
+
+## Authoring record
+
+Survey captured Before and Live at the Landfall and Clevis baseline 7db23138. To regenerate atlases, run prepare.py from the root with Output created, then dotnet run --project Ephemeris.csproj -c Release -- 4096 2 from Tools/Daywatch. Import uses both raw RGB files. The one-time surfaces.py migration uses the survey and the old Git blobs, with --apply only for a verified baseline. Register and Persist were used to compile and save the new Udon asset. Ready made a second comparison copy after SDK sync changes. Install with @CHECK@ false is a guarded one-time insertion. Saved and Finish handle Unity hiding the new backing component in the Inspector. scene.py checks that only the new root, components, fog links and automatic SDK updates were added. Its for_git excludes the 113 sync flags. These historical checks depend on the local untracked snapshots and the original scene IDs.

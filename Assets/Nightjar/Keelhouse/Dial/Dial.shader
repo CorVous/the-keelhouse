@@ -17,6 +17,7 @@ Shader "Nightjar/Almanac" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex,_Weather,_Room;
  float4 _Grain; float _Finish;
  struct IN{float4 p:POSITION;float3 n:NORMAL;half4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -35,7 +36,7 @@ Shader "Nightjar/Almanac" {
    float3 p=i.p-float3(530,150,3112),eye=_WorldSpaceCameraPos-i.p;
    float d=length(eye);float3 v=eye/max(.001,d);
    float3 n=normalize(i.n);if(dot(v,n)<0)n=-n;
-   float3 sun=normalize(float3(.56,.81,1));
+   float3 sun=YardBeam(normalize(float3(.56,.81,1)));
    float3 w=pow(abs(i.localN),5);w/=max(.001,w.x+w.y+w.z);
    float3 q=i.local/_Grain.x;
    float3 tex=tex2D(_MainTex,q.zy).rgb*w.x+tex2D(_MainTex,q.xz).rgb*w.y+tex2D(_MainTex,q.xy).rgb*w.z;
@@ -73,11 +74,12 @@ Shader "Nightjar/Almanac" {
       float3 a=p-float3(-8,2.36,10.28);
       float3 b=p-float3(-12.62,2.19,10.31);
       float warm=(.58-.42*dot(n,normalize(a)))/(.184+dot(a,a))+.58/(.186+dot(b,b));
-      rgb+=c*warm*float3(2.9,1.49,.57)+_Grain.w*.23*warm;
+      rgb+=YardLocal(c*warm*float3(2.9,1.49,.57)+_Grain.w*.23*warm);
    }
-   if(i.c.a<.1)rgb=i.c.rgb*6;
+   if(i.c.a<.1)rgb=YardLocal(i.c.rgb*6);
    rgb=rgb/(1+.53*rgb);
    rgb=lerp(rgb,float3(.28,.408,.465),1-exp(-d*.00064));
+   rgb=YardLit(rgb);
    #ifdef UNITY_COLORSPACE_GAMMA
    rgb=LinearToGammaSpace(rgb);
    #endif

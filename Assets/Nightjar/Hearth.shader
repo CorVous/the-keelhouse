@@ -16,6 +16,7 @@ Shader "Nightjar/Cloth district"{
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  float _Return;
@@ -76,7 +77,7 @@ Shader "Nightjar/Cloth district"{
         float motif=1-smoothstep(.034,.059,style<.5?min(ring,abs(pt.x+pt.y-.22)):style<1.5?ikat:needle);
         color=lerp(color,float3(.94,.78,.52),motif*.82*saturate(1-fwidth(q.x)*15));
     }else if(k<6.5){spec=.05;}else{spec=.28;}
-    float3 L=normalize(float3(-.42,1,-.295)),h=normalize(L+v);
+    float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
     float2 st=(p.xz+float2(.42,.295)*p.y+float2(55,-75))/float2(139,92);
     float2 b=float2(.00038,0);
     float sun=(lightMap(st+b,p.y)+lightMap(st-b,p.y)+lightMap(st+b.yx,p.y)+lightMap(st-b.yx,p.y))*.25;
@@ -91,12 +92,13 @@ Shader "Nightjar/Cloth district"{
     if(_Return>.5){
         float3 bounce=LightVolumeSH_L0(p,n*.021,n,2);
         light=max(min(bounce,1.48),lerp(float3(.14,.21,.23),float3(.61,.67,.74),sky))+.18*saturate(dot(n,L));
-    }else if(d<35)light+=min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/35);
+    }else if(d<35)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/35));
     float3 rgb=color*light;
     rgb+=spec*(lit*.53*pow(saturate(dot(n,normalize(v+toLamp))),35)+sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     if(k>5.5&&k<6.5)rgb+=color*1.65;
     rgb*=.69+.31*smoothstep(5,5.4,p.y+wear*.19);
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.000119));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

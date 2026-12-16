@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var so=new SerializedObject(prog);
+var bound=so.FindProperty("serializedUdonProgramAsset").objectReferenceValue;
+if(!bound||so.FindProperty("scriptID").longValue==0)return "No program";
+EditorUtility.SetDirty(prog);EditorUtility.SetDirty(bound);
+AssetDatabase.SaveAssetIfDirty(prog);AssetDatabase.SaveAssetIfDirty(bound);
+return new{program=AssetDatabase.GetAssetPath(prog),bytes=new System.IO.FileInfo(AssetDatabase.GetAssetPath(bound)).Length};

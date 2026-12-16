@@ -13,6 +13,7 @@ Shader "Nightjar/Button House" {
    Cull Off
    CGPROGRAM
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #pragma vertex vert
    #pragma fragment frag
@@ -45,7 +46,7 @@ Shader "Nightjar/Button House" {
     float3 p=i.p-_Origin.xyz,ray=_WorldSpaceCameraPos-i.p;
     float dist=length(ray);float3 v=ray/max(.00001,dist);
     float3 n=normalize(i.n);if(dot(v,n)<0)n=-n;
-    float3 l=normalize(float3(1.48,1,.41)),h=normalize(v+l);
+    float3 l=YardBeam(normalize(float3(1.48,1,.41))),h=normalize(v+l);
     float3 a=abs(n);float2 uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)/_Craft.x;
     float kind=_Craft.w;
     if(kind==1)uv=i.uv;
@@ -90,9 +91,10 @@ Shader "Nightjar/Button House" {
      col+=float3(1,.86,.68)*pow(saturate(dot(sky,l)),39)*2.6;
     }
     if(kind==4)col+=base*(.29+.78*abs(dot(n,l)))*float3(1,.72,.42);
-    if(dist<34)col+=min(1.5,LightVolumeAdditiveSH_L0(i.p,n*.018,n,2))*(base+.052)*saturate(1-dist/34);
+    if(dist<34)col+=YardLocal(min(1.5,LightVolumeAdditiveSH_L0(i.p,n*.018,n,2))*(base+.052)*saturate(1-dist/34));
     col=col/(1+.58*col);
     col=lerp(col,float3(.267,.457,.488),1-exp(-dist*.00161));
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

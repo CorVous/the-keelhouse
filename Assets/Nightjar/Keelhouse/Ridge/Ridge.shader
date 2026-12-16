@@ -20,6 +20,7 @@ Shader "Nightjar/Pigeon post" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  sampler2D _PostPaint;
  float _Painted;
@@ -58,7 +59,7 @@ Shader "Nightjar/Pigeon post" {
     if(all(uv>0)&&all(uv<1)&&p.y>=-11&&p.y<22){
         shade=(2*shadeAt(uv,p.y)+shadeAt(uv+d,p.y)+shadeAt(uv-d,p.y)+shadeAt(uv+float2(d.x,-d.y),p.y)+shadeAt(uv+float2(-d.x,d.y),p.y))/6;
     }
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float radius=length(p.xz);
     float night=(1-smoothstep(12.8,15,radius))*(1-smoothstep(11.65,12.55,p.y));
     float openWest=saturate((-p.x-1)*.087)*saturate(1.5-abs(p.z)*.12);
@@ -127,9 +128,10 @@ Shader "Nightjar/Pigeon post" {
     }
     if(_Finish==5&&base.g>base.r*1.2)base*=lerp(float3(.88,.66,1.26),float3(.65,1.47,1.15),rim*.89+.07);
     float3 c=base*irr+_Map.w*(glint*2.32+rim*.521);
-    if(f.c.a<.12)c=f.c.rgb*5.42;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*5.42);
     c=c/(1+.67*c);
     c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00127));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

@@ -18,6 +18,7 @@ Shader "Nightjar/First light"
     #pragma multi_compile_instancing
     #pragma target 4.5
     #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
     sampler2D _VaultSkin,_PaintSkin,_GripSkin,_SaltSkin;
     float _Metalwork;
     struct A {float4 p:POSITION;float3 normal:NORMAL;float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -45,7 +46,7 @@ Shader "Nightjar/First light"
         float lime=tex2D(_VaultSkin,q/14).g;
         float wear=tex2D(_SaltSkin,q/float2(13,47)+.042*sin(q.yx*.07)).r;
         float brass=tex2D(_GripSkin,q/4.7).g;
-        float3 l=normalize(float3(-.61,.76,-.47));
+        float3 l=YardBeam(normalize(float3(-.61,.76,-.47)));
         float glint=saturate(dot(normalize(l+eye),n));
         float lift=saturate(.5+.5*n.y);
         float facing=saturate(dot(n,l));
@@ -76,9 +77,10 @@ Shader "Nightjar/First light"
         float3 rgb=base*(amb*.81+float3(1.47,1.14,.76)*facing)*shelter;
         rgb+=pow(glint,23)*lerp(.04,.7,iron)*(.35+brass)*float3(1,.77,.51);
         rgb+=t*wear*.53+float3(.017,.054,.051)*(1-lift)*saturate(1-p.y*.007);
-        rgb+=lamp*float3(1.64,.51,.091);
+        rgb+=YardLocal(lamp*float3(1.64,.51,.091));
         float haze=1-exp(-max(0,dist-33)*.00006);
         rgb=lerp(rgb,float3(.28,.43,.57),haze);
+        rgb=YardLit(rgb);
         #ifdef UNITY_COLORSPACE_GAMMA
         rgb=LinearToGammaSpace(rgb);
         #endif

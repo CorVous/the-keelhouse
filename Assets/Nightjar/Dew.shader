@@ -14,6 +14,7 @@ Shader "Nightjar/Dew collector"{
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
@@ -44,7 +45,7 @@ Shader "Nightjar/Dew collector"{
     float k=i.uv.w;
     float wear=tex2D(_Salt,q*.431).r;
     float spec=.044;
-    float3 L=normalize(float3(-.42,1,-.295)),h=normalize(L+v);
+    float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
     float2 st=(p.xz+float2(.42,.295)*p.y+float2(208,-1712))/float2(393,112);
     float2 b=float2(.00027,0);
     float sun=(lightMap(st+b,p.y)+lightMap(st-b,p.y)+lightMap(st+b.yx,p.y)+lightMap(st-b.yx,p.y))*.25;
@@ -105,7 +106,7 @@ Shader "Nightjar/Dew collector"{
     }
     float3 light=lerp(float3(.12,.19,.224),float3(.51,.649,.744),sky)*(.58+.42*sun);
     light+=float3(1.27,1,.642)*(sun*lambert+transmission);
-    if(d<42)light+=min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42);
+    if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     // Lamps on the two shaded worktables have short pools of reflected light.
     if(d<24){
@@ -115,8 +116,9 @@ Shader "Nightjar/Dew collector"{
         rgb+=color*float3(1.05,.54,.18)*(.21+.79*saturate(dot(n,-normalize(loc))))/(.43+dot(loc,loc))*saturate(1-d/24);
     }
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
-    if(abs(k-6)<.1&&i.col.r>.58)rgb+=color*float3(2.18,1.39,.64);
+    if(abs(k-6)<.1&&i.col.r>.58)rgb+=YardLocal(color*float3(2.18,1.39,.64));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.00029));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

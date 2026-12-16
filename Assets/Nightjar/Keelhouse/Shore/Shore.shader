@@ -16,6 +16,7 @@ Shader "Nightjar/Forewater" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex;
  float4 _Scale;
  float _Kind,_SampleTime;
@@ -80,7 +81,7 @@ Shader "Nightjar/Forewater" {
     float3 eye=_WorldSpaceCameraPos-f.p;
     float dist=max(.0001,length(eye));float3 v=eye/dist;
     float3 n=normalize(f.n);n*=dot(v,n)<0?-1:1;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float rim=pow(1-saturate(dot(n,v)),4);
     float spec=pow(saturate(dot(normalize(v+sun),n)),32);
     float3 q=s/_Scale.x;if(_Kind==0)q.x*=.42;
@@ -141,9 +142,10 @@ Shader "Nightjar/Forewater" {
         float tone=frac(sin(dot(floor(tile),float2(11.928,44.29)))*471.4);
         rgb*=float3(.9,.88,.86)*(.83+.24*tone-.56*max(seam.x,seam.y));
     }
-    if(f.c.a<.085)rgb=f.c.rgb*5.4;
+    if(f.c.a<.085)rgb=YardLocal(f.c.rgb*5.4);
     rgb=rgb/(1+.67*rgb);
     rgb=lerp(rgb,float3(.27,.405,.48),1-exp(-dist*.00155));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

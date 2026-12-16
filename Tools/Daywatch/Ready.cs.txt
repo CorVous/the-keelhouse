@@ -1,0 +1,7 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Ready.unity",true))return "copy failed";return scene.isDirty;

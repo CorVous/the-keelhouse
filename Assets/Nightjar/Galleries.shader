@@ -13,6 +13,7 @@ Shader "Nightjar/Galleries" {
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
  #pragma vertex vert
@@ -79,7 +80,7 @@ Shader "Nightjar/Galleries" {
     float3 side=float3(.15,.944,-.30*sign(q.z));
     light+=float3(.36,.30,.237)*saturate(dot(N,side));
     light+=float3(.102,.064,.028)*saturate(dot(N,-side));
-    if(d<38)light+=min(.76,LightVolumeAdditiveSH_L0(p,N*.025,N,2))*saturate(1-d/38);
+    if(d<38)light+=YardLocal(min(.76,LightVolumeAdditiveSH_L0(p,N*.025,N,2))*saturate(1-d/38));
     float occlusion=lerp(tex2Dlod(_Contact,float4(i.uv.xy,0,0)).r,tex2Dlod(_Contact,float4(i.uv.xy,0,1.85)).r,.49);
     float shadow=1-.915*occlusion*saturate(1-q.y*2.7);
     float edgeLight=pow(saturate(1-abs(q.z)/7),2);
@@ -88,9 +89,10 @@ Shader "Nightjar/Galleries" {
     float3 rgb=light*base*shadow;
     float3 H=normalize(L+V);
     rgb+=glossy*(warm*lamp*pow(saturate(dot(N,H)),40)+float3(.25,.35,.39)*edge+float3(.56,.61,.72)*pow(saturate(dot(reflect(-V,N),normalize(float3(.14,1,.41)))),22));
-    if(type==3)rgb+=base*float3(2.57,1.95,1.62);
+    if(type==3)rgb+=YardLocal(base*float3(2.57,1.95,1.62));
     if(type==4)rgb+=base*(.315+.53*edge);
     rgb=lerp(rgb,float3(.274,.36,.412),1-exp(-d*.00059));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

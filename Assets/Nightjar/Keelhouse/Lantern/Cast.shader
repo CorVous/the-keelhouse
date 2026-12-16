@@ -11,6 +11,7 @@ Shader "Nightjar/Cast silk" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex;
  struct vi{float4 p:POSITION;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct vf{float4 clip:SV_POSITION;float2 at:TEXCOORD0;float dist:TEXCOORD1;UNITY_VERTEX_OUTPUT_STEREO};
@@ -35,6 +36,7 @@ Shader "Nightjar/Cast silk" {
     float grain=tex2D(_MainTex,f.at/1.09).r;
     float3 c=float3(.041,.013,.009)*(.64+grain);
     c=lerp(c,float3(.23,.39,.48),1-exp(-f.dist*.00154));
+    c=lerp(YardLit(c),c,.72);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

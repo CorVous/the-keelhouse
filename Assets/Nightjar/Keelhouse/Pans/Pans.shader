@@ -23,6 +23,7 @@ Shader "Nightjar/Saltern" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex,_Bench,_Field,_Feet;
  float4 _Map;
  float _Finish;
@@ -70,7 +71,7 @@ Shader "Nightjar/Saltern" {
         float details=(2*obscured(uv,p.y)+obscured(uv+d,p.y)+obscured(uv-d,p.y)+obscured(uv+float2(d.x,-d.y),p.y)+obscured(uv+float2(-d.x,d.y),p.y))/6;
         shade=max(shade,details);
     }
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 irr=lerp(float3(.24,.19,.16),float3(.63,.76,.86),.5+.5*n.y)*(1-.48*shade);
     irr+=float3(2.01,1.64,1.18)*(1-shade)*saturate(dot(sun,n));
     float3 vat=p-float3(3.1,1.27,.74);
@@ -131,9 +132,10 @@ Shader "Nightjar/Saltern" {
             c=base*float3(1.16,.84,.76)*(.91+.12*ripple)*(1-.56*shade)+float3(.42,.68,.81)*rim*.76+.83*crest;
         }
     }
-    if(f.c.a<.12)c=f.c.rgb*4.26;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*4.26);
     c=c/(1+.59*c);
     c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00154));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

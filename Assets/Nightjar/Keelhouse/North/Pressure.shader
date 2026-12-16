@@ -16,6 +16,7 @@ Shader "Nightjar/Pressure glass" {
  #pragma target 3.0
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  struct vi{float4 p:POSITION;float3 n:NORMAL;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct vf{float4 p:SV_POSITION;float3 pos:TEXCOORD0;float3 n:TEXCOORD1;UNITY_VERTEX_OUTPUT_STEREO};
  float4 _Dock;
@@ -86,6 +87,7 @@ Shader "Nightjar/Pressure glass" {
         rgb=float3(.056,.48,.54)+float3(.27,.52,.59)*fres+band*.46;
         opacity=saturate(.043+.184*stain+.29*fres+band*.24);
     }
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

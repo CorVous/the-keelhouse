@@ -10,6 +10,7 @@ Shader "Nightjar/Skein" {
    Cull Off
    CGPROGRAM
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #pragma target 4.5
    #pragma vertex vert
@@ -32,7 +33,7 @@ Shader "Nightjar/Skein" {
     float3 a=abs(n);
     float2 uv=a.y>max(a.x,a.z)?p.xz:(a.x>a.z?p.zy:p.xy);
     float2 q=p.xz+p.y*float2(.43,.17);
-    float3 L=normalize(float3(-.43,1,-.17));
+    float3 L=YardBeam(normalize(float3(-.43,1,-.17)));
     float nl=saturate(dot(n,L));float depth=max(0,-p.y-.6);
     float3 grain=tex2D(_Stone,uv*.476).rgb;
     float mottling=tex2D(_Salt,uv*.099+grain.r*.039).g;
@@ -50,10 +51,11 @@ Shader "Nightjar/Skein" {
     float rim=pow(1-saturate(dot(v,n)),4);
     float3 pearl=.5+.5*cos(dot(v,n)*11+grain.r*7+float3(0,2.1,4.2));
     col+=rim*glow*(float3(.035,.145,.13)+pearl*.21)*saturate(i.c.r*4);
-    if(d<35)col+=min(1.,LightVolumeAdditiveSH_L0(p,n*.024,n,2))*(col+.027)*saturate(1-d/35);
+    if(d<35)col+=YardLocal(min(1.,LightVolumeAdditiveSH_L0(p,n*.024,n,2))*(col+.027)*saturate(1-d/35));
     col=col/(1+.6*col);
     float3 water=lerp(float3(.008,.046,.054),float3(.022,.147,.16),glow);
     col=lerp(water,col,exp2(-d*float3(.065,.032,.027)));
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

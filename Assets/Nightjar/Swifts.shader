@@ -13,6 +13,7 @@ Shader "Nightjar/Swifts" {
    Cull Off
    CGPROGRAM
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #pragma vertex vert
    #pragma fragment frag
@@ -87,10 +88,11 @@ Shader "Nightjar/Swifts" {
     float3 refl=reflect(-v,n);
     float3 c=albedo*light*floorAO;
     c+=luminous*(env*(.09+.53*rim+.18*pow(saturate(refl.y),4))+light*spec*.58);
-    if(dist<46)c+=min(1.6,LightVolumeAdditiveSH_L0(i.p,n*.026,n,2))*(albedo+.04)*saturate(1-dist/46);
-    if(i.c.a<.12)c=i.c.rgb*4;
+    if(dist<46)c+=YardLocal(min(1.6,LightVolumeAdditiveSH_L0(i.p,n*.026,n,2))*(albedo+.04)*saturate(1-dist/46));
+    if(i.c.a<.12)c=YardLocal(i.c.rgb*4);
     c=c/(1+.42*c);
     c=lerp(c,float3(.40,.57,.67),1-exp(-dist*.00051));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

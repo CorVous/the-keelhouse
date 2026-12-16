@@ -26,6 +26,7 @@ Shader "Nightjar/Keelhouse Rivetwork"
    #pragma multi_compile_instancing
    #pragma target 4.5
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Assets/Nightjar/BasinAir.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
    float _Water, _Pier;
@@ -156,6 +157,7 @@ Shader "Nightjar/Keelhouse Rivetwork"
         color=washed;
      }
      color=BasinColumn(color,range,i.world.y);
+     color=YardLit(color);
      #ifdef UNITY_COLORSPACE_GAMMA
      color=LinearToGammaSpace(color);
      #endif

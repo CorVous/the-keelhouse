@@ -17,6 +17,7 @@ Shader "Nightjar/Chorus" {
  #pragma target 4.5
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex;
@@ -45,7 +46,7 @@ Shader "Nightjar/Chorus" {
     float sky=1-smoothstep(15,56,r);
     float3 wash=(.16+_Tint.rgb*.41)*(.54+.37*n.y);
     float haze=.007;
-    float3 l=normalize(float3(-.33,1,-.29));
+    float3 l=YardBeam(normalize(float3(-.33,1,-.29)));
     if(_Tunnel.w>.5){
         float z=dot(p.xz,_Tunnel.xz);float h=p.y-z*_Tunnel.y;
         float x=dot(p.xz,float2(_Tunnel.z,-_Tunnel.x));
@@ -65,9 +66,10 @@ Shader "Nightjar/Chorus" {
     float spec=pow(saturate(dot(n,normalize(l+v))),27);
     float3 light=wash+sky*float3(.47,.64,.79)*(.23+.87*saturate(dot(n,l)))+lamp;
     float3 col=light*albedo+sky*spec*_Map.w*.48+_Tint.rgb*pow(1-saturate(dot(n,v)),4)*.16;
-    if(dist<36)col+=min(1.5,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(albedo+.07)*saturate(1-dist/36);
-    if(f.color.a<.12)col=f.color.rgb*3;
+    if(dist<36)col+=YardLocal(min(1.5,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(albedo+.07)*saturate(1-dist/36));
+    if(f.color.a<.12)col=YardLocal(f.color.rgb*3);
     col=lerp(col,air,saturate(1-exp(-dist*haze)));
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

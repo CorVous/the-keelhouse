@@ -17,6 +17,7 @@ Shader "Nightjar/Tidal inlay" {
     #pragma vertex vert
     #pragma fragment frag
     #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
     #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
     sampler2D _MainTex,_Surface;
     float4 _Rake;
@@ -57,8 +58,9 @@ Shader "Nightjar/Tidal inlay" {
         float strip=smoothstep(.61,.71,V.y)*(1-smoothstep(.71,.94,V.y));
         float3 col=baseColor*ambient*(1-.17*metal);
         col+=specColor*((.12+polish)*shine+.24*edge+.21*strip*polish);
-        if(range<35)col+=min(1.7,LightVolumeAdditiveSH_L0(i.world,n*.025,n,2))*(baseColor+.09)*saturate(1-range/35);
+        if(range<35)col+=YardLocal(min(1.7,LightVolumeAdditiveSH_L0(i.world,n*.025,n,2))*(baseColor+.09)*saturate(1-range/35));
         col=lerp(col,float3(.115,.155,.181),1-exp(-.005*range));
+        col=YardLit(col);
         #ifdef UNITY_COLORSPACE_GAMMA
         col=LinearToGammaSpace(col);
         #endif

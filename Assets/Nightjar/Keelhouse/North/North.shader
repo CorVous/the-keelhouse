@@ -20,6 +20,7 @@ Shader "Nightjar/Rookery" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _Stain,_MainTex,_Bench,_Field,_Feet;
  float4 _Map,_Dock;
  float _Finish;
@@ -54,7 +55,7 @@ Shader "Nightjar/Rookery" {
     float shadow=smoothstep(.42,1.06,tex2D(_Field,(q+float2(-16,96))/192).r*100-24-p.y);
     if(all(uv>0)&&all(uv<1)&&p.y>=-6&&p.y<13)
         shadow=(2*obscured(uv,p.y)+obscured(uv+d,p.y)+obscured(uv-d,p.y)+obscured(uv+float2(d.x,-d.y),p.y)+obscured(uv+float2(-d.x,d.y),p.y))/6;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 light=lerp(float3(.11,.157,.192),float3(.52,.64,.74),.5+.5*n.y)*(1-.48*shadow);
     light+=float3(1.96,1.64,1.17)*(1-shadow)*saturate(dot(sun,n));
     float3 lamp=p-float3(93,-1.33,-13);
@@ -83,7 +84,7 @@ Shader "Nightjar/Rookery" {
     if(_Finish==7&&p.y< -4.93&&p.y> -5.13)base*=.43+.33*saturate(grain);
     float3 c=base*light+spec*(_Map.w+.18*wet);
     if(_Finish==3)c+=base*(.22+.76*rim)+pow(saturate(dot(n,normalize(v+sun))),18)*.51;
-    if(_Finish==6)c+=float3(3.3,1.54,.36);
+    if(_Finish==6)c+=YardLocal(float3(3.3,1.54,.36));
     if(_Finish==10)c+=base*float3(.47,1.36,.72);
     float shore=124-17*(1-smoothstep(7,32,abs(p.z)))-.81*sin(.31*p.z)*(1-smoothstep(8,30,abs(p.z)));
     bool sea=(p.z< -32||p.z>36||p.x<72||p.x>shore)&&p.y< -.56;
@@ -93,8 +94,9 @@ Shader "Nightjar/Rookery" {
         c=lerp(c,float3(.004,.204,.24),1-exp(-.078*depth-.025*dist));
     }
     c=c/(1+.62*c);
-    if(f.c.a<.12&&_Finish!=10)c=f.c.rgb*3.44;
+    if(f.c.a<.12&&_Finish!=10)c=YardLocal(f.c.rgb*3.44);
     c=lerp(c,float3(.19,.286,.339),1-exp(-dist*.00165));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

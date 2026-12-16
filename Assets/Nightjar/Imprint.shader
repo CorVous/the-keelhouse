@@ -19,6 +19,7 @@ Shader "Nightjar/Lockwater letterpress" {
    #pragma fragment frag
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    sampler2D _Print,_Page,_Linen,_Timber,_Brass,_Salt;
    float _Filled;
@@ -61,13 +62,14 @@ Shader "Nightjar/Lockwater letterpress" {
     }else if(type==7){
         a*=.67+.95*tex2D(_Linen,p*1.14).r;
     }else if(type==4)gloss=.38;
-    float3 lightDir=normalize(float3(.48,.86,-.31));
+    float3 lightDir=YardBeam(normalize(float3(.48,.86,-.31)));
     float3 illumination=float3(.42,.48,.53)*(.92+.18*n.y);
     illumination+=float3(.63,.502,.34)*saturate(dot(n,lightDir));
     illumination+=float3(.32,.216,.128)*saturate(dot(n,-lightDir));
-    if(distance<28)illumination+=min(.55,LightVolumeAdditiveSH_L0(i.p,n*.015,n,2))*(1-distance/28);
+    if(distance<28)illumination+=YardLocal(min(.55,LightVolumeAdditiveSH_L0(i.p,n*.015,n,2))*(1-distance/28));
     float3 col=a*illumination+gloss*pow(saturate(dot(n,normalize(view+lightDir))),29);
     col=lerp(col,float3(.27,.34,.396),1-exp(-distance*.00059));
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

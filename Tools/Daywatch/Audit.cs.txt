@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var errors=new List<string>();
+var shaders=roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true)).SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader).Select(m=>m.shader).Distinct().Where(s=>s.name.StartsWith("Nightjar/")).Concat(new[]{RenderSettings.skybox.shader}).ToArray();
+foreach(var s in shaders){
+ if(!s.isSupported||ShaderUtil.ShaderHasError(s))errors.Add("Unsupported "+s.name);
+ foreach(var m in ShaderUtil.GetShaderMessages(s).Where(q=>q.severity.ToString()=="Error"))errors.Add(s.name+" "+m.line+" "+m.message);
+}
+System.IO.File.WriteAllLines(outdir+"ShaderErrors.txt",errors);
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var so=new SerializedObject(prog);
+var bound=so.FindProperty("serializedUdonProgramAsset").objectReferenceValue;
+return new{scene.isDirty,linked=bound?AssetDatabase.GetAssetPath(bound):"-",id=so.FindProperty("scriptID").longValue,version=so.FindProperty("compiledVersion").intValue,error=so.FindProperty("assemblyError").stringValue,shaders=shaders.Length,n=errors.Count,first=errors.Take(4).ToArray(),sky=RenderSettings.skybox.HasProperty("_Hours")};

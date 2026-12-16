@@ -19,6 +19,7 @@ Shader "Nightjar/Shipwright" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex,_Near,_Far,_Feet;
  float4 _Map,_Pier;
  float _Type;
@@ -53,7 +54,7 @@ Shader "Nightjar/Shipwright" {
     float near=(2*obscured(uv,p.y)+obscured(uv+d,p.y)+obscured(uv-d,p.y)+obscured(uv+float2(d.x,-d.y),p.y)+obscured(uv+float2(-d.x,d.y),p.y))/6;
     float far=smoothstep(.45,1.13,tex2D(_Far,(q+float2(66,271))/float2(96,288)).r*100-67-p.y);
     float shadow=lerp(far,near,saturate(31*min(min(uv.x,uv.y),min(1-uv.x,1-uv.y))));
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 light=lerp(float3(.16,.135,.113),float3(.59,.71,.78),.5+.5*n.y)*(1-.46*shadow);
     light+=float3(2.02,1.54,.99)*(1-shadow)*saturate(dot(sun,n));
     float3 lamp=p-float3(13.4,2.41,-14.3);
@@ -79,8 +80,9 @@ Shader "Nightjar/Shipwright" {
     spec+=float3(.14,.2,.25)*(.31*rim+.38*smoothstep(.01,.21,r.y)+.26*pow(1-saturate(abs(r.y)),6));
     float3 c=base*light+spec*(_Map.w+.32*wet);
     c=c/(1+.62*c);
-    if(f.c.a<.12)c=f.c.rgb*3.44;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.44);
     c=lerp(c,float3(.19,.286,.339),1-exp(-dist*.00165));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

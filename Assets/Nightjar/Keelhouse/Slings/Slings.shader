@@ -21,6 +21,7 @@ Shader "Nightjar/Shellworks" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  sampler2D _Growth;
@@ -73,7 +74,7 @@ Shader "Nightjar/Shellworks" {
     if(all(uv>0)&&all(uv<1)&&f.p.y>42){
         shade=(2*shadeAt(uv,f.p.y,east)+shadeAt(uv+d,f.p.y,east)+shadeAt(uv-d,f.p.y,east)+shadeAt(uv+float2(d.x,-d.y),f.p.y,east)+shadeAt(uv+float2(-d.x,d.y),f.p.y,east))/6;
     }
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 irr=lerp(float3(.144,.181,.196),float3(.71,.864,1.03),.5+.5*n.y)*(1-.38*shade);
     irr+=float3(2.47,1.81,1.09)*(1-shade)*saturate(dot(sun,n));
     float3 crack=p-float3(-32,21,31);
@@ -166,9 +167,10 @@ Shader "Nightjar/Shellworks" {
         reflection+=float3(1,.94,.9)*lipLight*(.28+.48*ridge+.23*opening);
         c=diffuse+light*nacre*reflection+float3(1.2,.99,.85)*sparkle*(.32+shine);
     }
-    if(f.c.a<.12)c=f.c.rgb*5.42;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*5.42);
     c=c/(1+.67*c);
     c=BasinAir(c,dist);
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

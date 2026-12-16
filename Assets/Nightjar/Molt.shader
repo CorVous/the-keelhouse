@@ -14,6 +14,7 @@ SubShader{
   #pragma fragment frag
   #pragma multi_compile_instancing
   #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
   sampler2D _Growth,_Roof;
   struct IN {float4 p:POSITION; float3 n:NORMAL;float2 uv:TEXCOORD0;float4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
   struct OUT {float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 uv:TEXCOORD2;float4 c:COLOR;UNITY_VERTEX_OUTPUT_STEREO};
@@ -26,7 +27,7 @@ SubShader{
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
     float3 v=_WorldSpaceCameraPos-i.w;float d=length(v);v/=max(.001,d);
     float3 n=normalize(i.n)*(face>0?1:-1);
-    float3 l=normalize(float3(-.42,1,-.295)),h=normalize(v+l);
+    float3 l=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(v+l);
     float u=i.uv.x,t=i.uv.y,k=i.c.y;
     float4 grain=tex2D(_Growth,i.uv*float2(1.62,1.85)+k)-.5;
     float4 fleck=tex2D(_Growth,i.w.xz*.91+i.w.y*float2(.62,.83))-.5;
@@ -62,6 +63,7 @@ SubShader{
     c+=float3(.16,.062,.013)*smoothstep(.85,1,i.c.r);
     c*=lerp(.42,1,smoothstep(-.7,.64,i.w.y+grain.a*.21));
     c=lerp(c,float3(.195,.318,.405),1-exp(-d*.00014));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

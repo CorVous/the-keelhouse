@@ -12,6 +12,7 @@ Shader "Nightjar/Low market" {
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma vertex vert
  #pragma fragment frag
@@ -111,10 +112,11 @@ Shader "Nightjar/Low market" {
   float3 h=normalize(v+normalize(float3(.7,.8,.36)));
   float glint=pow(saturate(dot(n,h)),41);
   float3 col=c*(light+l)+emit+metal*(l*.081+glint*.64+pow(1-saturate(dot(n,v)),4)*float3(.24,.32,.47));
-  if(dist<30)col+=min(2,LightVolumeAdditiveSH_L0(i.p,n*.022,n,2))*(c+.07)*saturate(1-dist/30);
-  if(i.c.a<.1)col=i.c.rgb*5;
+  if(dist<30)col+=YardLocal(min(2,LightVolumeAdditiveSH_L0(i.p,n*.022,n,2))*(c+.07)*saturate(1-dist/30));
+  if(i.c.a<.1)col=YardLocal(i.c.rgb*5);
   col=col/(1+.51*col);
   col=lerp(col,float3(.267,.457,.488),1-exp(-dist*.00192));
+  col=YardLit(col);
   #ifdef UNITY_COLORSPACE_GAMMA
   col=LinearToGammaSpace(col);
   #endif

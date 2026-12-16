@@ -16,6 +16,7 @@ Shader "Nightjar/Shell passage" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _Depth;
@@ -48,7 +49,7 @@ Shader "Nightjar/Shell passage" {
  float depth=tex2D(_Depth,project).r*128;
  float sun=1-smoothstep(.16,.53,depth-p.y);
  if(any(abs(project-.5)>.5))sun=1;
- float3 l=normalize(float3(-.42,1,-.295));
+ float3 l=YardBeam(normalize(float3(-.42,1,-.295)));
  float spec=pow(saturate(dot(normalize(l+v),n)),32)*sun;
  float3 grainPos=_LayerInfo.z>0?p:i.local;
  float2 uv=grainPos.xz+float2(.392,1.267)*grainPos.y;
@@ -99,14 +100,15 @@ Shader "Nightjar/Shell passage" {
  float3 bright=lerp(half3(1.04,.859,.637),half3(.4,.65,.85),hall);
  tint*=amb*(.40+.60*i.ao)+bright*diffuse*(.71+.29*i.ao);
  tint+=spec*.13;
- if(i.c.a<.12)tint=i.c.rgb*3.6;
+ if(i.c.a<.12)tint=YardLocal(i.c.rgb*3.6);
  }
  if(dist<60){
- float3 add=LightVolumeAdditiveSH_L0(p,n*.025,n,2);
+ float3 add=YardLocal(LightVolumeAdditiveSH_L0(p,n*.025,n,2));
  aux+=min(add,3)*(.21+tint)*saturate(1-dist/60);
  }
  float haze=(1-exp(-dist*.0026))*.54;
  half3 outCol=lerp(tint+aux,lerp(half3(.5,.64,.68),half3(.105,.22,.34),hall),haze);
+ outCol=YardLit(outCol);
  #ifdef UNITY_COLORSPACE_GAMMA
  outCol=LinearToGammaSpace(outCol);
  #endif

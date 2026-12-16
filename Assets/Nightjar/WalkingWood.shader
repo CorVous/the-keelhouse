@@ -17,6 +17,7 @@ Shader "Nightjar/Walking Wood" {
    Cull Off
    CGPROGRAM
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #include "DeckGrain.cginc"
@@ -52,7 +53,7 @@ Shader "Nightjar/Walking Wood" {
     float3 p=i.p-float3(774,0,-550),ray=_WorldSpaceCameraPos-i.p;
     float dist=length(ray);float3 v=ray/max(.00001,dist);
     float3 n=normalize(i.n);if(dot(v,n)<0)n=-n;
-    float3 l=normalize(float3(-.67,1,.39)),h=normalize(v+l);
+    float3 l=YardBeam(normalize(float3(-.67,1,.39))),h=normalize(v+l);
     float3 a=abs(n);float2 uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)/_Wood.x;
     float kind=_Wood.w;
     if(kind==1)uv=float2(i.uv.y,i.uv.x*.76);
@@ -118,9 +119,10 @@ Shader "Nightjar/Walking Wood" {
     float glint=pow(saturate(dot(n,h)),kind==2?42:63);
     float3 bounce=float3(.04,.21,.2)*saturate(1.-p.y*.21)*(.75-.51*n.y);
     float3 col=c*(amb+bounce+beam*saturate(nl))+spec+_Wood.z*(rim*float3(.32,.52,.54)+beam*glint);
-    if(dist<42)col+=min(1.4,LightVolumeAdditiveSH_L0(i.p,n*.019,n,2))*(c+.062)*saturate(1-dist/42);
+    if(dist<42)col+=YardLocal(min(1.4,LightVolumeAdditiveSH_L0(i.p,n*.019,n,2))*(c+.062)*saturate(1-dist/42));
     col=col/(1+.58*col);
     col=lerp(col,float3(.267,.457,.488),1-exp(-dist*.00161));
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

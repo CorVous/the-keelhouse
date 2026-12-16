@@ -19,6 +19,7 @@ Shader "Nightjar/Spindle" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Lamps,_Feet;
  float4 _Deck,_Map;
@@ -51,6 +52,7 @@ Shader "Nightjar/Spindle" {
         float3 light=float3(.39,.60,.73)*pow(saturate(dot(n,normalize(float3(.35,.84,-.21)+v))),12);
         float3 air=lerp(float3(.025,.062,.087),float3(.29,.59,.76),height*height);
         float3 iron=lerp(pigment+light*.33*height,air,1-exp2(-dist*.006));
+        iron=YardLit(iron);
         #ifdef UNITY_COLORSPACE_GAMMA
         iron=LinearToGammaSpace(iron);
         #endif
@@ -68,6 +70,7 @@ Shader "Nightjar/Spindle" {
         float caustic=sin(a*8+t*2.51+basin*35)*.23;
         float shine=f.c.a>.55?pow(saturate(.52+.43*sin(12*sqrt(max(0,1.62-p.y))-11*t)+.28*n.z),3):pow(saturate(.45+.5*splash+caustic),5);
         float3 clear=f.c.rgb*float3(.4,.62,.72)+float3(.44,.81,1.0)*(shine+.16*splash+.55*pow(1-saturate(dot(n,v)),4));
+        clear=YardLit(clear);
         #ifdef UNITY_COLORSPACE_GAMMA
         clear=LinearToGammaSpace(max(clear,0));
         #endif
@@ -77,7 +80,7 @@ Shader "Nightjar/Spindle" {
     float2 px=float2(.00067,.001);
     float shade=(cover(uv,p.y)*2+cover(uv+px,p.y)+cover(uv-px,p.y)+cover(uv+float2(-px.x,px.y),p.y)+cover(uv+float2(px.x,-px.y),p.y))/6;
     float tunnel=smoothstep(50,60,-p.x)*(1-smoothstep(80,99,-p.x));
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 sky=lerp(float3(.105,.142,.19),float3(.39,.53,.71),.5+.5*n.y);
     float3 direct=float3(1.28,.94,.66)*saturate(dot(n,sun));
     float3 wash=lerp(sky+direct,sky*.42+float3(.053,.046,.054),shade);
@@ -98,10 +101,11 @@ Shader "Nightjar/Spindle" {
     float2 floorFalloff=1-smoothstep(.03,.78,abs(p.y-float2(0,4.2)));
     c*=1-.74*saturate(dot(feet,floorFalloff));
     c+=float3(.97,.78,.59)*metal*spec*(1-shade)*.56;
-    if(dist<35)c+=min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35);
+    if(dist<35)c+=YardLocal(min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35));
     c=c/(1+.48*c);
-    if(f.c.a<.12)c=f.c.rgb*3.18;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.18);
     c=lerp(c,float3(.174,.277,.32),1-exp(-dist*.0037));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

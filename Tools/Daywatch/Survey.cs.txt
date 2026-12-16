@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var all=roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true)).SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader).ToArray();
+System.IO.File.WriteAllLines(outdir+"Shaders.tsv",all.GroupBy(m=>m.shader).OrderByDescending(g=>g.Count()).Select(g=>string.Join("\t",g.Count(),g.Distinct().Count(),g.Key.name,AssetDatabase.GetAssetPath(g.Key),g.First().name)));
+System.IO.File.WriteAllLines(outdir+"Other.tsv",all.Distinct().Where(m=>!m.shader.name.StartsWith("Nightjar")).Select(m=>string.Join("\t",m.shader.name,m.name,AssetDatabase.GetAssetPath(m))));
+var sun=RenderSettings.sun;
+var water=all.FirstOrDefault(m=>m.shader.name.Contains("Mochie")&&m.shader.name.Contains("Water"));
+if(water)System.IO.File.WriteAllLines(outdir+"Water.tsv",Enumerable.Range(0,water.shader.GetPropertyCount()).Select(j=>water.shader.GetPropertyName(j)).Where(n=>water.HasColor(n)).Select(n=>n+"\t"+water.GetColor(n).ToString("F3")));
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "copy failed";
+return new{scene.isDirty,sun=sun.name,baking=sun.lightmapBakeType.ToString(),sun.intensity,ambient=RenderSettings.ambientMode.ToString(),shaders=all.Select(m=>m.shader).Distinct().Count(),materials=all.Distinct().Count(),water=water?water.name:"none"};

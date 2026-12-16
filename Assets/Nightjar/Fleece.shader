@@ -13,6 +13,7 @@ Shader "Nightjar/Fleece" {
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
  #pragma vertex vert
@@ -36,7 +37,7 @@ Shader "Nightjar/Fleece" {
     float k=round(i.col.a*255);
     float wear=tex2D(_Salt,q*.343).r;
     float spec=.062;
-    float3 L=normalize(float3(-.42,1,-.295)),h=normalize(L+v);
+    float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
     float2 st=(p.xz+float2(.42,.295)*p.y+float2(-460,-1322))/float2(462,416);
     float2 b=float2(.00043,0);
     float sun=(exposure(st+b,p.y)+exposure(st-b,p.y)+exposure(st+b.yx*.56,p.y)+exposure(st-b.yx*.56,p.y))*.25;
@@ -66,15 +67,16 @@ Shader "Nightjar/Fleece" {
     }
     float3 light=lerp(float3(.17,.218,.253),float3(.57,.676,.79),sky)*(.73+.27*sun);
     light+=float3(1.36,1.07,.76)*(sun*lambert);
-    if(d<42)light+=min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42);
+    if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     if(k==8){
         float rim=pow(1-saturate(dot(n,v)),3);
         rgb+=color*(.093+.33*rim+.16*sun*abs(dot(n,L)));
     }
-    if(k==6)rgb+=color*float3(2.1,1.35,.54);
+    if(k==6)rgb+=YardLocal(color*float3(2.1,1.35,.54));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.000315));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

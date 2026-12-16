@@ -1,0 +1,70 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=roots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true))){
+ var slots=r.sharedMaterials;
+ for(int i=0;i<slots.Length;i++){
+  var m=slots[i];
+  if(!m||m.shader.name!="Mochie/Water")continue;
+  if(!m.HasProperty("_ReflTint")||!m.HasProperty("_SnellsWindowBrightness"))return "Missing parameter "+m.name;
+  patches.Add(r);mats.Add(m);indices.Add(i);
+ }
+}
+var title="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+if(!prog||!sky.HasProperty("_Hours")||!sky.GetTexture("_Hours")||!sky.GetTexture("_Stars")||patches.Count!=57||lod.LightVolumeInstances.Length!=8||lod.LightVolumeInstances.Any(v=>!v||v.IsAdditive||Mathf.Abs(v.Intensity-1)>.001f))return "Check scene sources";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=lod.LightVolumeInstances.ToArray();driver.pools=patches.ToArray();driver.slots=indices.ToArray();driver.sources=mats.ToArray();
+};
+
+bool check=@CHECK@;
+Func<Nightjar.KeelDaywatch,string> inspect=driver=>{
+ if(!driver||driver.key!=sun||driver.mist!=fog||driver.chambers.Length!=8||driver.keyColor!=sun.color||Mathf.Abs(driver.keyPower-sun.intensity)>.001)return "Light references";
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+ if(!u||!u.enabled||u.programSource!=prog)return "Udon missing";
+ if(!u.publicVariables.TryGetVariableValue<Light>("key",out var k)||k!=driver.key)return "Sun variable";
+ if(!u.publicVariables.TryGetVariableValue<Material[]>("sources",out var m)||m.Length!=57||!m.SequenceEqual(driver.sources))return "Materials";
+ if(!u.publicVariables.TryGetVariableValue<Renderer[]>("pools",out var r)||r.Length!=57||!r.SequenceEqual(driver.pools))return "Pools";
+ if(!u.publicVariables.TryGetVariableValue<int[]>("slots",out var ix)||ix.Length!=57||!ix.SequenceEqual(driver.slots))return "Slots";
+ if(!u.publicVariables.TryGetVariableValue<VRC.Udon.UdonBehaviour>("mist",out var f)||f!=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(fog))return "Fog variable";
+ for(int j=0;j<57;j++)if(r[j].sharedMaterials[ix[j]]!=m[j])return "Material slot "+j;
+ return "ok";
+};
+if(check){
+ var c=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+ var backing=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(c);
+ object a;
+ if(!backing.publicVariables.TryGetVariableValue("chambers",out a))return "No chambers";
+ var groupRefs=(Array)a;
+ for(int i=0;i<8;i++)if((UnityEngine.Object)groupRefs.GetValue(i)!=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(c.chambers[i]))return "Bad chamber "+i;
+ return new{result=inspect(c),water=c.sources.Length,renderers=c.pools.Distinct().Count(),chambers=c.chambers.Length,scene.isDirty};
+}
+if(roots.Any(o=>o.name==title)||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Disk or hierarchy changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Ready.unity")))return "Editor changed";
+var state=new SerializedObject(prog);
+if(state.FindProperty("scriptID").longValue==0||!state.FindProperty("serializedUdonProgramAsset").objectReferenceValue)return "Missing compiled program";
+Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Connect the two hour sky");
+try{
+ var host=new GameObject(title);
+ Undo.RegisterCreatedObjectUndo(host,title);
+ var c=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelDaywatch>(host);
+ bind(c);UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(c);
+ EditorUtility.SetDirty(c);EditorUtility.SetDirty(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(c));
+ var result=inspect(c);if(result!="ok")throw new Exception("Daywatch "+result);
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ return "Saved "+result;
+}catch{Undo.RevertAllDownToGroup(group);throw;}

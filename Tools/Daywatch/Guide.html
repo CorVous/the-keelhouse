@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The two-hour sky · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{background:#0c171d;color:#f4ede0;margin:auto;width:min(95%,1340px);font:16px/1.45 system-ui,sans-serif;padding:2vh 0 3vh}header,nav,section{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}header,section{justify-content:space-between}h1{font:normal clamp(26px,3vw,46px) Georgia,serif;margin:.22em 0}small{color:#a2c6c4;letter-spacing:.13em}select,button,a{color:inherit;font:inherit;border:1px solid #44636b;border-radius:5px;padding:.4em .65em;background:#14252d;text-decoration:none}button,a,select{cursor:pointer}button:hover,a:hover{border-color:#ffe1a2}button[aria-pressed="true"]{color:#131f22;background:#f6ca8d}img{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;background:#071115;margin:1em 0;border-radius:6px}p{margin:.4em 0;color:#c8d7d8}#notes{font:normal 1.18em/1.5 Georgia,serif;color:#f8efdc}input{width:100%;accent-color:#f4bc7d;margin:.85em 0}footer{color:#91acad;font-size:.89em;margin-top:1.2em}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff} @media(max-width:750px){nav{gap:.32em}select,button,a{font-size:14px}body{padding-top:12px}}
+</style>
+<header><div><small>KEELHOUSE &nbsp; / &nbsp; DAYWATCH</small><h1>The two-hour sky</h1></div>
+<nav><button id="prev" aria-label="Previous view">←</button><select id="place" aria-label="View"></select><button id="next" aria-label="Next view">→</button><a target="_blank" id="photo">Full size ↗</a></nav></header>
+<img id="view" width="1280" height="720" alt="">
+<section><nav id="times" aria-label="Sky"></nav><output aria-live="polite" id="legend"></output></section>
+<input id="dial" type="range" min="0" max="5" step="1" aria-label="Time of day">
+<p id="notes"></p>
+<footer>Unity editor views · The times show minutes since high sun. Pick a phase and use the arrows beside the location to follow that light around the ship. The six samples are unevenly spaced.</footer>
+<script>
+const data=@DATA@,times=[['High','High sun','00:00'],['Afternoon','Afternoon','21:36'],['Sunset','Sunset','35:17'],['Last','Last light','41:38'],['Night','Midnight','60:00'],['Dawn','Dawn','84:00']];
+const get=id=>document.getElementById(id);
+let i=0,j=2;
+data.forEach(([id,label],n)=>get('place').appendChild(new Option(label,n)));
+const buttons=times.map(([,label],n)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i,n);get('times').appendChild(b);return b});
+function show(a,b){
+ i=(a+data.length)%data.length;j=b;
+ const [id,label,notes]=data[i], [phase,name,minute]=times[j];
+ get('place').selectedIndex=i;get('dial').value=j;
+ get('dial').setAttribute('aria-valuetext',name);
+ get('photo').href=get('view').src=phase+'-'+id+'.jpg';
+ get('view').alt=label+' · '+name;
+ buttons.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===j)));
+ get('legend').textContent=minute+'    ·    '+(i+1)+' / '+data.length;
+ get('notes').textContent=notes;
+}
+get('place').onchange=e=>show(+e.target.value,j);
+get('dial').oninput=e=>show(i,+e.target.value);
+get('prev').onclick=()=>show(i-1,j);
+get('next').onclick=()=>show(i+1,j);
+show(i,j);
+</script></html>

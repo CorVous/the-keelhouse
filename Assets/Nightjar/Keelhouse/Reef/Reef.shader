@@ -21,6 +21,7 @@ Shader "Nightjar/Last Fire" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  sampler2D _Stain,_MainTex,_Bench,_Field,_Feet;
@@ -67,7 +68,7 @@ Shader "Nightjar/Last Fire" {
         float details=(2*obscured(uv,f.p.y)+obscured(uv+d,f.p.y)+obscured(uv-d,f.p.y)+obscured(uv+float2(d.x,-d.y),f.p.y)+obscured(uv+float2(-d.x,d.y),f.p.y))/6;
         shade=max(shade,details);
     }
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 irradiance=lerp(float3(.17,.255,.29),float3(.74,.807,.851),.5+.5*n.y)*(1-.58*shade);
     irradiance+=float3(2.72,2.18,1.42)*(1-shade)*saturate(dot(sun,n));
     // Cool reflected sky from the three wet bores. The roof breaks up the light across the raft.
@@ -120,7 +121,7 @@ Shader "Nightjar/Last Fire" {
     if(_Finish==3)c+=base*(.36+1.24*rim);
     if(_Finish==6)c=lerp(float3(.021,.011,.012),float3(3.7,.26,.018)*heat,saturate(.51+.52*sin(f.p.x*43+f.p.z*39)+.12*grain));
     if(_Finish==9)c=lerp(float3(5.6,.89,.073),float3(1.19,.058,.002),f.c.a)*heat;
-    if(f.c.a<.12&&_Finish!=9)c=f.c.rgb*4.26;
+    if(f.c.a<.12&&_Finish!=9)c=YardLocal(f.c.rgb*4.26);
     c=c/(1+.61*c);
     if(_Offshore>.5&&_Finish==5){
         // The pearl face catches the blue of the basin on the lower lip and gold on the ridges.
@@ -133,6 +134,7 @@ Shader "Nightjar/Last Fire" {
     }
     if(_Offshore>.5)c=BasinAir(c,dist);
     else c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00154));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

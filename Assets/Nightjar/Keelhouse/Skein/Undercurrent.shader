@@ -22,6 +22,7 @@ Shader "Nightjar/Undercurrent"
    #pragma shader_feature_local _SILT
    #pragma target 4.5
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    sampler2D _Ground, _Stone, _Salt, _Grain;
    struct App {float4 p:POSITION; float3 n:NORMAL; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -46,7 +47,7 @@ Shader "Nightjar/Undercurrent"
     n=dot(n,view)<0?-n:n;
     float depth=max(0,-p.y-.6);
     float sun=exp2(-.071*depth);
-    float3 lightDir=normalize(float3(-.43,1,-.17));
+    float3 lightDir=YardBeam(normalize(float3(-.43,1,-.17)));
     float nl=saturate(dot(n,lightDir));
     float2 uv=(p.xz+float2(384,352))/float2(768,576);
     float inside=saturate((.5-max(abs(uv.x-.5),abs(uv.y-.5)))*33);
@@ -93,15 +94,16 @@ Shader "Nightjar/Undercurrent"
      float3 pearl=.5+.5*cos(dot(n,view)*12+grain.g*5+float3(0,2.1,4.2));
      col=base*(ambient+direct*nl*(.85+.94*caustic));
      col+=spec*float3(.38,.56,.54)*sun+rim*(.02+sun)*(.097+.115*pearl);
-     if(i.c.a<.12)col=i.c.rgb*3;
+     if(i.c.a<.12)col=YardLocal(i.c.rgb*3);
      col*=1-.71*inside*(1-smoothstep(.0,1.8,above));
     #endif
-    if(dist<38)col+=min(1.,LightVolumeAdditiveSH_L0(p,n*.024,n,2))*(col+.027)*saturate(1-dist/38);
+    if(dist<38)col+=YardLocal(min(1.,LightVolumeAdditiveSH_L0(p,n*.024,n,2))*(col+.027)*saturate(1-dist/38));
     col=col/(1+.39*col);
     // The same water column lies between either surface and the eye.
     float3 veil=lerp(float3(.008,.046,.054),float3(.022,.147,.16),sun);
     float3 transmission=exp2(-dist*float3(.048,.025,.021));
     col=lerp(veil,col,transmission);
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

@@ -15,6 +15,7 @@ Shader "Nightjar/Undertone" {
  #pragma fragment frag
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _Growth,_Rock;
  float _Stone;
  struct InV {float4 pos:POSITION;float3 n:NORMAL;float4 col:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -32,7 +33,7 @@ Shader "Nightjar/Undertone" {
     float d=length(view);view/=max(.001,d);
     n*=dot(view,n)<0?-1:1;
     float3 axis=normalize(float3(-q.x,61-q.y,-q.z));
-    float3 beam=normalize(float3(-.25,.95,.19));
+    float3 beam=YardBeam(normalize(float3(-.25,.95,.19)));
     float pool=1-smoothstep(4,32,length(q.xz-float2(.16,-.15)*(61-q.y)));
     float3 color;
     if(_Stone>.5){
@@ -86,6 +87,7 @@ Shader "Nightjar/Undertone" {
     float air=1-exp(-max(d-9,0)*.0054);
     color=lerp(color,float3(.031,.055,.085),air);
     color=lerp(color,float3(.18,.29,.36),1-exp(-max(0,d-120)*.0002));
+    color=YardLit(color);
     #ifdef UNITY_COLORSPACE_GAMMA
     color=LinearToGammaSpace(color);
     #endif

@@ -20,6 +20,7 @@ Shader "Nightjar/Witness" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet,_Kiln;
  float _Laid;
@@ -84,7 +85,7 @@ Shader "Nightjar/Witness" {
     float2 uv=(p.xz+float2(.42,.295)*p.y+float2(28,2))/66;
     float2 px=float2(.00057,.00057);
     float shade=(cover(uv,p.y)*2+cover(uv+px,p.y)+cover(uv-px,p.y)+cover(uv+float2(-px.x,px.y),p.y)+cover(uv+float2(px.x,-px.y),p.y))/6;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 sky=lerp(float3(.18,.11,.105),float3(.56,.52,.61),.5+.5*n.y);
     float3 light=sky*(1-.54*shade)+float3(1.94,1.17,.66)*saturate(dot(n,sun))*(1-shade);
     float3 bulb=p-float3(3.4,2.38,17);
@@ -106,8 +107,9 @@ Shader "Nightjar/Witness" {
     }
     float3 c=light*base+_Finish.w*spec+sky*.067*rim;
     c=c/(1+lerp(.57,.94,step(5.5,_Kind))*c);
-    if(f.c.a<.12)c=f.c.rgb*3.23;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.23);
     c=lerp(c,float3(.19,.276,.329),1-exp(-dist*.00237));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

@@ -17,6 +17,7 @@ Shader "Nightjar/Pageant" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex,_Bench,_Feet;
  float4 _Map;
  float _Finish;
@@ -57,7 +58,7 @@ Shader "Nightjar/Pageant" {
     if(all(uv>0)&&all(uv<1)&&p.y>=-3.3&&p.y<10.9){
         shade=(2*shadeAt(uv,p.y)+shadeAt(uv+d,p.y)+shadeAt(uv-d,p.y)+shadeAt(uv+float2(d.x,-d.y),p.y)+shadeAt(uv+float2(-d.x,d.y),p.y))/6;
     }
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 irr=lerp(float3(.23,.24,.24),float3(.59,.72,.94),.5+.5*n.y)*(1-.46*shade);
     irr+=float3(2.31,1.53,.83)*(1-shade)*saturate(dot(sun,n));
     float3 bulb=p-float3(0,1.73,-4.65);
@@ -84,9 +85,10 @@ Shader "Nightjar/Pageant" {
         c=silk*(.51+fall)*(.65+.35*grain)*(1-.25*smoothstep(.476,.49,edge))*(1-.37*max(stitches.x,stitches.y));
         c*=1-.38*smoothstep(3.34,3.62,abs(p.x));
     }
-    if(f.c.a<.12)c=f.c.rgb*5.42;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*5.42);
     c=c/(1+.67*c);
     c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00154));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

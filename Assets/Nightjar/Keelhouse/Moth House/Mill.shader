@@ -18,6 +18,7 @@ Shader "Nightjar/Mulberry" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet;
  float _Pitch;
@@ -46,7 +47,7 @@ Shader "Nightjar/Mulberry" {
     float2 uv=(p.xz+float2(.42,.295)*p.y+63)/126;
     float2 px=float2(.000651,.000651);
     float shade=(cover(uv,p.y)*2+cover(uv+px,p.y)+cover(uv-px,p.y)+cover(uv+float2(-px.x,px.y),p.y)+cover(uv+float2(px.x,-px.y),p.y))/6;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 sky=lerp(float3(.14,.115,.165),float3(.53,.48,.55),.5+.5*n.y);
     float3 key= float3(1.87,1.04,.48);
     float3 light=sky*(1-.5*shade)+key*saturate(dot(n,sun))*(1-shade);
@@ -93,10 +94,11 @@ Shader "Nightjar/Mulberry" {
     }
     if(_Kind==3)c*=.59+.34*grain.r;
     if(_Kind==8)c+=base*float3(.4,.28,.08)*saturate(.51+n.y);
-    if(dist<35)c+=min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35);
+    if(dist<35)c+=YardLocal(min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35));
     c=c/(1+.51*c);
-    if(f.c.a<.12)c=f.c.rgb*3.08;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.08);
     c=lerp(c,float3(.181,.261,.318),1-exp(-dist*.0029));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

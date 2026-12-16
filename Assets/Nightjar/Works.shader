@@ -28,6 +28,7 @@ Shader "Nightjar/Outer Works" {
  #pragma shader_feature_local _QUAY_LIGHT
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
@@ -75,7 +76,7 @@ Shader "Nightjar/Outer Works" {
  albedo*=lerp(1,clamp(base*_Map.y,.3,2),_Map.z);}
  if(_FinishKind>.5 && dist<218)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);
  if(_Ink>.5)albedo=lerp(i.c.rgb,tex2D(_MainTex,i.uv.xy).rgb*1.23,smoothstep(.19,.83,i.uv.z));
- float3 l=normalize(float3(-.42,1,-.295));
+ float3 l=YardBeam(normalize(float3(-.42,1,-.295)));
  float3 sky=lerp(half3(.18,.26,.28),half3(.43,.55,.68),.5+.5*n.y);
  half3 radiance=sky+half3(1,.83,.59)*saturate(dot(n,l));
  half3 air=half3(.40,.57,.67);float density=.00066;
@@ -168,13 +169,14 @@ Shader "Nightjar/Outer Works" {
  radiance=lerp(float3(.026,.13,.12),float3(.42,1.36,1.01),saturate((p.y+27)/25)*(.56+ray*.47+caustic*.3)*(.69+.35*n.y));
  density=.049;air=half3(.028,.28,.249);spec*=.23;}
  half3 col=albedo*radiance+half3(.8,.64,.48)*spec*_Map.w*.42+sky*f*(.07+.49*_Map.w);
- if(dist<45)col+=min(2,LightVolumeAdditiveSH_L0(p,n*.025,n,2))*(albedo+.1)*saturate(1-dist/45);
- if(i.c.a<.12)col=i.c.rgb*3;
+ if(dist<45)col+=YardLocal(min(2,LightVolumeAdditiveSH_L0(p,n*.025,n,2))*(albedo+.1)*saturate(1-dist/45));
+ if(i.c.a<.12)col=YardLocal(i.c.rgb*3);
  // Local mist belongs only to the air segment. Underwater the piers,
  // their fittings and the hull share one attenuation curve.
  float submerged=BasinWetPath(dist,p.y);
  col=lerp(col,air,1-exp(-(dist-submerged)*density));
  col=BasinWaterLight(col,submerged,p.y);
+ col=YardLit(col);
  #ifdef UNITY_COLORSPACE_GAMMA
  col=LinearToGammaSpace(col);
  #endif

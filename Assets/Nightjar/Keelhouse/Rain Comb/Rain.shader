@@ -17,6 +17,7 @@ Shader "Nightjar/Catchment" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet;
@@ -45,7 +46,7 @@ Shader "Nightjar/Catchment" {
     float2 uv=(p.xz+float2(.42,.295)*p.y-float2(884,600))/float2(760,380);
     float2 px=float2(.00049,.00098);
     float shade=(cover(uv,p.y)*2+cover(uv+px,p.y)+cover(uv-px,p.y)+cover(uv+float2(-px.x,px.y),p.y)+cover(uv+float2(px.x,-px.y),p.y))/6;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 sky=lerp(float3(.068,.12,.16),float3(.38,.52,.64),.5+.5*n.y);
     float3 light=sky*(1-.53*shade)+float3(1.18,1.02,.69)*saturate(dot(n,sun))*(1-shade);
     float3 q=p-float3(1160,18.4,765);
@@ -56,7 +57,7 @@ Shader "Nightjar/Catchment" {
     glow+=2.15/(1+dot(q,q)*.41);
     float interior=(1-smoothstep(4.64,5.41,abs(p.z-762.5)))*(1-smoothstep(5.15,6.32,abs(p.x-1157.35)))*(1-smoothstep(22.9,23.45,p.y));
     light*=1-interior*.77;
-    light+=glow*float3(1.15,.52,.21);
+    light+=YardLocal(glow*float3(1.15,.52,.21));
     if(abs(p.x-1160)<23&&abs(p.z-765)<23){
         float2 feet=tex2D(_Feet,(p.xz-float2(1160,765))/48+.5).rg;
         light*=1-.81*saturate(dot(feet,1-smoothstep(.05,.89,abs(p.y-float2(16.5,20)))));
@@ -86,11 +87,12 @@ Shader "Nightjar/Catchment" {
        }
        c=base*(.43+.37*r+.43*rim)+float3(.27,.54,.71)*(flake+.39*rim)*(.9-.58*shade);
     }
-    if(dist<35)c+=min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35);
+    if(dist<35)c+=YardLocal(min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35));
     c=c/(1+.44*c);
-    if(f.c.a<.12)c=f.c.rgb*3.18;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.18);
     float mist=.0021+.0017*(1-smoothstep(22,89,p.y));
     c=lerp(c,float3(.16,.26,.324),1-exp(-dist*mist));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

@@ -30,6 +30,7 @@ Shader "Nightjar/Causeways"
    #pragma multi_compile_instancing
    #pragma target 4.5
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
    float _Shore;
    sampler2D _MainTex,_Cast;
@@ -201,6 +202,7 @@ Shader "Nightjar/Causeways"
      if(_FinishKind>.5&&range<218&&i.course.z<=0)color*=KeelFinish(i.world,n,i.tint,range,eye);
      half air=1-exp(-range*lerp(.000115,.000029,smoothstep(210,2000,_WorldSpaceCameraPos.y)));
      color=lerp(color,half3(.40,.57,.67),air);
+     color=YardLit(color);
      #ifdef UNITY_COLORSPACE_GAMMA
      color=LinearToGammaSpace(color);
      #endif

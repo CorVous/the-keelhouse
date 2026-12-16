@@ -14,6 +14,7 @@ Shader "Nightjar/Reed and wire" {
    #pragma target 4.5
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    sampler2D _Roll;
    float _Measure;
    struct inputData {float4 p:POSITION;float3 n:NORMAL;half4 c:COLOR;float4 travel:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -38,7 +39,7 @@ Shader "Nightjar/Reed and wire" {
     float3 v=normalize(i.v);
     float3 n=normalize(i.n);
     n=dot(v,n)<0?-n:n;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 r=reflect(-v,n);
     float fres=pow(1-saturate(dot(v,n)),3);
     float3 c=i.c.rgb;
@@ -55,7 +56,7 @@ Shader "Nightjar/Reed and wire" {
     }
     float3 finish=c*l+metal*sky*(.15+c)*(.41+fres*.61);
     finish+=(.032+metal*metal)*(.33+1.2*c)*(2.4*highlight+.55*gloss);
-    return half4(finish,1);
+    return half4(YardLit(finish),1);
    }
    ENDCG
   }

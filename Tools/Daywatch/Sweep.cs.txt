@@ -1,0 +1,71 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=roots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true))){
+ var slots=r.sharedMaterials;
+ for(int i=0;i<slots.Length;i++){
+  var m=slots[i];
+  if(!m||m.shader.name!="Mochie/Water")continue;
+  if(!m.HasProperty("_ReflTint")||!m.HasProperty("_SnellsWindowBrightness"))return "Missing parameter "+m.name;
+  patches.Add(r);mats.Add(m);indices.Add(i);
+ }
+}
+var title="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+if(!prog||!sky.HasProperty("_Hours")||!sky.GetTexture("_Hours")||!sky.GetTexture("_Stars")||patches.Count!=57||lod.LightVolumeInstances.Length!=8||lod.LightVolumeInstances.Any(v=>!v||v.IsAdditive||Mathf.Abs(v.Intensity-1)>.001f))return "Check scene sources";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=lod.LightVolumeInstances.ToArray();driver.pools=patches.ToArray();driver.slots=indices.ToArray();driver.sources=mats.ToArray();
+};
+
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Review at sea",HideFlags.HideAndDontSave);
+var d=obj.AddComponent<Nightjar.KeelDaywatch>();
+bind(d);
+var times=new Dictionary<string,float>{{"High",0},{"Afternoon",.18f},{"Sunset",.294f},{"Last",.347f},{"Night",.50f},{"Dawn",.70f}};
+var notes=new List<string>();
+var originalRotation=sun.transform.localRotation;
+var originalIntensity=sun.intensity;
+var originalColor=sun.color;
+var ready=d.GetType().GetField("ready",flags);
+var blocks=new MaterialPropertyBlock();
+try{
+ d.GetType().GetMethod("Bind",flags).Invoke(d,null);
+ var fn=d.GetType().GetMethod("SetWatch",flags);
+ var lastPos=Vector3.zero;var lastTint=Vector3.zero;var lastMoon=Vector3.zero;
+ var initial=Vector3.zero;float jump=0,colour=0,step=0,err=0,altMax=-2f,altMin=2f;
+ for(int t=0;t<=7200;t++){
+  fn.Invoke(d,new object[]{t/7200f});
+  Vector3 beam=Shader.GetGlobalVector("_Udon_KeelKey");
+  Vector3 moon=Shader.GetGlobalVector("_Udon_KeelMoon");
+  Vector3 direct=Shader.GetGlobalVector("_Udon_KeelSun");
+  Vector3 tint=Shader.GetGlobalVector("_Udon_KeelIrradiance");
+  float y=direct.y;
+  if(t==0)initial=beam;
+  if(t>0){
+   jump=Mathf.Max(jump,Vector3.Angle(beam,lastPos));step=Mathf.Max(step,Vector3.Angle(moon,lastMoon));colour=Mathf.Max(colour,(tint-lastTint).magnitude);
+  }
+  err=Mathf.Max(err,(-sun.transform.forward-beam).magnitude);
+  if(float.IsNaN(tint.x)||float.IsNaN(y)||tint.x<0||tint.y<0||tint.z<0||beam.y<=0||moon.y<.1f||sun.intensity<.001f)throw new Exception("Invalid time "+t);
+  lastPos=beam;lastTint=tint;lastMoon=moon;
+  altMax=Mathf.Max(altMax,y);altMin=Mathf.Min(altMin,y);
+ }
+ notes.Add("7201 samples, peak angle "+jump+", moon step "+step+", colour step "+colour+", direction error "+err+", wrap "+(initial-lastPos).magnitude+", heights "+altMin+".."+altMax);
+ System.IO.File.WriteAllLines(outdir+"Check-Sweep.tsv",notes);
+}finally{
+ if((bool)ready.GetValue(d))d.GetType().GetMethod("OnDisable",flags).Invoke(d,null);
+ sun.transform.localRotation=originalRotation;sun.color=originalColor;sun.intensity=originalIntensity;
+ UnityEngine.Object.DestroyImmediate(obj);
+}
+return new{notes=notes.Take(3).ToArray(),scene.isDirty,globals=Shader.GetGlobalVector("_Udon_KeelWatch").ToString()};

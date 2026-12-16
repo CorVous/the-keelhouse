@@ -1,0 +1,13 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var main=System.IO.File.ReadAllText(scene.path);
+var after=System.IO.File.ReadAllText(outdir+"Saved.unity");
+string header="--- !u!114 &1804074592\nMonoBehaviour:\n  m_ObjectHideFlags: ";
+if(!main.Contains(header+"0\n")||main.Replace(header+"0\n",header+"2\n")!=after)return "Not only the new backing inspector visibility";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Final.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Saved.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final.unity")))return "Live scene changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))return "Failed";
+return new {scene.isDirty,saved=System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final.unity"))};

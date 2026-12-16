@@ -13,6 +13,7 @@ Shader "Nightjar/Red Fen"{
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
@@ -44,7 +45,7 @@ Shader "Nightjar/Red Fen"{
     float k=i.uv.w;
     float wear=tex2D(_Salt,q*.431).r;
     float spec=.044;
-    float3 L=normalize(float3(-.42,1,-.295)),h=normalize(L+v);
+    float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
     float2 st=(p.xz+float2(.42,.295)*p.y+float2(280,82))/float2(244,164);
     float2 b=float2(.00043,0);
     float sun=p.z < -83?.37:(lightMap(st+b,p.y)+lightMap(st-b,p.y)+lightMap(st+b.yx,p.y)+lightMap(st-b.yx,p.y))*.25;
@@ -80,11 +81,12 @@ Shader "Nightjar/Red Fen"{
     }else{spec=.138;}
     float3 light=lerp(float3(.15,.25,.273),float3(.545,.635,.74),sky)*(.71+.29*sun);
     light+=float3(1.23,1.01,.708)*sun*diffuse;
-    if(d<35)light+=min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/35);
+    if(d<35)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/35));
     float3 rgb=color*light;
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     rgb*=.59+.41*smoothstep(-.66,-.26,p.y+wear*.23);
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.000119));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

@@ -11,6 +11,7 @@ Shader "Nightjar/Borrowed daylight" {
    Cull Off
    CGPROGRAM
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #pragma vertex vert
    #pragma fragment frag
@@ -72,7 +73,7 @@ Shader "Nightjar/Borrowed daylight" {
     float dist=length(ray);float3 v=ray/max(.00001,dist);
     float3 n=normalize(i.n);
     if(dot(v,n)<0)n=-n;
-    float3 l=normalize(float3(.72,1,.21)),h=normalize(v+l);
+    float3 l=YardBeam(normalize(float3(.72,1,.21))),h=normalize(v+l);
     float3 wt=pow(abs(n),4);wt/=max(.0001,wt.x+wt.y+wt.z);
     float3 u=p/_Lime.x;
     float3 map=tex2D(_MainTex,u.xz).rgb*wt.y+tex2D(_MainTex,u.xy).rgb*wt.z+tex2D(_MainTex,u.zy).rgb*wt.x;
@@ -127,10 +128,11 @@ Shader "Nightjar/Borrowed daylight" {
     col+=_Lime.z*(rim*float3(.32,.49,.58)+direct*pow(saturate(dot(n,h)),kind==4?23:39));
     if(kind==5)col+=float3(.24,.11,.003)*smoothstep(.41,.78,i.c.r);
     if(kind==6)col=Mirror(i.uv,v,n,g);
-    if(dist<34)col+=min(1.7,LightVolumeAdditiveSH_L0(i.p,n*.018,n,2))*(c+.052)*saturate(1-dist/34);
-    if(i.c.a<.1)col=i.c.rgb*3;
+    if(dist<34)col+=YardLocal(min(1.7,LightVolumeAdditiveSH_L0(i.p,n*.018,n,2))*(c+.052)*saturate(1-dist/34));
+    if(i.c.a<.1)col=YardLocal(i.c.rgb*3);
     col=col/(1+.606*col);
     col=lerp(col,float3(.267,.457,.488),1-exp(-dist*.00161));
+    col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

@@ -1,0 +1,9 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Daywatch/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var defs=VRC.Udon.Editor.UdonEditorManager.Instance.GetNodeDefinitions().Select(n=>n.fullName).Distinct().ToArray();
+System.IO.File.WriteAllLines(outdir+"Api.txt",defs);
+return new{scene.isDirty,count=defs.Length};

@@ -11,6 +11,7 @@ Shader "Nightjar/Station enamel"
    #pragma multi_compile_fog
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 view:TEXCOORD1; float3 normal:TEXCOORD2; UNITY_FOG_COORDS(3) UNITY_VERTEX_OUTPUT_STEREO };
    sampler2D _MainTex;
    v2f vert(appdata_full v){
@@ -33,6 +34,7 @@ Shader "Nightjar/Station enamel"
     half3 fade=saturate(1.05-abs(i.uv.x-.5)*.22-abs(frac(i.uv.y*4)-.5)*.025);
     half4 c=half4(ink*fade*.84 + rim*half3(.13,.17,.2),1);
     UNITY_APPLY_FOG(i.fogCoord,c);
+    c.rgb=YardLit(c.rgb);
     return c;
    }
    ENDCG

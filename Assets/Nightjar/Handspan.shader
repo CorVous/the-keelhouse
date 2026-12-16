@@ -16,6 +16,7 @@ SubShader {
         #pragma target 3.5
         #pragma multi_compile_instancing
         #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
         float4 _StationsA, _StationsB;
         float _End, _Half, _Count;
         struct Input { float4 vertex:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float2 code:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -61,10 +62,11 @@ SubShader {
             float3 V=_WorldSpaceCameraPos-i.world;
             float d=max(length(V),.0001);V/=d;
             float3 n=normalize(i.n);n*=dot(V,n)<0?-1:1;
-            float3 L=normalize(float3(-.42,1,-.295));
+            float3 L=YardBeam(normalize(float3(-.42,1,-.295)));
             float3 c=i.rgb*(.85+.23*n.y+.34*saturate(dot(n,L)));
             c+=float3(.105,.076,.049)*pow(saturate(dot(normalize(V+L),n)),43);
             c=lerp(c,float3(.23,.39,.48),1-exp(-d*.000315));
+            c=YardLit(c);
             #ifdef UNITY_COLORSPACE_GAMMA
             c=LinearToGammaSpace(c);
             #endif

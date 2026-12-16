@@ -4,6 +4,8 @@ Shader "Nightjar/Landfall"
  {
   [NoScaleOffset] _Front ("East squall and high ice", 2D) = "black" {}
   [NoScaleOffset] _Chalk ("Chalk face", 2D) = "white" {}
+  [NoScaleOffset] _Hours ("Dawn, dusk, lunar scattering", 2D) = "black" {}
+  [NoScaleOffset] _Stars ("Sidereal field", 2D) = "black" {}
   _Sunward ("Yard sunlight", Vector) = (.6302226,.5299193,-.5674549,0)
   _Moonward ("Chalk bearing", Vector) = (-.862,.347,.369,0)
   _HalfAngle ("Moon angular radius in degrees", Range(1,12)) = 5.95
@@ -20,7 +22,8 @@ Shader "Nightjar/Landfall"
    #pragma target 3.0
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
-   sampler2D _Front, _Chalk;
+   #include "Assets/Nightjar/Daywatch.cginc"
+   sampler2D _Front, _Chalk, _Hours, _Stars;
    float4 _Sunward,_Moonward;
    float _HalfAngle;
    struct appdata { float4 vertex:POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -39,18 +42,47 @@ Shader "Nightjar/Landfall"
    {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
     float3 d=normalize(i.dir);
-    float3 s=normalize(_Sunward.xyz),m=normalize(_Moonward.xyz);
+    float active=_Udon_KeelSun.w;
+    float3 s=lerp(normalize(_Sunward.xyz),_Udon_KeelSun.xyz,active);
+    float3 m=lerp(normalize(_Moonward.xyz),_Udon_KeelMoon.xyz,active);
+    float day=lerp(1,_Udon_KeelWatch.x,active);
+    float night=_Udon_KeelWatch.y;
+    float rose=_Udon_KeelWatch.z;
+    float phaseTurn=_Udon_KeelWatch.w;
     float y=saturate(d.y);
     float facing=saturate(dot(d,s));
     float warmth=facing*facing;
     float3 horizon=lerp(float3(.599,.74,.793),float3(1.08,.865,.601),warmth);
     float3 blue=lerp(float3(.024,.071,.202),float3(.136,.353,.61),exp2(-2.95*y));
     float3 sky=lerp(blue,horizon,exp2(-7.9*y));
+    float edge=exp2(-7.8*y);
+    float sunset=pow(facing,5);
+    float3 band=lerp(float3(.196,.09,.151),float3(1.76,.365,.069),sunset)*edge;
+    float3 lilac=lerp(float3(.118,.105,.246),float3(.505,.152,.101),sunset)*exp2(-3.3*y);
+    float3 twilight=lerp(float3(.046,.073,.17)+lilac,float3(.014,.04,.111),night)+band*rose;
+    float3 midnight=lerp(float3(.0028,.006,.023),float3(.041,.073,.118),edge);
+    float moonMask=saturate(dot(d,m));
+    midnight+=float3(.051,.086,.142)*pow(moonMask,32);
+    sky=lerp(lerp(twilight,midnight,night),sky,day);
+    sky+=rose*(band+float3(.4,.091,.039)*pow(facing,10));
+    float3 pole=normalize(float3(-.302268,.9135455,.272164));
+    float sa,ca;
+    sincos(phaseTurn*6.2831853,sa,ca);
+    float3 spin=d*ca-cross(pole,d)*sa+pole*dot(d,pole)*(1-ca);
+    float2 starUv=float2(.5+atan2(spin.x,spin.z+1e-7)*.159154943,.5+asin(clamp(spin.y,-1,1))*.318309886);
+    float2 sx=ddx(starUv),sy=ddy(starUv);
+    sx.x-=round(sx.x);sy.x-=round(sy.x);
+    float3 stars=tex2Dgrad(_Stars,starUv,sx,sy).rgb;
+    float3 dust=lerp(float3(.044,.108,.18),float3(.209,.094,.133),stars.b)*stars.g;
+    sky+=night*(1-pow(moonMask,19))*smoothstep(.035,.345,y)*(dust+stars.r*stars.r*3.8);
+    horizon=lerp(lerp(float3(.186,.163,.33)+band*rose,float3(.041,.073,.118),night),horizon,day);
     float3 glow=float3(1,.759,.453);
     float delta=length(d-s);
-    sky+=glow*(.132*pow(facing,7)+.257*pow(facing,48)+.18*exp2(-28*delta));
+    float warmthFade=smoothstep(-.125,.098,s.y);
+    glow=lerp(float3(1,.275,.057),glow,smoothstep(.006,.38,s.y));
+    sky+=glow*warmthFade*(.132*pow(facing,7)+.257*pow(facing,48)+.18*exp2(-28*delta));
     float disk=1-smoothstep(.013,.015,delta);
-    sky+=glow*(disk*5.3+1.7*exp2(-69*delta));
+    sky+=glow*(disk*5.3*smoothstep(-.012,.008,d.y)+1.7*exp2(-69*delta)*warmthFade);
 
     // Disc normal and limb use the same sun direction as the yard.
     float3 east=normalize(cross(float3(0,1,0),m));
@@ -64,25 +96,34 @@ Shader "Nightjar/Landfall"
     normal=normalize(normal+.47*((chalk.g-.5)*east+(chalk.b-.5)*north));
     float phase=saturate(.052+dot(normal,s));
     float3 stone=chalk.r*(float3(.757,.855,.92)*.074+float3(1.1,1.02,.85)*sqrt(phase));
-    sky=lerp(sky,sky*.791+stone*.875*(1-exp2(-6.35*y)),face);
+    sky=lerp(sky,sky*lerp(.13,.791,day)+stone*lerp(1.26,.875,day)*(1-exp2(-6.35*y)),face);
 
     // Wrap the derivative at the back meridian so mip choice is continuous.
     float2 uv=float2(.5+atan2(d.x,d.z+1e-7)*.159154943,asin(y)*.636619772);
     float2 dx=ddx(uv),dy=ddy(uv);
     dx.x-=round(dx.x);dy.x-=round(dy.x);
     float3 cloud=tex2Dgrad(_Front,uv,dx,dy).rgb;
+    float3 times=tex2Dgrad(_Hours,uv,dx,dy).rgb;
+    float edgeLight=lerp(times.r,times.g,smoothstep(.455,.545,1-phaseTurn));
+    float lit=lerp(edgeLight,cloud.g,smoothstep(.016,.53,s.y));
+    cloud.g=lerp(lit,times.b,smoothstep(.03,.92,night));
     float veil=cloud.b*.52*smoothstep(.01,.075,y);
-    sky=lerp(sky,float3(.84,.846,.823)+.21*warmth,veil);
+    float3 silk=lerp(float3(.065,.109,.182),float3(.84,.846,.823)+.21*warmth,day);
+    silk+=rose*float3(.74,.208,.084);
+    sky=lerp(sky,silk,veil);
     float3 base=lerp(float3(.055,.099,.169),float3(.176,.177,.254),warmth);
     float3 beam=lerp(float3(.936,.868,.736),float3(1.297,.996,.69),warmth);
+    base=lerp(lerp(float3(.052,.032,.071),float3(.009,.016,.036),night),base,day);
+    beam=lerp(lerp(float3(.272,.153,.236),float3(.086,.141,.217),night),beam,day);
+    beam+=rose*float3(.9,.213,.047)*(.48+sunset);
     float3 mass=base*cloud.r+beam*cloud.g;
-    mass+=glow*(.25*pow(facing,18)*cloud.g);
+    mass+=glow*warmthFade*(.25*pow(facing,18)*cloud.g);
     float haze=.31*exp2(-10*y)+.04;
     mass=lerp(mass,horizon*cloud.r,haze);
     sky=sky*(1-cloud.r)+mass;
     // Use the distant sea colour below the geometric horizon.
     float depth=saturate(-d.y);
-    float3 sea=lerp(horizon,float3(.328,.414,.444),smoothstep(0,.071,depth));
+    float3 sea=lerp(horizon,float3(.328,.414,.444)*YardAmbient(),smoothstep(0,.071,depth));
     sky=lerp(sky,sea,smoothstep(0,.018,depth));
     #if defined(UNITY_COLORSPACE_GAMMA)
     sky=LinearToGammaSpace(sky);

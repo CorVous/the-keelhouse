@@ -15,6 +15,7 @@ Shader "Nightjar/Sheltered mist" {
    #pragma fragment frag
    #pragma target 3.5
    #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
    UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
    sampler2D _Drift;
    float _Sigma,_Rate;
@@ -74,7 +75,7 @@ Shader "Nightjar/Sheltered mist" {
      float f=.5*eddy(p,halfspan)+.25*(eddy(p-v,halfspan)+eddy(p+v,halfspan));
      float tau=weight*_Sigma*clamp(.98+1.65*(f-.5),.34,1.64);
      float glint=pow(saturate(dot(ray,normalize(float3(-.42,1,-.295)))),6);
-     return float4(_Tint.rgb*(.96+.11*f)+float3(.14,.111,.061)*glint,1-exp(-tau));
+     return float4(YardLit(_Tint.rgb*(.96+.11*f)+float3(.14,.111,.061)*glint),1-exp(-tau));
    }
    ENDCG
   }

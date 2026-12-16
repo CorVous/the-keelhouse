@@ -9,6 +9,7 @@ Shader "Nightjar/Falling into a bowl" {
  #pragma fragment frag
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  struct I {float4 p:POSITION;float4 u:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct O {float4 p:SV_POSITION;float fade:TEXCOORD0;UNITY_VERTEX_OUTPUT_STEREO};
  O vert(I i){
@@ -27,7 +28,7 @@ Shader "Nightjar/Falling into a bowl" {
     }
     o.p=UnityObjectToClipPos(i.p);return o;
  }
- half4 frag(O i):SV_Target{return half4(.56,.78,.87,i.fade);}
+ half4 frag(O i):SV_Target{return half4(YardLit(float3(.56,.78,.87)),i.fade);}
  ENDCG
  }
  }

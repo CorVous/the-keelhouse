@@ -17,6 +17,7 @@ Shader "Nightjar/Bank nacre"{
  #pragma fragment frag
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
  sampler2D _Growth,_Roof;
  float _Steps;
@@ -47,7 +48,7 @@ Shader "Nightjar/Bank nacre"{
     float growthBand=smoothstep(.65,1,cos(l))*band;
     float fine=smoothstep(.79,1,cos(g*75+cloud.b*.7))*saturate(1-fwidth(g)*15);
     float3 facet=normalize(n+float3(cloud.x+.55*chips.r,.21*sin(l)*band+chips.g*.28,cloud.y)*.232);
-    float3 L=normalize(float3(-.52,.83,-.42));
+    float3 L=YardBeam(normalize(float3(-.52,.83,-.42)));
     float3 h=normalize(L+v);
     float face=saturate(dot(facet,v)),glance=pow(1-face,3);
     float sky=saturate(facet.y*.5+.5);
@@ -77,7 +78,7 @@ Shader "Nightjar/Bank nacre"{
       float3 lining=lerp(float3(1.12,.674,.292),float3(.27,.674,.589),smoothstep(.57,.91,id));
       float glow=pane*(.56+.44*sky)*(.78+.22*sin(g*2.7+.93*cloud.b));
       float3 tint=lerp(ivory,lining,.37*pane);
-      rgb=(day*tint*(.71+.18*cloud.a+.13*chips.a-.136*growthBand-.088*fine)+lining*glow*.29);
+      rgb=(day*tint*(.71+.18*cloud.a+.13*chips.a-.136*growthBand-.088*fine)+lining*glow*.29*lerp(1.,float3(2.4,1.98,1.31),_Udon_KeelWatch.y));
       rgb+=film*film*(.048+.116*glance+.05*growthBand+.039*inside);
       rgb+=float3(1,.84,.59)*(.51*pow(saturate(dot(facet,h)),26)+1.3*pow(saturate(dot(facet,h)),111));
       rgb+=glance*float3(.143,.226,.256);
@@ -123,6 +124,7 @@ Shader "Nightjar/Bank nacre"{
        rgb=lerp(rgb,room,inset);
     }
     rgb=BasinAir(rgb,d);
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

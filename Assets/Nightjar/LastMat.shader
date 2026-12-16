@@ -19,6 +19,7 @@ Shader "Nightjar/Last Mat"{
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
@@ -53,7 +54,7 @@ Shader "Nightjar/Last Mat"{
     float k=i.uv.w;
     float wear=tex2D(_Salt,q*.431).r;
     float spec=.044;
-    float3 L=normalize(float3(-.42,1,-.295)),h=normalize(L+v);
+    float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
     float2 cast=p.xz+float2(.42,.295)*p.y;
     float2 st=(float2(dot(cast,_SunAxis.xy),dot(cast,float2(-_SunAxis.y,_SunAxis.x)))+_SunBounds.xy)/_SunBounds.zw;
     float2 b=float2(.00027,0);
@@ -146,7 +147,7 @@ Shader "Nightjar/Last Mat"{
     light+=float3(1.24,.96,.62)*(sun*lambert+transmission);
     light+=float3(.33,.15,.053)*(1-sun)*smoothstep(1.7,3.5,p.y);
     light+=float3(.056,.165,.181)*saturate(.52-.5*n.y)*exp(-abs(p.y+.61)*.19);
-    if(d<42)light+=min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42);
+    if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
     // Bounce off the honey-coloured ceiling and contact under the feet and bench.
     if(p.x<-226.9 && p.x>-230.6 && abs(p.z+44)<3.08 && p.y>1.46){
         float shade=1-sun;
@@ -167,8 +168,9 @@ Shader "Nightjar/Last Mat"{
     float under=saturate((-p.y-.59)*.76);
     rgb=lerp(rgb,float3(.023,.092,.085),under*.82);
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
-    if(abs(k-6)<.1&&i.col.r>.58)rgb+=color*float3(2.18,1.39,.64);
+    if(abs(k-6)<.1&&i.col.r>.58)rgb+=YardLocal(color*float3(2.18,1.39,.64));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.00046));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

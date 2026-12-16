@@ -20,6 +20,7 @@ Shader "Nightjar/Wind scoop" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Shade,_Library,_Feet;
  float _Kind,_Trim;
@@ -74,7 +75,7 @@ Shader "Nightjar/Wind scoop" {
         float2 tc=(q.xz+float2(.42,.295)*q.y)/30+.5;
         shade=smoothstep(.091,.24,tex2D(_Library,tc).r*16-4-q.y);
     }
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 sky=lerp(float3(.172,.13,.124),float3(.60,.68,.76),.5+.5*n.y);
     float3 light=sky*(1-.48*shade)+float3(2.13,1.47,.85)*saturate(dot(n,sun))*(1-shade);
     light=lerp(light,float3(.14,.235,.285)+.48*pow(saturate(dot(n,normalize(float3(.82,.3,.4)))),2),duct);
@@ -100,8 +101,9 @@ Shader "Nightjar/Wind scoop" {
         c+=float3(.19,.49,.46)*(.6+rim+pow(saturate(.5+.49*foam),5));
     }
     c=c/(1+.64*c);
-    if(f.c.a<.12)c=f.c.rgb*3.19;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.19);
     c=lerp(c,float3(.19,.286,.339),1-exp(-dist*.00165));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

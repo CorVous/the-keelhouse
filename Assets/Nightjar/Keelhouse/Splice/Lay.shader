@@ -13,6 +13,7 @@ Shader "Nightjar/Ropewalk" {
  Cull Off
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #pragma vertex vert
  #pragma fragment frag
@@ -87,7 +88,7 @@ Shader "Nightjar/Ropewalk" {
         sun=1-smoothstep(.18,.7,map*40-8-p.y);
         if(all(nearUV>0)&&all(nearUV<1))sun=1-smoothstep(.018,.083,tex2D(_Detail,nearUV).r*16-4-p.y);
     }
-    float3 l=normalize(float3(.59,1,-.83));
+    float3 l=YardBeam(normalize(float3(.59,1,-.83)));
     float3 h=normalize(l+v);
     float facing=saturate(dot(n,l));
     float3 ambient=lerp(float3(.29,.22,.165),float3(.54,.735,.9),n.y*.5+.5);
@@ -96,9 +97,10 @@ Shader "Nightjar/Ropewalk" {
     float polish=pow(saturate(dot(n,h)),55)*sun;
     float fres=pow(1-saturate(dot(n,v)),4);
     float3 rgb=c*light*float3(1.055,1.012,.974)+_Grade.z*(polish*float3(2.75,2.1,1.4)+fres*float3(.27,.39,.51)+.135*pow(saturate(reflect(-v,n).y),4));
-    if(i.c.a<.1)rgb=i.c.rgb*5;
+    if(i.c.a<.1)rgb=YardLocal(i.c.rgb*5);
     rgb=rgb/(1+.59*rgb);
     rgb=lerp(rgb,float3(.32,.46,.53),1-exp(-d*.00066));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

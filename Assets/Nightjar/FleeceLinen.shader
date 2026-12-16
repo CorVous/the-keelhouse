@@ -6,6 +6,7 @@ Shader "Nightjar/Fleece linen" {
  Cull Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
  CGPROGRAM
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #pragma target 4.5
  #pragma vertex vert
  #pragma fragment frag
@@ -38,6 +39,7 @@ Shader "Nightjar/Fleece linen" {
     float alpha=saturate(inner*.94+seam*.86+.077+.086*(1-mu));
     float3 rgb=lerp(float3(1.34,1.062,.74),float3(.41,.21,.092),seam*.78)*(.93+.22*yarn);
     rgb=lerp(rgb,float3(.38,.51,.64),1-exp(-d*.00064));
+    rgb=YardLit(rgb);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

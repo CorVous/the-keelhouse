@@ -18,6 +18,7 @@ Shader "Nightjar/Lido" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/Daywatch.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet;
  float _Pitch;
@@ -45,7 +46,7 @@ Shader "Nightjar/Lido" {
     float2 uv=(p.xz+float2(.42,.295)*p.y+float2(109,64))/float2(240,128);
     float2 px=float2(.00049,.000976);
     float shade=(cover(uv,p.y)*2+cover(uv+px,p.y)+cover(uv-px,p.y)+cover(uv+float2(-px.x,px.y),p.y)+cover(uv+float2(px.x,-px.y),p.y))/6;
-    float3 sun=normalize(float3(-.42,1,-.295));
+    float3 sun=YardBeam(normalize(float3(-.42,1,-.295)));
     float3 sky=lerp(float3(.141,.195,.26),float3(.52,.69,.81),.5+.5*n.y);
     float3 light=sky*(1-.5*shade)+float3(1.51,1.19,.79)*saturate(dot(n,sun))*(1-shade);
     float t=_Time.y;
@@ -66,10 +67,11 @@ Shader "Nightjar/Lido" {
     }
     float3 c=.72*light*base*(1-.46*wet)+(.04+_Map.w*.29+wet*.43)*rim*sky;
     c+=float3(1,.89,.73)*(_Map.w+wet*.51)*spec*(1-shade);
-    if(dist<31)c+=min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/31);
+    if(dist<31)c+=YardLocal(min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/31));
     c=c/(1+.78*c);
-    if(f.c.a<.12)c=f.c.rgb*3.12;
+    if(f.c.a<.12)c=YardLocal(f.c.rgb*3.12);
     c=lerp(c,float3(.23,.36,.43),1-exp(-dist*.0019));
+    c=YardLit(c);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif
