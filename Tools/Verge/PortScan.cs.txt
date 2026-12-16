@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Verge/Output/";
+var district="Salt - Tide rail and joints";
+var dst="Assets/Nightjar/Keelhouse/Verge";
+var store=scene.GetRootGameObjects().SingleOrDefault(g=>g.name==district);
+bool write=false;
+bool check=false;
+if((store!=null)!=check)return "Unexpected scene";
+var specs=System.IO.File.ReadAllLines(dir+"Specs.tsv").Select(s=>s.Split('\t')).ToArray();
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var src=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/Sound CROWN stair frames.asset");
+if(!mat||!src||src.GetVertexBufferStride(0)!=28||specs.Length%2!=0||specs.Length<18)return "Inputs";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+
+var widths=new List<string>();
+foreach(var row in System.IO.File.ReadAllLines(dir+"Gates.tsv")){
+ var a=row.Split('\t');var p=V(a,1);var d=V(a,4);var f=Vector3.Cross(d,Vector3.up)*Mathf.Sign(d.x);
+ for(int k=-42;k<=42;k++){
+  var pt=p+f*(k*.1f)+d*.54f;
+  var hit=Physics.RaycastAll(pt+Vector3.up*2.2f,Vector3.down,4.4f,-1,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.82f).OrderBy(h=>Mathf.Abs(h.point.y-p.y)).FirstOrDefault();
+  widths.Add(a[0]+" "+Mathf.Round(p.z)+"\t"+k+"\t"+(hit.collider?hit.collider.name:"-"));
+ }
+}
+System.IO.File.WriteAllLines(dir+"Land.tsv",widths);
+return widths.Count;

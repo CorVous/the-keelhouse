@@ -1,0 +1,34 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+string folder="Concepts/Keelhouse/Verge/";
+System.IO.Directory.CreateDirectory(folder);
+Vector3 V(float a,float b,float c)=>new Vector3(a,b,c);
+var top=V(455,932,1010);
+var initial=new[]{V(302,92,-1720),V(262,267,-1100),V(258,429,-519),V(285,619,90),V(350,789,605),top,V(461,993,1480),V(410,988,1920),V(407,928,2223),V(393,792,2650),V(466,707,2960)};
+
+var rows=new List<string>();
+Physics.SyncTransforms();
+Vector3 Unit(Vector3 v)=>Vector3.ProjectOnPlane(v,Vector3.up).normalized;
+string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+
+for(int i=1;i<10;i++){
+ var p=initial[i];var f=(Unit(p-initial[i-1])+Unit(initial[i+1]-p)).normalized;var x=Vector3.Cross(Vector3.up,f);
+ var items=Physics.OverlapBox(p,V(12,3,10),Quaternion.LookRotation(f),-1,QueryTriggerInteraction.Ignore).Select(c=>c.name).Distinct();
+ rows.Add("# "+i+" "+string.Join(";",items));
+ for(int j=-15;j<=15;j++){
+  float u=j*(i<=5?10.7f:11.2f)/15;
+  var h=new List<string>();
+  for(int n=-100;n<=100;n++){
+   var a=p+u*x+f*(n*.1f);
+   float y=-9;
+   foreach(var r in Physics.RaycastAll(a+Vector3.up*5,Vector3.down,10,-1,QueryTriggerInteraction.Ignore)){
+    if(r.normal.y>.75f&&(r.collider.name.StartsWith("11  Walking")||r.collider.name=="Incline knuckle"))y=Mathf.Max(y,r.point.y-a.y);
+   }
+   h.Add(Num(y));
+  }
+  rows.Add(i+"\t"+Num(u)+"\t"+string.Join("\t",h));
+ }
+}
+System.IO.File.WriteAllLines(folder+"Joints.tsv",rows);
+return new{rows.Count,scene.isDirty};

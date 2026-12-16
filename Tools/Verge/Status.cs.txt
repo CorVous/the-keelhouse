@@ -1,0 +1,34 @@
+
+// Inspect old and new crossings at the outer edge independently of old trolley supports.
+var checks=new List<string>();int openings=0;int wall=0;float metres=0;int failure=0;
+foreach(var row in System.IO.File.ReadAllLines(dir+"Lengths.tsv")){
+ var a=row.Split('\t');var u=V(a,1);var v=V(a,4);metres+=Vector3.Distance(u,v);
+ var normal=Vector3.Cross(Vector3.up,v-u).normalized;
+ var n=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(u,v)/.5f));
+ for(int j=0;j<n;j++)foreach(int side in new[]{-1,1}){
+  var p=Vector3.Lerp(u,v,(j+.5f)/n)+Vector3.up*.64f;
+  if(!mc.Raycast(new Ray(p+normal*side*.26f,-normal*side),out var h,.51f)){failure++;checks.Add("Hole "+p.ToString("F3"));}
+  wall++;
+ }
+}
+result.Add(metres.ToString("F1")+" m, "+wall+" lateral rays, "+failure+" missed");
+foreach(var row in System.IO.File.ReadAllLines(dir+"Gates.tsv")){
+ var a=row.Split('\t');var p=V(a,1);var d=V(a,4);
+ for(int k=-3;k<=3;k++)for(int j=-16;j<=16;j++){
+  var pos=p+d*(j*.1f)+Vector3.Cross(d,Vector3.up)*(.282f*k);
+  if(Physics.OverlapCapsule(pos+.525f*Vector3.up,pos+1.94f*Vector3.up,.35f,-1,QueryTriggerInteraction.Ignore).Contains(mc))checks.Add("Gate "+a[0]+" "+pos.ToString("F3"));
+  openings++;
+ }
+}
+result.Add(openings+" gate probes, "+(checks.Count-failure)+" issues");System.IO.File.WriteAllLines(dir+"Edges.txt",checks);
+
+int bases=0,holes=0;float worst=0;
+foreach(var a in lines){
+ if(!char.IsDigit(a[0][0]))continue;
+ bases++;var p=V(a,1);
+ var floor=Physics.RaycastAll(p+Vector3.up*.36f,Vector3.down,.72f,-1,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.90f&&(h.collider==mc||h.collider.name.StartsWith("11  Walking")||h.collider.name.Contains("Incline knuckle"))).OrderByDescending(h=>h.point.y).FirstOrDefault();
+ if(!floor.collider){holes++;if(holes<5)result.Add("Uncovered "+p.ToString("F3"));}else worst=Mathf.Max(worst,Mathf.Abs(p.y-floor.point.y));
+}
+result.Add(bases+" joint positions, "+holes+" uncovered, "+worst+" worst offset");
+System.IO.File.WriteAllLines(dir+(check?"Final":"Full")+"Report.txt",result);
+
