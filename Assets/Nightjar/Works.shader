@@ -11,6 +11,8 @@ Shader "Nightjar/Outer Works" {
  _Zone ("Zero outside, one dry, two underwater, three gate",Float)=0
  _Ink ("Apply painted sheet",Float)=0
  _Vehicle ("Lock grain to vehicle",Float)=0
+ [Toggle(_QUAY_LIGHT)] _QuayLit ("Lockwater workshop lighting",Float)=0
+ [NoScaleOffset] _QuayLight ("Sky, sun, lanterns",2D)="white"{}
  [NoScaleOffset]_Crown ("Crown daylight",2D)="black"{}
  [NoScaleOffset]_Dock ("Slip daylight",2D)="black"{}
  }
@@ -23,6 +25,7 @@ Shader "Nightjar/Outer Works" {
  #pragma vertex vert
  #pragma fragment frag
  #pragma multi_compile_instancing
+ #pragma shader_feature_local _QUAY_LIGHT
  #pragma target 4.5
  #include "UnityCG.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
@@ -30,8 +33,11 @@ Shader "Nightjar/Outer Works" {
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex;
  sampler2D _Crown,_Dock;
+ #if defined(_QUAY_LIGHT)
+ sampler2D _QuayLight;
+ #endif
  float _Ink,_Zone,_Vehicle;float4 _Map;
- struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
+ struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;float2 quay:TEXCOORD1;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
  UNITY_SETUP_INSTANCE_ID(a);vf o;UNITY_INITIALIZE_OUTPUT(vf,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
@@ -41,6 +47,9 @@ Shader "Nightjar/Outer Works" {
  // Lift falls have unit height, with the car end at local y=-1.
  // Keep grain at that attachment as cable pays out at the sheave.
  if(_Vehicle>.5)o.uv.y+=(a.v.y+1)*(length(unity_ObjectToWorld._m01_m11_m21)-1);
+ #if defined(_QUAY_LIGHT)
+ o.uv.xy=a.quay;
+ #endif
  o.deck=a.deck;return o;
  }
  float hash(float2 p){float3 t=frac(p.xyx*float3(.1031,.103,.0973));t+=dot(t,t.yzx+33.33);return frac((t.x+t.y)*t.z);}
@@ -81,6 +90,17 @@ Shader "Nightjar/Outer Works" {
  radiance=lerp(radiance,sky*.71,shade);
  spec*=(1-shade)*(1-belly);
  radiance=lerp(radiance,float3(.127,.279,.31)+float3(.06,.14,.16)*saturate(1-n.y),belly);
+ #if defined(_QUAY_LIGHT)
+ // The atlas holds visibility, not albedo. Leave Light Volumes and emission live.
+ float3 access=tex2D(_QuayLight,i.uv.xy).rgb;
+ float vault=.12+.88*access.r*access.r;
+ float3 lamp=float3(2.18,1.17,.46)*access.b;
+ float3 bounce=lerp(float3(.115,.079,.057),float3(.073,.108,.12),saturate(n.y));
+ radiance=(sky+bounce*(1-access.r))*vault
+     +half3(1,.83,.59)*saturate(dot(n,l))*access.g*(.41+.59*access.r)+lamp;
+ spec*=access.g+.14*access.b;
+ sky*=vault;
+ #endif
  }else if(_Zone<1.5){
  // Below the roof, spill from the viewing ports and pools of tungsten at the actual lamps.
  float h=11-23*saturate((p.z-186)/88)+40.074*saturate((p.z-470)/166);

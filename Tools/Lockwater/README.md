@@ -1,6 +1,6 @@
 # Lockwater waterfront and lower district
 
-The installed meshes live under Assets/Nightjar/Keelhouse/Lockwater. They use the project’s existing Foundry bronze 0 material and its packed vertex colors. Unity can use the saved assets directly. No Python process or external generator runs in VRChat.
+The installed meshes live under Assets/Nightjar/Keelhouse/Lockwater. They share a [daylight variant](Daylight/README.md) of the existing Foundry bronze 0 material. The original packed vertex colors and surfaces are intact. Unity can use the saved assets directly. No Python process or external generator runs in VRChat.
 
 ## Reproduce the geometry
 

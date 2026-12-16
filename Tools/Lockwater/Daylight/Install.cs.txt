@@ -1,0 +1,79 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or different scene "+scene.path;
+var roots=scene.GetRootGameObjects();
+
+ var report=new List<string>();
+
+ var anchor=roots.Single(x=>x.name=="Nightjar - Lockwater");
+ var basePath="Assets/Nightjar/Keelhouse/Lockwater/";
+ var meshSet=anchor.GetComponentsInChildren<MeshFilter>(true).Where(x=>x.sharedMesh&&AssetDatabase.GetAssetPath(x.sharedMesh).StartsWith(basePath)).ToArray();
+ var oldMat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+ var bake="Tools/Lockwater/Daylight/Output/";
+ if(meshSet.Length!=85||!oldMat||!oldMat.HasProperty("_QuayLight")||ShaderUtil.ShaderHasError(oldMat.shader))return "Check import "+meshSet.Length;
+ report.Add("District "+meshSet.Length);
+ var matPath=basePath+"Lockwater daylight.mat";
+ var texPath=basePath+"Lockwater daylight.asset";
+
+ if(System.IO.File.Exists(matPath)||System.IO.File.Exists(texPath))return "Asset paths occupied";
+ if(meshSet.Select(t=>t.sharedMesh).Distinct().Count()!=85||!oldMat.shader.isSupported)return "Asset mismatch";
+
+ var atlas=new Texture2D(4096,4096,TextureFormat.RGBA32,false,true){name="Lockwater daylight",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=0};
+ var mat=new Material(oldMat){name="Lockwater daylight"};
+ try{
+  atlas.LoadRawTextureData(System.IO.File.ReadAllBytes(bake+"Light.bin"));atlas.Apply(false,false);
+  EditorUtility.CompressTexture(atlas,TextureFormat.BC7,UnityEditor.TextureCompressionQuality.Normal);
+  atlas.Apply(false,false);
+  mat.SetTexture("_QuayLight",atlas);mat.SetFloat("_QuayLit",1);mat.EnableKeyword("_QUAY_LIGHT");
+  report.Add("Format "+atlas.format+" linear "+(!atlas.isDataSRGB));
+  var charts=new Dictionary<MeshFilter,Vector2[]>();
+  foreach(var mf in meshSet){
+   var mesh=mf.sharedMesh; var r=mf.GetComponent<MeshRenderer>();
+   if(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)||r.sharedMaterial!=oldMat||!r.enabled||!mf.gameObject.activeInHierarchy)return "Unexpected baseline "+mf.name;
+   var data=System.IO.File.ReadAllBytes(bake+mesh.name+".bin");
+   if(data.Length!=mesh.vertexCount*8)return "UV length "+mesh.name;
+   var uv=new Vector2[mesh.vertexCount];
+   for(int j=0;j<uv.Length;j++){
+    float u=BitConverter.ToSingle(data,j*8),v=BitConverter.ToSingle(data,j*8+4);
+    if(!(u>0&&u<1&&v>0&&v<1))return "UV bounds "+mesh.name;
+    uv[j]=new Vector2(u,v);
+   }
+   charts.Add(mf,uv);
+  }
+
+  if(atlas.format!=TextureFormat.BC7||atlas.isDataSRGB||!mat.IsKeywordEnabled("_QUAY_LIGHT"))return "Format";
+  if(meshSet.Any(t=>EditorUtility.IsDirty(t.sharedMesh)||t.sharedMesh.GetVertexBufferStride(0)!=28))return "Changed mesh";
+  foreach(var e in charts){
+    var src=e.Key.sharedMesh;
+    var test=UnityEngine.Object.Instantiate(src);
+    try{
+      test.uv2=e.Value;
+      if(!test.vertices.SequenceEqual(src.vertices)||!test.normals.SequenceEqual(src.normals)
+        ||!test.colors32.SequenceEqual(src.colors32)||!test.triangles.SequenceEqual(src.triangles)
+        ||!test.uv2.SequenceEqual(e.Value))return "Channel check "+src.name;
+    }finally{UnityEngine.Object.DestroyImmediate(test);}
+  }
+  AssetDatabase.CreateAsset(atlas,texPath);
+  AssetDatabase.CreateAsset(mat,matPath);
+  if(!EditorUtility.IsPersistent(atlas)||!EditorUtility.IsPersistent(mat))return "Check new assets";
+  AssetDatabase.StartAssetEditing();
+  try{
+   foreach(var e in charts){
+      var src=e.Key.sharedMesh;
+      src.uv2=e.Value;
+      EditorUtility.SetDirty(src);
+      AssetDatabase.SaveAssetIfDirty(src);
+   }
+  }finally{AssetDatabase.StopAssetEditing();}
+  foreach(var e in charts){
+     if(!e.Key.sharedMesh.uv2.SequenceEqual(e.Value))return "UV verification "+e.Key.name;
+  }
+  if(scene.isDirty)return "Scene changed during save";
+  foreach(var mf in meshSet)mf.GetComponent<MeshRenderer>().sharedMaterial=mat;
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+  return new{scene.path,scene.isDirty,count=charts.Count,report,shader=mat.shader.name,vertices=charts.Values.Sum(t=>t.Length)};
+
+ }finally{
+    if(mat&&!EditorUtility.IsPersistent(mat))UnityEngine.Object.DestroyImmediate(mat);
+    if(atlas&&!EditorUtility.IsPersistent(atlas))UnityEngine.Object.DestroyImmediate(atlas);
+ }
