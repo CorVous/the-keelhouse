@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salt Harp · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#122c30;color:#fff1d4;font:16px/1.53 system-ui}main{max-width:1080px;padding:20px 3vw;margin:auto}
+h1,h2{font:normal clamp(2rem,5vw,3.5rem) Georgia;margin:.4em 0 .18em}h2{font-size:1.72rem}small{color:#f4bf77;letter-spacing:.14em;text-transform:uppercase}p{max-width:80ch;color:#d3e1d9;margin:.5em 0 1.1em}
+button,select{background:#184247;border:1px solid #608783;color:inherit;border-radius:5px;font:inherit;padding:.45em .75em;cursor:pointer}button:hover,button[aria-pressed=true]{color:#132e31;background:#ffc682}
+nav,header,footer{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}header,footer{border-block-end:1px solid #537573;padding:.65em 0}footer{border-block:1px solid #537573;margin:1em 0}
+figure{margin:14px 0;position:relative}img{width:100%;height:auto;display:block;border-radius:5px}#after{position:absolute;inset:0}#line{width:2px;height:100%;position:absolute;top:0;background:#ffe0a1;left:100%;pointer-events:none}
+input{width:100%;accent-color:#e98a4a;cursor:ew-resize}section{display:grid;grid-template-columns:2fr 1fr;gap:2em}svg{width:100%;background:#f5e4bd;border-radius:5px;margin-top:16px}a{color:#f3c17e}#blurb{min-height:3em}button:disabled{opacity:.45}
+@media(max-width:660px){section{display:block}nav select{width:100%}nav{gap:5px}button{padding:.4em .6em}}
+</style>
+<main><header><small>Keelhouse &nbsp; / &nbsp; Salt Harp</small><small>25 views · Unity editor</small></header>
+<h1>The distant gardens</h1>
+<p>Start on the crest and look just below the red roof, where the little fans turn toward the channel. Drag the divider to compare the old and saved scenes. Switch to the trial for the exact pair used to measure changes.</p>
+<nav><button id="prev" aria-label="Previous">←</button><select id="place" aria-label="View"></select><button id="next" aria-label="Next">→</button><span><button id="old">Before</button> <button id="test">Trial</button> <button id="new">Saved</button></span></nav>
+<figure><img width="1280" height="720" id="before" alt="Original planting" src="Original/Crest.jpg"><img width="1280" height="720" id="after" alt="Saved planting" src="Saved/Crest.jpg"><div id="line"></div></figure>
+<input type="range" min="0" max="100" value="100" id="slider" aria-label="Reveal the selected planting">
+<p id="blurb" aria-live="polite"></p>
+<nav id="stops" aria-label="Quick views"></nav>
+<section><div><h2>What changed</h2>
+<p>From far away, 812 fans now share 225 groups with their nearest neighbours. The other 937 stand on their own. Every fan keeps its original detailed model up close. Walk down to the sloping boardwalk and look back as you come up through the plants.</p>
+<p>The trial changed 774 of 23,040,000 pixels by more than 12 levels in any colour channel. Most were in the crest view. These counts come from the uncompressed cameras. Water and shadows can move between sessions.</p></div>
+<div><h2>Field notes</h2><p>Try a slow head turn while walking along the crest in VR. Watch for neighbouring leaves changing shape together.</p>
+<a href="Notes.txt">Measurements and limitations</a><br><a href="Views.tsv">36 scene samples</a><br><a href="Routes.tsv">Walking checks</a></div></section>
+<footer><small>Salt Harp · 1,749 fans</small><small>Local inspection copy</small></footer></main>
+<script>
+const data=@rows@;
+const el=k=>document.getElementById(k),sel=el('place'),slider=el('slider');
+data.forEach(([key],n)=>sel.add(new Option(String(n+1).padStart(2,'0')+'  ·  '+key,n)));
+let i=0,phase='Saved';
+function split(x){
+ slider.value=x;el('after').style.clipPath='inset(0 '+(100-x)+'% 0 0)';el('line').style.left=x+'%';el('line').style.display=(x==0||x==100)?'none':'block';
+ el('old').setAttribute('aria-pressed',x==0);el('new').setAttribute('aria-pressed',x>0&&phase==='Saved');el('test').setAttribute('aria-pressed',x>0&&phase==='Trial');
+ let [key,n,h]=data[i];el('blurb').textContent=key+'  ·  '+(x==0?'Original':x==100?phase:phase+' on the left, original on the right')+'  ·  Trial compared with original, '+n+' pixels changed by more than 12 levels and '+h+' by more than 48.';
+}
+function show(n){i=(n+data.length)%data.length;sel.value=i;let [key]=data[i];el('before').src='Original/'+key+'.jpg';el('after').src=phase+'/'+key+'.jpg';el('after').alt=key+' · '+phase;split(Number(slider.value))}
+el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1);sel.onchange=()=>show(Number(sel.value));el('old').onclick=()=>split(0);
+function choose(p){phase=p;slider.value=100;show(i)}
+el('new').onclick=()=>choose('Saved');el('test').onclick=()=>choose('Trial');slider.oninput=()=>split(Number(slider.value));
+for(let k of ['Crest','Near','Slot','Cross','Dusk','Reef']){let n=data.findIndex(row=>row[0]===k);let b=document.createElement('button');b.textContent=k;b.onclick=()=>show(n);el('stops').appendChild(b)}
+choose('Saved');
+</script></html>

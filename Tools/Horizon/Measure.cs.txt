@@ -1,0 +1,61 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Horizon/Output/@PHASE@/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Horizon/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var shader=Shader.Find("Hidden/Nightjar/Horizon recorder");
+if(!shader||!shader.isSupported||SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Direct3D11||renderers.Length>=32000)return "Recorder or platform mismatch";
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var ids=RenderTexture.GetTemporary(256,256,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var data=new Texture2D(256,256,TextureFormat.RGBA32,false,true);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+var reset=new Dictionary<MeshRenderer,MaterialPropertyBlock>();
+var report=new List<string>();
+var seen=new List<string>();
+var stock=new List<string>();
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+ cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.allowMSAA=false;cam.allowHDR=false;cam.depthTextureMode=DepthTextureMode.None;
+ var block=new MaterialPropertyBlock();
+ var tally=new long[renderers.Length];
+ for(int i=0;i<renderers.Length;i++){
+    var r=renderers[i];var m=r.GetComponent<MeshFilter>().sharedMesh;
+    if(r.HasPropertyBlock()){var saved=new MaterialPropertyBlock();r.GetPropertyBlock(saved);reset.Add(r,saved);}else reset.Add(r,null);
+    r.GetPropertyBlock(block);block.SetFloat("_SurveyIndex",i+1);r.SetPropertyBlock(block);
+    for(int j=0;j<m.subMeshCount;j++)tally[i]+=m.GetIndexCount(j)/3;
+    stock.Add(string.Join("\t",i,r.transform.root.name,r.name,m.name,tally[i],m.vertexCount,AssetDatabase.GetAssetPath(m)));
+ }
+ foreach(var a in views){
+    aim(a,ids);cam.RenderWithShader(shader,"");RenderTexture.active=ids;
+    data.ReadPixels(new Rect(0,0,256,256),0,0,false);var pixels=data.GetPixels32();
+    var hit=new HashSet<int>();long tris=0;
+    for(int p=0;p<pixels.Length;p++)if(pixels[p].r>200){
+        int k=(p>=32768?(p^(255<<8)):p)-1;
+        if(k<0||k>=tally.Length||!hit.Add(k))return "Invalid stamp "+a[0];
+        tris+=tally[k];
+    }
+    if(hit.Count==0)return "Empty "+a[0];
+    report.Add(string.Join("\t",a[0],hit.Count,tris));
+    seen.Add(a[0]+"\t"+string.Join(",",hit));
+ }
+ foreach(var pair in new[]{("Cost",report),("Stock",stock),("Visible",seen)})
+    System.IO.File.WriteAllLines(outdir+pair.Item1+".tsv",pair.Item2);
+}finally{
+ foreach(var p in reset)p.Key.SetPropertyBlock(p.Value);
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);RenderTexture.ReleaseTemporary(ids);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(data);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{count=views.Length,report=report.Take(3).ToArray(),QualitySettings.lodBias,scene.isDirty};

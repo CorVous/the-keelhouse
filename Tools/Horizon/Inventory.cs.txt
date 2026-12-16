@@ -1,0 +1,30 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+
+var dir="Tools/Horizon/Output/";var result=new List<string>();
+var table=new List<string>();
+foreach(var title in new[]{"The Salt Harp","Fleece gardens","White Forest shores"}){
+ var root=scene.GetRootGameObjects().Single(g=>g.name==title);
+ var lods=root.GetComponentsInChildren<LODGroup>();
+ var sets=lods.GroupBy(g=>g.GetLODs()[0].renderers.First().GetComponent<MeshFilter>().sharedMesh.name).Where(g=>g.Count()>20);
+ result.Add(title+" "+root.transform.localToWorldMatrix+" "+lods.Length);
+ foreach(var set in sets){
+  var g=set.First();var t=g.transform;
+  result.Add(set.Key+" "+set.Count()+" "+g.name+" "+t.parent.name+" "+t.childCount+" "+t.GetComponents<Component>().Length);
+  foreach(var lod in g.GetLODs()){
+   var r=(MeshRenderer)lod.renderers.First();var m=r.GetComponent<MeshFilter>().sharedMesh;var mat=r.sharedMaterial;
+   result.Add("mesh "+m.name+" "+m.GetVertexBufferStride(0)+" "+AssetDatabase.GetAssetPath(mat)+" "+mat.shader.name+" "+mat.enableInstancing+" "+lod.screenRelativeTransitionHeight+" "+r.gameObject.isStatic+" "+r.HasPropertyBlock()+" "+r.transform.GetComponents<Component>().Length);
+  }
+ }
+ int k=0;
+ foreach(var g in lods){
+  var l=g.GetLODs();var t=g.transform;var mesh=l[0].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+  if(!mesh.name.StartsWith("Harp colony")&&!mesh.name.StartsWith("Fleece Stock")&&!mesh.name.StartsWith("Spray "))continue;
+  var p=t.position;var scale=t.lossyScale;
+  var b=l[0].renderers[0].bounds;
+  table.Add(string.Join("\t",title,k++,g.name,p.x,p.y,p.z,scale.x,scale.y,scale.z,g.size,l[0].screenRelativeTransitionHeight,b.center.x,b.center.y,b.center.z,b.extents.magnitude));
+ }
+}
+System.IO.File.WriteAllLines(dir+"Groups.tsv",table);System.IO.File.WriteAllLines(dir+"Inventory.txt",result);
+return new{table.Count,scene.isDirty};
