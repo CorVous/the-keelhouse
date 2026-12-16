@@ -35,4 +35,3 @@ photo('Upper reach',at(25,.12,9,5.6),at(26,.3,-1.85,1.25),54)
 photo('Under the rack',at(26,.27,-.98,1.56),at(26,.59,-3.44,5),80)
 save('Views',views)
 save('Samples',[('Walk',*at(i,t/48,x))for i in range(3,44) for t in range(48)for x in (-1.13,-.55,0,.55,1.13)]+[('Cross',*at(17,.5,x*.1))for x in range(-71,72)])
-

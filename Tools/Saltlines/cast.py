@@ -185,7 +185,7 @@ def winding(i,k):
         for j in range(k+1):
             v=mark+Z*((j-k/2)*.031)+Y*.111
             rod(v+X*.028,v+X*.045,.011,tint,6)
-    # The reel feeds a turning sheave, then the lower hook. 
+    # The reel feeds a turning sheave, then the lower hook.
     guide=p-.258*X+Y*2.277
     for h in [guide,b]:
         rod(h-Z*.085,h+Z*.085,.124,teak,12)
