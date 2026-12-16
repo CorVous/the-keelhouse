@@ -27,7 +27,7 @@ namespace Nightjar
         private MaterialPropertyBlock[] saved;
         private Color[] glass;
         private float[] windows;
-        private int sunId, moonId, skyId, timeId, keyId, seaId;
+        private int sunId, moonId, skyId, timeId, keyId, seaId, rustId, iceId;
         private float next, paletteAt, lastDay = -1f;
         private bool ready;
 
@@ -39,6 +39,8 @@ namespace Nightjar
             skyId = SkyGlobals.PropertyToID("_Udon_KeelIrradiance");
             timeId = SkyGlobals.PropertyToID("_Udon_KeelWatch");
             seaId = SkyGlobals.PropertyToID("_UdonMochieSkyLight");
+            rustId = SkyGlobals.PropertyToID("_Udon_KeelRust");
+            iceId = SkyGlobals.PropertyToID("_Udon_KeelIce");
             adjusted = new MaterialPropertyBlock();
             saved = new MaterialPropertyBlock[sources.Length];
             glass = new Color[sources.Length];
@@ -53,14 +55,49 @@ namespace Nightjar
             ready = true;
         }
 
+        // Epoch seconds, including the date. A zone-less network value is
+        // treated as UTC. Explicit Local values need one conversion.
+        private double EpochSeconds(System.DateTime stamp)
+        {
+            if (stamp.Kind == System.DateTimeKind.Local)
+                stamp = stamp.ToUniversalTime();
+            return System.Convert.ToDouble(stamp.Ticks - 621355968000000000L) / 10000000d;
+        }
+
+        private float Phase(double seconds, double period)
+        {
+            double within = seconds % period;
+            if (within < 0d) within += period;
+            return (float)(within / period);
+        }
+
+        private void SetSkyTime(double seconds)
+        {
+            float turn = Phase(seconds, 7200d);
+            SetWatch(turn);
+            Vector3 pole = new Vector3(-.302268f,.9135455f,.272164f).normalized;
+            Quaternion sky = Quaternion.AngleAxis(turn * 360f, pole);
+            // Alignment above the cape on 16 December 2026 at 01:00 UTC.
+            // Two inclined circular tracks take 11 and 31 local days.
+            double offset = seconds - 1797382800d;
+            Vector3 rust = new Vector3(-.920f,.184f,.247f).normalized;
+            Vector3 ice = new Vector3(-.739f,.481f,.547f).normalized;
+            Vector3 rAxis = Vector3.ProjectOnPlane(pole,rust).normalized;
+            Vector3 iAxis = Vector3.ProjectOnPlane(pole,ice).normalized;
+            Vector3 r = sky * (Quaternion.AngleAxis(-360f * Phase(offset,79200d),rAxis) * rust);
+            Vector3 i = sky * (Quaternion.AngleAxis(-360f * Phase(offset,223200d),iAxis) * ice);
+            SkyGlobals.SetGlobalVector(rustId,new Vector4(r.x,r.y,r.z,1f));
+            SkyGlobals.SetGlobalVector(iceId,new Vector4(i.x,i.y,i.z,1f));
+        }
+
         private void Update()
         {
             if (Time.time < next) return;
             if (!ready) Bind();
             next = Time.time + .17f;
-            double seconds = Networking.GetNetworkDateTime().TimeOfDay.TotalSeconds;
-            float phase = (float)(seconds % 7200d) / 7200f;
-            SetWatch(phase);
+            System.DateTime now = Networking.GetNetworkDateTime();
+            if (now.Ticks == 0L) now = System.DateTime.UtcNow;
+            SetSkyTime(EpochSeconds(now));
         }
 
         private float Fade(float a, float b, float x)
@@ -132,6 +169,8 @@ namespace Nightjar
             SkyGlobals.SetGlobalVector(skyId,Vector4.zero);
             SkyGlobals.SetGlobalVector(timeId,Vector4.zero);
             SkyGlobals.SetGlobalVector(seaId,Vector4.zero);
+            SkyGlobals.SetGlobalVector(rustId,Vector4.zero);
+            SkyGlobals.SetGlobalVector(iceId,Vector4.zero);
             if (Utilities.IsValid(key))
             {
                 key.transform.rotation=keyRotation;

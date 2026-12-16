@@ -1,0 +1,41 @@
+string phase="Sky";
+System.IO.Directory.CreateDirectory(outdir+phase);
+
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Daywatch",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ var start=new Vector3(1165.5f,5.1f,-3651);
+ Action<string,int,int,float> capture=(key,seconds,index,fov)=>{
+    d.GetType().GetField("paletteAt",flags).SetValue(d,-1f);
+    put(origin+seconds);
+    Vector3 to=index<0?direction("Moon"):direction(names[index]);
+    if(index==-2){start=new Vector3(-891,34,-1770);to=new Vector3(-1,.32f,.46f);}
+    if(index==-3){start=new Vector3(516,1012,-176);to=new Vector3(-1,.17f,.5f);}
+    cameraHost.transform.position=start;
+    cameraHost.transform.rotation=Quaternion.LookRotation(to,Vector3.up);
+    cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fov;
+    notes.Add(key+"\t"+epoch.AddSeconds(seconds).ToString("u")+"\t"+string.Join(" ",names.Select(n=>direction(n).ToString("F4"))));
+    cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+key+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ };
+ capture("Trio",0,1,39);
+ capture("Rust",0,2,10);
+ capture("Ice",0,3,6.4f);
+ capture("Drift",7200,1,55);
+ capture("Day",-3600,1,48);
+ capture("Twilight",-1312,1,51);
+ capture("West",-3600,-2,60);
+ capture("Crown",-3600,-3,70);
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}

@@ -6,6 +6,7 @@ Shader "Nightjar/Landfall"
   [NoScaleOffset] _Chalk ("Chalk face", 2D) = "white" {}
   [NoScaleOffset] _Hours ("Dawn, dusk, lunar scattering", 2D) = "black" {}
   [NoScaleOffset] _Stars ("Sidereal field", 2D) = "black" {}
+  [NoScaleOffset] _Companions ("Oxide and ice", 2D) = "grey" {}
   _Sunward ("Yard sunlight", Vector) = (.6302226,.5299193,-.5674549,0)
   _Moonward ("Chalk bearing", Vector) = (-.862,.347,.369,0)
   _HalfAngle ("Moon angular radius in degrees", Range(1,12)) = 5.95
@@ -23,7 +24,8 @@ Shader "Nightjar/Landfall"
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
    #include "Assets/Nightjar/Daywatch.cginc"
-   sampler2D _Front, _Chalk, _Hours, _Stars;
+   sampler2D _Front, _Chalk, _Hours, _Stars, _Companions;
+   float4 _Udon_KeelRust,_Udon_KeelIce;
    float4 _Sunward,_Moonward;
    float _HalfAngle;
    struct appdata { float4 vertex:POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -37,6 +39,27 @@ Shader "Nightjar/Landfall"
     o.vertex=UnityObjectToClipPos(v.vertex);
     o.dir=v.vertex.xyz;
     return o;
+   }
+   // The distant companion is drawn first. The main moon can cover either.
+   float3 Companion(float3 sky,float3 d,float3 s,float3 m,float angularSin,float ice,float day)
+   {
+    float3 tangent=cross(float3(0,1,0),m);
+    float3 east=tangent*rsqrt(max(1e-9,dot(tangent,tangent)));
+    float3 north=cross(m,east);
+    float2 uv=float2(dot(d,east),dot(d,north))/angularSin;
+    float r2=dot(uv,uv);
+    float aa=max(fwidth(r2)*.63,.001);
+    float cover=(1-smoothstep(1-aa,1+aa,r2))*step(0,dot(d,m))*smoothstep(-.005,.016,d.y);
+    float2 at=float2(.25+.5*ice,.5)+uv*float2(.242,.484);
+    float3 detail=tex2D(_Companions,at).rgb;
+    float3 normal=east*uv.x+north*uv.y-m*sqrt(saturate(1-r2));
+    normal=normalize(normal+.5*((detail.g-.5)*east+(detail.b-.5)*north));
+    float phase=sqrt(saturate(.026+dot(normal,s)));
+    float3 oxide=lerp(float3(.36,.086,.047),float3(1.46,.705,.343),detail.r)*(.35+.97*detail.r);
+    float3 frost=lerp(float3(.025,.145,.323),float3(.898,1.66,1.96),detail.r*detail.r);
+    float3 body=lerp(oxide,frost,ice)*(.048+phase)*lerp(1,.76,day);
+    float air=1-exp2(-7.2*saturate(d.y));
+    return lerp(sky,sky*lerp(.09,.766,day)+body*air,cover);
    }
    half4 frag(v2f i):SV_Target
    {
@@ -83,6 +106,11 @@ Shader "Nightjar/Landfall"
     sky+=glow*warmthFade*(.132*pow(facing,7)+.257*pow(facing,48)+.18*exp2(-28*delta));
     float disk=1-smoothstep(.013,.015,delta);
     sky+=glow*(disk*5.3*smoothstep(-.012,.008,d.y)+1.7*exp2(-69*delta)*warmthFade);
+
+    float3 rust=lerp(normalize(float3(-.920,.184,.247)),_Udon_KeelRust.xyz,_Udon_KeelRust.w);
+    float3 ice=lerp(normalize(float3(-.739,.481,.547)),_Udon_KeelIce.xyz,_Udon_KeelIce.w);
+    sky=Companion(sky,d,s,ice,.02618,1,day);
+    sky=Companion(sky,d,s,rust,.04972,0,day);
 
     // Disc normal and limb use the same sun direction as the yard.
     float3 east=normalize(cross(float3(0,1,0),m));

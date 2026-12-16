@@ -1,0 +1,12 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Syzygy/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var k=roots.SelectMany(t=>t.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+var methods=k.GetType().GetMethods(System.Reflection.BindingFlags.DeclaredOnly|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public).Select(m=>m.Name).ToArray();
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Reload.unity",true))return "Copy failed";
+var same=System.IO.File.ReadAllBytes(outdir+"Reload.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path));
+return new{scene.isDirty,same,methods,compiling=EditorApplication.isCompiling,bytecode=typeof(Nightjar.KeelDaywatch).Assembly.Location};
