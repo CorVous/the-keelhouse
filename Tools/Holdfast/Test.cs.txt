@@ -1,0 +1,59 @@
+var levels=new List<string>();var routes=new List<string>();var connected=new List<string>();
+Func<string,Vector3> pos=s=>{var t=s.Split('\t');return new Vector3(float.Parse(t[1]),float.Parse(t[2]),float.Parse(t[3]));};
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Feet.tsv")){
+ var pt=pos(row);
+ float radius=float.Parse(row.Split('\t')[4]);
+ float depth=999;
+ for(int j=0;j<8;j++){
+  var origin=pt+Quaternion.Euler(0,45*j,0)*Vector3.right*radius;
+  var hits=Physics.RaycastAll(new Vector3(origin.x,1,origin.z),Vector3.down,120,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.Contains("shelf")||h.collider.name.Contains("Silt")).ToArray();
+  depth=Mathf.Min(depth,hits.Length==0?-100:hits.Max(h=>h.point.y)-pt.y);
+ }
+ levels.Add(row+"\t"+depth);
+}
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Contacts.tsv")){
+ var pt=pos(row);
+ bool ok=Physics.OverlapSphere(pt,.14f,-1,QueryTriggerInteraction.Ignore).Any(h=>h.name.StartsWith(title));
+ if(!ok){
+  var hits=Physics.RaycastAll(pt+Vector3.up*1.2f,Vector3.down,1.41f,-1,QueryTriggerInteraction.Ignore);
+  ok=hits.Any(h=>h.collider.name.StartsWith(title));
+ }
+ connected.Add(row+"\t"+(ok?"ok":"gap"));
+}
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Shells.tsv")){
+ var p=pos(row);var path="None";
+ var up=Vector3.up*.62f;
+ for(int j=0;j<12&&path=="None";j++){
+  var dir=Quaternion.Euler(0,15*j,0)*Vector3.forward;
+  foreach(float y in new[]{-4.8f,-3.5f,-6.1f,-7.4f})foreach(float offset in new[]{0f,1.2f,-1.2f,2.1f,-2.1f}){
+   if(path!="None")continue;
+   float d=row.StartsWith("191\t")?14:8.8f;
+   var a=p+Vector3.up*y+Vector3.Cross(Vector3.up,dir)*offset-dir*d;
+   if(Physics.CheckCapsule(a-up,a+up,.35f,-1,QueryTriggerInteraction.Ignore))continue;
+   if(!Physics.CapsuleCast(a-up,a+up,.35f,dir,d*2,-1,QueryTriggerInteraction.Ignore))path=a.ToString("F3")+" to "+(a+dir*d*2).ToString("F3");
+  }
+ }
+ routes.Add(row+"\t"+path);
+}
+System.IO.File.WriteAllLines(outdir+stage+"Depth.tsv",levels);
+System.IO.File.WriteAllLines(outdir+stage+"Links.tsv",connected);
+System.IO.File.WriteAllLines(outdir+stage+"Lanes.tsv",routes);
+{
+ var queue=new Queue<Vector3>();var pred=new Dictionary<Vector3,Vector3>();
+ var start=new Vector3(92,-2,64);var finish=new Vector3(108,-8,75);
+ var up=Vector3.up*.62f;
+ if(Physics.CheckCapsule(start-up,start+up,.35f,-1,QueryTriggerInteraction.Ignore))return "Start occupied";
+ queue.Enqueue(start);pred.Add(start,start);
+ while(queue.Count>0&&!pred.ContainsKey(finish)){
+  var a=queue.Dequeue();
+  foreach(var v in new[]{Vector3.right,Vector3.forward,Vector3.down,Vector3.left,Vector3.back,Vector3.up}){
+   var q=a+v;if(q.x<91||q.x>117||q.z<60||q.z>83||q.y< -9||q.y> -2||pred.ContainsKey(q))continue;
+   if(Physics.CapsuleCast(a-up,a+up,.35f,v,1f,-1,QueryTriggerInteraction.Ignore))continue;
+   pred.Add(q,a);queue.Enqueue(q);
+  }
+ }
+ if(!pred.ContainsKey(finish))return "No channel";
+ var steps=new List<string>();
+ for(var at=finish;at!=start;at=pred[at])steps.Add(at.ToString("F1"));
+ steps.Add(start.ToString("F1"));steps.Reverse();System.IO.File.WriteAllLines(outdir+stage+"Dive.txt",steps);
+}

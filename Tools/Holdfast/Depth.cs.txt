@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Holdfast/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var lines=new List<string>();
+var box=new Bounds(new Vector3(217,-38,52),new Vector3(277,69,212));
+foreach(var c in roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>())){
+ var r=c.GetComponent<Renderer>();if(!r||!r.enabled||!r.bounds.Intersects(box)||!c.sharedMesh)continue;
+ var mat=c.transform.localToWorldMatrix;
+ var vs=c.sharedMesh.vertices.Select(p=>mat.MultiplyPoint3x4(p)).Where(p=>box.Contains(p)).ToArray();
+ if(vs.Length!=0)lines.Add(c.name+"  "+c.transform.parent?.name+" "+vs.Length+" "+vs.Min(q=>q.y)+" "+vs.Max(q=>q.y));
+}
+System.IO.File.WriteAllLines(outdir+"Deep.tsv",lines);return lines.Count;

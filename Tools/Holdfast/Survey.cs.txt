@@ -1,0 +1,44 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Holdfast/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var list=new List<string>();var items=new Dictionary<int,Component>();
+var box=new Bounds(new Vector3(217,-4,54),new Vector3(265,9,199));
+foreach(var c in roots.SelectMany(g=>g.GetComponentsInChildren<Component>()).Where(t=>t is MeshCollider||t is MeshFilter)){
+ var b=c is Collider?((Collider)c).bounds:c.GetComponent<Renderer>()?.bounds??new Bounds();
+ if(!b.Intersects(box))continue;
+ var m=c is MeshCollider?((MeshCollider)c).sharedMesh:((MeshFilter)c).sharedMesh;
+ if(!m)continue;
+ var mat=c.transform.localToWorldMatrix;var v=m.vertices;
+ if(!v.Any(z=>box.Contains(mat.MultiplyPoint3x4(z))))continue;
+ var id=list.Count;
+ list.Add(string.Join("\t",id,c is MeshCollider?"C":"V",c.name,c.transform.parent?.name,m.name,AssetDatabase.GetAssetPath(m),v.Length,b.center.ToString("F2"),b.size.ToString("F2"),c.transform.position.ToString("F2"),string.Join(" ",m.GetVertexAttributes().Select(x=>x.attribute.ToString()+x.dimension)),c.GetComponent<Renderer>()?c.GetComponent<Renderer>().sharedMaterial.name:"-",m.subMeshCount));
+ if(m.vertexCount<180000&&b.min.y<-.2f&&b.size.x<500)items.Add(id,c);
+}
+System.IO.File.WriteAllLines(outdir+"Source.tsv",list);
+var grid=new List<string>();
+for(int x=76;x<=360;x+=4)for(int z=-56;z<=164;z+=4){
+ var cast=Physics.RaycastAll(new Vector3(x,5,z),Vector3.down,120,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.Contains("shelf")||h.collider.name.Contains("Silt")).OrderBy(h=>h.distance).ToArray();
+ if(cast.Length>0)grid.Add(x+"\t"+z+"\t"+cast[0].point.y+"\t"+cast[0].collider.name);
+}
+System.IO.File.WriteAllLines(outdir+"Bed.tsv",grid);
+var records=new List<string>();
+foreach(var pair in items){
+ int i=pair.Key;var c=pair.Value;
+ var m=c is MeshFilter?((MeshFilter)c).sharedMesh:((MeshCollider)c).sharedMesh;
+ var v=m.vertices;var col=m.colors32;var n=m.normals;var ts=m.triangles;
+ var uv=new List<Vector4>();m.GetUVs(0,uv);
+ records.Add(string.Join("\t",i,c.name,m.name,m.subMeshCount,v.Length,ts.Length,col.Length,n.Length,uv.Count,c.transform.position.ToString("F4"),c.transform.lossyScale.ToString(),c.GetComponent<Renderer>()?.sharedMaterial?.name));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+i+".raw"))){
+ w.Write(v.Length);w.Write(ts.Length);
+ for(int j=0;j<v.Length;j++){
+  var p=c.transform.TransformPoint(v[j]);var norm=n.Length>0?c.transform.TransformDirection(n[j]):Vector3.up;
+  var co=col.Length>0?col[j]:new Color32(255,255,255,255);var u=uv.Count>0?uv[j]:Vector4.zero;
+  w.Write(p.x);w.Write(p.y);w.Write(p.z);w.Write(norm.x);w.Write(norm.y);w.Write(norm.z);
+  w.Write(co.r);w.Write(co.g);w.Write(co.b);w.Write(co.a);w.Write(u.x);w.Write(u.y);w.Write(u.z);w.Write(u.w);
+ }
+ foreach(int j in ts)w.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Inputs.tsv",records);return records.Count;
