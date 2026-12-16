@@ -1,0 +1,29 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Undertow/Output/";System.IO.Directory.CreateDirectory(outdir);
+var legs=System.IO.File.ReadAllLines(outdir+"Legs.tsv");int tested=0;
+Physics.SyncTransforms();
+var hits=new RaycastHit[48];var up=Vector3.up;
+var lines=new List<string>();
+using(var fw=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Profiles.bin"))){
+ for(int k=0;k<legs.Length;k++){
+ var r=legs[k].Split('\t').Select(float.Parse).ToArray();
+ var a=new Vector3(r[1],r[2],r[3]);var b=new Vector3(r[4],r[5],r[6]);var u=new Vector3(r[7],0,r[8]);
+ var aim=b-a;float len=aim.magnitude;
+ int n=Mathf.Clamp(Mathf.CeilToInt(len/.09f),14,126);
+ for(int j=-1;j<=1;j++){
+  fw.Write(n);
+  for(int h=0;h<=n;h++){
+   var p=a+aim*((float)h/n)+u*(j*Mathf.Min(1.28f,.32f*r[9]));float offset=-1;int id=0;
+   int count=Physics.RaycastNonAlloc(p+up*.36f,-up,hits,.72f,~0,QueryTriggerInteraction.Ignore);
+   tested++;
+   for(int t=0;t<count;t++){
+    var hit=hits[t];float y=hit.point.y-p.y;
+    if(hit.normal.y>.52f&&y>offset){id=hit.collider.GetInstanceID();offset=y;}
+   }
+   fw.Write(offset);fw.Write(id);
+  }
+ }
+ }}
+return new{tested,scene.isDirty};

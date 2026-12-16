@@ -1,0 +1,23 @@
+if(!save||check||changes.Count!=81||probes.Count!=3744||!face||!landing||System.IO.Directory.Exists(dst))return "Unexpected result";
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene on disk changed";
+foreach(var pair in originals)pair.Key.sharedMesh=pair.Value;
+face.sharedMesh=oldFace;
+AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Evenfall");
+var path=dst+"/Grades.asset";
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(landing,path);
+ foreach(var m in changes.Values)AssetDatabase.AddObjectToAsset(m,path);
+ EditorUtility.SetDirty(landing);AssetDatabase.SaveAssetIfDirty(landing);
+}finally{AssetDatabase.StopAssetEditing();}
+var held=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().ToArray();
+if(held.Length!=82||!held.Contains(landing)||changes.Values.Any(m=>!held.Contains(m)))return "Import mismatch";
+Undo.IncrementCurrentGroup();int step=Undo.GetCurrentGroup();
+foreach(var pair in changes){
+ Undo.RecordObject(pair.Key,"Smooth walkway grade");pair.Key.sharedMesh=pair.Value;EditorUtility.SetDirty(pair.Key);
+}
+Undo.RecordObject(face,"Fit the Pools landing");face.sharedMesh=landing;EditorUtility.SetDirty(face);
+Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(step);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+installed=true;

@@ -16,6 +16,8 @@ Make concepts, block out the whole structure, then walk it and inspect it visual
 
 Give the world a melody people can carry with them. Let local instruments, rhythms and moods change it from place to place. Give each performance a physical source and leave room for conversation and quiet. Let everyday machinery run on its own schedule. Make moving parts ease into motion, let people walk aboard and make seats optional.
 
+**Build the landing with the path.** Cut the boards to a shared edge and support it. Make the walking surface continuous across the whole width. Keep the detail in the visible planks and use smooth collision beneath them. Measure the center and both sides of each incline in both directions, including the approach and departure.
+
 ## For the Keelhouse
 
 Keep Lockwater as a small, loved part of a much larger whole. Preserve normal gravity, jumping and diegetic navigation. Use full desktop Mochie water and RED_SIM light volumes. Reuse textures intelligently, credit catalog assets and verify the VRChat build against the 1 GB budget. Use the available space for richer textures and details people can inspect up close. Check texture memory and performance separately from the upload size. Keep design and modelling with the lead or another 6.3 Astra agent. Specify the model when delegating routine work.

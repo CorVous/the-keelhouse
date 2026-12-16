@@ -1,0 +1,150 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Evenfall/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var dst="Assets/Nightjar/Keelhouse/Evenfall";
+bool save=@save@,check=@check@;
+var selected=System.IO.File.ReadAllLines("Tools/Evenfall/Selection.tsv").Select(x=>x.Split('\t')).ToArray();
+var report=new List<string>();
+var colliders=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.enabled&&!c.isTrigger&&c.sharedMesh).ToList();
+var originals=new Dictionary<MeshCollider,Mesh>();var changes=new Dictionary<MeshCollider,Mesh>();
+var probes=new List<Vector3[]>();var owners=new List<int>();
+Mesh landing=null;MeshFilter face=null;Mesh oldFace=null;
+bool installed=false;
+try{
+ foreach(var row in selected){
+  var match=colliders.Where(c=>c.name==row[1]&&c.transform.root.name==row[0]).ToList();
+  if(match.Count!=1)return "Ambiguous "+row[1]+" "+match.Count;
+  var target=match[0];
+  var source=AssetDatabase.LoadAllAssetsAtPath(row[2]).OfType<Mesh>().Single(m=>m.name==row[4]);
+  if(target.convex||target.attachedRigidbody)continue;
+  if(!source||(!check&&target.sharedMesh!=source)||!source.isReadable)return "Wrong source "+row[1];
+  var tri=source.triangles;var verts=source.vertices.ToList();var result=new List<int>();
+  var skip=new HashSet<int>();
+  if(row[1]=="Spindle Sailmakers climb"||row[1]=="Spindle Potters climb"){
+   skip=new HashSet<int>(System.IO.File.ReadAllLines("Tools/Evenfall/"+row[1]+".txt").Select(int.Parse));
+   if(skip.Count!=65)return "Tread count";
+  }
+  if(row[1]=="Pools spiral deck"){
+   // A concave corner needs its diagonal from the outer corner to the inside post.
+   if(!tri.Skip(60).Take(6).SequenceEqual(new[]{40,41,42,40,42,43}))return "Corner changed";
+   Array.Copy(new[]{40,41,43,41,42,43},0,tri,60,6);
+   face=target.GetComponent<MeshFilter>();oldFace=face.sharedMesh;
+   landing=UnityEngine.Object.Instantiate(source);landing.name="Inside corner";landing.triangles=tri;
+   if(!check&&oldFace!=source)return "Deck changed";
+   if(check&&!oldFace.triangles.SequenceEqual(tri))return "Unfitted corner";
+  }
+  var matrix=target.transform.localToWorldMatrix;
+  Vector3 World(int j)=>matrix.MultiplyPoint3x4(verts[tri[j]]);
+  int panels=0;float peak=0;var prior=probes.Count;
+  var name="Grade "+row[3];
+  for(int t=0;t<tri.Length;t+=3){
+   if(skip.Contains(t/3)){t+=45;continue;}
+   bool found=false;
+   if(t+6<=tri.Length){
+    for(int turn=0;turn<3&&!found;turn++){
+     var A=World(t+turn);var B=World(t+(turn+1)%3);var C=World(t+(turn+2)%3);
+     if(Mathf.Abs(A.y-B.y)>.001f||Mathf.Abs(C.y-A.y)<.018f)continue;
+     var width=Vector3.Distance(A,B);
+     if(width<1.14f||width>15f)continue;
+     var ia=tri[t+turn];var ib=tri[t+(turn+1)%3];var ic=tri[t+(turn+2)%3];
+     for(int k=0;k<3&&!found;k++){
+      // The second triangle must have an opposite horizontal edge and the same diagonal.
+      var id=tri[t+3+k];var ie=tri[t+3+(k+1)%3];var ig=tri[t+3+(k+2)%3];
+      var D=World(t+3+k);var E=World(t+3+(k+1)%3);var G=World(t+3+(k+2)%3);
+      if(Mathf.Abs(E.y-D.y)>.001f||Mathf.Abs(D.y-C.y)>.001f)continue;
+      // Rotate so the first triangle is A B C, second C D A. For a B-D
+      // diagonal exchange both pairs of endpoints and retain upward winding.
+      bool left=(D-C).sqrMagnitude<1e-8f&&(G-A).sqrMagnitude<1e-8f;
+      bool right=(E-C).sqrMagnitude<1e-8f&&(G-B).sqrMagnitude<1e-8f;
+      if(!left&&!right)continue;
+      var a=verts[ia];var b=verts[ib];var c=verts[left?ic:id];var d=verts[left?ie:ic];
+      var w=matrix.MultiplyPoint3x4(c);var z=matrix.MultiplyPoint3x4(d);
+      if(Vector3.Distance(z,w)/width<.80f||Vector3.Distance(z,w)/width>1.25f)continue;
+      var l=Vector3.Distance(A,z);var r=Vector3.Distance(B,w);
+      if(Mathf.Min(l,r)<.32f||Mathf.Max(l,r)>35f||Mathf.Max(l,r)>2.3f*Mathf.Min(l,r))continue;
+      var n1=Vector3.Cross(B-A,w-A).normalized;var n2=Vector3.Cross(w-A,z-A).normalized;
+      var n3=Vector3.Cross(B-A,z-A).normalized;var n4=Vector3.Cross(w-B,z-B).normalized;
+      if(Mathf.Min(n1.y,n2.y,n3.y,n4.y)<.75f)continue;
+      var mid=(A+B+w+z)*.25f;
+      var err=Mathf.Abs(Vector3.Dot(mid-A,n1)/n1.y);
+      if(err<.0018f||err>.17f)continue;
+      peak=Mathf.Max(peak,err);
+      int U=err<.017f?4:err<.073f?8:12,V=U;
+      int first=verts.Count;
+      Vector3 At(float u,float v)=>Vector3.Lerp(Vector3.Lerp(a,b,u),Vector3.Lerp(d,c,u),v);
+      for(int iv=0;iv<=V;iv++){
+       for(int iu=0;iu<=U;iu++){
+        verts.Add(At((float)iu/U,(float)iv/V));
+        if(iu*iv==0)continue;
+        int m=first+iv*(U+1)+iu;
+        result.AddRange(new[]{m-U-2,m-U-1,m,m,m-1,m-U-2});
+       }
+      }
+      foreach(float u in new[]{.18f,.50f,.82f}){
+       var line=new Vector3[33];
+       for(int j=0;j<line.Length;j++)line[j]=matrix.MultiplyPoint3x4(At(u,(j+.2f)/32.4f));
+       probes.Add(line);owners.Add(changes.Count);
+      }
+      panels++;found=true;
+     }
+    }
+   }
+   if(found)t+=3;
+   else result.AddRange(new[]{tri[t],tri[t+1],tri[t+2]});
+  }
+  if(panels==0)continue;
+  var mesh=new Mesh{name=name};
+  if(verts.Count>65530)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+  mesh.SetVertices(verts);mesh.SetTriangles(result,0);mesh.RecalculateBounds();
+  changes.Add(target,mesh);originals.Add(target,source);
+  report.Add(string.Join("\t",row[0],row[1],name,panels,peak,tri.Length/3,result.Count/3,prior,probes.Count));
+ }
+ var all=changes.Keys.ToArray();
+ var probesFile=outdir+(check?"Saved":"Preview");
+ var over=new List<string>();
+ void Measure(string tag){
+  Physics.SyncTransforms();
+  var hits=new RaycastHit[64];
+  using(var bw=new System.IO.BinaryWriter(System.IO.File.Create(probesFile+tag+".bin"))){
+   for(int i=0;i<probes.Count;i++){
+    var line=probes[i];var owner=all[owners[i]];
+    foreach(var p in line){
+     var n=Physics.RaycastNonAlloc(p+Vector3.up*.36f,Vector3.down,hits,.72f,~0,QueryTriggerInteraction.Ignore);
+     float nearest=-1f,visible=-1f;
+     for(int j=0;j<n;j++){
+      var h=hits[j];if(h.normal.y<.53f)continue;
+      float y=h.point.y-p.y;
+      if(h.collider==owner&&Mathf.Abs(y)<Mathf.Abs(nearest))nearest=y;
+      visible=Mathf.Max(visible,y);
+     }
+     if(tag=="After"&&visible>.009f)for(int h=0;h<n;h++){
+      var t=hits[h];if(Mathf.Abs(t.point.y-p.y-visible)<.001f&&t.normal.y>.53f)over.Add(string.Join("\t",owner.name,t.collider.name,p.ToString("F4"),visible));
+     }
+     bw.Write(nearest);bw.Write(visible);
+    }
+   }
+  }
+ }
+ System.IO.File.WriteAllLines(probesFile+".tsv",report);
+ if(!check){
+  Measure("Before");face.sharedMesh=landing;
+  foreach(var pair in changes)pair.Key.sharedMesh=pair.Value;
+ }else{
+  foreach(var pair in changes){
+   var m=pair.Key.sharedMesh;
+   if(!m.vertices.SequenceEqual(pair.Value.vertices)||!m.triangles.SequenceEqual(pair.Value.triangles))return "Mismatch "+m.name;
+  }
+ }
+ Measure("After");
+ System.IO.File.WriteAllLines(probesFile+"Over.tsv",over);
+ // SAVE
+ return new{count=changes.Count,panels=probes.Count/3,samples=probes.Count*33,scene.isDirty};
+}finally{
+ if(!check&&!installed)foreach(var kv in originals)if(kv.Key.sharedMesh!=kv.Value)kv.Key.sharedMesh=kv.Value;
+ if(!installed&&!check&&face&&face.sharedMesh==landing)face.sharedMesh=oldFace;
+ if(landing&&!AssetDatabase.Contains(landing))UnityEngine.Object.DestroyImmediate(landing);
+ foreach(var m in changes.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}

@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Undertow/Output/";System.IO.Directory.CreateDirectory(outdir);
+var cs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.enabled&&!c.isTrigger&&c.sharedMesh&&c.sharedMesh.isReadable).ToArray();
+var stats=new List<string>();
+using(var bw=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Grades.bin"))){
+ foreach(var c in cs){
+  var m=c.sharedMesh;
+  var mat=c.transform.localToWorldMatrix;
+  var vs=m.vertices;var ts=m.triangles;
+  for(int i=0;i<vs.Length;i++)vs[i]=mat.MultiplyPoint3x4(vs[i]);
+  int n=0;
+  for(int i=0;i<ts.Length;i+=3){
+   var a=vs[ts[i]];var b=vs[ts[i+1]];var d=vs[ts[i+2]];
+   var normal=Vector3.Cross(b-a,d-a);
+   if(normal.y<.016f||normal.y*normal.y<.56f*normal.sqrMagnitude)continue;
+   if(Mathf.Abs(b.y-a.y)+Mathf.Abs(d.y-a.y)<.006f&&normal.y<.05f)continue;
+   n++;
+   bw.Write(c.GetInstanceID());foreach(var p in new[]{a,b,d}){bw.Write(p.x);bw.Write(p.y);bw.Write(p.z);}
+  }
+  stats.Add(string.Join("\t",c.GetInstanceID(),c.transform.root.name,c.name,AssetDatabase.GetAssetPath(m),n,c.GetComponent<MeshFilter>()&&c.GetComponent<MeshFilter>().sharedMesh==m));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Grades.tsv",stats);
+return new{cs.Length,scene.isDirty};
