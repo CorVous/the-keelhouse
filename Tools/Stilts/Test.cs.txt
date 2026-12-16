@@ -1,0 +1,70 @@
+var levels=new List<string>();var routes=new List<string>();var connected=new List<string>();
+var shelf=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var bodyColliders=bodies.Select(f=>f.GetComponent<MeshCollider>()).ToList();
+Func<string,Vector3> pos=s=>{var t=s.Split('\t');return new Vector3(float.Parse(t[1]),float.Parse(t[2]),float.Parse(t[3]));};
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Feet.tsv")){
+ var pt=pos(row);float radius=float.Parse(row.Split('\t')[4]);float depth=999;
+ for(int j=0;j<16;j++){
+  var origin=pt+Quaternion.Euler(0,22.5f*j,0)*Vector3.right*radius;
+  RaycastHit h;
+  if(!shelf.Raycast(new Ray(new Vector3(origin.x,1,origin.z),Vector3.down),out h,140))throw new Exception("Bed");
+  depth=Mathf.Min(depth,h.point.y-pt.y);
+ }
+ bool found=false;
+ for(int j=0;j<4&&!found;j++){
+  var dir=Quaternion.Euler(0,45*j,0)*Vector3.right;
+  found=Physics.RaycastAll(pt+Vector3.up*3-dir*(radius+.5f),dir,2*radius+1,-1,QueryTriggerInteraction.Ignore).Any(h=>h.collider.name.StartsWith(title)||bodyColliders.Contains(h.collider));
+ }
+ levels.Add(row+"\t"+(found?depth:-1));
+}
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Contacts.tsv")){
+ var p0=pos(row);
+ float height=row.StartsWith("39\t")?8f:1.3f;
+ bool ok=Physics.RaycastAll(p0+Vector3.up*.75f,Vector3.down,height,-1,QueryTriggerInteraction.Ignore).Any(h=>h.collider.name.StartsWith(title));
+ connected.Add(row+"\t"+(ok?"ok":"gap"));
+}
+var up=Vector3.up*.62f;
+Func<Vector3,Vector3,bool> free=(a,b)=>{
+ if(Physics.CheckCapsule(a-up,a+up,.35f,-1,QueryTriggerInteraction.Ignore)||Physics.CheckCapsule(b-up,b+up,.35f,-1,QueryTriggerInteraction.Ignore))return false;
+ return !Physics.CapsuleCast(a-up,a+up,.35f,(b-a).normalized,(a-b).magnitude,-1,QueryTriggerInteraction.Ignore)&&!Physics.CapsuleCast(b-up,b+up,.35f,(a-b).normalized,(a-b).magnitude,-1,QueryTriggerInteraction.Ignore);
+};
+foreach(var line in System.IO.File.ReadAllLines(outdir+"Shells.tsv")){
+ var center=pos(line);
+ float r=float.Parse(line.Split('\t')[4]);
+ int distinct=0;var rays=new List<Vector3>();
+ for(int j=0;j<72;j++){
+  var dir=Quaternion.Euler(0,5*j,0)*Vector3.right;
+  if(rays.Any(other=>Vector3.Dot(other,dir)>.70f))continue;
+  var start=new Vector3(center.x,-14.5f,center.z);var end=start+dir*(r*1.41f);
+  if(free(start,end)&&free(end,new Vector3(end.x,-2.2f,end.z))){rays.Add(dir);routes.Add(line+"\t"+start.ToString("F3")+" to "+end.ToString("F3")+" to "+new Vector3(end.x,-2.2f,end.z).ToString("F3"));distinct++;}
+ }
+ if(distinct<2)routes.Add(line+"\tNone");
+}
+foreach(var line in System.IO.File.ReadAllLines("Tools/Stilts/Swims.tsv")){
+ var v=line.Split('\t');var path="None";
+ foreach(float dy in new[]{0,-1,1,-2,2,-3,3})foreach(float dx in new[]{0,1,-1,2,-2,3,-3}){
+  if(path!="None")continue;
+  var a=pos(line);var b=new Vector3(float.Parse(v[4]),float.Parse(v[5]),float.Parse(v[6]));
+  var u=Vector3.Cross(Vector3.up,(b-a).normalized)*dx+Vector3.up*dy;
+  if((a+u).y> -1.7f||(a+u).y< -20.4f)continue;
+  if(free(a+u,b+u))path=(a+u).ToString("F3")+" to "+(b+u).ToString("F3");
+ }
+ routes.Add(v[0]+"\t"+path);
+}
+System.IO.File.WriteAllLines(outdir+stage+"Depth.tsv",levels);
+System.IO.File.WriteAllLines(outdir+stage+"Links.tsv",connected);
+System.IO.File.WriteAllLines(outdir+stage+"Lanes.tsv",routes);
+var previous=new List<string>();
+foreach(string pass in new[]{"Shoal","Buttress","Holdfast"}){
+ foreach(var line in System.IO.File.ReadAllLines("Tools/"+pass+"/Output/SavedLanes.tsv")){
+  if(line.EndsWith("None"))continue;
+  var pts=line.Split('\t').Last().Replace(" through ",";").Replace(" via ",";").Replace(" to ",";").Split(';').Select(w=>w.Trim('(',')').Split(',').Select(float.Parse).ToArray()).Select(b=>new Vector3(b[0],b[1],b[2])).ToArray();
+  var result="ok";
+  for(int j=1;j<pts.Length;j++){
+   var c=pts[j-1];var d=pts[j]-c;
+   foreach(var hit in Physics.CapsuleCastAll(c-up,c+up,.35f,d,d.magnitude,-1,QueryTriggerInteraction.Ignore))if(coll.Contains(hit.collider as MeshCollider)||bodyColliders.Contains(hit.collider as MeshCollider))result=hit.collider.name;
+  }
+  previous.Add(pass+"\t"+line.Split('\t')[0]+"\t"+result);
+ }
+}
+System.IO.File.WriteAllLines(outdir+stage+"Existing.tsv",previous);

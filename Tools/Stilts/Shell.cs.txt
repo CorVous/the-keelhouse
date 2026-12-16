@@ -1,0 +1,42 @@
+var originals=new Dictionary<MeshFilter,Mesh>();
+var replacements=new Dictionary<MeshFilter,Mesh>();
+var bodies=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name.StartsWith("Wash Pearly bole ")).ToArray();
+if(bodies.Length!=4)return "Missing shell";
+foreach(var f in bodies){
+ var mc=f.GetComponent<MeshCollider>();
+ if(mc.sharedMesh!=f.sharedMesh||f.transform.localToWorldMatrix!=Matrix4x4.identity)return "Original mismatch";
+ foreach(var lo in f.GetComponent<LODGroup>().GetLODs().SelectMany(l=>l.renderers)){
+  var filter=lo.GetComponent<MeshFilter>();
+  var src=filter.sharedMesh;string suffix=f.name+(filter==f?"":"far");
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+suffix+".dat"))){
+   int first=r.ReadInt32(),count=r.ReadInt32(),num=r.ReadInt32();
+   var v=src.vertices;var uv=src.uv;var c=src.colors32;var normals=src.normals;var t=src.triangles;
+   if(src.subMeshCount!=1||v.Length!=first+(check?count:0)||c.Length!=v.Length||uv.Length!=v.Length)return "Bole format "+suffix;
+   int start=t.Length-(check?num:0);
+   Array.Resize(ref v,first+count);Array.Resize(ref uv,first+count);Array.Resize(ref c,first+count);
+   Array.Resize(ref t,start+num);
+   for(int j=first;j<v.Length;j++){
+    v[j]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    c[j]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+    uv[j]=new Vector2(r.ReadSingle(),r.ReadSingle());
+   }
+   for(int j=start;j<t.Length;j++){int u=r.ReadInt32();t[j]=u<0?-u-1:first+u;}
+   if(r.BaseStream.Position!=r.BaseStream.Length)return "Shell file length";
+   if(check){
+    if(AssetDatabase.GetAssetPath(src)!=asset||!v.SequenceEqual(src.vertices)||!t.SequenceEqual(src.triangles)||!c.SequenceEqual(src.colors32)||!uv.SequenceEqual(src.uv))return "Bole check "+suffix;
+   }else{
+    var m=new Mesh{name=suffix};m.vertices=v;m.triangles=t;m.colors32=c;m.uv=uv;m.RecalculateNormals();
+    var ns=m.normals;for(int j=0;j<first;j++)ns[j]=normals[j];m.normals=ns;m.RecalculateBounds();
+    originals.Add(filter,src);replacements.Add(filter,m);ms.Add(suffix,m);
+   }
+  }
+ }
+}
+Action<Dictionary<MeshFilter,Mesh>,bool> setBoles=(map,undo)=>{
+ foreach(var pair in map){
+  var c=pair.Key.GetComponent<MeshCollider>();
+  if(undo){Undo.RecordObject(pair.Key,"Seat the mature shells");if(c)Undo.RecordObject(c,"Seat shell collision");}
+  pair.Key.sharedMesh=pair.Value;if(c)c.sharedMesh=pair.Value;
+ }
+ Physics.SyncTransforms();
+};

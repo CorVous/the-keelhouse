@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Stilts/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var areas=roots.SelectMany(o=>o.GetComponentsInChildren<Transform>()).Where(o=>o.name=="The Walking Wood"||o.name=="The Second Wash").ToArray();
+var shelf=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var near=areas.SelectMany(a=>a.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name!="Horizon detail"&&f.name!="Gossamer long view").ToArray();
+
+var names=new List<string>();
+foreach(var f in near){
+ var m=f.sharedMesh;
+ if(f.GetComponent<Renderer>().bounds.min.y>-.5f)continue;
+ names.Add(f.name);
+ var verts=m.vertices.Select(p=>f.transform.TransformPoint(p)).ToArray();
+ var ids=m.triangles;
+ using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+f.name+".raw"))){
+  file.Write(verts.Length);file.Write(ids.Length);
+  foreach(var p in verts){file.Write(p.x);file.Write(p.y);file.Write(p.z);}
+  foreach(int i in ids)file.Write(i);
+ }
+}
+var bed=shelf.sharedMesh;
+using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Shelf.raw"))){
+ file.Write(bed.vertexCount);file.Write(bed.triangles.Length);
+ foreach(var p in bed.vertices){file.Write(p.x);file.Write(p.y);file.Write(p.z);}
+ foreach(int i in bed.triangles)file.Write(i);
+}
+var other=roots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger&&c.bounds.min.y< -1&& !areas.Any(a=>c.transform.IsChildOf(a)) && (c.bounds.Intersects(new Bounds(new Vector3(795,-47,-550),new Vector3(132,94,143)))||c.bounds.Intersects(new Bounds(new Vector3(1014,-47,-1354),new Vector3(275,94,350))))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Neighbors.tsv",other.Select(c=>string.Join("\t",c.name,c.bounds.min.ToString("F1"),c.bounds.max.ToString("F1"),c.transform.parent?c.transform.parent.name:"root")));
+return new{names.Count,bed.vertexCount,others=other.Length};

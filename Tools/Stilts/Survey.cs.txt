@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Stilts/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var areas=roots.SelectMany(o=>o.GetComponentsInChildren<Transform>()).Where(o=>o.name=="The Walking Wood"||o.name=="The Second Wash").ToArray();
+var shelf=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var near=areas.SelectMany(a=>a.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name!="Horizon detail"&&f.name!="Gossamer long view").ToArray();
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var lines=new List<string>();
+foreach(var a in areas){
+ foreach(var f in a.GetComponentsInChildren<MeshFilter>()){
+ var r=f.GetComponent<Renderer>();
+ if(!r||r.bounds.min.y>-.5f)continue;
+ var m=f.sharedMesh;
+ var c=f.GetComponent<MeshCollider>();
+ var l=f.GetComponentInParent<LODGroup>();
+ var v=m.vertices.Select(p=>f.transform.TransformPoint(p)).ToArray();
+ var low=v.GroupBy(p=>Mathf.Round(p.y*100)/100).OrderBy(g=>g.Key).Take(5).Select(g=>g.Key+"x"+g.Count());
+ lines.Add(string.Join("\t",a.name,f.name,f.transform.parent.name,m.vertexCount,r.bounds.min.ToString("F1"),r.bounds.max.ToString("F1"),c?(c.sharedMesh==m?"same":"other"):"-",l?l.name:"-",f.transform.localToWorldMatrix==Matrix4x4.identity,r.sharedMaterial.name,string.Join(" ",low),AssetDatabase.GetAssetPath(m)));
+ }}
+System.IO.File.WriteAllLines(outdir+"Survey.tsv",lines);
+return new{count=areas.Length,near=near.Length,parts=lines.Count,scene.isDirty};

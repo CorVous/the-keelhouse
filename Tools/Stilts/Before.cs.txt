@@ -1,0 +1,41 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Stilts/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var areas=roots.SelectMany(o=>o.GetComponentsInChildren<Transform>()).Where(o=>o.name=="The Walking Wood"||o.name=="The Second Wash").ToArray();
+var shelf=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var near=areas.SelectMany(a=>a.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name!="Horizon detail"&&f.name!="Gossamer long view").ToArray();
+
+foreach(var m in near.Where(f=>f.name.StartsWith("Wash Pearly bole"))){
+ foreach(var r in m.GetComponent<LODGroup>().GetLODs().SelectMany(l=>l.renderers)){
+  var geo=r.GetComponent<MeshFilter>().sharedMesh;
+  var v=geo.vertices;var c=geo.colors32;var uv=geo.uv;var n=geo.normals;
+  System.IO.File.WriteAllLines(outdir+m.name+(m.GetComponent<Renderer>()==r?"":"far")+".tsv",Enumerable.Range(0,v.Length).Select(i=>string.Join("\t",v[i].ToString("F6"),n[i].ToString("F6"),uv[i].ToString("F6"),c[i].r,c[i].g,c[i].b)));
+ }}
+var phase="Before";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Stilts/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Stilts",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+var mat=near.Single(f=>f.name=="Wash Pearly bole 1").GetComponent<Renderer>().sharedMaterial;
+return new{views=views.Length,mat.name,shader=mat.shader.name,scene.isDirty};

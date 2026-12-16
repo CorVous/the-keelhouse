@@ -1,0 +1,13 @@
+# Under the slips
+
+This pass joins the fixed works at the Walking Wood and Second Wash to the silt shelf. The shell in its slings, raft lattices, strings and pontoons have no new attachments. Driven posts beside the rafts are included. The tide gauge joins the planted bank. The low-detail steel doubles as collision. Small flutes, mussels, root filaments and diagonal truss infill have no separate collision. The four shell colliders retain the near geometry. The first ring of each underwater growth connects directly to indices in the corresponding near or distant shell.
+
+## Reproduction
+
+Use Unity 2022.3 on an isolated project copy at 0df29746 with just the clean main scene open. Run the Roslyn blocks Survey, Export and Before. The step numbers in frame.py and pearl.py refer to rows of Survey.tsv. Verify the selection in Sources.tsv matches before regenerating. The tools expect the local evidence from Shoal, Buttress and Holdfast. From the Nightjar root run python -B Tools/Stilts/pearl.py. The mesh writers in hull.py use the same colour representation and rod construction as Holdfast.
+
+In Layout insert Shell, Test and Rescue at the corresponding comments. For Final and Saved insert Camera. For Save insert Save. Replace @phase@ in the combined source with the phase. Final is temporary. Save requires matching source bytes and matching measurement logs, then saves the single local scene. Saved compares the arrays, material bindings and near and far steel meshes, and reruns the route checks. The maximum swimming depth remains unchanged. Most of the length of each footing is below diving range.
+
+Run python -B Tools/Stilts/scene.py, python -B Tools/Stilts/pack.py and node Tools/Stilts/test.cjs. The 374 connections include 18 bearing points along the nine new shallow berth girders, eight mangrove beds and the gauge. The 216 foundations include 198 built piers and 18 shell roots. The tests sample the shelf at 16 points around each base, cast through its lower part, and check that a ray at each socket meets the new structure. These are geometric checks, not structural analysis.
+
+The capsule checks cover 13 clear segments in the two areas and 23 bearings out of four shell chambers, including a rise to Y −2.2. Multiple bearings may share an opening. The slipway test uses the two original WashRescue approaches at three offsets and two heights. The regression check looks for new obstructions on the 602 previous Shoal crossings and 113 older ones. Check diving, light levels, movement and frame time in VRChat. The editor cameras occasionally show the far side of the water differently than the client.
