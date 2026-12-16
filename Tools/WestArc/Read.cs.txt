@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WestArc/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var desc=new List<string>();var names=new[]{"11  Walking network","Sound bents 96","West arc to Gauge deck","West arc to Gauge frames","Meridian traffic deck","Gauge walk meridian 4","Market crossing boards 1"};
+Bounds b=new Bounds(new Vector3(145,18,379),new Vector3(34,22,22));
+foreach(var f in roots.SelectMany(z=>z.GetComponentsInChildren<Transform>()).Where(t=>names.Contains(t.name)||t.parent&&names.Contains(t.parent.name))){
+ var fm=f.GetComponent<MeshFilter>();var cm=f.GetComponent<MeshCollider>();
+ foreach(var type in new[]{"Render","Collision"}){
+  var mesh=type=="Render"?(fm?fm.sharedMesh:null):(cm?cm.sharedMesh:null);
+  if(!mesh||!new Bounds(f.TransformPoint(mesh.bounds.center),mesh.bounds.size).Intersects(b))continue;
+  int idx=desc.Count;
+  var v=mesh.vertices.Select(p=>f.TransformPoint(p)).ToArray();var q=mesh.triangles;
+  desc.Add(string.Join("\t",idx,type,f.name,f.parent.name,mesh.name,v.Length,q.Length/3,f.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(mesh),GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId));
+  using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+idx+".raw"))){
+   w.Write(v.Length);w.Write(q.Length);foreach(var p in v){w.Write(p.x);w.Write(p.y);w.Write(p.z);}foreach(int j in q)w.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Sources.tsv",desc);return desc.Count;

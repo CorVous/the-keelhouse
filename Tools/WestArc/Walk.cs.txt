@@ -1,0 +1,39 @@
+Physics.SyncTransforms();
+var report=new List<string>();var edges=new List<string>();
+// Check the stone boundary separately from the brass cover above it.
+var gauge=EditorUtility.CreateGameObjectWithHideFlags("Stone seam",HideFlags.HideAndDontSave);
+var stone=UnityEngine.Object.Instantiate(deck.sharedMesh);
+try{
+ stone.triangles=stone.triangles.Take(stone.triangles.Length-66).ToArray();
+ var sample=gauge.AddComponent<MeshCollider>();sample.sharedMesh=stone;
+ Physics.SyncTransforms();
+ for(int k=0;k<=80;k++){
+ var p=end(376.93f+k*.05175f);RaycastHit h;
+ if(!sample.Raycast(new Ray(p-Vector3.right*.006f+Vector3.up,Vector3.down),out h,2))throw new Exception("Off edge "+p);
+ bool pokes=sample.Raycast(new Ray(p+Vector3.right*.006f+Vector3.up,Vector3.down),out var overlap,2);
+ if(!road.Raycast(new Ray(p+Vector3.right*.006f+Vector3.up,Vector3.down),out var hit,2))throw new Exception("Miss "+p);
+ edges.Add(string.Join("\t",p.z,h.point.y,hit.point.y,Mathf.Abs(h.point.y-hit.point.y),pokes));
+}
+}finally{UnityEngine.Object.DestroyImmediate(gauge);UnityEngine.Object.DestroyImmediate(stone);Physics.SyncTransforms();}
+var probe=EditorUtility.CreateGameObjectWithHideFlags("Foot gauge",HideFlags.HideAndDontSave);
+try{
+ var cc=probe.AddComponent<CharacterController>();cc.enabled=false;cc.radius=.275f;cc.stepOffset=.24f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45;
+ foreach(float height in new[]{1.15f,1.85f})foreach(int dir in new[]{1,-1})foreach(float z in new[]{377.94f,378.45f,379f,379.56f,380.12f,378.84f,379.16f}.Concat(Enumerable.Range(0,23).Select(k=>377.9f+k*.1f)).Distinct()) {
+  Func<float,Vector3> track=u=>new Vector3(135+18*u,0,z+(z==378.84f?1:z==379.16f?-1:0)*(.92f-1.84f*u));
+  var start=track(dir==1?0:1);
+  cc.enabled=false;cc.height=height;cc.center=Vector3.up*height*.5f;probe.transform.position=start+Vector3.up*19.04f;cc.enabled=true;cc.Move(Vector3.down*1.6f);
+  float offset=0,rise=0,change=0,last=0,where=0;int air=0;
+  for(int j=1;j<=450;j++){
+   var t=track(dir==1?j/450f:1-j/450f);
+   var prior=probe.transform.position;t.y=prior.y;
+   cc.Move(Vector3.ClampMagnitude(t-prior,.055f));cc.Move(Vector3.down*.08f);
+   var p=probe.transform.position;float dy=p.y-prior.y;
+   if(Mathf.Abs(dy)>rise){rise=Mathf.Abs(dy);where=p.x;}
+   if(j>1)change=Mathf.Max(change,Mathf.Abs(dy-last));last=dy;
+   offset=Mathf.Max(offset,new Vector2(p.x-t.x,p.z-t.z).magnitude);
+   if(!cc.isGrounded)air++;
+  }
+  report.Add(string.Join("\t",height,dir,z,offset,rise,change,where,air));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(probe);}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",report);System.IO.File.WriteAllLines(outdir+phase+"Seam.tsv",edges);

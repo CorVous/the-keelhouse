@@ -1,0 +1,74 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WestArc/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+string phase="Before";
+var rows=System.IO.File.ReadAllLines(outdir+"Sources.tsv").Select(line=>line.Split('\t')).ToArray();
+var ids=new[]{2,4,5,7,9,10};
+var transforms=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Where(t=>rows.Any(a=>a[2]==t.name&&t.parent&&a[3]==t.parent.name)).ToArray();
+var targets=ids.ToDictionary(i=>i,i=>transforms.Single(t=>t.name==rows[i][2]&&t.parent.name==rows[i][3]&&GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId.ToString()==rows[i][9]));
+var before=ids.ToDictionary(i=>i,i=>targets[i].GetComponent<MeshFilter>().sharedMesh);
+var road=transforms.Single(t=>t.name==rows[0][2]).GetComponent<MeshCollider>();
+var deck=targets[5].GetComponent<MeshCollider>();
+var post=targets[2].GetComponent<MeshCollider>();
+var rails=targets[7].GetComponent<MeshCollider>();
+var A=road.sharedMesh.vertices[5883];var B=road.sharedMesh.vertices[5892];
+Func<float,Vector3> end=z=>Vector3.LerpUnclamped(A,B,(z-A.z)/(B.z-A.z));
+Physics.SyncTransforms();
+var report=new List<string>();var edges=new List<string>();
+for(int k=0;k<=80;k++){
+ var p=end(376.93f+k*.05175f);RaycastHit h;
+ if(!deck.Raycast(new Ray(p-Vector3.right*.006f+Vector3.up,Vector3.down),out h,2))throw new Exception("Off edge "+p);
+ bool pokes=deck.Raycast(new Ray(p+Vector3.right*.006f+Vector3.up,Vector3.down),out var overlap,2);
+ if(!road.Raycast(new Ray(p+Vector3.right*.006f+Vector3.up,Vector3.down),out var hit,2))throw new Exception("Miss "+p);
+ edges.Add(string.Join("\t",p.z,h.point.y,hit.point.y,Mathf.Abs(h.point.y-hit.point.y),pokes));
+}
+var probe=EditorUtility.CreateGameObjectWithHideFlags("Foot gauge",HideFlags.HideAndDontSave);
+try{
+ var cc=probe.AddComponent<CharacterController>();cc.enabled=false;cc.radius=.275f;cc.stepOffset=.24f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45;
+ foreach(float height in new[]{1.15f,1.85f})foreach(int dir in new[]{1,-1})foreach(float z in new[]{377.94f,378.45f,379f,379.56f,380.12f,378.84f,379.16f}.Concat(Enumerable.Range(0,23).Select(k=>377.9f+k*.1f)).Distinct()) {
+  Func<float,Vector3> track=u=>new Vector3(135+18*u,0,z+(z==378.84f?1:z==379.16f?-1:0)*(.92f-1.84f*u));
+  var start=track(dir==1?0:1);
+  cc.enabled=false;cc.height=height;cc.center=Vector3.up*height*.5f;probe.transform.position=start+Vector3.up*19.04f;cc.enabled=true;cc.Move(Vector3.down*1.6f);
+  float offset=0,rise=0,change=0,last=0,where=0;int air=0;
+  for(int j=1;j<=450;j++){
+   var t=track(dir==1?j/450f:1-j/450f);
+   var prior=probe.transform.position;t.y=prior.y;
+   cc.Move(Vector3.ClampMagnitude(t-prior,.055f));cc.Move(Vector3.down*.08f);
+   var p=probe.transform.position;float dy=p.y-prior.y;
+   if(Mathf.Abs(dy)>rise){rise=Mathf.Abs(dy);where=p.x;}
+   if(j>1)change=Mathf.Max(change,Mathf.Abs(dy-last));last=dy;
+   offset=Mathf.Max(offset,new Vector2(p.x-t.x,p.z-t.z).magnitude);
+   if(!cc.isGrounded)air++;
+  }
+  report.Add(string.Join("\t",height,dir,z,offset,rise,change,where,air));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(probe);}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",report);System.IO.File.WriteAllLines(outdir+phase+"Seam.tsv",edges);System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/WestArc/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("WestArc",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+return new{scene.isDirty,count=report.Count,views=views.Length};

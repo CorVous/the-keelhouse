@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WestArc/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var area=new Bounds(new Vector3(145,18,379),new Vector3(30,15,27));
+var list=new List<string>();
+foreach(var r in roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(x=>x.enabled&&x.bounds.Intersects(area))){
+ var mf=r.GetComponent<MeshFilter>();var m=mf?.sharedMesh;
+ if(!m)continue;
+ var q=m.vertices;var w=r.transform.localToWorldMatrix;int count=q.Count(pt=>area.Contains(w.MultiplyPoint3x4(pt)));if(count==0)continue;
+ list.Add(string.Join("\t",r.name,r.transform.parent?.name,count,r.GetComponent<Collider>()?.GetType().Name,AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines(outdir+"Index.tsv",list);
+var samples=new List<string>();
+for(int x=0;x<=180;x++)for(int z=0;z<=80;z++){
+ var u=new Vector3(134+x*.1f,20.25f,375+z*.1f);
+ foreach(var h in Physics.RaycastAll(u,Vector3.down,6,-1,QueryTriggerInteraction.Ignore))
+ samples.Add(string.Join("\t",u.x,u.z,h.point.y,h.normal.y,h.collider.name));
+}
+System.IO.File.WriteAllLines(outdir+"Heights.tsv",samples);
+var phase="Before";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/WestArc/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("WestArc",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+return new{scene.isDirty,list.Count,samples=samples.Count};

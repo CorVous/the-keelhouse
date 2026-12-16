@@ -1,0 +1,175 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WestArc/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+string phase="@phase@";
+var rows=System.IO.File.ReadAllLines(outdir+"Sources.tsv").Select(line=>line.Split('\t')).ToArray();
+var ids=new[]{2,4,5,7,9,10};
+var transforms=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Where(t=>rows.Any(a=>a[2]==t.name&&t.parent&&a[3]==t.parent.name)).ToArray();
+var targets=ids.ToDictionary(i=>i,i=>transforms.Single(t=>t.name==rows[i][2]&&t.parent.name==rows[i][3]&&GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId.ToString()==rows[i][9]));
+var before=ids.ToDictionary(i=>i,i=>targets[i].GetComponent<MeshFilter>().sharedMesh);
+var road=transforms.Single(t=>t.name==rows[0][2]).GetComponent<MeshCollider>();
+var deck=targets[5].GetComponent<MeshCollider>();
+var post=targets[2].GetComponent<MeshCollider>();
+var rails=targets[7].GetComponent<MeshCollider>();
+var A=road.sharedMesh.vertices[5883];var B=road.sharedMesh.vertices[5892];
+Func<float,Vector3> end=z=>Vector3.LerpUnclamped(A,B,(z-A.z)/(B.z-A.z));
+var asset="Assets/Nightjar/Keelhouse/Evenfall/WestArc.asset";
+bool save=phase=="Save",check=phase=="Saved";
+var ms=new Dictionary<int,Mesh>();
+var hosts=new List<GameObject>();var muted=new List<MeshRenderer>();
+bool attached=false;
+try{
+foreach(var id in ids){
+ var src=before[id];if(check)src=AssetDatabase.LoadAllAssetsAtPath(rows[id][8]).OfType<Mesh>().Single(x=>x.name==rows[id][4]);
+ if(src.vertexCount!=int.Parse(rows[id][5])||src.triangles.Length/3!=int.Parse(rows[id][6]))return "Source "+id;
+ var points=src.vertices.ToList();var colors=src.colors32.ToList();var norm=src.normals.ToList();var idx=src.triangles.ToList();
+ var up=Vector3.up;var east=Vector3.right;var north=Vector3.forward;
+ void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 shade){
+  var normal=Vector3.Cross(b-a,c-a).normalized;
+  int j=points.Count;
+  foreach(var p in new[]{a,b,c,d}){points.Add(p);colors.Add(shade);norm.Add(normal);}
+  idx.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
+ }
+ void Beam(Vector3 a,Vector3 b,float width,float height,Color32 color){
+  var w=(b-a).normalized;var u=Vector3.Cross(w,Mathf.Abs(w.x)>.95f?up:east).normalized;
+  var v=Vector3.Cross(w,u);u*=width*.5f;v*=height*.5f;
+  var side=new[]{u+v,-u+v,-u-v,u-v};
+  for(int k=0;k<4;k++){
+   var p=side[k];var q=side[(k+1)%4];
+   Quad(a+p,a+q,b+q,b+p,color);
+  }
+  Quad(a+side[3],a+side[2],a+side[1],a+side[0],color);
+  Quad(b+side[0],b+side[1],b+side[2],b+side[3],color);
+ }
+ if(id==2||id==4){
+  bool high=id==2;
+  int start=high?418:336,diag=high?444:360,last=high?470:384;
+  for(int j=start;j<diag;j++)if(points[j].y<17)points[j]+=up*(22.17f-points[j].y);
+  // Replace the cross-brace with paired knees. Repurpose its old space
+  // between the upper column and the through beam under the walkway.
+  for(int j=idx.Count-3;j>=0;j-=3)if(idx[j]>=diag&&idx[j]<last)idx.RemoveRange(j,3);
+  var steel=colors[start];var blue=new Color32(41,78,80,255);
+  var stripe=new Color32(218,145,65,255);var patina=new Color32(76,124,114,255);
+  Vector3 P(float z,float y)=>new Vector3(144.13f,y,z);
+  Beam(P(375.77f,16.73f),P(382.23f,16.73f),.81f,1.03f,steel);
+  Beam(P(375.74f,21.96f),P(382.26f,21.96f),.68f,1.01f,blue);
+  Beam(P(375.64f,22.31f),P(382.36f,22.31f),.12f,1.12f,stripe);
+  Beam(P(375.68f,21.59f),P(382.32f,21.59f),.14f,1.12f,steel);
+  foreach(int s in new[]{-1,1}){
+   float z=379+s*2.79f;
+   Beam(P(z,16.98f),P(z,21.86f),.64f,.74f,steel);
+   Beam(P(z,20.24f),P(379+s*1.37f,21.79f),.38f,.57f,blue);
+   Beam(P(z,22.33f),P(379.56f,24.48f),.35f,.51f,steel);
+   if(high){
+    Beam(P(z,16.97f),P(z,17.5f),.82f,.93f,blue);
+    Beam(P(z,21.22f),P(z,21.55f),.82f,.93f,patina);
+    foreach(float y in new[]{17.52f,18.06f,20.18f,21.18f,22.42f})
+     Beam(P(z,y-.044f),P(z,y+.044f),.795f,.88f,stripe);
+    foreach(int side in new[]{-1,1}){
+     var off=east*(side*.39f);
+     Beam(P(z,18.11f)+off,P(z,20.1f)+off,.235f,.056f,blue);
+     for(int k=0;k<4;k++)Beam(P(z,18.35f+.44f*k)+off+east*(side*.04f),P(z,18.42f+.44f*k)+off+east*(side*.04f),.10f,.08f,stripe);
+    }
+   }
+  }
+  if(high){
+   Beam(P(379.558f,22.36f),P(379.558f,22.69f),.89f,.98f,blue);
+   Beam(P(379.558f,22.69f),P(379.558f,22.76f),.93f,1.04f,stripe);
+   for(int j=-3;j<=3;j++)Beam(P(379+.35f*j,21.76f)-east*.514f,P(379+.35f*j,22.14f)-east*.514f,.096f,.049f,patina);
+  }
+  // Unreferenced points are removed along with the original diagonal.
+  var unique=idx.Distinct().ToArray();var lookup=new int[points.Count];for(int j=0;j<unique.Length;j++)lookup[unique[j]]=j;
+  points=unique.Select(k=>points[k]).ToList();colors=unique.Select(k=>colors[k]).ToList();norm=unique.Select(k=>norm[k]).ToList();idx=idx.Select(k=>lookup[k]).ToList();
+ }else if(id==5){
+  // Fit a twisted landing to the exact edge of the existing road. The
+  // incoming ramp eases out along the first two metres of the landing.
+  float x0=points[328].x,y0=points[328].y,z0=points[328].z,z1=points[329].z;
+  var shade=colors[328];var roadVertex=road.sharedMesh.vertices[5891];
+  for(int j=idx.Count-3;j>=0;j-=3)if(idx[j]>=320&&idx[j]<336||idx[j]>=352)idx.RemoveRange(j,3);
+  Vector3 Skin(int k,int l){
+   float u=k/14f;float z=Mathf.Lerp(z0,z1,l/3f);var q=end(z);
+   float run=q.x-x0;float step=run*u;
+   float relief=-.091f*step*Mathf.Pow(Mathf.Clamp01(1-step/2.65f),2);
+   var normal=Vector3.Cross(B-A,roadVertex-A);
+   float planeY=q.y+(run-step)*normal.x/normal.y;
+   float y=Mathf.Lerp(y0,planeY,Mathf.SmoothStep(0,1,Mathf.Clamp01(u*1.27f)))+relief;
+   return new Vector3(x0+step,y,z);
+  }
+  var h=up*(y0-points[320].y);
+  for(int k=0;k<14;k++){
+   for(int l=0;l<3;l++){
+    var a=Skin(k,l);var b=Skin(k,l+1);var c=Skin(k+1,l+1);var d=Skin(k+1,l);
+    Quad(a,b,c,d,shade);Quad(a-h,d-h,c-h,b-h,colors[320]);
+
+    if(l==0)Quad(a-h,a,d,d-h,colors[324]);
+    if(l==2)Quad(b,b-h,c-h,c,colors[332]);
+   }
+  }
+  // Curved brass expansion plate spanning the structural joint. Its formed
+  // shoulders fade into the crossfall on each side. The stone stops at the seam.
+  var runs=new[]{-.58f,-.48f,-.26f,-.16f,-.105f,-.064f,.064f,.105f,.16f,.26f,.48f,.58f};
+  Vector3 Sheet(float z,int j){
+   var q=end(z);float dx=runs[j];float rise=.0165f*Mathf.SmoothStep(0,1,Mathf.Clamp01((.58f-Mathf.Abs(dx))/.41f));
+   return q+east*dx+up*(rise-dx*(Vector3.Cross(B-A,roadVertex-A).x/Vector3.Cross(B-A,roadVertex-A).y));
+  }
+  for(int j=0;j<runs.Length-1;j++){
+   var color=j==5?new Color32(47,69,69,255):j==4||j==6?new Color32(247,173,74,255):new Color32(163,117,65,255);
+   Quad(Sheet(377.53f,j),Sheet(380.67f,j),Sheet(380.67f,j+1),Sheet(377.53f,j+1),color);
+  }
+var active=idx.Distinct().ToArray();var map=new int[points.Count];for(int j=0;j<active.Length;j++)map[active[j]]=j;
+  points=active.Select(k=>points[k]).ToList();colors=active.Select(k=>colors[k]).ToList();norm=active.Select(k=>norm[k]).ToList();idx=idx.Select(k=>map[k]).ToList();
+ }else{
+  for(int j=0;j<points.Count;j++){
+   var p=points[j];if(p.x<142)continue;
+   bool right=p.z>379;
+   float home=right?381.09f:376.91f;
+   bool frame=p.y<17.6f;
+   float z=frame?home:(right?380.727f:377.497f);
+   var finish=end(z);
+   float x1=frame?finish.x-.04f:finish.x+.108f;
+   float t=p.x>149?1f:p.x>146?.79f:.401f;
+   float station=p.x>149?149.8f:p.x>146?147.1333f:144.4667f;
+   p.x+=Mathf.Lerp(141.8f,x1,t)-station;
+   p.z+=t*(z-home);
+   p.y+=t*(finish.y-17.891f);
+   points[j]=p;
+  }
+ }
+ var mesh=new Mesh{name=id==2?"WestArc":"WestArc "+id};
+ ms.Add(id,mesh);mesh.SetVertices(points);mesh.SetNormals(norm);mesh.SetColors(colors);mesh.SetTriangles(idx,0);mesh.RecalculateBounds();
+}
+if(!check){
+ foreach(var id in ids){
+  var o=EditorUtility.CreateGameObjectWithHideFlags("West Arc "+id,HideFlags.HideAndDontSave);hosts.Add(o);
+  if(id==2||id==5||id==7){
+   o.AddComponent<MeshFilter>().sharedMesh=ms[id];var rr=o.AddComponent<MeshRenderer>();
+   EditorUtility.CopySerialized(targets[id].GetComponent<MeshRenderer>(),rr);
+   var cl=o.AddComponent<MeshCollider>();cl.sharedMesh=ms[id];
+   if(id==5)deck=cl;
+  }
+  var r=targets[id].GetComponent<MeshRenderer>();if(r.forceRenderingOff)return "Hidden "+id;
+  muted.Add(r);r.forceRenderingOff=true;
+ }
+ foreach(var c in new[]{post,targets[5].GetComponent<MeshCollider>(),rails})c.enabled=false;
+}else{
+ foreach(var id in ids){
+  var m=before[id];var original=ms[id];
+  if(AssetDatabase.GetAssetPath(m)!=asset||m.name!=original.name||!m.vertices.SequenceEqual(original.vertices)||!m.normals.SequenceEqual(original.normals)||!m.colors32.SequenceEqual(original.colors32)||!m.triangles.SequenceEqual(original.triangles))return "Mesh "+id;
+  if((id==2||id==5||id==7)&&targets[id].GetComponent<MeshCollider>().sharedMesh!=m)return "Collider "+id;
+ }
+}
+// TEST
+// CAMERA
+// SAVE
+return new{phase,scene.isDirty,attached,steps=report.Count,worst=report.Max(r=>float.Parse(r.Split('\t')[4])),off=report.Max(r=>float.Parse(r.Split('\t')[3])),delta=edges.Max(r=>float.Parse(r.Split('\t')[3])),overruns=edges.Count(r=>r.EndsWith("True"))};
+}finally{
+ foreach(var r in muted)r.forceRenderingOff=false;
+ foreach(var o in hosts)if(o)UnityEngine.Object.DestroyImmediate(o);
+ foreach(var i in new[]{2,5,7})targets[i].GetComponent<MeshCollider>().enabled=true;
+ foreach(var m in ms.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}

@@ -1,0 +1,30 @@
+if(!save||check||System.IO.File.Exists(asset)||scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Original required";
+if(ms.Count!=6||report.Count<104||report.Any(s=>{var a=s.Split('\t');return float.Parse(a[3])>.001f||float.Parse(a[4])>.006f||float.Parse(a[5])>.007f||int.Parse(a[7])>0;})||edges.Count!=81||edges.Any(s=>s.EndsWith("True")||float.Parse(s.Split('\t')[3])>.0002f))return "Tests";
+foreach(var file in new[]{"Walk.tsv","Seam.tsv"})if(!System.IO.File.ReadAllBytes(outdir+"Save"+file).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+file)))return "Preview mismatch";
+foreach(var o in hosts)UnityEngine.Object.DestroyImmediate(o);hosts.Clear();
+foreach(var r in muted)r.forceRenderingOff=false;muted.Clear();
+foreach(var i in new[]{2,5,7})targets[i].GetComponent<MeshCollider>().enabled=true;
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(ms[2],asset);
+ foreach(var i in ids.Skip(1))AssetDatabase.AddObjectToAsset(ms[i],asset);
+ foreach(var m in ms.Values)EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(ms[2]);
+}finally{AssetDatabase.StopAssetEditing();}
+var imported=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(imported.Length!=ids.Length||ms.Values.Any(m=>!imported.Contains(m))||scene.isDirty)return "Import";
+Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();
+string title="Carry Sound around the West Arc crossing";Undo.SetCurrentGroupName(title);
+try{
+ foreach(int i in ids){
+  var f=targets[i].GetComponent<MeshFilter>();
+  Undo.RecordObject(f,title);f.sharedMesh=ms[i];EditorUtility.SetDirty(f);
+  if(i==2||i==5||i==7){
+   var c=targets[i].GetComponent<MeshCollider>();
+   Undo.RecordObject(c,title);c.sharedMesh=ms[i];EditorUtility.SetDirty(c);
+  }
+ }
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undo);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ attached=true;
+}catch{Undo.RevertAllDownToGroup(undo);throw;}
