@@ -1,0 +1,35 @@
+var market=root.transform.Find("The runners tables");
+if(!market||market.childCount!=4||market.GetComponentsInChildren<BoxCollider>().Length!=15)return "Unexpected layout";
+var report=new List<string>();
+for(int i=0;i<4;i++){
+ var t=market.GetChild(i);
+ var levels=t.GetComponent<LODGroup>().GetLODs();
+ if(levels.Length!=2||levels[1].screenRelativeTransitionHeight!=0)return "Bad distance levels";
+ for(int j=0;j<2;j++){
+  var r=levels[j].renderers.Single();var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+  var src=models[i*2+j];var a=new List<Vector4>();var b=new List<Vector4>();src.GetUVs(3,a);mesh.GetUVs(3,b);
+  if(!r.enabled||r.sharedMaterial!=mat||r.transform.localToWorldMatrix!=Matrix4x4.identity||!AssetDatabase.Contains(mesh)||mesh.name!=src.name||
+     !mesh.vertices.SequenceEqual(src.vertices)||!mesh.triangles.SequenceEqual(src.triangles)||!mesh.normals.SequenceEqual(src.normals)||
+     !mesh.colors32.SequenceEqual(src.colors32)||!a.SequenceEqual(b))return "Mismatch "+src.name;
+  report.Add(t.name+" "+mesh.name+" "+mesh.vertexCount+" vertices "+mesh.triangles.Length/3+" triangles");
+ }
+}
+System.IO.File.WriteAllLines(dir+"Saved.txt",report);
+
+System.IO.Directory.CreateDirectory(dir+"Saved");
+var host=EditorUtility.CreateGameObjectWithHideFlags("Crossing study",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1152,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1152,720,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ foreach(var view in System.IO.File.ReadAllLines("Tools/QuayIndex/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1152,720),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(dir+"Saved/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}

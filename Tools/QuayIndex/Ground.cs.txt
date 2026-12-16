@@ -1,0 +1,15 @@
+Physics.SyncTransforms();
+var evidence=new List<string>();
+for(int i=0;i<4;i++){
+ var b=models[2*i].bounds;
+ var lo=b.min;lo.y=2.12f;
+ var overlap=Physics.OverlapBox((lo+b.max)*.5f,(b.max-lo)*.5f,Quaternion.identity,-1,QueryTriggerInteraction.Ignore);
+ int good=0;
+ for(int x=0;x<5;x++)for(int z=0;z<9;z++){
+  var p=new Vector3(Mathf.Lerp(lo.x,b.max.x,x/4f),2.24f,Mathf.Lerp(lo.z,b.max.z,z/8f));
+  if(Physics.Raycast(p,Vector3.down,out RaycastHit hit,.4f,-1,QueryTriggerInteraction.Ignore)&&Mathf.Abs(hit.point.y-2)<.035f&&hit.normal.y>.8f)good++;
+ }
+ evidence.Add(i+" "+b+" supported="+good+" overlaps="+string.Join(",",overlap.Select(c=>c.name)));
+ if(overlap.Length>0||good<45)return evidence;
+}
+System.IO.File.WriteAllLines(dir+"Ground.txt",evidence);

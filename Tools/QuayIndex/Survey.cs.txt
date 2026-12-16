@@ -1,0 +1,13 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var lines=new List<string>();Physics.SyncTransforms();
+foreach(int h in new[]{-1,1}){
+ foreach(int z in new[]{198,260,326}){
+  var p=new Vector3(h==-1?-11.5f:29.5f,3.55f,z);
+  var c=Physics.OverlapBox(p,new Vector3(12,1.48f,7),Quaternion.identity,~0,QueryTriggerInteraction.Ignore);
+  foreach(var v in c.Where(v=>v.bounds.min.z<z+6.6f&&v.bounds.max.z>z-6.6f&&v.bounds.size.magnitude<250))
+   lines.Add(string.Join("\t",h,z,v.name,v.bounds.center.ToString("F2"),v.bounds.size.ToString("F2")));
+ }
+}
+System.IO.File.WriteAllLines("Tools/QuayIndex/Output/Survey.tsv",lines);
+return new{lines=lines.Count,scene.isDirty};

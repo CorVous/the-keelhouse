@@ -1,0 +1,19 @@
+var exhibit=Make("Preview");Build(exhibit.transform,models,Make);
+
+System.IO.Directory.CreateDirectory(dir+"Trial");
+var host=EditorUtility.CreateGameObjectWithHideFlags("Crossing study",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1152,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1152,720,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ foreach(var view in System.IO.File.ReadAllLines("Tools/QuayIndex/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1152,720),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(dir+"Trial/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}

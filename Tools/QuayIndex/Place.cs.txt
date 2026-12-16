@@ -1,0 +1,42 @@
+var folder="Assets/Nightjar/Keelhouse/Runners";
+if(AssetDatabase.IsValidFolder(folder)||System.IO.Directory.Exists(folder))return "Already imported";
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Runners")))return "Folder creation failed";
+AssetDatabase.StartAssetEditing();
+try{
+ foreach(var m in models){
+  AssetDatabase.CreateAsset(m,folder+"/"+m.name+".asset");
+  EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+ }
+}finally{AssetDatabase.StopAssetEditing();}
+var stock=models.Select(m=>AssetDatabase.LoadAssetAtPath<Mesh>(folder+"/"+m.name+".asset")).ToList();
+if(stock.Any(m=>!m)||stock.Sum(m=>m.vertexCount)!=64645)return "Mesh import failed";
+var market=new GameObject("The runners tables");
+try{
+ market.transform.SetParent(root.transform,false);
+ Build(market.transform,stock,name=>new GameObject(name));
+ for(int i=0;i<4;i++){
+  float x=new[]{-6.15f,24.15f,-17.57f,35.57f}[i],z=i%2==0?202.1f:321.9f;
+  float f=i==0||i==3?1:-1;
+  void Box(string label,float u,float y,float d,float w,float h,float depth,float pitch=0,float roll=0){
+   var g=new GameObject(label);g.transform.SetParent(market.transform.GetChild(i),false);
+   g.transform.localPosition=new Vector3(x+f*d,2+y,z-f*u);
+   g.transform.localRotation=Quaternion.Euler(pitch,90*f,roll);
+   g.AddComponent<BoxCollider>().size=new Vector3(w,h,depth);
+  }
+  if(i<2){
+   Box("Drawer case",0,.25f,.064f,2.86f,.5f,1.06f);
+   Box("Chart",0,1.011f,.032f,2.81f,1.326f,.16f,36.8699f);
+   Box("Pigeonholes",0,1.006f,.537f,2.72f,1.14f,.42f);
+   foreach(float s in new[]{-1f,1f})Box("Post",s*1.433f,.94f,.1f,.14f,1.88f,.14f);
+  }else if(i==2){
+   Box("Goods",0,.708f,0,2.1f,1.416f,1.05f);
+   foreach(float s in new[]{-1f,1f})Box("Handle",1.398f,.821f,.33f*s,.844f,.129f,.122f,0,18.2f);
+  }else{
+   Box("Shelves",0,1,0,2.08f,2,1.07f);
+   Box("Push rail",1.13f,1.71f,0,.254f,.18f,.81f);
+  }
+ }
+ Undo.RegisterCreatedObjectUndo(market,"Place the parcel desks");
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Could not save");
+}catch{UnityEngine.Object.DestroyImmediate(market);throw;}

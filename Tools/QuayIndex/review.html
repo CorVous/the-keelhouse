@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The runners’ tables · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1520px;padding:clamp(14px,4vw,64px);background:#0b2224;color:#f5ecd4;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #446063;padding-bottom:20px}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(32px,4.6vw,66px)/1.12 Georgia,serif;letter-spacing:-.035em}h2{font-size:32px}
+small,footer{color:#d5b881;font:600 12px/1.5 system-ui;letter-spacing:.16em;text-transform:uppercase}small{display:block;margin-bottom:8px}
+nav{padding:20px 0}.group{display:flex;gap:5px;flex-wrap:wrap}
+button,select{background:#17393c;color:#f3ebda;border:1px solid #436467;padding:9px 14px;border-radius:5px;cursor:pointer;font:inherit;font-size:14px}
+button:hover,select:hover{border-color:#ffe098}button[aria-pressed=true]{background:#f8d890;color:#112a30;border-color:#f8d890}
+main{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(250px,1fr);gap:24px}
+#frame{position:relative;align-self:start}img{display:block;width:100%;border-radius:5px}
+#scene{aspect-ratio:1.6}
+.pin{display:block;position:absolute;border-radius:50%;width:5.7%;height:7.1%;transform:translate(-50%,-50%);border:0;padding:0;background:transparent}
+.pin:hover,.pin:focus-visible,.pin[aria-pressed=true]{background:transparent;outline:2px solid white;box-shadow:0 0 0 5px #142021c9}
+aside{align-self:start;border-top:2px solid #d5b881;padding-top:16px}
+#sign{margin:18px 0 12px}#word{font:italic 23px Georgia;color:#f4bc70}p{color:#c4d9d4;font-size:15px}
+#trade{width:100%;margin-top:16px}#help{margin-top:16px;max-width:74ch}
+footer{letter-spacing:.08em;border-top:1px solid #446063;padding-top:15px;margin-top:30px;font-size:11px}
+[hidden]{display:none!important}
+@media(max-width:880px){main{grid-template-columns:1fr}#sign{max-width:440px}nav{gap:8px}button,select{padding:8px}}
+</style>
+<header><div><small>Keelhouse &nbsp; / &nbsp; The Exchange</small><h1>The runners’ tables</h1></div>
+<div class="group"><button id="maps">Read the maps</button><button id="walk">Walk the quays</button></div></header>
+<nav><div class="group" id="desks"><button id="south">South desk</button><button id="north">North desk</button></div>
+<div class="group" id="heights"><button id="high">Standing</button><button id="low">82 cm</button></div>
+<div class="group" id="views"><button id="prev" aria-label="Previous view">←</button><select id="location" aria-label="View"></select><button id="next" aria-label="Next view">→</button></div>
+<div class="group"><button id="old">Before</button><button id="now">Saved</button></div></nav>
+<main><section><div id="frame"><img id="scene" alt=""><div id="pins"></div></div>
+<p id="help"></p></section><aside><small id="tag"></small><div aria-live="polite"><h2 id="title"></h2><div id="word"></div></div>
+<img id="sign" alt=""><p id="text"></p><select id="trade" aria-label="Find a trade"></select></aside></main>
+<footer><span>Unity editor captures · 33 viewpoints</span><span>32 counters &nbsp; / &nbsp; 3 crossings &nbsp; / &nbsp; 2 banks</span></footer>
+<script>
+const [shops,marks,charts,gallery,labels]=/*DATA*/;
+const el=id=>document.getElementById(id);
+const press=(id,yes)=>el(id).setAttribute('aria-pressed',String(yes));
+let walking=false,north=false,low=false,before=false,shop=0,view=0;
+function choose(i){
+ shop=i;
+ el('trade').value=i;
+ const [name,word]=shops[i];
+ el('title').textContent=name;
+ el('word').textContent=word;
+ el('tag').textContent=(i<16?'West':'East')+' bank  /  '+(i%2?'outer row':'canal row');
+ el('sign').src='Signs/'+i+'.jpg';
+ el('sign').alt='The hanging sign for '+name;
+ const bay=Math.floor(i/2)%8;
+ const count=north?8-bay:bay+1;
+ el('text').textContent='Count '+['','one bay','two bays','three bays','four bays','five bays','six bays','seven bays','eight bays'][count]+' from the '+(north?'north':'south')+' bridge. Look for this mark '+(i%2?'on the outer edge of the aisle.':'beside the channel.');
+ for(const [j,b] of [...el('pins').children].entries())b.setAttribute('aria-pressed',String(i===j));
+}
+function show(){
+ const id=walking?gallery[view]:charts[Number(north)*2+Number(low)];
+ const pic=el('scene');
+ pic.src=(before?'Before/':'Saved/')+id+'.jpg';
+ pic.alt=(before?'Original':'Saved')+' market · '+(labels[id]||id);
+ for(const [k,v] of Object.entries({maps:!walking,walk:walking,south:!north,north,high:!low,low,old:before,now:!before}))press(k,v);
+ el('desks').hidden=el('heights').hidden=walking;
+ el('views').hidden=!walking;
+ el('location').value=view;
+ el('pins').replaceChildren();
+ el('trade').hidden=el('sign').hidden=walking;
+ if(walking){
+  el('title').textContent=labels[id]||id;
+  el('tag').textContent='On foot  /  '+(view+1)+' of '+gallery.length;
+  el('word').textContent='';
+  el('text').textContent='The south barrow carries thread and dry goods. The high rack at the north crossing keeps fragile orders apart. Each seal matches a counter.';
+  el('help').textContent='Compare the same camera before and after the desks arrived. Use the arrows to move between views.';
+  return;
+ }
+ if(!before)marks[id].forEach(([x,y],i)=>{
+  const b=document.createElement('button');
+  b.className='pin';b.style.left=x+'%';b.style.top=y+'%';
+  b.title=shops[i][0];b.setAttribute('aria-label',b.title);
+  b.onclick=()=>choose(i);el('pins').append(b);
+ });
+ el('help').textContent=before?'Choose Saved to read the table from this position.':'Select a trade mark to find its sign. The red drop marks your end of the court. The brass arches show the three bridges. Turn to the other desk to see the same market from the opposite bank.';
+ choose(shop);
+}
+shops.forEach(([name,word],i)=>el('trade').add(new Option(name+'  ·  '+word,i)));
+gallery.forEach((id,i)=>el('location').add(new Option(labels[id]||id,i)));
+el('trade').onchange=e=>choose(+e.target.value);
+el('location').onchange=e=>{view=+e.target.value;show()};
+for(const [key,act] of Object.entries({maps:()=>walking=false,walk:()=>walking=true,north:()=>north=true,south:()=>north=false,high:()=>low=false,low:()=>low=true,old:()=>before=true,now:()=>before=false,prev:()=>view=(view+gallery.length-1)%gallery.length,next:()=>view=(view+1)%gallery.length})){
+ el(key).onclick=()=>{act();show()};
+}
+show();
+</script></html>
