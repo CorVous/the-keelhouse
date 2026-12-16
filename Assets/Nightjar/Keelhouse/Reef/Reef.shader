@@ -21,6 +21,7 @@ Shader "Nightjar/Last Fire" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  sampler2D _Stain,_MainTex,_Bench,_Field,_Feet;
  float4 _Map,_Dock;
@@ -130,7 +131,8 @@ Shader "Nightjar/Last Fire" {
         c+=(.09+.34*rim)*sheen*float3(.95,.87,1.08);
         c+=.16*float3(.92,.87,.78)*saturate(.5+.5*n.y);
     }
-    c=lerp(c,float3(.23,.39,.48),1-exp(-dist*lerp(.00154,.000119,_Offshore)));
+    if(_Offshore>.5)c=BasinAir(c,dist);
+    else c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00154));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

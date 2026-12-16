@@ -17,6 +17,7 @@ Shader "Nightjar/Bank nacre"{
  #pragma fragment frag
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/BasinAir.cginc"
  sampler2D _Growth,_Roof;
  float _Steps;
  float4 _SunBounds;
@@ -121,7 +122,7 @@ Shader "Nightjar/Bank nacre"{
        room=lerp(room,float3(.057,.103,.151),air);
        rgb=lerp(rgb,room,inset);
     }
-    rgb=lerp(rgb,float3(.195,.318,.405),1-exp(-d*.000112));
+    rgb=BasinAir(rgb,d);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

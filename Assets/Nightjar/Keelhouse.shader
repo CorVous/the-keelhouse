@@ -25,6 +25,7 @@ Shader "Nightjar/Keelhouse Clay"
    #pragma multi_compile_instancing
    #pragma target 4.5
    #include "UnityCG.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
    float _Water;
    sampler2D _SunHeights;
@@ -110,8 +111,7 @@ Shader "Nightjar/Keelhouse Clay"
         if(range<218)washed*=KeelFinish(i.world,n,i.tint,range,eye);
         color=washed;
      }
-     half air=1-exp(-range*lerp(.000115,.000029,smoothstep(210,2000,_WorldSpaceCameraPos.y)));
-     color=lerp(color,half3(.40,.57,.67),air);
+     color=BasinAir(color,range);
      #ifdef UNITY_COLORSPACE_GAMMA
      color=LinearToGammaSpace(color);
      #endif

@@ -13,6 +13,7 @@ Shader "Nightjar/White Forest"{
  #pragma fragment frag
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/BasinAir.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _Growth;
  struct I {float4 p:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0;float4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -65,7 +66,7 @@ Shader "Nightjar/White Forest"{
     float patina=1-smoothstep(-.4,2.8,p.y+.52*cloud.a);
     rgb*=lerp(float3(1,1,1),float3(.42,.84,.76),patina);
     if(d<65)rgb+=min(LightVolumeAdditiveSH_L0(p,n*.025,n,2),3)*(.21+rgb)*saturate(1-d/65);
-    rgb=lerp(rgb,float3(.34,.46,.55),1-exp(-d*.00068));
+    rgb=BasinAir(rgb,d);
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

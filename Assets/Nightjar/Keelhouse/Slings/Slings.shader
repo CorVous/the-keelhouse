@@ -21,6 +21,7 @@ Shader "Nightjar/Shellworks" {
  #pragma multi_compile_instancing
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  sampler2D _Growth;
  float _Pearl;
@@ -167,7 +168,7 @@ Shader "Nightjar/Shellworks" {
     }
     if(f.c.a<.12)c=f.c.rgb*5.42;
     c=c/(1+.67*c);
-    c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00223));
+    c=BasinAir(c,dist);
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif
