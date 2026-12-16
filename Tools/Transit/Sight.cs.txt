@@ -1,0 +1,57 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Concepts/Keelhouse/Sighting/";
+System.IO.Directory.CreateDirectory(dir);
+var output=new List<string>();var made=new List<GameObject>();
+try{
+var host=EditorUtility.CreateGameObjectWithHideFlags("View",HideFlags.HideAndDontSave);
+
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.cullingMask=1<<30;cam.backgroundColor=new Color(.41f,.57f,.69f);
+cam.clearFlags=CameraClearFlags.SolidColor;cam.nearClipPlane=.04f;cam.farClipPlane=500;cam.allowHDR=true;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(960,600,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(960,600,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ Action<string,Vector3,Vector3,float> shot=(id,eye,target,fov)=>{
+  host.transform.position=eye;host.transform.LookAt(target);cam.fieldOfView=fov;
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,960,600),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(dir+id+".jpg",ImageConversion.EncodeToJPG(pic,95));
+ };
+var path="Assets/Nightjar/Keelhouse/Transit/Trials daymarks.asset";
+AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Car enamel.mat");
+if(!mesh||!mat)return "Missing";
+
+GameObject Make(string title,Mesh shape,Material surf){
+ var g=EditorUtility.CreateGameObjectWithHideFlags(title,HideFlags.HideAndDontSave);
+ g.layer=30;made.Add(g);
+ g.AddComponent<MeshFilter>().sharedMesh=shape;g.AddComponent<MeshRenderer>().sharedMaterial=surf;
+ return g;
+}
+Mesh Model(string guid)=>AssetDatabase.LoadAssetAtPath<Mesh>(AssetDatabase.GUIDToAssetPath(guid));
+var car=Make("Cabin",Model("6d16bfc34be88241ef006a81e0abef5d"),mat).transform;
+var gate=Make("Gate",Model("1c0b0864f812798439cab96f54d7ec1a"),mat).transform;
+gate.SetParent(car,false);
+Make("Bell",Model("b9263a731a76e15abf87ec61aa87f911"),AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("bbfded98591b21db194926103f4bf58c"))).transform.SetParent(car,false);
+var pole=Make("Line",mesh,mat);
+pole.transform.position=new Vector3(60.65f,0,-.61f);
+var deck=Make("Apron",Resources.GetBuiltinResource<Mesh>("Cube.fbx"),AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("4d0c1020c0dfdc746b3e32064bfe13b9")));
+deck.transform.localScale=new Vector3(52,.32f,44);deck.transform.position=new Vector3(60,-.16f,-23);
+car.position=new Vector3(55.4f,.19f,-16);
+shot("all",new Vector3(52,4,-22),new Vector3(60,1,-1),66);
+shot("target",new Vector3(59,1.4f,-4),new Vector3(60.65f,1.3f,-.6f),60);
+foreach(var line in System.IO.File.ReadAllLines(dir+"poses.tsv")){
+ var a=line.Split('\t');var entry=(int.Parse(a[0]),0);
+ var pos=new Vector3(float.Parse(a[1]),.19f,float.Parse(a[2]));
+ car.SetPositionAndRotation(pos,Quaternion.Euler(0,float.Parse(a[3]),0));
+ foreach(float h in new[]{1.06f,1.66f}){
+ gate.localPosition=new Vector3(0,0,entry.Item1==0||entry.Item1==6?2.26f:0);var eye=pos+Vector3.up*h;
+ shot("ride"+entry.Item1+"-"+(h<1.2f?"low":"high"),eye,new Vector3(60.65f,1.845f,-.77f),64);
+ }
+}
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
+}finally{foreach(var g in made)if(g)UnityEngine.Object.DestroyImmediate(g);}
+return string.Join(" ",output)+" dirty="+scene.isDirty;

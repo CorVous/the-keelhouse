@@ -1,5 +1,13 @@
 # Standing ride checks
 
+## Trials pier landmarks
+
+The outer end of the three short tracks has a triangle, a red roundel and a diamond, in order from Gale to Salt to Sound. They share one static mesh and the existing car enamel. The brackets grip the far edge of the deck. There are no new behaviours or collision surfaces. In the centre aisle of the outbound Salt car the roundel passes from the end window to the side gate and then the other end. The bell sign clears the centre of the roundel at the apex. Other uprights briefly pass in front.
+
+Use `python -B Tools/Transit/sightlines.py` from Nightjar to check the scene link, sample the outer bend against the clamp plane and write the seven camera stations. The clearance estimate uses the car's horizontal bounding rectangle and the track headings at 101 fractions per segment. It omits player limbs and tracking offsets. The editor snippet in Sight.cs.txt photographs a temporary copy of the models at those points. It requires a clean Keelhouse scene. The cameras aim directly at the mark for comparison. The rider code never targets a mark. The photos and Sight.html form the first page of the Sighting guide. The other page is the Forest and rail comparison under Forest.
+
+Run `python -B Tools/Transit/daymarks.py` only to regenerate the mesh. The generator takes its vertex layout from the saved Nest compass asset. The template and the test scene are separate from the live railway program.
+
 Run `python -B Tools/Transit/check_ride.py` from the Nightjar root after Unity finishes compiling UdonSharp and saving the railway program. This checks the source branch, a translation model, both scenes’ references and the runtime calls in the saved program. It cannot reproduce headset tracking or VRChat locomotion.
 
 ## Replaying the saved routes
