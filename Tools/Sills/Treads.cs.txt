@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sills/Output/";System.IO.Directory.CreateDirectory(outdir);
+var names=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name.StartsWith("Wash Lace stair ")).ToArray();
+var lines=new List<string>();Physics.SyncTransforms();
+foreach(var c in names){
+ var f=c.GetComponent<MeshFilter>();var vs=f.sharedMesh.vertices;var ts=f.sharedMesh.triangles;
+ Vector3 W(int j)=>f.transform.TransformPoint(vs[ts[j]]);
+ var a=W(0);var b=W(5);var d=Vector3.Cross(Vector3.up,(b-a)).normalized;
+ if(Vector3.Dot(d,W(1)-a)<0)d=-d;
+ for(int j=-4;j<=4;j++){
+  var p=Vector3.Lerp(a,b,j*.098f+.5f);
+  for(int n=-30;n<=20;n++){
+   var q=p+d*n*.02f;
+   var hits=Physics.RaycastAll(q+Vector3.up*.6f,Vector3.down,1.2f,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.52f).OrderBy(h=>h.distance).ToArray();
+   lines.Add(string.Join("\t",c.name,j,n,q.ToString("F4"),string.Join("|",hits.Select(h=>h.collider.name+":"+h.point.y.ToString("F4")))));
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Treads.tsv",lines);
+return new{names.Length,scene.isDirty};

@@ -1,0 +1,25 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sills/Output/";System.IO.Directory.CreateDirectory(outdir);
+var roads=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name.StartsWith("Forewater ")&&c.name.EndsWith(" storm road")).ToArray();
+var lines=new List<string>();Physics.SyncTransforms();
+foreach(var c in roads){
+ var f=c.GetComponent<MeshFilter>();var vs=f.sharedMesh.vertices;var ts=f.sharedMesh.triangles;
+ Vector3 W(int j)=>f.transform.TransformPoint(vs[ts[j]]);
+ for(int j=0;j<ts.Length-5;j+=3){
+  var a=W(j);var b=W(j+1);var e=W(j+2);var d=W(j+5);
+  if(Vector3.Cross(b-a,e-a).normalized.y<.72f||(a-W(j+3)).sqrMagnitude>.000001f||Mathf.Abs(a.y-b.y)>.001f||Mathf.Abs(e.y-d.y)>.001f)continue;
+  if(Vector3.Distance(a,b)<1.8f)continue;
+  var n=Mathf.CeilToInt(Vector3.Distance(a,d)/.12f);
+  for(int x=-5;x<=5;x++)for(int h=0;h<n;h++){
+   var p=Vector3.Lerp(Vector3.Lerp(a,b,.5f+.084f*x),Vector3.Lerp(d,e,.5f+.084f*x),h/(float)n);
+   var hits=Physics.RaycastAll(p+Vector3.up*1.4f,Vector3.down,2.4f,~0,QueryTriggerInteraction.Ignore).Where(v=>v.normal.y>.36f).OrderBy(v=>v.distance).ToArray();
+   var top=hits.FirstOrDefault(v=>v.collider==c);
+   var obstacles=hits.Where(v=>v.collider!=c&&v.point.y>top.point.y+.005f).Select(v=>v.collider.name+":"+v.triangleIndex+":"+(v.point.y-top.point.y).ToString("F4"));
+   lines.Add(string.Join("\t",c.name,j/3,x,h,p.ToString("F4"),top.collider?top.point.y.ToString("F4"):"none",string.Join("|",obstacles)));
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Road@phase@.tsv",lines);
+return new{roads.Length,lines.Count,scene.isDirty};

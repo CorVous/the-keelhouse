@@ -1,0 +1,23 @@
+if(!save||check||bad.Count>0||edits.Count!=48||countRays<230000||!System.IO.File.Exists(outdir+"Aligned/Gutter.jpg"))return "Check coverage";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ var steps=System.IO.File.ReadAllLines(outdir+"WalkSave.txt");
+ var beforeSteps=System.IO.File.ReadAllLines(outdir+"WalkBaseline.txt");
+ if(steps.Length!=9||!steps.Skip(1).SequenceEqual(beforeSteps.Skip(1))||!steps[0].StartsWith("232844 143 ")||float.Parse(steps[0].Split(' ')[2])>.1031f)return "Unexpected path changes";
+ foreach(var pair in old)Assign(pair.Key,pair.Value);
+ var keep=edits.Values.Distinct().ToArray();
+ if(keep.Length!=43||keep.Select(m=>m.name).Distinct().Count()!=43)return "Unexpected meshes";
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(keep[0],asset);
+  foreach(var m in keep.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(keep[0]);AssetDatabase.SaveAssetIfDirty(keep[0]);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=keep.Length||keep.Any(m=>!held.Contains(m)))return "Asset import";
+ Undo.IncrementCurrentGroup();int step=Undo.GetCurrentGroup();
+ Undo.RecordObjects(edits.Keys.Cast<UnityEngine.Object>().ToArray(),"Refit thresholds and set road trim flush");
+ foreach(var pair in edits){Assign(pair.Key,pair.Value);EditorUtility.SetDirty(pair.Key);}
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(step);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ done=true;

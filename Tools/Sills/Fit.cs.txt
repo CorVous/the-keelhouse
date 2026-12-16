@@ -1,0 +1,421 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sills/Output/";System.IO.Directory.CreateDirectory(outdir);
+bool save=@save@,check=@check@;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Sills.asset";
+if(check!=System.IO.File.Exists(asset))return "Unexpected installation";
+var all=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).ToArray();
+var contacts=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.enabled&&!c.isTrigger).ToArray();
+var old=new Dictionary<Component,Mesh>();var edits=new Dictionary<Component,Mesh>();
+Mesh Read(Component c)=>c is MeshCollider?((MeshCollider)c).sharedMesh:((MeshFilter)c).sharedMesh;
+void Assign(Component c,Mesh m){
+ if(c is MeshCollider)((MeshCollider)c).sharedMesh=m;
+ else ((MeshFilter)c).sharedMesh=m;
+}
+bool done=false;
+var survey=System.IO.File.ReadAllLines("Tools/Sills/Sources.tsv").Select(s=>s.Split('\t')).ToDictionary(r=>int.Parse(r[0]));
+var logs=new List<string>();
+try{
+ foreach(var row in survey.Values){
+  int j=int.Parse(row[0]);bool contact=row[4]=="True";
+  var name=row[1];var holder=row[2];
+  Component c;
+  if(contact)c=contacts.Single(q=>q.name==name&&q.transform.parent.name==holder);
+  else c=all.Single(q=>q.name==name&&q.transform.parent.name==holder);
+  var src=AssetDatabase.LoadAllAssetsAtPath(row[8]).OfType<Mesh>().Single(e=>e.name==row[7]);
+  if(!check&&Read(c)!=src)return "Source changed "+j;
+  if(src.vertexCount!=int.Parse(row[5])||src.triangles.Length!=int.Parse(row[6])*3)return "Topology "+j;
+  var m=UnityEngine.Object.Instantiate(src);m.name="Fitting "+j.ToString("D2");
+  old.Add(c,Read(c));edits.Add(c,m);
+  var vs=m.vertices;var ts=m.triangles;var tr=c.transform;
+  int changed=0;
+  Vector3 World(int k)=>tr.TransformPoint(vs[k]);
+  void Move(int k,Vector3 p){vs[k]=tr.InverseTransformPoint(p);changed++;}
+  if(j==16||j==17||j==36||j==37){
+   // Seat the diagonal in the horizontal support before it meets the road.
+   int first=(j<30?208:240)*3;
+   var ix=ts.Skip(first).Take(48).Distinct().ToList();
+   if(ts.Take(first).Concat(ts.Skip(first+48)).Intersect(ix).Any())return "Connected brace";
+   foreach(int k in ix){
+    var p=World(k);
+    if(p.y>115)continue;
+    p.x+=j<30?-.47f:.47f;p.y-=1.212f;p.z-=.16f;
+    Move(k,p);
+   }
+  }
+  if(j>=2&&j<=6){
+   // Shorten the sloping deck to the straight face of the roadway. Preserve
+   // the support and handrail cross-sections at the end of each representation.
+   for(int k=0;k<vs.Length;k++){
+    var p=World(k);
+    if(p.z< -3200.2f||p.z> -3195.7f||p.y<24.1f)continue;
+    if(j==3&&p.y>24.458f&&p.y<24.999f&&p.x>208){
+     float t=Mathf.InverseLerp(24.4577f,25f,p.y);
+     float left=Mathf.Lerp(-3199.813f,-3199.9543f,t),right=Mathf.Lerp(-3195.9243f,-3196.0457f,t);
+     float u=Mathf.InverseLerp(left,right,p.z);
+     p.x=Mathf.Lerp(Mathf.Lerp(212.235f,212.6392f,u),207.5f,t);
+     p.y=Mathf.Lerp(24.4577f,25.02f,t);Move(k,p);
+    }else if(p.x<208){
+     p.x=j<=3?207.5f:p.x+(p.z< -3198? .2208f:.3192f);
+     p.y+=.02f;Move(k,p);
+    }
+   }
+   if(j==3){
+    var v=vs.ToList();var indices=ts.ToList();
+    foreach(var p in new[]{new Vector2(206.666f,25),new Vector2(207.14f,25.02f),new Vector2(207.5f,25.02f)}){
+     int offset=v.Count;
+     foreach(float z in new[]{-3199.9543f,-3196.0457f})v.Add(tr.InverseTransformPoint(new Vector3(p.x,p.y,z)));
+     if(offset!=vs.Length)indices.AddRange(new[]{offset-2,offset-1,offset+1,offset+1,offset,offset-2});
+    }
+    vs=v.ToArray();ts=indices.ToArray();
+   }
+  }
+  if(j>=10&&j<=13){
+   for(int k=0;k<vs.Length;k++){
+    var p=World(k);
+    if(p.z<2354.25f||p.z>2358.55f||p.x< -63.45f||p.x> -60.05f||p.y<34.5f||p.y>36.25f)continue;
+    if(p.y>=34.9374f&&p.y<35.0005f&&p.z<2358.47f){
+     // The first two spans dipped into a small trough. Make a level landing.
+     float f=Mathf.InverseLerp(34.9375f,35,p.y);
+     if(p.z<2356.115f){
+      float x0=Mathf.Lerp(-62.7607f,-63.1314f,f),x1=Mathf.Lerp(-60.2807f,-60.7851f,f);
+      float t=Mathf.InverseLerp(x0,x1,p.x);
+      p.x=Mathf.Lerp(x0,x1,t)+f*Mathf.Lerp(-.1668f,.1669f,t);
+      p.z=Mathf.Lerp(2356.11743f,2355,f);
+     }
+     p.y=35;Move(k,p);
+    }else if(Mathf.Abs(p.z-2356.11743f)<.12f){
+     p.y+=.0625f;Move(k,p);
+    }else if(p.z<2355.46f){
+     bool west=p.x< -61.95f;
+     p.x+=west?-.1668f:.1669f;p.z+=west?-.24194f:.56177f;Move(k,p);
+    }
+   }
+  }
+  if(changed==0)return "No edits "+j;
+  m.vertices=vs;if(j==3)m.triangles=ts;
+  m.RecalculateBounds();
+
+  if(j==2||j==10||j==12){
+   var file=j==2?"Slip":"Archive";var v=vs.ToList();var normal=m.normals.ToList();var col=m.colors32.ToList();var triangles=ts.ToList();
+   if(v.Count!=normal.Count||col.Count!=v.Count)return "Attributes "+j;
+   using(var rd=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+file+".bin"))){
+    Vector3 Vec()=>new Vector3(rd.ReadSingle(),rd.ReadSingle(),rd.ReadSingle());
+    for(int h=0;h<(j==2?2894:1928);h++){
+     v.Add(tr.InverseTransformPoint(Vec()));normal.Add(tr.InverseTransformDirection(Vec()));col.Add(new Color32(rd.ReadByte(),rd.ReadByte(),rd.ReadByte(),rd.ReadByte()));
+    }
+    while(rd.BaseStream.Position<rd.BaseStream.Length)triangles.Add(vs.Length+rd.ReadUInt16());
+   }
+   m.SetVertices(v);m.SetNormals(normal);m.SetColors(col);m.SetTriangles(triangles,0);m.RecalculateBounds();
+  }
+  logs.Add(j+"\t"+changed+"\t"+m.vertexCount);
+ }
+ var connectors=contacts.Where(c=>c.name.StartsWith("Wash Lace throat ")).ToList();
+ foreach(var c in connectors){
+  var src=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/"+c.name+".asset");
+  if(!src||!check&&Read(c)!=src)return "Other entrance "+c.name;
+  var vs=src.vertices;int n=0;
+  for(int k=0;k<vs.Length;k++){
+   var p=c.transform.TransformPoint(vs[k]);
+   if(p.y<2.0128f||p.y>2.0132f)continue;
+   p.y=2;vs[k]=c.transform.InverseTransformPoint(p);n++;
+  }
+  if(n==0)continue;
+  var m=UnityEngine.Object.Instantiate(src);m.name="Flush "+c.name.Substring(17);m.vertices=vs;m.RecalculateBounds();
+  old.Add(c,Read(c));edits.Add(c,m);logs.Add(c.name+" "+n);
+ }
+var baseWalk=contacts.Single(q=>q.name=="11  Walking network");
+ var plate=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Spool/11  Walking network.asset");
+ if(!plate||!check&&baseWalk.sharedMesh!=plate)return "Unexpected network";
+ var curbRows=System.IO.File.ReadAllLines("Tools/Sills/Curbs.tsv").Select(r=>r.Split('\t')).ToArray();
+ var stripIndices=new HashSet<int>(curbRows.Select(r=>int.Parse(r[0])));
+ if(stripIndices.Count!=168||plate.vertexCount!=67935)return "Curbs";
+ var oldIndex=plate.triangles;var newIndex=new List<int>();
+ var vtx=plate.vertices;
+var seamRows=System.IO.File.ReadAllLines("Tools/Sills/Seams.tsv").Select(s=>s.Split('\t').Select(float.Parse).ToArray()).ToArray();
+ var deckEnds=new Dictionary<int,Vector3[]>();
+ var world=baseWalk.transform.localToWorldMatrix;
+ Vector3 Top(int k)=>world.MultiplyPoint3x4(vtx[oldIndex[k]]);
+ foreach(var r in seamRows){
+  var center=new Vector3(r[4],r[5],r[6]);var lateral=new Vector3(r[7],0,r[9]);
+  for(int s=0;s<2;s++){
+   int k=(int)r[s*2];int end=(int)r[1+s*2];int a=k*3+12;
+   if(!deckEnds.ContainsKey(k))deckEnds[k]=new[]{Top(a),Top(a+1),Top(a+2),Top(a+5)};
+   var ps=deckEnds[k];
+   int left=end==0?0:3,right=end==0?1:2;
+   var side=lateral*Mathf.Sign(Vector3.Dot(ps[left]-center,lateral))*r[10+s];
+   if(Vector3.Distance(ps[left],center+side)>1.8f||Vector3.Distance(ps[right],center-side)>1.8f)return "Panel "+k;
+   ps[left]=center+side;ps[right]=center-side;
+  }
+ }
+ var vv=vtx.ToList();var inverse=baseWalk.transform.worldToLocalMatrix;
+ int AddPt(Vector3 p){vv.Add(inverse.MultiplyPoint3x4(p));return vv.Count-1;}
+ void Quad(int a,int b,int c,int d){newIndex.AddRange(new[]{a,b,c,a,c,d});}
+ foreach(var item in deckEnds){
+  int k=item.Key;var ps=item.Value;float thickness=Top(k*3+12).y-Top(k*3).y;
+  if(thickness<.2f||thickness>5)return "Deck "+k;
+  int nx=8,ny=12;
+  int start=vv.Count;
+  for(int j=0;j<=ny;j++)for(int h=0;h<=nx;h++){
+   float u=h/(float)nx;float t=j/(float)ny;
+   int i=AddPt(Vector3.Lerp(Vector3.Lerp(ps[0],ps[1],u),Vector3.Lerp(ps[3],ps[2],u),t));
+   if(j*h>0)Quad(i-nx-2,i-nx-1,i,i-1);
+  }
+  var corners=new[]{start,start+nx,start+(ny+1)*(nx+1)-1,start+ny*(nx+1)};
+  var lower=ps.Select(p=>AddPt(p-Vector3.up*thickness)).ToArray();
+  Quad(lower[3],lower[2],lower[1],lower[0]);
+  for(int h=0;h<4;h++){int i=(h+1)%4;Quad(lower[h],lower[i],corners[i],corners[h]);}
+ }
+ int keptStart=newIndex.Count;
+ for(int k=0;k<oldIndex.Length/3;k++){
+  if(stripIndices.Contains(k)||deckEnds.ContainsKey(k)){k+=15;continue;}
+  newIndex.AddRange(new[]{oldIndex[k*3],oldIndex[k*3+1],oldIndex[k*3+2]});
+ }
+ if(oldIndex.Length-newIndex.Count+keptStart!=(168+deckEnds.Count)*48)return "Curb count";
+ var net=new Mesh{name="Continuous road bed",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+ net.vertices=vv.ToArray();net.triangles=newIndex.ToArray();net.RecalculateBounds();
+ old.Add(baseWalk,baseWalk.sharedMesh);edits.Add(baseWalk,net);
+ var rail=contacts.Single(x=>x.name=="Return from slip frames");
+ var railFace=rail.GetComponent<MeshFilter>();
+ old.Add(railFace,railFace.sharedMesh);edits.Add(railFace,edits[rail]);
+ var meridian=contacts.Single(c=>c.name=="Meridian traffic deck");
+ var meridianSource=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Wickspan/Joined roads.asset");
+ if(!meridianSource||(!check&&meridian.sharedMesh!=meridianSource))return "Other junctions";
+ var mapFrame=meridian.transform;
+ var basePoints=meridianSource.vertices;
+ var baseFaces=meridianSource.triangles;
+ var nodes=basePoints.ToList();
+ var surfaceIds=new List<int>();
+ int faces=0;
+ var hubs=new HashSet<Vector3>();
+ for(int j=0;j<baseFaces.Length;j+=3){
+  int u=baseFaces[j],v=baseFaces[j+1],w=baseFaces[j+2];
+  var origin=mapFrame.TransformPoint(basePoints[u]);var b=mapFrame.TransformPoint(basePoints[v]);var c=mapFrame.TransformPoint(basePoints[w]);
+  if(Mathf.Abs(origin.y-Mathf.Round(origin.y)-.037f)<.00045f&&Mathf.Abs(origin.y-b.y)<.0001f&&Mathf.Abs(origin.y-c.y)<.0001f&&Vector3.Cross(b-origin,c-origin).y>.005f){
+   hubs.Add(origin);faces++;
+   int j0=u,j1=u;
+   for(int k=0;k<=4;k++){
+    float t=k*.25f;float radius=.83f+.17f*t;float rise=.037f*t*t*(3-2*t);
+    var offset=Vector3.up*rise;
+    int i=nodes.Count;
+    nodes.Add(mapFrame.InverseTransformPoint(Vector3.Lerp(origin,b,radius)-offset));
+    nodes.Add(mapFrame.InverseTransformPoint(Vector3.Lerp(origin,c,radius)-offset));
+    if(k==0)surfaceIds.AddRange(new[]{u,i,i+1});
+    else surfaceIds.AddRange(new[]{j0,i,i+1,i+1,j1,j0});
+    j0=i;j1=i+1;
+   }
+  }else surfaceIds.AddRange(new[]{u,v,w});
+ }
+ if(hubs.Count!=9||faces!=522)return "Map coverage "+hubs.Count+" "+faces;
+ var apron=new Mesh{name="Chart approaches"};
+ apron.SetVertices(nodes);apron.SetTriangles(surfaceIds,0);apron.RecalculateBounds();
+ old.Add(meridian,meridian.sharedMesh);edits.Add(meridian,apron);
+{
+ var bases=System.IO.File.ReadLines("Tools/Sills/Doors.tsv").Select(s=>s.Split('\t')).ToDictionary(r=>r[0]);
+ // Last measured point of the through road, height there, crossfall, deck datum.
+ var cut=new Dictionary<string,float[]>{
+  {"Door Bellows",new[]{1.29f,-.0301f,-.1274f,.093f}},
+  {"Door West arc",new[]{.68f,.0026f,.1009f,.0963f}},
+  {"Door Wind",new[]{.94f,-.0062f,.04235f,.0529f}},
+  {"Door Strainer",new[]{1.38f,-.0052f,-.05363f,.0946f}}
+ };
+ var reused=new Dictionary<Mesh,Mesh>();
+ foreach(var s in System.IO.File.ReadLines("Tools/Sills/Branches.tsv").Concat(System.IO.File.ReadLines("Tools/Sills/Frames.tsv"))){
+  var a=s.Split('\t');int id=int.Parse(a[0]);var r=bases[a[1]];var g=cut[a[1]];
+  var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));
+  var d=new Vector3(float.Parse(r[4]),0,float.Parse(r[5]));var lat=Vector3.Cross(d,Vector3.up);
+  Component owner=a[9]=="True"?(Component)contacts.Single(o=>o.name==a[2]&&o.transform.parent.name==a[3]):all.Single(o=>o.name==a[2]&&o.transform.parent.name==a[3]);
+  var src=AssetDatabase.LoadAllAssetsAtPath(a[5]).OfType<Mesh>().Single(o=>o.name==a[4]);
+  if(src.vertexCount!=int.Parse(a[6])||!check&&Read(owner)!=src)return "Branch source "+id;
+  old.Add(owner,Read(owner));
+  if(reused.TryGetValue(src,out var share)){edits.Add(owner,share);continue;}
+  var m=UnityEngine.Object.Instantiate(src);m.name="Skew "+id;
+  reused.Add(src,m);edits.Add(owner,m);
+  var vs=src.vertices;int count=0;
+  for(int k=0;k<vs.Length;k++){
+   var q=owner.transform.TransformPoint(vs[k])-p;var x=Vector3.Dot(lat,q);var t=Vector3.Dot(q,d);
+   if(Mathf.Abs(x)>2.8f||q.y>1.63f||q.y<-.86f||t<-.34f||t>5.95f)continue;
+   float slope=id<=2||id>=30&&id<=33?-.1f:id==12||id==13||id>=36?-.011f:id<=9?.09672f:.08184f;
+   bool arc=id>=30&&id<=33, bell=id>=6&&id<=9,wind=id>=18&&id<=21;
+   if((arc||bell||wind)&&((q.y>.35f&&t<1.12f)||(t>1.9f&&t<5.9f&&(Mathf.Abs(q.y-g[3]+.15f)<.004f||Mathf.Abs(q.y-g[3]-1.08f)<.004f)))&&Mathf.Abs(x)>1.6f){
+    // Follow the rail into the center of the existing roadside lamp.
+    float tx=(arc?1.865f:bell?1.735f:1.66f)*Mathf.Sign(x);
+    float sx=arc?(x<0?-1.9015f:2.2577f):bell?(x<0?-2.3349f:1.9651f):(x<0?-2.1817f:2.1237f);
+    float st=arc?(x<0?-.2055f:.2104f):bell?(x<0?.9809f:.565f):(x<0?.8998f:.5476f);
+    float weight=t<1.12f?1f:t<4f?2f/3f:1f/3f;
+    float dy=g[2]*tx-g[3]-.014f;
+    if(t>1.9f&&q.y<.1f)dy=Mathf.Min(0,dy)-.095f;
+    q+=weight*(lat*(tx-sx)+d*(g[0]-.178f-st)+Vector3.up*dy);
+   }else if(t<.32f){
+    float dt=g[0]-.009f-t;
+    if(id>=30){
+     // Translate intact rail sections as a unit, including the foot of the post.
+     dt=g[0]+.022f-(id>=36?(x<0?-.023f:-.0044f):(x<0?-.2055f:.2104f));
+    }else if(q.y>g[3]+.002f)continue;
+    q+=d*dt+lat*(dt*slope)+Vector3.up*(g[1]+(x+dt*slope)*g[2]-g[3]+.0015f);
+   }else if(t>1.9f&&Mathf.Abs(q.y-g[3]+.15f)<.002f){
+    // Sink the foot rather than leaving a post above the downhill edge.
+    q.y+=Mathf.Min(0,g[1]+x*g[2]-g[3])*.78f;
+   }else continue;
+   vs[k]=owner.transform.InverseTransformPoint(q+p);count++;
+  }
+  if(count==0)return "Empty end "+id;
+  m.vertices=vs;m.RecalculateBounds();logs.Add("Branch "+id+" "+count);
+ }
+ logs.Add("Total "+edits.Count+" "+edits.Values.Distinct().Count());
+}
+ void Crossings(string label){
+  Physics.SyncTransforms();
+  var records=new List<string>();
+  foreach(var s in System.IO.File.ReadLines("Tools/Meridian/Output/Samples.tsv")){
+   if(!s.StartsWith("Junction "))continue;
+   var r=s.Split('\t');var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));
+   var hits=Physics.RaycastAll(p+Vector3.up*.26f,Vector3.down,.60f,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.6f).OrderBy(h=>h.distance).ToArray();
+   records.Add(s+"\t"+(hits.Length>0?hits[0].point.y.ToString("F5")+"\t"+hits[0].collider.name:"-100\tmissing"));
+  }
+  System.IO.File.WriteAllLines(outdir+"Charts"+label+".tsv",records);
+ }
+void Walk(string stage){
+  Physics.SyncTransforms();
+  var issues=new List<string>();
+  float last=0,max=0;string label="";int n=0;int count=0;
+  using(var stream=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Run"+stage+".bin"))){
+   foreach(var s in System.IO.File.ReadLines("Tools/Meridian/Output/Samples.tsv")){
+    if(!(s.StartsWith("Through ")||s.StartsWith("Door ")||s.StartsWith("Junction ")))continue;
+    var r=s.Split('\t');var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));
+    n++;
+    if(!Physics.Raycast(p+Vector3.up*.357f,Vector3.down,out var hit,.719f,~0,QueryTriggerInteraction.Ignore)||hit.normal.y<.8f){
+     issues.Add(s+"\tmissing");label="";continue;
+    }
+    float delta=r[0]==label?Mathf.Abs(hit.point.y-last):0;
+    if(delta>.105f)issues.Add(s+"\tstep\t"+delta+"\t"+hit.collider.name);
+    bool blocked=Physics.CheckCapsule(hit.point+.475f*Vector3.up,hit.point+1.94f*Vector3.up,.36f,~0,QueryTriggerInteraction.Ignore);
+    if(blocked)issues.Add(s+"\tblocked");
+    if(label!=r[0])count++;
+    label=r[0];last=hit.point.y;max=Mathf.Max(max,delta);
+    stream.Write(hit.point.y-p.y);stream.Write(delta);
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Walk"+stage+".txt",new[]{n+" "+count+" "+max}.Concat(issues));
+ }
+  if(!check){Crossings("Original");if(!save)Walk("Baseline");}
+ foreach(var kv in edits){
+  if(!check)Assign(kv.Key,kv.Value);
+  else{
+   var mesh=Read(kv.Key);
+   if(!mesh.vertices.SequenceEqual(kv.Value.vertices)||!mesh.triangles.SequenceEqual(kv.Value.triangles)||!mesh.colors32.SequenceEqual(kv.Value.colors32))return "Saved mismatch "+kv.Key.name;
+  }
+ }
+ Physics.SyncTransforms();
+{
+ var report=new List<string>();
+ foreach(var s in System.IO.File.ReadLines("Tools/Sills/Doors.tsv")){
+  var r=s.Split('\t');var p=new Vector3(float.Parse(r[1]),float.Parse(r[2]),float.Parse(r[3]));
+  var d=new Vector3(float.Parse(r[4]),0,float.Parse(r[5]));var lat=Vector3.Cross(d,Vector3.up);
+  for(int lane=-16;lane<=16;lane++)for(int h=-40;h<=60;h++){
+   var xyz=p+lat*(lane*.1f)+d*(h*.05f);
+   var hits=Physics.RaycastAll(xyz+Vector3.up*.45f,Vector3.down,.9f,~0,QueryTriggerInteraction.Ignore).Where(v=>v.normal.y>.8f).OrderBy(v=>v.distance).ToArray();
+   report.Add(string.Join("\t",r[0],lane,h,xyz.x.ToString("R"),xyz.z.ToString("R"),hits.Length==0?"missing":hits[0].point.y.ToString("R"),hits.Length==0?"":hits[0].collider.name));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Profile@phase@.tsv",report);
+ var obstacles=Physics.OverlapCapsule(new Vector3(209.4f,11.5f,162.59f),new Vector3(209.4f,12.95f,162.59f),.36f,~0,QueryTriggerInteraction.Ignore);
+ System.IO.File.WriteAllLines(outdir+"Orchard.txt",obstacles.Select(c=>c.name));
+}
+ Crossings("@phase@");Walk("@phase@");
+ Vector3 Wp(int k)=>world.MultiplyPoint3x4(vtx[oldIndex[k]]);
+ var bad=new List<string>();
+ var buffer=new RaycastHit[64];
+ var points=new List<Vector3>();var tags=new List<string>();
+ foreach(var r in curbRows){
+  int start=3*(int.Parse(r[0])+4);
+  var a=Wp(start);var b=Wp(start+1);var d=Wp(start+2);
+  int len=Mathf.CeilToInt((d-b).magnitude/.40f);
+  for(int k=0;k<=len;k++)for(int lane=0;lane<3;lane++){
+   points.Add(Vector3.Lerp(a,b,.06f+.44f*lane)+(d-b)*((float)k/len));tags.Add("trim "+r[0]);
+  }
+ }
+ int stripSamples=points.Count;
+ foreach(var r in seamRows){
+  var center=new Vector3(r[4],r[5],r[6]);var lateral=new Vector3(r[7],0,r[9]);
+  var along=Vector3.Cross(Vector3.up,lateral);
+  for(int lane=-8;lane<=8;lane++)for(int s=-10;s<=10;s++){
+   points.Add(center+lateral*(lane*.114f*Mathf.Min(r[10],r[11]))+along*(s*.02f));
+   tags.Add("end "+r[0]+"-"+r[2]+" "+lane+" "+s);
+  }
+ }
+ int countRays=points.Count;
+ var summary=new List<string>();
+ // Isolate the exact deck beneath the trim. Also measure the full scene at intersections.
+
+ for(int k=0;k<points.Count;k++){
+  var p=points[k];
+  RaycastHit best;
+  if(!baseWalk.Raycast(new Ray(p+Vector3.up*.18f,Vector3.down),out best,.40f)){
+   bad.Add(tags[k]+" uncovered "+p.ToString("F4"));continue;
+  }
+  var count=Physics.RaycastNonAlloc(p+Vector3.up*.18f,Vector3.down,buffer,.4f,~0,QueryTriggerInteraction.Ignore);
+  float top=best.point.y;string surface="";
+  for(int h=0;h<count;h++)if(buffer[h].normal.y>.5f&&buffer[h].point.y>top){top=buffer[h].point.y;surface=buffer[h].collider.name;}
+  if(k>=stripSamples)summary.Add(tags[k]+"\t"+p.y+"\t"+best.point.y+"\t"+top+"\t"+surface);
+
+ }
+ System.IO.File.WriteAllLines(outdir+"Joints@phase@.tsv",summary);
+ System.IO.File.WriteAllLines(outdir+"Coverage@phase@.txt",new[]{countRays.ToString(),stripSamples.ToString()}.Concat(bad));
+ var names=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name.StartsWith("Wash Lace stair ")).ToArray();
+var lines=new List<string>();Physics.SyncTransforms();
+foreach(var c in names){
+ var f=c.GetComponent<MeshFilter>();var vs=f.sharedMesh.vertices;var ts=f.sharedMesh.triangles;
+ Vector3 W(int j)=>f.transform.TransformPoint(vs[ts[j]]);
+ var a=W(0);var b=W(5);var d=Vector3.Cross(Vector3.up,(b-a)).normalized;
+ if(Vector3.Dot(d,W(1)-a)<0)d=-d;
+ for(int j=-4;j<=4;j++){
+  var p=Vector3.Lerp(a,b,j*.098f+.5f);
+  for(int n=-30;n<=20;n++){
+   var q=p+d*n*.02f;
+   var hits=Physics.RaycastAll(q+Vector3.up*.6f,Vector3.down,1.2f,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.52f).OrderBy(h=>h.distance).ToArray();
+   lines.Add(string.Join("\t",c.name,j,n,q.ToString("F4"),string.Join("|",hits.Select(h=>h.collider.name+":"+h.point.y.ToString("F4")))));
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Treads@phase@.tsv",lines);
+
+var sections=new List<string>();
+for(int side=-4;side<=4;side++)for(int h=0;h<=180;h++){
+ float t=h/180f;
+ foreach(var p in new[]{new Vector3(205.8f+4*t,25,-3198+side*.364f),new Vector3(-61.9582f+side*.23f+Mathf.Clamp01((2353.9f+3.28f*t-2355f)/1.117f)*.4375f,35,2353.9f+3.28f*t)}){
+  var hits=Physics.RaycastAll(p+Vector3.up*.42f,Vector3.down,1,~0,QueryTriggerInteraction.Ignore).Where(a=>a.normal.y>.56f).OrderBy(x=>x.distance);
+  sections.Add(string.Join("\t",p.x>0?"Slip":"Archive",side,h,p.ToString("F5"),string.Join("|",hits.Select(x=>x.collider.name+":"+x.point.y.ToString("F6")))));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Ends@phase@.tsv",sections);
+{var roads=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name.StartsWith("Forewater ")&&c.name.EndsWith(" storm road")).ToArray();
+var roadLines=new List<string>();Physics.SyncTransforms();
+foreach(var c in roads){
+ var f=c.GetComponent<MeshFilter>();var vs=f.sharedMesh.vertices;var ts=f.sharedMesh.triangles;
+ Vector3 W(int j)=>f.transform.TransformPoint(vs[ts[j]]);
+ for(int j=0;j<ts.Length-5;j+=3){
+  var a=W(j);var b=W(j+1);var e=W(j+2);var d=W(j+5);
+  if(Vector3.Cross(b-a,e-a).normalized.y<.72f||(a-W(j+3)).sqrMagnitude>.000001f||Mathf.Abs(a.y-b.y)>.001f||Mathf.Abs(e.y-d.y)>.001f)continue;
+  if(Vector3.Distance(a,b)<1.8f)continue;
+  var n=Mathf.CeilToInt(Vector3.Distance(a,d)/.12f);
+  for(int x=-5;x<=5;x++)for(int h=0;h<n;h++){
+   var p=Vector3.Lerp(Vector3.Lerp(a,b,.5f+.084f*x),Vector3.Lerp(d,e,.5f+.084f*x),h/(float)n);
+   var hits=Physics.RaycastAll(p+Vector3.up*1.4f,Vector3.down,2.4f,~0,QueryTriggerInteraction.Ignore).Where(v=>v.normal.y>.36f).OrderBy(v=>v.distance).ToArray();
+   var top=hits.FirstOrDefault(v=>v.collider==c);
+   var obstacles=hits.Where(v=>v.collider!=c&&v.point.y>top.point.y+.005f).Select(v=>v.collider.name+":"+v.triangleIndex+":"+(v.point.y-top.point.y).ToString("F4"));
+   roadLines.Add(string.Join("\t",c.name,j/3,x,h,p.ToString("F4"),top.collider?top.point.y.ToString("F4"):"none",string.Join("|",obstacles)));
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Road@phase@.tsv",roadLines);
+}
+System.IO.File.WriteAllLines(outdir+"Checks.tsv",logs);
+ // ACTION
+ return new{count=edits.Count,countRays,failed=bad.Count,scene.isDirty};
+}finally{
+ if(!check&&!done)foreach(var kv in old)if(kv.Value!=Read(kv.Key))Assign(kv.Key,kv.Value);
+ foreach(var mesh in edits.Values.Distinct())if(mesh&&!AssetDatabase.Contains(mesh))UnityEngine.Object.DestroyImmediate(mesh);
+ Physics.SyncTransforms();
+}
