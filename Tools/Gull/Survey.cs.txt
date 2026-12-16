@@ -1,0 +1,19 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var folder="Concepts/Keelhouse/Gull/";
+var all=scene.GetRootGameObjects().Single(g=>g.name=="Windward");
+var list=new List<string>();
+var flags=new[]{"Glazed spines","Public stacks","Sea walk 204","Weather index","Public record","Readers"};
+foreach(var r in all.GetComponentsInChildren<MeshFilter>().Where(r=>flags.Contains(r.name))){
+ var vs=r.sharedMesh.vertices;
+ var tr=r.transform;
+ foreach(var v in vs.Select(t=>tr.TransformPoint(t)).Where(v=>v.x>=1660&&v.x<1745&&v.z>-2000&&v.z<-1870&&v.y>=68.48&&v.y<74).Distinct())list.Add(r.name+"\t"+v.x.ToString("F3")+"\t"+v.y.ToString("F3")+"\t"+v.z.ToString("F3"));
+}
+System.IO.File.WriteAllLines(folder+"edges.tsv",list);
+var logs=new List<string>();
+foreach(var c in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.bounds.Intersects(new Bounds(new Vector3(1699,70,-1930),new Vector3(84,4,110))))){
+ logs.Add(c.name+"\t"+c.GetType().Name+"\t"+c.bounds.center.ToString("F3")+"\t"+c.bounds.extents.ToString("F3"));
+}
+System.IO.File.WriteAllLines(folder+"solid.tsv",logs);
+return new{list.Count,logs=logs.Count,scene.isDirty};

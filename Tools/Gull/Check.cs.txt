@@ -1,0 +1,48 @@
+if(total!=2672||misses.Count+obstacles.Count>0)return report;
+ var levels=store.GetComponentsInChildren<LODGroup>();
+ if(levels.Length!=5||store.GetComponentsInChildren<BoxCollider>().Length!=17)return "Layout";
+ for(int i=0;i<5;i++){
+  var g=store.transform.GetChild(i);var pair=g.GetComponent<LODGroup>().GetLODs();
+  if(pair.Length!=2||pair[1].screenRelativeTransitionHeight!=0)return "Distance";
+  for(int j=0;j<2;j++){
+   var r=pair[j].renderers.Single();var m=r.GetComponent<MeshFilter>().sharedMesh;var source=meshes[i+5*j];
+   if(!r.enabled||r.sharedMaterial!=mat||!AssetDatabase.Contains(m)||m.name!=source.name||r.transform.position!=store.transform.TransformPoint(V(specs[i],2))||!m.triangles.SequenceEqual(source.triangles)||!m.vertices.SequenceEqual(source.vertices)||!m.colors32.SequenceEqual(source.colors32)||!m.normals.SequenceEqual(source.normals))return "Mismatch "+m.name;
+  }
+ }
+ var walk=store.GetComponentInChildren<MeshCollider>().sharedMesh;
+ if(!AssetDatabase.Contains(walk)||!walk.triangles.SequenceEqual(contact.triangles)||!walk.vertices.SequenceEqual(contact.vertices))return "Walking mesh";
+
+ if(Vector3.Distance(store.transform.position,new Vector3(1686,68.50f,-1930)-new Vector3(.2036f,0,1).normalized*18.25f)>.001f)return "Anchor";
+ report.Add("All ten meshes, walking surface, five near/far pairs and 17 solids present.");
+int n=0;var failed=new List<string>();
+var route=new[]{new Vector3(-12,0,-15),new Vector3(-12,0,0),new Vector3(-6.9f,.028f,0),new Vector3(-.05f,1.658f,0),new Vector3(21.48f,1.658f,0),new Vector3(28.45f,.028f,0),new Vector3(35.7f,0,0),new Vector3(35.7f,0,-4.8f),new Vector3(40,0,-4.8f),new Vector3(40,0,4.8f),new Vector3(35.7f,0,4.8f),new Vector3(35.7f,0,0)};
+for(int pass=0;pass<2;pass++){
+ for(int i=1;i<route.Length;i++){
+  int steps=Mathf.CeilToInt(Vector3.Distance(route[i-1],route[i])/.05f);
+  for(int j=0;j<=steps;j++){
+   var foot=store.transform.TransformPoint(Vector3.Lerp(route[i-1],route[i],j/(float)steps));n++;
+   if(!Physics.Raycast(foot+Vector3.up*.2f,Vector3.down,out var support,.4f,-1,QueryTriggerInteraction.Ignore)||Mathf.Abs(support.point.y-foot.y)>.06f||support.normal.y<.92f||Physics.CheckCapsule(foot+Vector3.up*.48f,foot+Vector3.up*2.05f,.35f,-1,QueryTriggerInteraction.Ignore))failed.Add(foot.ToString("F2"));
+  }
+ }
+ System.Array.Reverse(route);
+}
+report.Add("Approach and full table circuit "+n+" probes, "+failed.Count+" issues");report.AddRange(failed.Take(4));System.IO.File.WriteAllLines(dir+"Circuit.txt",report.Concat(failed));
+
+var outputDir="Concepts/Keelhouse/Gull/";
+System.IO.Directory.CreateDirectory(outputDir+"Saved");
+var host=EditorUtility.CreateGameObjectWithHideFlags("Crossing study",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(896,560,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(896,560,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ foreach(var view in System.IO.File.ReadAllLines("Concepts/Keelhouse/Gull/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>store.transform.TransformPoint(V(a,i));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,896,560),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(outputDir+"Saved/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
