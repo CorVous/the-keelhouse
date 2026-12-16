@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var root=scene.GetRootGameObjects().Single(x=>x.name=="The Exchange and the long court");
+var groups=root.GetComponentsInChildren<LODGroup>(true);
+var lines=new List<string>();
+var members=new Dictionary<Renderer,string>();
+foreach(var g in groups){
+ var lod=g.GetLODs();int k=0;
+ foreach(var l in lod){
+ foreach(var r in l.renderers){
+ members.Add(r,string.Join("\t",g.name,g.size,g.transform.TransformPoint(g.localReferencePoint).ToString("F4"),g.fadeMode,lod.Length,k,l.screenRelativeTransitionHeight));
+ }k++;}
+}
+var outdir="Tools/Shuttle/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+foreach(var r in root.GetComponentsInChildren<MeshRenderer>(true)){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;var mat=r.sharedMaterial;
+ if(!members.TryGetValue(r,out var lv))lv="-\t0\t-\tNone\t1\t0\t0";
+ var profile=string.Join("/",m.GetVertexAttributes().Select(a=>a.attribute.ToString()+a.dimension));
+ var p=r.transform.parent;
+ lines.Add(string.Join("\t",r.name,mat.name,mat.shader.name,profile,m.vertexCount,m.triangles.Length/3,r.bounds.center.ToString("F4"),r.bounds.size.magnitude,m.isReadable,r.transform.localToWorldMatrix==Matrix4x4.identity,r.gameObject.activeInHierarchy,r.enabled,r.HasPropertyBlock(),r.shadowCastingMode,r.lightmapIndex,AssetDatabase.GetAssetPath(m),p.name,r.transform.childCount,string.Join(",",r.GetComponents<Component>().Select(x=>x.GetType().Name)),lv,GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId));
+}
+System.IO.File.WriteAllLines(outdir+"Exchange.tsv",lines);
+return new{scene.isDirty,groups=groups.Length,count=lines.Count,root=root.transform.position.ToString(),bias=QualitySettings.lodBias,examples=lines.Take(2).ToArray()};

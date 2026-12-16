@@ -1,0 +1,40 @@
+if(jobs.Count!=85||!record.SequenceEqual(System.IO.File.ReadAllLines("Tools/Shuttle/Accepted.tsv")))return "Not reviewed";
+var dest="Assets/Nightjar/Keelhouse/Court reaches";
+if(AssetDatabase.IsValidFolder(dest)||System.IO.Directory.Exists(dest))return "Output exists";
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Court reaches")))return "Folder";
+AssetDatabase.StartAssetEditing();
+try{
+ foreach(var j in jobs){
+  AssetDatabase.CreateAsset(j.m,dest+"/"+j.label+".asset");
+  EditorUtility.SetDirty(j.m);AssetDatabase.SaveAssetIfDirty(j.m);
+ }
+}finally{AssetDatabase.StopAssetEditing();}
+var saved=jobs.ToDictionary(j=>j.label,j=>AssetDatabase.LoadAssetAtPath<Mesh>(dest+"/"+j.label+".asset"));
+foreach(var j in jobs)Verify(saved[j.label],j.levels.Last());
+if(scene.isDirty)return "Changed scene";
+int start=root.GetComponentsInChildren<MeshRenderer>().Length;
+Undo.IncrementCurrentGroup();int step=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Combine distant views of the court");
+try{
+ foreach(var j in jobs){
+  var o=new GameObject(j.label);
+  o.transform.SetParent(root.transform,false);
+  var model=j.levels.Last()[0];
+  o.layer=model.gameObject.layer;
+  o.AddComponent<MeshFilter>().sharedMesh=saved[j.label];
+  var r=o.AddComponent<MeshRenderer>();EditorUtility.CopySerialized(model,r);
+  var g=o.AddComponent<LODGroup>();Undo.RegisterCreatedObjectUndo(o,"Group court");
+  for(int i=0;i<j.parts.Length;i++){
+   var tr=j.parts[i].transform;
+   Undo.DestroyObjectImmediate(j.parts[i]);
+   Undo.DestroyObjectImmediate(j.levels.Last()[i].gameObject);
+   Undo.SetTransformParent(tr,o.transform,"Keep the original detail");
+   Check(tr.localToWorldMatrix==Matrix4x4.identity,"Moved source");
+  }
+  Arrange(g,j.levels,r,j.b,j.cuts);EditorUtility.SetDirty(g);
+  Check(r.enabled&&r.sharedMaterial==j.levels[0][0].sharedMaterial,"Changed finish");
+ }
+ var used=root.GetComponentsInChildren<LODGroup>().SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers).ToArray();
+ Check(!used.Any(r=>!r)&&used.Distinct().Count()==used.Length&&root.GetComponentsInChildren<MeshRenderer>().Length==start-205,"Group count");
+ Undo.CollapseUndoOperations(step);UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ Check(UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene),"Save");
+}catch{Undo.RevertAllDownToGroup(step);throw;}

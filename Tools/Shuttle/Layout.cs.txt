@@ -1,0 +1,77 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var root=scene.GetRootGameObjects().Single(x=>x.name=="The Exchange and the long court");
+var source=root.GetComponentsInChildren<LODGroup>().ToDictionary(g=>g.name);
+var dir="Tools/Shuttle/Output/";
+var path="Tools/Shuttle/Selected.tsv";
+if(source.Count!=348||root.transform.localToWorldMatrix!=Matrix4x4.identity)return "Source changed";
+var candidates=new HashSet<LODGroup>();
+var jobs=new List<(string label,LODGroup[] parts,MeshRenderer[][] levels,Bounds b,float[] cuts,Mesh m)>();
+var record=new List<string>();
+Func<MeshRenderer,Mesh> mesh=r=>r.GetComponent<MeshFilter>().sharedMesh;
+void Check(bool condition,string what){if(!condition)throw new Exception(what);}
+void Verify(Mesh packed,MeshRenderer[] rs){
+ int j=0,k=0;
+ var vs=packed.vertices;var ns=packed.normals;var cs=packed.colors32;var indices=packed.triangles;
+ var uv=new List<Vector4>();var extra=new List<Vector4>();
+ packed.GetUVs(0,uv);packed.GetUVs(3,extra);
+ foreach(var r in rs){
+  var orig=mesh(r);var p=orig.vertices;var n=orig.normals;var c=orig.colors32;
+  var a=new List<Vector4>();var b=new List<Vector4>();orig.GetUVs(0,a);orig.GetUVs(3,b);
+  Check(orig.GetVertexAttributes().SequenceEqual(packed.GetVertexAttributes()),"Channel layout "+orig.name);
+  foreach(var i in orig.triangles)Check(indices[k++]==j+i,"Index mismatch");
+  for(int i=0;i<p.Length;i++,j++){
+   Check(vs[j].Equals(p[i])&&ns[j].Equals(n[i])&&cs[j].Equals(c[i]),"Vertex mismatch");
+   if(a.Count>0)Check(uv[j].Equals(a[i]),"Shell UV");
+   if(b.Count>0)Check(extra[j].Equals(b[i]),"Timber UV");
+  }
+ }
+ Check(k==indices.Length&&j==vs.Length,"Extra geometry");
+}
+try{
+ foreach(var line in System.IO.File.ReadAllLines(path)){
+  var parts=line.Split('\t').Select(x=>source[x]).ToArray();
+  var levels=Enumerable.Range(0,parts[0].lodCount).Select(i=>parts.Select(g=>(MeshRenderer)g.GetLODs()[i].renderers.Single()).ToArray()).ToArray();
+  var low=levels.Last();var model=low[0];var settings=parts.Select(g=>g.GetLODs()).ToArray();
+  var b=levels[0][0].bounds;
+  foreach(var g in parts){
+   Check(candidates.Add(g)&&g.transform.parent==root.transform&&g.lodCount==levels.Length&&g.fadeMode==LODFadeMode.None&&g.enabled&&g.GetLODs().Last().screenRelativeTransitionHeight==0,g.name);
+  }
+  foreach(var layer in levels)foreach(var r in layer){
+   Check(r.sharedMaterials.Length==1&&r.sharedMaterial==model.sharedMaterial&&!r.HasPropertyBlock()&&r.enabled&&!r.forceRenderingOff&&r.lightmapIndex<0&&!r.additionalVertexStreams&&r.transform.localToWorldMatrix==Matrix4x4.identity&&mesh(r).subMeshCount==1&&mesh(r).isReadable,r.name);
+   b.Encapsulate(r.bounds);
+  }
+  foreach(var r in low)Check(r.transform.childCount==0&&r.GetComponents<Component>().Length==3&&r.shadowCastingMode==model.shadowCastingMode&&r.receiveShadows==model.receiveShadows&&r.gameObject.layer==model.gameObject.layer,r.name);
+  string label="Court "+(jobs.Count+1).ToString("D2");
+  var packed=new Mesh{name=label};
+  var size=Mathf.Max(b.size.x,b.size.y,b.size.z);var cuts=new float[levels.Length];
+  for(int i=0;i<levels.Length-1;i++){
+   var distances=parts.Select((g,j)=>g.size/settings[j][i].screenRelativeTransitionHeight).OrderBy(x=>x).ToArray();
+   float reach=Mathf.Max(distances[distances.Length/2],2.857f*(b.extents.magnitude+14));
+   cuts[i]=size/reach;
+   Check(cuts[i]>0&&cuts[i]<1&&(i==0||cuts[i]<cuts[i-1]),label+" thresholds");
+  }
+  jobs.Add((label,parts,levels,b,cuts,packed));
+  var positions=new List<Vector3>();var normals=new List<Vector3>();var colors=new List<Color32>();
+  var bank=new List<Vector2>();var boards=new List<Vector4>();var triangles=new List<int>();
+  foreach(var item in low){
+   var o=mesh(item);int offset=positions.Count;
+   foreach(var q in o.triangles)triangles.Add(q+offset);
+   positions.AddRange(o.vertices);normals.AddRange(o.normals);colors.AddRange(o.colors32);
+   var grain=new List<Vector4>();o.GetUVs(3,grain);boards.AddRange(grain);bank.AddRange(o.uv);
+  }
+  packed.SetVertices(positions);packed.SetNormals(normals);packed.SetColors(colors);
+  if(bank.Count>0)packed.SetUVs(0,bank);
+  if(boards.Count>0)packed.SetUVs(3,boards);
+  packed.SetTriangles(triangles,0,true);
+  Verify(packed,low);
+  record.Add(string.Join("\t",label,parts.Length,model.sharedMaterial.name,packed.vertexCount,packed.triangles.Length/3,b.center.ToString("F3"),size,string.Join(",",cuts),string.Join(",",low.Select(r=>GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId))));
+ }
+ System.IO.File.WriteAllLines(dir+"Layout.tsv",record);
+ void Arrange(LODGroup g,MeshRenderer[][] levels,MeshRenderer low,Bounds b,float[] cuts){
+  var lod=cuts.Select((h,i)=>new LOD(h,i==cuts.Length-1?new MeshRenderer[]{low}:levels[i])).ToArray();
+  g.SetLODs(lod);g.localReferencePoint=b.center;g.size=Mathf.Max(b.size.x,b.size.y,b.size.z);
+ }
+ // ACTION
+ return new{count=jobs.Count,parts=candidates.Count,verts=jobs.Sum(j=>j.m.vertexCount),tris=jobs.Sum(j=>j.m.triangles.Length/3),scene.isDirty};
+}finally{foreach(var j in jobs)if(j.m&&!AssetDatabase.Contains(j.m))UnityEngine.Object.DestroyImmediate(j.m);}
