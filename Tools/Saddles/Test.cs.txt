@@ -1,0 +1,80 @@
+var levels=new List<string>();var routes=new List<string>();var connected=new List<string>();
+var shelf=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+
+Func<string,Vector3> pos=s=>{var t=s.Split('\t');return new Vector3(float.Parse(t[1]),float.Parse(t[2]),float.Parse(t[3]));};
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Feet.tsv")){
+ var pt=pos(row);float radius=float.Parse(row.Split('\t')[4]);float depth=999;
+ for(int j=0;j<16;j++){
+  var origin=pt+Quaternion.Euler(0,22.5f*j,0)*Vector3.right*radius;
+  RaycastHit h;
+  if(!shelf.Raycast(new Ray(new Vector3(origin.x,1,origin.z),Vector3.down),out h,140))throw new Exception("Bed");
+  depth=Mathf.Min(depth,h.point.y-pt.y);
+ }
+ bool found=false;
+ for(int j=0;j<4&&!found;j++){
+  var dir=Quaternion.Euler(0,45*j,0)*Vector3.right;
+  found=Physics.RaycastAll(pt+Vector3.up*.67f-dir*(radius+.5f),dir,2*radius+1,-1,QueryTriggerInteraction.Ignore).Any(h=>h.collider.name.StartsWith(title));
+ }
+ levels.Add(row+"\t"+(found?depth:-1));
+}
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Contacts.tsv")){
+ var p0=pos(row);
+ float radius=float.Parse(row.Split('\t')[4]);
+ bool ok=false;
+ foreach(var offset in new[]{Vector3.zero,Vector3.right,Vector3.forward,-Vector3.forward,-Vector3.right}){
+  if(Physics.RaycastAll(p0+Vector3.up*.93f+offset*.08f*radius,Vector3.down,.975f,-1,QueryTriggerInteraction.Ignore).Any(h=>coll.Contains(h.collider as MeshCollider))){ok=true;break;}
+ }
+ connected.Add(row+"\t"+(ok?"ok":"gap"));
+}
+var up=Vector3.up*.62f;
+Func<Vector3,Vector3,bool> free=(a,b)=>{
+ if(Physics.CheckCapsule(a-up,a+up,.35f,-1,QueryTriggerInteraction.Ignore)||Physics.CheckCapsule(b-up,b+up,.35f,-1,QueryTriggerInteraction.Ignore))return false;
+ return !Physics.CapsuleCast(a-up,a+up,.35f,(b-a).normalized,(a-b).magnitude,-1,QueryTriggerInteraction.Ignore)&&!Physics.CapsuleCast(b-up,b+up,.35f,(a-b).normalized,(a-b).magnitude,-1,QueryTriggerInteraction.Ignore);
+};
+
+// Sweep the fine detail as well as the lower resolution collision surface.
+var previous=new List<string>();
+var detailed=new List<GameObject>();
+try{
+ foreach(var key in keys){
+  var measure=EditorUtility.CreateGameObjectWithHideFlags("Fine "+key,HideFlags.HideAndDontSave);
+  detailed.Add(measure);
+  measure.AddComponent<MeshCollider>().sharedMesh=ms[key];
+ }
+ Physics.SyncTransforms();
+foreach(var line in System.IO.File.ReadAllLines(outdir+"Arches.tsv")){
+ var a=line.Split('\t');var center=new Vector3(float.Parse(a[2]),float.Parse(a[3]),float.Parse(a[4]));
+ float r=float.Parse(a[5]);var d=new Vector3(float.Parse(a[6]),0,float.Parse(a[8]));
+ var end=Vector3.Cross(d,Vector3.up)*Mathf.Max(6.7f,r*.59f+3.5f);
+ var text0="None";
+ for(float y=Mathf.Max(-19.86f,center.y-9.1f);y<center.y-2.75f;y+=.63f){
+  var q=new Vector3(center.x,y,center.z);
+  if(free(q-end,q+end)){text0=(q-end).ToString("F3")+" to "+(q+end).ToString("F3");break;}
+ }
+ routes.Add(a[0]+"-"+a[1]+"\t"+text0);
+}
+foreach(var line in System.IO.File.ReadAllLines("Tools/Saddles/Swim.tsv")){
+ var a=line.Split('\t');var q=pos(line);var p=new Vector3(float.Parse(a[4]),float.Parse(a[5]),float.Parse(a[6]));
+ routes.Add(a[0]+"\t"+(free(q,p)?q.ToString("F3")+" to "+p.ToString("F3"):"None"));
+}
+
+foreach(string pass in new[]{"Shoal","Buttress","Holdfast","Stilts"}){
+ foreach(var line in System.IO.File.ReadAllLines("Tools/"+pass+"/Output/SavedLanes.tsv")){
+  if(line.EndsWith("None"))continue;
+  var pts=line.Split('\t').Last().Replace(" through ",";").Replace(" via ",";").Replace(" to ",";").Split(';').Select(w=>w.Trim('(',')').Split(',').Select(float.Parse).ToArray()).Select(b=>new Vector3(b[0],b[1],b[2])).ToArray();
+  var result="ok";
+  for(int j=1;j<pts.Length;j++){
+   var c=pts[j-1];var d=pts[j]-c;
+   foreach(var hit in Physics.CapsuleCastAll(c-up,c+up,.35f,d,d.magnitude,-1,QueryTriggerInteraction.Ignore))if(coll.Contains(hit.collider as MeshCollider)||detailed.Contains(hit.collider.gameObject))result=hit.collider.name;
+  }
+  previous.Add(pass+"\t"+line.Split('\t')[0]+"\t"+result);
+ }
+}
+}finally{
+ foreach(var measure in detailed)UnityEngine.Object.DestroyImmediate(measure);
+ Physics.SyncTransforms();
+}
+System.IO.File.WriteAllLines(outdir+stage+"Existing.tsv",previous);
+System.IO.File.WriteAllLines(outdir+stage+"Depth.tsv",levels);
+System.IO.File.WriteAllLines(outdir+stage+"Links.tsv",connected);
+System.IO.File.WriteAllLines(outdir+stage+"Lanes.tsv",routes);

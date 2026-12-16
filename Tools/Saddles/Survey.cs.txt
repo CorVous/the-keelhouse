@@ -1,0 +1,25 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Saddles/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var shelf=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var filters=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&f.GetComponent<Renderer>()).ToArray();
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var orchard=new Bounds(new Vector3(71,-4,-7),new Vector3(43,12,49));
+var lines=new List<string>();
+var hist=new List<string>();
+foreach(var f in filters){
+ var r=f.GetComponent<Renderer>();var b=r.bounds;
+ if(b.min.y>-.6f)continue;
+ var m=f.sharedMesh;
+ var c=f.GetComponent<MeshCollider>();
+ var par=f.transform.parent?f.transform.parent.name:"root";
+ string desc=string.Join("\t",f.name,par,b.min.ToString("F1"),b.max.ToString("F1"),m.vertexCount,c?(c.sharedMesh==m?"same":"other"):"-",r.sharedMaterial?r.sharedMaterial.name:"-",f.transform.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(m));
+ hist.Add(desc);
+ if(!b.Intersects(orchard)&&!f.name.StartsWith("Feeder ")&&!par.StartsWith("Feeder ")&&par!="First Soil")continue;
+ lines.Add(desc);
+}
+System.IO.File.WriteAllLines(outdir+"Wet.tsv",hist);
+System.IO.File.WriteAllLines(outdir+"Selected.tsv",lines);
+return new{lines.Count,all=hist.Count,shelf.name,scene.isDirty};

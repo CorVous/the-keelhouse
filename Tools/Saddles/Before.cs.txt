@@ -1,0 +1,54 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Saddles/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var shelf=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var filters=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&f.GetComponent<Renderer>()).ToArray();
+var stage="Before";
+var walks=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Landing measure",HideFlags.HideAndDontSave);
+try{
+ var cc=host.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.275f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.24f;
+ foreach(float z in new[]{-574,-574.76f,-573.24f})foreach(float height in new[]{1.85f,1.13f})foreach(int dir in new[]{1,-1}){
+  cc.enabled=false;cc.height=height;cc.center=Vector3.up*(height*.5f);
+  float start=dir==1?727:745;
+  host.transform.position=new Vector3(start,1,z);
+  cc.enabled=true;cc.Move(Vector3.down*.59f);float step=0,off=0,where=0;int missing=0;
+  for(int j=1;j<=450;j++){
+   var pos0=host.transform.position;float x=start+dir*j*.04f;
+   cc.Move(Vector3.ClampMagnitude(new Vector3(x-pos0.x,0,z-pos0.z),.055f));cc.Move(Vector3.down*.08f);
+   var now=host.transform.position;
+   float diff=Mathf.Abs(now.y-pos0.y);
+   if(diff>step){step=diff;where=x;}
+   off=Mathf.Max(off,new Vector2(x-now.x,z-now.z).magnitude);
+   if(!cc.isGrounded)missing++;
+  }
+  walks.Add(string.Join("\t",z,height,dir,off,step,where,missing));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines(outdir+stage+"Quay.tsv",walks);var phase="Before";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Saddles/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Saddles",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+return new{scene.isDirty,views=views.Length,walks=walks.Count,first=walks[0]};

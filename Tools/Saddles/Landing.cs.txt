@@ -1,0 +1,23 @@
+var walks=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Landing measure",HideFlags.HideAndDontSave);
+try{
+ var cc=host.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.275f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.24f;
+ foreach(float z in new[]{-574,-574.76f,-573.24f})foreach(float height in new[]{1.85f,1.13f})foreach(int dir in new[]{1,-1}){
+  cc.enabled=false;cc.height=height;cc.center=Vector3.up*(height*.5f);
+  float start=dir==1?727:745;
+  host.transform.position=new Vector3(start,1,z);
+  cc.enabled=true;cc.Move(Vector3.down*.59f);float step=0,off=0,where=0;int missing=0;
+  for(int j=1;j<=450;j++){
+   var pos0=host.transform.position;float x=start+dir*j*.04f;
+   cc.Move(Vector3.ClampMagnitude(new Vector3(x-pos0.x,0,z-pos0.z),.055f));cc.Move(Vector3.down*.08f);
+   var now=host.transform.position;
+   float diff=Mathf.Abs(now.y-pos0.y);
+   if(diff>step){step=diff;where=x;}
+   off=Mathf.Max(off,new Vector2(x-now.x,z-now.z).magnitude);
+   if(!cc.isGrounded)missing++;
+  }
+  walks.Add(string.Join("\t",z,height,dir,off,step,where,missing));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines(outdir+stage+"Quay.tsv",walks);

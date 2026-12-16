@@ -1,0 +1,28 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Saddles/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var shelf=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var filters=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&f.GetComponent<Renderer>()).ToArray();
+
+var lines=new List<string>();var paths=new List<string>();
+var direction=Vector3.down;
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Caps.tsv")){
+ var a=row.Split('\t');var c=new Vector3(float.Parse(a[2]),float.Parse(a[3]),float.Parse(a[4]));
+ var rad=float.Parse(a[5]);
+ var block=Physics.RaycastAll(c+Vector3.up*.32f,direction,120,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).Select(h=>h.collider.name+"@"+h.point.y.ToString("F2"));
+ var next=Physics.OverlapSphere(c+direction*2.1f,1.98f,-1,QueryTriggerInteraction.Ignore).Select(h=>h.name);
+ lines.Add(row+"\t"+string.Join("|",block)+"\t"+string.Join("|",next));
+}
+System.IO.File.WriteAllLines(outdir+"Blind.tsv",lines);
+for(int dx=0;dx<=10;dx++){
+ float x=737.5f+dx*.55f;
+ for(int dz=0;dz<=8;dz++){
+  float z=-576+dz*.5f;
+  var t=Physics.RaycastAll(new Vector3(x,2,z),Vector3.down,13,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).Select(h=>h.collider.name+"@"+h.point.y.ToString("F3"));
+  paths.Add(x+"\t"+z+"\t"+string.Join("|",t));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Pier.tsv",paths);
+return new{lines.Count,landing=paths.Count,scene.isDirty};
