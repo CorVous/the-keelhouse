@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var output="Tools/Winnow/Output/";System.IO.Directory.CreateDirectory(output);
+var list=new List<string>();
+foreach(var g in roots.SelectMany(o=>o.GetComponentsInChildren<LODGroup>(true))){
+ var ll=g.GetLODs();if(ll.Length<2)continue;
+ var p=g.transform.TransformPoint(g.localReferencePoint);
+ var scale=g.transform.lossyScale;
+ var s=Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z))*g.size;
+ for(int k=0;k<ll.Length;k++){
+ var a=ll[k];
+ foreach(var r in a.renderers)if(r){
+ var mat=r.sharedMaterial;
+ list.Add(string.Join("\t",g.GetInstanceID(),r.GetInstanceID(),g.name,k,ll.Length,a.screenRelativeTransitionHeight,s,p.x,p.y,p.z,g.fadeMode,g.enabled,mat?mat.name:"",GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId));
+ }}
+}
+System.IO.File.WriteAllLines(output+"Levels.tsv",list);return new{n=list.Count,scene.isDirty};

@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var output="Tools/Winnow/Output/";System.IO.Directory.CreateDirectory(output);
+var count=new List<string>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Where(x=>x.name.StartsWith("Wash Lace exchange boards "))){
+ var g=r.GetComponentInParent<LODGroup>();
+ if(!g||g.lodCount!=2||g.GetLODs()[0].renderers[0]!=r)return r.name;
+ var tag=GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString();
+ foreach(var l in g.GetLODs()){
+  var s=l.renderers[0];var m=s.GetComponent<MeshFilter>().sharedMesh;var pos=m.vertices;var q=m.triangles;
+  count.Add(tag+" "+m.name+" "+s.transform.position+" "+m.bounds+" "+string.Join(".",m.GetVertexAttributes().Select(a=>a.attribute+":"+a.dimension))+" "+(s.localToWorldMatrix==r.localToWorldMatrix));
+  var b=new System.IO.BinaryWriter(System.IO.File.Create(output+tag+(r==s?"-Near":"-Far")+".bin"));
+  using(b){
+   b.Write(pos.Length);b.Write(q.Length);
+   foreach(var a in pos){b.Write(a.x);b.Write(a.y);b.Write(a.z);}
+   foreach(int a in q)b.Write(a);
+  }
+ }
+}
+return count;

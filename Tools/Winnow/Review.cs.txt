@@ -1,0 +1,72 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var output="Tools/Winnow/Output/";System.IO.Directory.CreateDirectory(output);
+var docks=new[]{"2057000112","1006587144"};
+var path="Assets/Nightjar/Keelhouse/ChannelSteps";
+var changes=System.IO.File.ReadAllLines("Tools/Winnow/Selected.tsv").Select(x=>x.Split('\t')).ToDictionary(a=>a[0]);
+var targets=new HashSet<string>(changes.Values.Select(a=>a[6]));
+var sets=roots.SelectMany(o=>o.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.lodCount==2&&g.enabled&&g.GetLODs()[0].renderers.Length==1&&g.GetLODs()[0].renderers[0]&&(targets.Contains(g.GetLODs()[0].renderers[0].name)||g.GetLODs()[0].renderers[0].name.StartsWith("Wash Lace exchange boards "))).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+bool check=@CHECK@;
+if(changes.Count!=26||changes.Keys.Concat(docks).Any(k=>!sets.ContainsKey(k)))return "Selection changed "+changes.Count;
+var originals=new Dictionary<LODGroup,LOD[]>();
+var restore=new Dictionary<MeshFilter,Mesh>();
+var patches=new Dictionary<MeshFilter,Mesh>();
+var cuts=new Dictionary<LODGroup,LOD[]>();
+bool saved=false;
+try{
+foreach(var pair in changes){
+ var g=sets[pair.Key];var a=pair.Value;var ll=g.GetLODs();
+ if(ll[1].screenRelativeTransitionHeight!=0||ll[1].renderers.Length!=1||g.fadeMode!=LODFadeMode.None||ll[0].renderers[0].name!=a[6])return "Group "+a[6];
+ for(int j=0;j<2;j++){
+  var r=ll[j].renderers[0];
+  if(!r.enabled||r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)!=uint.Parse(a[7+j])*3||r.sharedMaterial.name!=a[10])return "Mesh "+r.name;
+ }
+ var f=float.Parse(a[4]);
+ if(Mathf.Abs(ll[0].screenRelativeTransitionHeight-(check?f:float.Parse(a[3])))>.000001f||f>.361f)return "Level "+g.name;
+ originals.Add(g,g.GetLODs());ll[0].screenRelativeTransitionHeight=f;cuts.Add(g,ll);
+}
+foreach(var key in docks){
+ var g=sets[key];var ll=g.GetLODs();var r=ll[1].renderers.Single();
+ var filter=r.GetComponent<MeshFilter>();var src=ll[0].renderers[0].GetComponent<MeshFilter>();
+ if(r.localToWorldMatrix!=src.transform.localToWorldMatrix||r.sharedMaterial.shader.name!="Nightjar/Last Mat")return "Assets";
+ var tag=key=="2057000112"?"West":"East";
+ var lookup=System.IO.File.ReadAllLines("Tools/Winnow/Boards.tsv").Single(s=>s.StartsWith(key+"\t")).Split('\t');
+ var old=AssetDatabase.LoadAllAssetsAtPath(lookup[1]).OfType<Mesh>().Single(m=>m.name==lookup[2]);
+ if(!old||old.GetIndexCount(0)!=4416*3||(!check&&filter.sharedMesh!=old))return "Original "+tag;
+ restore.Add(filter,filter.sharedMesh);
+ var patch=new Mesh{name=tag+" water steps"};patches.Add(filter,patch);
+ var source=new[]{src.sharedMesh,old};
+ var points=source.Select(m=>m.vertices).ToArray();var norms=source.Select(m=>m.normals).ToArray();var cols=source.Select(m=>m.colors32).ToArray();
+ var uv=source.Select(m=>{var u=new List<Vector4>();m.GetUVs(3,u);return u.ToArray();}).ToArray();
+ var pos=new List<Vector3>();var norm=new List<Vector3>();var col=new List<Color32>();var uv3=new List<Vector4>();var ix=new List<int>();
+ var map=new Dictionary<int,int>();
+ using(var b=new System.IO.BinaryReader(System.IO.File.OpenRead(output+key+"-Patch.bin"))){
+  while(b.BaseStream.Position<b.BaseStream.Length){
+    int raw=b.ReadInt32();
+    if(!map.TryGetValue(raw,out var id)){
+      id=pos.Count;map.Add(raw,id);
+      int k=raw<0?1:0;int j=k==0?raw:-raw-1;
+      var v=points[k][j];if(k==1)v.y=2.01799989f;
+      pos.Add(v);norm.Add(norms[k][j]);col.Add(cols[k][j]);uv3.Add(uv[k][j]);
+    }
+    ix.Add(id);
+  }
+ }
+ patch.SetVertices(pos);patch.SetNormals(norm);patch.SetColors(col);patch.SetUVs(3,uv3);patch.SetTriangles(ix,0);
+ var box=patch.bounds;
+ if(ix.Count>4416*3||box.size.y<7.72f||box.size.x<29||box.size.z<135.98f)return "Bad span "+tag+" "+box;
+ if(check){
+  var actual=filter.sharedMesh;var u=new List<Vector4>();actual.GetUVs(3,u);
+  if(AssetDatabase.GetAssetPath(actual)!=path+"/"+patch.name+".asset"||!actual.vertices.SequenceEqual(pos)||!actual.normals.SequenceEqual(norm)||!actual.colors32.SequenceEqual(col)||!actual.triangles.SequenceEqual(ix)||!u.SequenceEqual(uv3))return "Verification "+tag;
+ }
+}
+ // ACTION
+ return new {count=changes.Count,patches=patches.Values.Select(p=>p.name+" "+p.triangles.Length/3+" "+p.bounds).ToArray(),scene.isDirty};
+}finally{
+ if(!saved&&!check){
+  foreach(var p in restore)if(p.Key.sharedMesh!=p.Value)p.Key.sharedMesh=p.Value;
+  foreach(var p in originals)if(p.Key.GetLODs()[0].screenRelativeTransitionHeight!=p.Value[0].screenRelativeTransitionHeight)p.Key.SetLODs(p.Value);
+ }
+ foreach(var p in patches.Values)if(p&&!AssetDatabase.Contains(p))UnityEngine.Object.DestroyImmediate(p);
+}

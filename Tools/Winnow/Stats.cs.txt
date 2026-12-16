@@ -1,0 +1,20 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var output="Tools/Winnow/Output/";System.IO.Directory.CreateDirectory(output);
+var members=new Dictionary<Renderer,string>();
+foreach(var g in roots.SelectMany(o=>o.GetComponentsInChildren<LODGroup>(true))){
+ var ll=g.GetLODs();
+ for(int k=0;k<ll.Length;k++)foreach(var r in ll[k].renderers)if(r)members[r]=k+"/"+ll.Length;
+}
+var rows=new List<string>();
+foreach(var mf in roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true))){
+ var m=mf.sharedMesh;var r=mf.GetComponent<MeshRenderer>();if(!m||!r)continue;
+ var bounds=r.bounds;
+ var lod=members.TryGetValue(r,out var refname)?refname:"alone";
+ long count=0;for(int i=0;i<m.subMeshCount;i++)count+=m.GetIndexCount(i);
+ var mat=r.sharedMaterial;
+ rows.Add(string.Join("\t",mf.transform.root.name,mf.name,AssetDatabase.GetAssetPath(m),m.name,m.vertexCount,count/3,m.GetVertexBufferStride(0),lod,mf.gameObject.activeInHierarchy&&r.enabled,mat?mat.shader.name:"",bounds.center.x,bounds.center.y,bounds.center.z,bounds.size.x,bounds.size.y,bounds.size.z,m.GetInstanceID(),r.GetInstanceID(),m.isReadable));
+}
+System.IO.File.WriteAllLines(output+"Stats.tsv",rows);
+return new {scene.path,scene.isDirty,n=rows.Count,groups=members.Count};

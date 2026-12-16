@@ -1,0 +1,23 @@
+if(check||scene.isDirty||AssetDatabase.IsValidFolder(path)||System.IO.Directory.Exists(path))return "Existing assets or dirty scene";
+if(!System.IO.File.Exists(output+"Trial/Cost.tsv")||!System.IO.File.Exists(output+"Edges/Test.tsv")||!System.IO.File.Exists(output+"BoardTests.tsv"))return "Review missing";
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","ChannelSteps")))return "Folder";
+foreach(var p in patches){
+ var name=path+"/"+p.Value.name+".asset";
+ AssetDatabase.CreateAsset(p.Value,name);EditorUtility.SetDirty(p.Value);AssetDatabase.SaveAssetIfDirty(p.Value);
+ if(AssetDatabase.LoadAssetAtPath<Mesh>(name)!=p.Value)return "Import "+name;
+}
+Undo.IncrementCurrentGroup();
+var undo=Undo.GetCurrentGroup();
+Undo.SetCurrentGroupName("Channel steps and transitions");
+foreach(var p in patches){
+ Undo.RecordObject(p.Key,"Channel steps");
+ p.Key.sharedMesh=p.Value;EditorUtility.SetDirty(p.Key);
+}
+foreach(var p in cuts){
+ Undo.RecordObject(p.Key,"Adjust distance");
+ p.Key.SetLODs(p.Value);EditorUtility.SetDirty(p.Key);
+}
+Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undo);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+saved=true;

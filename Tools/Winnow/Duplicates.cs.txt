@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var output="Tools/Winnow/Output/";System.IO.Directory.CreateDirectory(output);
+var list=new List<string>();var scanned=new Dictionary<Mesh,int>();
+var members=new HashSet<Renderer>();
+foreach(var g in roots.SelectMany(o=>o.GetComponentsInChildren<LODGroup>(true))){
+ foreach(var l in g.GetLODs().Take(g.lodCount-1))foreach(var r in l.renderers)if(r)members.Add(r);
+}
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Where(x=>x.enabled&&!members.Contains(x))){
+ if(!r.TryGetComponent(out MeshFilter mf)||!r.sharedMaterial||r.sharedMaterials.Length!=1)continue;
+ var m=mf.sharedMesh;if(!m||!m.isReadable||m.subMeshCount!=1||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+ if(!scanned.TryGetValue(m,out int value)){
+  var pts=m.vertices;var q=m.triangles;var ids=new Dictionary<Vector3,int>();var a=new int[pts.Length];
+  for(int j=0;j<pts.Length;j++){if(!ids.TryGetValue(pts[j],out int id)){id=j;ids.Add(pts[j],id);}a[j]=id;}
+  var unique=new HashSet<(int,int,int)>();
+  for(int j=0;j<q.Length;j+=3){
+   int x=a[q[j]],y=a[q[j+1]],z=a[q[j+2]];
+   if(x>y)(x,y)=(y,x);if(y>z)(y,z)=(z,y);if(x>y)(x,y)=(y,x);
+   unique.Add((x,y,z));
+  }
+  value=q.Length/3-unique.Count;scanned.Add(m,value);
+ }
+ if(value>0)list.Add(string.Join("\t",r.GetInstanceID(),value,r.sharedMaterial.shader.name,AssetDatabase.GetAssetPath(r.sharedMaterial.shader),r.name,m.name));
+}
+System.IO.File.WriteAllLines(output+"Duplicate.tsv",list);
+return new{n=scanned.Count,rows=list.Count,scene.isDirty};

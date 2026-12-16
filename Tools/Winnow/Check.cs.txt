@@ -1,0 +1,97 @@
+foreach(var p in patches)if(!check)p.Key.sharedMesh=p.Value;
+{
+var jobs=System.IO.File.ReadAllLines(output+"Candidates.tsv").Select(s=>s.Split('\t')).Where(a=>docks.Contains(a[0])).ToDictionary(a=>ulong.Parse(a[0]));
+var lines=new List<string>();
+var dirs=new[]{Vector3.right,Vector3.up,Vector3.forward,new Vector3(.78f,.18f,1).normalized,new Vector3(-.82f,.39f,1).normalized,new Vector3(.7f,-.5f,1).normalized};
+var wanted=new HashSet<int>(jobs.Values.Select(a=>int.Parse(a[1])));
+var source=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount==2).ToArray();
+var failures=new List<string>();
+foreach(var g in source){
+ var ll=g.GetLODs();
+ if(ll[0].renderers.Length!=1||ll[1].renderers.Length!=1)continue;
+ var hi=ll[0].renderers[0];var lo=ll[1].renderers[0];
+ if(!hi||!lo||!wanted.Contains(hi.GetInstanceID()))continue;
+ var fid=GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId;
+ if(!jobs.TryGetValue(fid,out var row)||lo.GetInstanceID()!=int.Parse(row[2]))return "Group changed "+g.name;
+ if(hi.sharedMaterial!=lo.sharedMaterial||hi.sharedMaterials.Length!=1||lo.sharedMaterials.Length!=1||hi.HasPropertyBlock()||lo.HasPropertyBlock()){
+    failures.Add(fid+" material");continue;
+ }
+ var meshes=new[]{hi.GetComponent<MeshFilter>().sharedMesh,lo.GetComponent<MeshFilter>().sharedMesh};
+ if(meshes.Any(m=>!m.isReadable||m.subMeshCount!=1||m.GetTopology(0)!=MeshTopology.Triangles)){failures.Add(fid+" mesh");continue;}
+ if(g.GetComponentsInParent<Animator>(true).Length>0||g.GetComponentsInParent<Rigidbody>(true).Length>0){failures.Add(fid+" dynamic");continue;}
+ var scale=g.transform.lossyScale;
+ float size=g.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+ var pivot=g.transform.TransformPoint(g.localReferencePoint);
+ float factor=float.Parse(row[4])*1024f/size;
+ int N=Mathf.CeilToInt(Mathf.Max(28f,Mathf.Max(hi.bounds.extents.magnitude,lo.bounds.extents.magnitude)*2.1f*factor+8));
+ if(N>780){failures.Add(fid+" size");continue;}
+ var centre=hi.bounds.center;
+ var points=new[]{meshes[0].vertices,meshes[1].vertices};
+ var ix=new[]{meshes[0].triangles,meshes[1].triangles};
+ var colors=new[]{meshes[0].colors32,meshes[1].colors32};
+ var normals=new[]{meshes[0].normals,meshes[1].normals};
+ for(int i=0;i<2;i++){
+  var mat=(i==0?hi:lo).localToWorldMatrix;
+  for(int j=0;j<points[i].Length;j++){
+   points[i][j]=(mat.MultiplyPoint3x4(points[i][j])-centre)*factor;
+   if(normals[i].Length!=0)normals[i][j]=mat.MultiplyVector(normals[i][j]).normalized;
+  }
+ }
+ var depth=new[]{new float[N*N],new float[N*N]};
+ var shade=new[]{new int[N*N],new int[N*N]};
+ var buffer=new Vector3[Mathf.Max(points[0].Length,points[1].Length)];
+ int[] around={-1,1,-N,N,-N-1,-N+1,N-1,N+1};
+ var test=new List<string>{fid.ToString()};
+ foreach(var dir in dirs){
+  var u=Vector3.Cross(dir,Mathf.Abs(dir.y)>.9f?Vector3.forward:Vector3.up).normalized;
+  var v=Vector3.Cross(dir,u);
+  for(int level=0;level<2;level++){
+   var p=points[level];var q=ix[level];var z=depth[level];var rgb=shade[level];var norm=normals[level];var col=colors[level];
+   Array.Clear(z,0,z.Length);
+   for(int j=0;j<p.Length;j++)buffer[j]=new Vector3(Vector3.Dot(p[j],u)+N*.5f,Vector3.Dot(p[j],v)+N*.5f,Vector3.Dot(p[j],dir)+N);
+   for(int t=0;t<q.Length;t+=3){
+    int j=q[t];var a=buffer[j];var b=buffer[q[t+1]];var c=buffer[q[t+2]];
+    var l=b-a;var h=c-a;float den=l.x*h.y-l.y*h.x;
+    if(Mathf.Abs(den)<.0000001f)continue;
+    int x0=Mathf.CeilToInt(Mathf.Min(a.x,Mathf.Min(b.x,c.x))),x1=Mathf.FloorToInt(Mathf.Max(a.x,Mathf.Max(b.x,c.x)));
+    int y0=Mathf.CeilToInt(Mathf.Min(a.y,Mathf.Min(b.y,c.y))),y1=Mathf.FloorToInt(Mathf.Max(a.y,Mathf.Max(b.y,c.y)));
+    if(x0<1||x1>=N-1||y0<1||y1>=N-1)return "bounds "+g.name;
+    if(x0>x1||y0>y1)continue;
+    float inv=1f/den;
+    float light=norm.Length>0?0.55f+0.45f*norm[j].y:1;
+    int value=col.Length==0?(int)(255*light):(int)((col[j].r*.25f+col[j].g*.56f+col[j].b*.19f)*light);
+    for(int y=y0;y<=y1;y++){
+     float t1=(y-a.y)*h.x,t2=(y-a.y)*l.x;
+     for(int x=x0;x<=x1;x++){
+      float s=((x-a.x)*h.y-t1)*inv;
+      float w=(t2-(x-a.x)*l.y)*inv;
+      if(s<0||w<0||s+w>1)continue;
+      int k=y*N+x;float d=a.z+l.z*s+h.z*w;
+      if(d>z[k]){z[k]=d;rgb[k]=value;}
+     }
+    }
+   }
+  }
+  int both=0,front=0,back=0,diff=0,miss=0,occl=0,gradient=0;
+  for(int j=N+1;j<N*N-N-1;j++){
+    float a=depth[0][j],b=depth[1][j];
+    if(a==0&&b==0)continue;
+    if(a>0)front++;if(b>0)back++;
+    if(a>0&&b>0){
+       both++;if(Mathf.Abs(a-b)>2)occl++;
+       gradient+=Mathf.Abs(shade[0][j]-shade[1][j]);
+    }else{
+       diff++;var other=a==0?depth[0]:depth[1];bool near=false;
+       foreach(var k in around)if(other[j+k]>0){near=true;break;}
+       if(!near)miss++;
+    }
+  }
+  test.Add(string.Join(",",front,back,both,diff,miss,occl,gradient));
+ }
+ lines.Add(string.Join("\t",test));
+}
+System.IO.File.WriteAllLines(output+"BoardTests.tsv",lines);
+System.IO.File.WriteAllLines(output+"SkipDeck.txt",failures);
+
+if(lines.Count!=2)return "Missing silhouette";
+}

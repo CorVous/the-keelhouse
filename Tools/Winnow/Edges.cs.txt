@@ -1,0 +1,45 @@
+var folder=output+"Edges/";System.IO.Directory.CreateDirectory(folder);
+var results=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Approach",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1536,960,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(1536,960,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.fieldOfView=70;cam.aspect=1.6f;
+ foreach(var p in cuts){
+  var g=p.Key;
+  var id=GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString();
+  float range=g.size*Mathf.Max(Mathf.Abs(g.transform.lossyScale.x),Mathf.Max(Mathf.Abs(g.transform.lossyScale.y),Mathf.Abs(g.transform.lossyScale.z)))*QualitySettings.lodBias/(p.Value[0].screenRelativeTransitionHeight*2*Mathf.Tan(35*Mathf.Deg2Rad));
+  var center=g.transform.TransformPoint(g.localReferencePoint);
+  var heading=(new Vector3(55,0,109)-new Vector3(center.x,0,center.z)).normalized;
+  int j=0;
+  foreach(var dir in new[]{(heading+.13f*Vector3.up).normalized,(Quaternion.Euler(0,93,0)*heading+.51f*Vector3.up).normalized}){
+   host.transform.position=center+dir*range;host.transform.LookAt(center);
+   Color32[] baseFrame=null;
+   try{
+    for(int k=0;k<2;k++){
+      g.ForceLOD(k);cam.Render();RenderTexture.active=rt;
+      img.ReadPixels(new Rect(0,0,1536,960),0,0,false);img.Apply();
+      var pixels=img.GetPixels32();
+      System.IO.File.WriteAllBytes(folder+id+"-"+j+"-"+k+".jpg",ImageConversion.EncodeToJPG(img,97));
+      if(k==0)baseFrame=pixels;
+      else{
+        int count=0,total=0,big=0,peak=0;
+        for(int t=0;t<pixels.Length;t++){
+         var c=pixels[t];var b=baseFrame[t];
+         int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+         total+=d;if(d>20)count++;if(d>60)big++;if(d>peak)peak=d;
+        }
+        results.Add(string.Join("\t",id,j,changes[id][6],range,total,count,big,peak));
+      }
+    }
+   }finally{g.ForceLOD(-1);}
+   j++;
+  }
+ }
+ System.IO.File.WriteAllLines(folder+"Test.tsv",results);
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(host);
+}

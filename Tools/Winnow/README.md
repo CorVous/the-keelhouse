@@ -1,0 +1,7 @@
+# Channel steps
+
+The two distant boardwalks now carry all six swim ramps, ring posts and lamps. Last Mat already draws both sides of the boards. Keeping one surface per panel provides enough triangles to restore the six ramps. Foot and swimming collision stays separate.
+
+Against c29dc30b, Stats and Levels record the clean scene. Measure uses the existing Horizon recorder with @PHASE@ set to Before and After. Run select_lod.py from the project root after Before. Silhouettes estimates coverage on six orthographic masks with depth and a simple vertex tone estimate. Run choose.py for the subset used here. Export and boards.py reconstruct the steps from both sets of buffers. The procedural indices depend on the original layout. Refresh instance IDs in a new Unity session.
+
+Review.cs.txt takes @CHECK@ false and one editor block at // ACTION. DeckTest forces only the two board meshes to their distant levels at the quay for comparison. Edges switches each proposed distance pair from two directions. Trial captures real camera selection. Check compares both deck outlines. Save applies once on the original scene. With @CHECK@ true, Check and Measure check the fitted version. Unity recalculated the LOD bounds on seven of the groups. verify.py compares the scene at this revision, coverage and counts. No runtime scripts, shader changes or extra culling. Editor selections do not predict headset performance.
