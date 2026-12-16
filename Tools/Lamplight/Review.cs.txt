@@ -1,0 +1,34 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplight/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var phase="Initial";
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "comparison failed";
+var ls=roots.SelectMany(g=>g.GetComponentsInChildren<Light>(true)).Select(c=>c.name+" "+c.transform.position+" "+c.color+" "+c.type+" "+c.lightmapBakeType+" "+c.range+" "+c.enabled).ToArray();System.IO.File.WriteAllLines(outdir+"UnityLights.txt",ls);
+System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Lamplight/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Lamplight",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(432,243,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(432*3,243*4,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ int k=0; foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,432,243),k%3*432,(3-(k%12)/3)*243,false);k++;if(k%12!=0&&k<views.Length)continue;pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+k+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+return new {scene.isDirty,sky=RenderSettings.skybox?RenderSettings.skybox.name:"-",sun=RenderSettings.sun?RenderSettings.sun.transform.forward.ToString():"unset"};

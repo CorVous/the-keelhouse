@@ -1,0 +1,11 @@
+GameObject holder=null;
+try{
+ holder=EditorUtility.CreateGameObjectWithHideFlags(label,HideFlags.HideAndDontSave);
+ holder.AddComponent<MeshFilter>().sharedMesh=meshLens;holder.AddComponent<MeshRenderer>().sharedMaterial=glass;
+ for(int i=0;i<3;i++){teal[i].transform.position=points[i];teal[i].UpdateTransform();}
+ // CAM
+ return new {lights=add.Count,lenses=tri.Count/3};
+}finally{
+ for(int i=0;i<3;i++){teal[i].transform.position=source[i];teal[i].UpdateTransform();}
+ if(holder)UnityEngine.Object.DestroyImmediate(holder);UnityEngine.Object.DestroyImmediate(meshLens);
+}

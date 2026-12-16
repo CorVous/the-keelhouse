@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplight/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var points=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.PointLightVolumeInstance>(true)).ToArray();
+var report=new List<string>();
+foreach(var l in points)report.Add(string.Join("\t",l.name,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.IsActive,l.RegistryOrder,l.SquaredRange,(l.LightVolumeManager&&l.LightVolumeManager.PointLightVolumeInstances.Contains(l))));
+System.IO.File.WriteAllLines(outdir+"Point.tsv",report);
+report.Clear();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Where(t=>t.enabled&&t.bounds.Intersects(new Bounds(new Vector3(73,18,-211),new Vector3(77,69,120)))&&t.bounds.size.x<200&&t.bounds.size.z<360&&t.name!="Gossamer long view"&&t.name!="Horizon detail")){
+ var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh||!f.sharedMesh.isReadable)continue;
+ var m=f.sharedMesh;var c=m.colors32;var v=m.vertices;
+ var cols=c.GroupBy(a=>a).OrderByDescending(a=>a.Count()).Take(18).Select(a=>a.Key.ToString()+":"+a.Count());
+ report.Add(r.name+" "+r.sharedMaterial.name+" "+r.sharedMaterial.shader.name+" "+string.Join(" ",cols));
+ if(r.name.StartsWith("14 Eight")||r.name.Contains("lights")){
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+r.name+".raw"))){
+ for(int j=0;j<c.Length;j++){var p=f.transform.TransformPoint(v[j]);w.Write(p.x);w.Write(p.y);w.Write(p.z);w.Write(c[j].r);w.Write(c[j].g);w.Write(c[j].b);w.Write(c[j].a);}}
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Colour.tsv",report);return points.Length;

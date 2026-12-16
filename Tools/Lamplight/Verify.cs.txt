@@ -1,0 +1,10 @@
+var registered=manager.PointLightVolumeInstances;
+if(registered.Length!=53||registered.Distinct().Count()!=53||registered.Any(l=>!l||!l.IsActive||!l.isActiveAndEnabled||l.LightType!=0||l.LightVolumeManager!=manager||Vector3.Distance(l.transform.position,l.Position)>.001f||l.Intensity<=0))throw new Exception("inactive or mismatched registry");
+var output=new List<string>();
+foreach(var p in points.Concat(add)){
+ var l=registered.Single(c=>(c.Position-p).sqrMagnitude<.0001f);
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l);
+ if(!u||!u.enabled||!u.programSource)throw new Exception("unbound "+l.name);
+ output.Add(string.Join("\t",l.name,l.RegistryOrder,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.SquaredRange));
+}
+System.IO.File.WriteAllLines(outdir+phase+"Point.tsv",output);

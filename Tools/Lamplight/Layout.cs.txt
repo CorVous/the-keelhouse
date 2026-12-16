@@ -1,0 +1,92 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplight/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+string phase="@phase@";
+var manager=roots.SelectMany(g=>g.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var originals=manager.PointLightVolumeInstances.ToArray();
+var world=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.enabled).ToArray();
+var glass=world.Single(x=>x.name=="07 Cradles lights").sharedMaterial;
+var rig=world.Single(x=>x.name.StartsWith("14 Eight live cradles")).transform.parent;
+var points=new[]{new Vector3(65,2,-220),new Vector3(96,7.58f,-244),new Vector3(83,3.8f,-201)};
+var radii=new[]{9.5f,8.3f,3.2f};var levels=new[]{10.7f,15f,6.9f};
+var teal=points.Select((p,i)=>originals.Single(c=>c.name=="Local glow "+(18+i))).ToArray();
+var source=teal.Select(c=>c.transform.position).ToArray();
+if(!manager.LightVolumeAtlas||teal.Any(c=>!c.IsActive||!c.enabled||c.LightType!=0||c.Color.b<.85f))return "Check current rig";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Lamplight.asset";
+var label="Sounding lenses";
+var add=new List<Vector3>();
+foreach(var r in world.Where(r=>r.name.StartsWith("Inlay Glass ")||new[]{"03 Pools lights","05 Slip lights","07 Cradles lights","09 West return lights","19 Cliff stair lights"}.Contains(r.name)).OrderBy(r=>r.name)){
+ var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+ var colors=mesh.colors32;var vertices=mesh.vertices;
+ var queue=Enumerable.Range(0,vertices.Length).Where(j=>r.name.StartsWith("Inlay Glass ")||colors[j].a<15).Select(j=>r.transform.TransformPoint(vertices[j])).ToList();
+ while(queue.Count>0){
+  var seed=queue[0];var group=queue.Where(p=>(p-seed).sqrMagnitude<.95f).ToArray();
+  queue.RemoveAll(p=>(p-seed).sqrMagnitude<.95f);
+  var b=new Bounds(seed,Vector3.zero);foreach(var p in group)b.Encapsulate(p);
+  if(!originals.Take(21).Any(c=>(c.Position-b.center).sqrMagnitude<.09f))add.Add(b.center);
+ }
+}
+if(add.Count!=32||!originals.Take(21).All(c=>c&&c.LightVolumeManager==manager))return "Mismatched fixtures "+add.Count;
+var rows=new List<string>();
+foreach(var p in points.Concat(add)){
+ var h=Physics.RaycastAll(p+Vector3.up*.05f,Vector3.down,10,~0,QueryTriggerInteraction.Ignore).OrderBy(a=>a.distance).FirstOrDefault();
+ rows.Add(p+"\t"+(h.collider?h.collider.name:"water")+"\t"+(h.collider?p.y-h.point.y:100));
+}
+System.IO.File.WriteAllLines(outdir+phase+"Sites.tsv",rows);
+var vtx=new List<Vector3>();var col=new List<Color32>();var tri=new List<int>();
+Color32 metal=new Color32(41,56,61,255),brass=new Color32(197,137,67,255),rust=new Color32(159,72,41,255),ceramic=new Color32(201,203,178,255),aqua=new Color32(55,178,204,5),white=new Color32(95,208,215,5);
+Vector3 axis(float a)=>new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 k){
+ int j=vtx.Count;vtx.AddRange(new[]{a,b,c,d});col.AddRange(new[]{k,k,k,k});if((b-c).sqrMagnitude>1e-10f)tri.AddRange(new[]{j,j+1,j+2});tri.AddRange(new[]{j,j+2,j+3});
+}
+void Rod(Vector3 a,Vector3 b,float rad,Color32 tint,int n=8){
+ var line=(b-a).normalized;var x=Vector3.Cross(line,Mathf.Abs(line.y)>.95f?Vector3.forward:Vector3.up).normalized;var z=Vector3.Cross(line,x);
+ Vector3 D(int k)=>rad*(x*Mathf.Cos(k*Mathf.PI*2/n)+z*Mathf.Sin(k*Mathf.PI*2/n));
+ for(int k=0;k<n;k++)Face(a+D(k),a+D(k+1),b+D(k+1),b+D(k),tint);
+}
+for(int i=0;i<3;i++){
+ var p=points[i];float r=radii[i],scale=i==2?.66f:1;var up=Vector3.up;
+ var ring=new Vector3(p.x,levels[i]-.9f*r,p.z);
+ Vector3 At(float a,float radius,float y)=>p+scale*(axis(a)*radius+y*up);
+ // Stacked Fresnel lens between two enamel caps and a vented metal guard.
+ float tau=2*Mathf.PI;
+ void band(float y0,float r0,float y1,float r1,Color32 paint){
+  for(int j=0;j<36;j++){
+   float a=j*tau/36,b=(j+1)*tau/36;
+   Face(At(a,r0,y0),At(a,r1,y1),At(b,r1,y1),At(b,r0,y0),paint);
+  }
+ }
+ for(int j=0;j<5;j++){
+  float y=-.18f+j*.072f;
+  band(y,.514f,y+.042f,.584f,j==2?white:aqua);
+  band(y+.042f,.584f,y+.072f,.514f,j%2==0?aqua:white);
+ }
+ foreach(int sign in new[]{-1,1}){
+  var d=(float)sign;
+  band(.18f*d,.504f,.18f*d,.641f,metal);
+  band(.18f*d,.641f,.223f*d,.641f,brass);
+  band(.223f*d,.641f,.244f*d,.607f,metal);
+  band(.244f*d,.607f,.31f*d,.51f,rust);
+  band(.31f*d,.51f,.31f*d,.42f,brass);
+  band(.31f*d,.42f,.274f*d,.38f,metal);
+  band(.274f*d,.38f,.349f*d,.19f,aqua);
+  band(.349f*d,.19f,.355f*d,0,white);
+ }
+ for(int j=0;j<12;j++){
+  float a=j*tau/12;
+  Rod(At(a,.609f,-.19f),At(a,.609f,.19f),.016f*scale,metal);
+  if(j%2!=0)continue;
+  var tip=ring+axis(a)*(.48f*r);
+  var collar=At(a,.603f,.214f);
+  Rod(collar,tip,.047f*scale,metal);
+  Rod(Vector3.Lerp(collar,tip,.05f),Vector3.Lerp(collar,tip,.16f),.065f*scale,brass);
+  Rod(At(a,.604f,-.207f),Vector3.Lerp(collar,tip,.4f),.028f*scale,rust,6);
+  Rod(tip-up*.13f*scale,tip+up*.13f*scale,.095f*scale,brass);
+ }
+}
+var meshLens=new Mesh{name="Lamplight"};meshLens.SetVertices(vtx);meshLens.SetColors(col);meshLens.SetTriangles(tri,0);meshLens.RecalculateNormals();meshLens.RecalculateBounds();
+
+// ACTION

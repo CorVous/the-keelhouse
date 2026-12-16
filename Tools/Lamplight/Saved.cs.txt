@@ -1,0 +1,26 @@
+var audioLog=new List<string>();
+foreach(var a in roots.SelectMany(g=>g.GetComponentsInChildren<AudioSource>(true))){
+ var t=a.transform;var chain=new List<string>();while(t){chain.Insert(0,t.name);t=t.parent;}
+ var obj=a.gameObject;
+ audioLog.Add(string.Join("\t",string.Join("/",chain),a.clip?a.clip.name:"-",a.transform.position.ToString("F2"),a.spatialBlend,a.minDistance,a.maxDistance,a.loop,a.playOnAwake,a.volume,a.isActiveAndEnabled,a.rolloffMode,string.Join(",",obj.GetComponents<Component>().Where(z=>z).Select(z=>z.GetType().Name)),GlobalObjectId.GetGlobalObjectIdSlow(a).targetObjectId));
+}
+System.IO.File.WriteAllLines(outdir+"Audio.tsv",audioLog);
+try{
+var fixture=rig.Find(label);
+if(!fixture||fixture.GetComponent<MeshRenderer>().sharedMaterial!=glass)return "Missing optic";
+var m=fixture.GetComponent<MeshFilter>().sharedMesh;
+if(!m||AssetDatabase.GetAssetPath(m)!=asset||!m.vertices.SequenceEqual(meshLens.vertices)||!m.colors32.SequenceEqual(meshLens.colors32)||!m.triangles.SequenceEqual(meshLens.triangles))return "Geometry mismatch";
+var registered=manager.PointLightVolumeInstances;
+if(registered.Length!=53||registered.Distinct().Count()!=53||registered.Any(l=>!l||!l.IsActive||!l.isActiveAndEnabled||l.LightType!=0||l.LightVolumeManager!=manager||Vector3.Distance(l.transform.position,l.Position)>.001f||l.Intensity<=0))throw new Exception("inactive or mismatched registry");
+var output=new List<string>();
+foreach(var p in points.Concat(add)){
+ var l=registered.Single(c=>(c.Position-p).sqrMagnitude<.0001f);
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l);
+ if(!u||!u.enabled||!u.programSource)throw new Exception("unbound "+l.name);
+ output.Add(string.Join("\t",l.name,l.RegistryOrder,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.SquaredRange));
+}
+System.IO.File.WriteAllLines(outdir+phase+"Point.tsv",output);
+if(!System.IO.File.ReadAllBytes(outdir+"SavePoint.tsv").SequenceEqual(System.IO.File.ReadAllBytes(outdir+phase+"Point.tsv")))return "registration changed";
+ // CAM
+ return new{scene.isDirty,registered=registered.Length,checkedPoints=output.Count,triangles=m.triangles.Length/3};
+}finally{UnityEngine.Object.DestroyImmediate(meshLens);}

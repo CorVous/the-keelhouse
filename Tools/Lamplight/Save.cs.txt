@@ -1,0 +1,47 @@
+if(originals.Length!=21||source[1]!=new Vector3(96,5.4f,-244)||System.IO.File.Exists(asset)||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Original required";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Check.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Live.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Check.unity")))return "Changes since survey";
+var title="Light the cradle lenses, nursery lanterns and cliff stair";
+Undo.IncrementCurrentGroup();var groupId=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(title);
+var pool=originals.ToList();
+void SyncLight(UdonSharp.UdonSharpBehaviour o){
+ UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(o);
+ EditorUtility.SetDirty(o);
+ var backing=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(o);
+ if(!backing||!backing.programSource)throw new Exception(o.name+" missing Udon proxy");
+ EditorUtility.SetDirty(backing);
+}
+void Track(UdonSharp.UdonSharpBehaviour b){
+ Undo.RegisterCompleteObjectUndo(b,title);
+ Undo.RegisterCompleteObjectUndo(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(b),title);
+}
+try{
+ Track(manager);Track(teal[1]);Undo.RegisterCompleteObjectUndo(teal[1].transform,title);
+ teal[1].transform.position=points[1];teal[1].UpdateTransform();SyncLight(teal[1]);
+ var fixture=new GameObject(label);Undo.RegisterCreatedObjectUndo(fixture,title);
+ Undo.SetTransformParent(fixture.transform,rig,title);
+ fixture.AddComponent<MeshFilter>().sharedMesh=meshLens;
+ fixture.AddComponent<MeshRenderer>().sharedMaterial=glass;
+ var root=new GameObject("Lamplight - pool and growing room lanterns");Undo.RegisterCreatedObjectUndo(root,title);Undo.SetTransformParent(root.transform,manager.transform,title);
+ for(int j=0;j<add.Count;j++){
+  var p=add[j];bool walk=p.z< -50;
+  var lightObject=new GameObject((walk?"Guard lamp ":"Orchard lamp ")+(j+1).ToString("00"));
+  lightObject.transform.SetParent(root.transform,false);lightObject.transform.position=p;
+  var l=UdonSharpEditor.UdonSharpUndo.AddComponent<VRCLightVolumes.PointLightVolumeInstance>(lightObject);
+  l.LightVolumeManager=manager;l.RegistryOrder=pool.Count;l.SetParametric();l.SetPointLight();l.SetLightSourceSize(walk?.108f:.139f);
+  l.SetColorAndIntensity(walk?new Color(1,.62f,.24f):new Color(1,.686f,.335f),walk?4.1f:6.2f);
+  l.UpdateTransform();SyncLight(l);pool.Add(l);
+ }
+ manager.PointLightVolumeInstances=pool.ToArray();SyncLight(manager);
+ // VERIFY
+ if(fixture.transform.position.sqrMagnitude>.0001f||fixture.transform.lossyScale!=Vector3.one||fixture.transform.rotation!=Quaternion.identity)throw new Exception("lens transform");
+ if(!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path)))throw new Exception("Scene edited on disk");
+ AssetDatabase.CreateAsset(meshLens,asset);AssetDatabase.SaveAssetIfDirty(meshLens);
+ if(AssetDatabase.LoadAssetAtPath<Mesh>(asset)!=meshLens)throw new Exception("Mesh import");
+ EditorUtility.SetDirty(fixture.GetComponent<MeshFilter>());
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(groupId);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ return new{count=pool.Count,scene.isDirty,fixtures=add.Count};
+}catch(Exception e){
+ Undo.RevertAllDownToGroup(groupId);if(meshLens&&!AssetDatabase.Contains(meshLens))UnityEngine.Object.DestroyImmediate(meshLens);return e.ToString();
+}
