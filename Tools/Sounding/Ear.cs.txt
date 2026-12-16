@@ -1,0 +1,165 @@
+    // Two spun bells. Each seam ends in a shallow scallop on the rolled lip.
+    var eaGreen=C(0x216461); var eaJade=C(0x438e83); var eaDark=C(0x123c40);
+    var eaIron=C(0x242e31); var eaBlack=C(0x17181d); var eaLeather=C(0x492a25);
+    var eaWood=C(0x773c2a); var eaEdge=C(0x9c5634); var eaBone=C(0xefd9ab);
+    var eaGold=C(0xce9150); var eaLight=C(0xeab96c); var eaOxide=C(0x844429);
+    var eaRed=C(0xea583b); var eaUp=P(0,1,0); var eaFront=P(0,0,-1);
+    void EaPipe(float r,Color32 shade,params Vector3[] path){
+        for(int k=1;k<path.Length;k++)Tube(path[k-1],path[k],r,r,shade,7);
+    }
+    foreach(int eaS in new[]{-1,1}){
+        float eaX=1.53f*eaS;
+        var eaRoot=P(eaX,3.11f,1.01f);
+        var eaAim=P(.202f*eaS,eaS<0?.22f:.095f,-1).normalized;
+        var eaAcross=Vector3.Cross(eaAim,eaUp).normalized;
+        var eaHigh=Vector3.Cross(eaAcross,eaAim);
+        var eaDepth=new[]{0f,.35f,.77f,1.12f,1.4f,1.59f,1.72f,1.766f,1.811f,1.82f,1.776f,1.707f,1.56f,1.37f,1.09f,.75f,.33f,0f};
+        var eaRadius=new[]{.102f,.132f,.211f,.354f,.591f,.886f,1.102f,1.19f,1.201f,1.233f,1.259f,1.215f,.958f,.652f,.409f,.263f,.185f,.148f};
+        var eaFinish=new[]{eaBlack,C(0x45251e),eaOxide,C(0x9d542c),C(0xb8753e),eaGold,eaOxide,eaLight,eaBone,eaGold,eaOxide,eaJade,eaGreen,eaGreen,eaDark,eaOxide,eaGold};
+        Vector3 EaBell(int j,float t){
+            float a=t*Mathf.PI/24,flute=(1-Mathf.Cos(12*a))*.5f;
+            float r=eaRadius[j];
+            return eaRoot+eaAim*(eaDepth[j]+.051f*r*r*flute)
+                +(eaHigh*Mathf.Cos(a)+eaAcross*Mathf.Sin(a))*(r+.035f*r*r*flute);
+        }
+        for(int i=0;i<48;i++){
+            for(int j=0;j<eaFinish.Length;j++){
+                var tint=eaFinish[j];
+                if(i%4==0 && j==5)tint=C(0xdba258);
+                if(i%4==3 && j==4)tint=C(0xaa6739);
+                Quad(EaBell(j,i),EaBell(j+1,i),EaBell(j+1,i+1),EaBell(j,i+1),tint);
+            }
+            if(i%4==0){
+                for(int j=3;j<=5;j++)
+                    Quad(EaBell(j,i-.093f)+eaAim*.009f,EaBell(j+1,i-.093f)+eaAim*.009f,
+                         EaBell(j+1,i+.093f)+eaAim*.009f,EaBell(j,i+.093f)+eaAim*.009f,eaLight);
+                var stud=EaBell(6,i);
+                Tube(stud,stud+eaAim*.034f,.032f,.021f,eaDark,6);
+            }
+        }
+        Tube(eaRoot-eaAim*.1f,eaRoot+eaAim*.009f,.16f,.15f,eaBlack,12);
+        Tube(eaRoot+eaAim*.23f,eaRoot+eaAim*.29f,.201f,.206f,eaLight,12);
+
+        // Split yoke and flanged bearing, with paired copper lines to the desk.
+        Vector3 EaPost(float y)=>P(eaX,y,.64f);
+        void EaTurn(float a,float b,float r,float q,Color32 tint){
+            Tube(EaPost(a),EaPost(b),r,q,tint,12);
+        }
+        EaTurn(0,.12f,.536f,.51f,eaIron);
+        EaTurn(.12f,.26f,.435f,.297f,eaGreen);
+        EaTurn(.26f,.32f,.308f,.308f,eaGold);
+        EaTurn(.32f,1.53f,.254f,.126f,eaGreen);
+        EaTurn(1.47f,1.56f,.197f,.197f,eaGold);
+        EaTurn(1.56f,1.78f,.171f,.23f,eaDark);
+        Box(EaPost(.136f),P(.79f,.272f,.79f));
+        Box(EaPost(1.092f),P(.362f,1.64f,.362f));
+        for(int i=0;i<8;i++){
+            var foot=EaPost(.117f)+.463f*P(Mathf.Cos(i*.785398f),0,Mathf.Sin(i*.785398f));
+            Tube(foot,foot+eaUp*.053f,.037f,.034f,eaGold,6);
+        }
+        var eaBearing=eaRoot+eaAim*.415f;
+        Tube(eaBearing-eaAcross*.51f,eaBearing+eaAcross*.51f,.11f,.11f,eaOxide,10);
+        foreach(int d in new[]{-1,1}){
+            var end=eaBearing+eaAcross*(d*.402f);
+            var knee=end-eaUp*.94f;
+            Beam(EaPost(1.715f),knee,.19f,.18f,eaGreen);
+            Beam(knee-eaUp*.05f,end,.158f,.17f,eaGreen);
+            Beam(knee+eaFront*.087f,end+eaFront*.087f,.044f,.018f,eaJade);
+            Tube(end-eaAcross*(d*.094f),end+eaAcross*(d*.09f),.193f,.193f,eaDark,12);
+            Tube(end+eaAcross*(d*.09f),end+eaAcross*(d*.14f),.153f,.13f,eaGold,12);
+            Tube(end+eaAcross*(d*.14f),end+eaAcross*(d*.181f),.072f,.068f,eaRed,6);
+        }
+        var eaJoint=EaPost(1.73f);
+        Tube(eaJoint,eaJoint+eaFront*.235f,.172f,.159f,eaOxide,12);
+        Tube(eaJoint+eaFront*.235f,eaJoint+eaFront*.261f,.121f,.121f,eaGold,12);
+        for(int i=0;i<6;i++){
+            var rivet=eaJoint+eaFront*.258f+.083f*P(Mathf.Cos(i*1.0472f),Mathf.Sin(i*1.0472f),0);
+            Tube(rivet,rivet+eaFront*.027f,.019f,.016f,eaIron,6);
+        }
+        EaPipe(.086f,eaGold,eaRoot,P(eaX,3.07f,1.35f),P(eaX,2.925f,1.5f),P(eaX,2.68f,1.54f),
+            P(eaX,1.52f,1.43f),P(eaX*.83f,1.18f,1.32f),P(eaX*.35f,.72f,.62f),P(eaX*.32f,.72f,-.49f));
+        Tube(P(eaX,2.42f,1.515f),P(eaX,2.51f,1.524f),.112f,.112f,eaOxide,10);
+    }
+
+    // Mahogany trestle with two shallow instrument drawers.
+    Plinth(P(0,.901f,-.787f),P(2.39f,.098f,.96f),eaWood);
+    Plinth(P(0,.917f,-1.269f),P(2.38f,.014f,.01f),eaGold);
+    Plinth(P(0,.742f,-.783f),P(2.19f,.226f,.831f),eaDark);
+    Plinth(P(0,.211f,-.576f),P(2,.087f,.106f),eaGreen);
+    Box(P(0,.477f,-.78f),P(2.24f,.954f,.905f));
+    foreach(int s in new[]{-1,1}){
+        Plinth(P(.542f*s,.744f,-1.205f),P(1.037f,.17f,.038f),eaEdge);
+        Plinth(P(.542f*s,.744f,-1.232f),P(.25f,.046f,.038f),eaGold);
+        foreach(float z in new[]{-1.098f,-.468f}){
+            var p=P(s*.984f,0,z);
+            Tube(p,p+eaUp*.69f,.051f,.085f,eaGreen,8);
+            Tube(p,p+eaUp*.079f,.069f,.065f,eaOxide,8);
+        }
+        Plinth(P(.984f*s,.211f,-.783f),P(.095f,.088f,.71f),eaGreen);
+    }
+
+    // Inclined paper transport. A short crack followed by a decaying double echo.
+    Vector3 EaChart(float x,float z,float h=0)=>P(x,1.019f+.36f*z+h,-1.166f+z);
+    Beam(EaChart(0,-.03f,-.045f),EaChart(0,.722f,-.045f),1.17f,.087f,eaDark);
+    Plinth(P(0,1.078f,-.499f),P(1.079f,.256f,.126f),eaGreen);
+    Beam(EaChart(0,0),EaChart(0,.688f),.913f,.013f,eaBone);
+    for(int i=0;i<=16;i++){
+        float x=(i-8)*.054f;
+        Beam(EaChart(x,.02f,.008f),EaChart(x,.662f,.008f),i%4==0?.004f:.002f,.002f,C(0xcba778));
+    }
+    foreach(int s in new[]{-1,1}){
+        float x=s*.46f;
+        Tube(EaChart(x,-.019f),EaChart(x,.704f),.043f,.043f,eaBone,10);
+        foreach(float z in new[]{-.021f,.702f})
+            Tube(EaChart(x,z-.021f),EaChart(x,z+.021f),.055f,.055f,eaGold,10);
+        float row=.34f+s*.138f;
+        Vector3 EaTrace(int i){
+            float t=i-(s<0?13:17);
+            float amp=.007f+(t<0?0:.113f*Mathf.Exp(-t*.095f))+(t<22?0:.062f*Mathf.Exp((22-t)*.145f));
+            return EaChart(-.424f+i*.01325f,row+amp*Mathf.Sin(t*1.51f),.014f);
+        }
+        for(int i=0;i<64;i++){
+            var a=EaTrace(i);var b=EaTrace(i+1);
+            var w=Vector3.Cross(P(0,1,-.36f),b-a).normalized*.004f;
+            Quad(a-w,b-w,b+w,a+w,s<0?eaRed:eaDark);
+        }
+        var hinge=EaChart(.539f,row+.093f,.057f);
+        Tube(hinge-eaUp*.06f,hinge+eaUp*.032f,.034f,.027f,eaGold,8);
+        Beam(hinge,EaTrace(64),.017f,.018f,eaOxide);
+        Tube(EaTrace(64),EaTrace(64)+eaUp*.037f,.012f,.02f,s<0?eaRed:eaIron,7);
+    }
+
+    // A spring headset hung from a turned peg. Padded cups face one another.
+    var eaPeg=P(-.871f,.95f,-.568f);
+    Tube(eaPeg,eaPeg+eaUp*.461f,.023f,.023f,eaGold,8);
+    Tube(eaPeg,eaPeg+eaUp*.047f,.096f,.067f,eaGreen,10);
+    Tube(eaPeg+eaUp*.449f,eaPeg+eaUp*.449f+eaFront*.249f,.027f,.027f,eaWood,8);
+    var eaCenter=P(-.871f,1.225f,-.755f);
+    Vector3 EaBand(int i)=>eaCenter+P(.139f*Mathf.Sin(i*.2244f),.204f*Mathf.Cos(i*.2244f),0);
+    for(int i=-8;i<8;i++)Beam(EaBand(i),EaBand(i+1),.046f,.019f,Mathf.Abs(i)<5?eaLeather:eaGold);
+    foreach(int s in new[]{-1,1}){
+        Vector3 EaPad(float x)=>eaCenter+P(s*x,-.068f,0);
+        Tube(EaPad(.162f),EaPad(.112f),.043f,.081f,eaGreen,12);
+        Tube(EaPad(.116f),EaPad(.102f),.084f,.084f,eaLight,12);
+        Tube(EaPad(.102f),EaPad(.061f),.082f,.074f,eaLeather,12);
+        Tube(EaPad(.061f),EaPad(.057f),.051f,.051f,eaBlack,10);
+    }
+    EaPipe(.009f,eaBlack,P(-1.01f,1.14f,-.762f),P(-1.03f,.964f,-.914f),P(-.98f,.963f,-1.102f),
+        P(-.82f,.963f,-1.16f),P(-.697f,.963f,-1.03f),P(-.541f,1.093f,-.892f));
+
+    // Pocket journal with a cloth spine, pencil and the last of the coffee.
+    Plinth(P(.861f,.959f,-1.019f),P(.304f,.018f,.371f),eaLeather);
+    Plinth(P(.861f,.984f,-1.019f),P(.291f,.033f,.356f),eaBone);
+    Plinth(P(.861f,1.006f,-1.019f),P(.304f,.012f,.371f),eaGreen);
+    Plinth(P(.722f,.983f,-1.019f),P(.04f,.066f,.371f),eaDark);
+    Plinth(P(.932f,1.013f,-1.019f),P(.014f,.004f,.372f),eaLeather);
+    Plinth(P(.804f,.985f,-1.217f),P(.022f,.005f,.06f),eaRed);
+    var eaNib=P(.785f,1.024f,-1.143f);
+    Tube(eaNib,P(.941f,1.024f,-.938f),.009f,.009f,eaRed,6);
+    Tube(eaNib,eaNib+P(-.018f,0,-.024f),.009f,.001f,eaBone,6);
+    var eaMug=P(.893f,.95f,-.581f);
+    Tube(eaMug,eaMug+eaUp*.151f,.075f,.085f,eaBone,14);
+    Tube(eaMug+eaUp*.15f,eaMug+eaUp*.161f,.088f,.088f,eaGreen,14);
+    Tube(eaMug+eaUp*.161f,eaMug+eaUp*.162f,.078f,.078f,eaLeather,14);
+    EaPipe(.013f,eaBone,eaMug+P(.076f,.126f,0),eaMug+P(.139f,.12f,0),
+        eaMug+P(.146f,.062f,0),eaMug+P(.073f,.033f,0));

@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sounding/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+var path="Assets/Nightjar/Keelhouse/Transit/Echo.wav";
+AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+var imp=(AudioImporter)AssetImporter.GetAtPath(path);
+var settings=imp.defaultSampleSettings;
+settings.compressionFormat=AudioCompressionFormat.Vorbis;settings.quality=.65f;settings.loadType=AudioClipLoadType.CompressedInMemory;
+settings.sampleRateSetting=AudioSampleRateSetting.PreserveSampleRate;
+imp.defaultSampleSettings=settings;imp.SaveAndReimport();
+var clip=AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+return new{clip.frequency,clip.channels,clip.length,scene.isDirty};

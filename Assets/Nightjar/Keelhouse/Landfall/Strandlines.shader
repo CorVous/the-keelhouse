@@ -3,6 +3,7 @@ Shader "Nightjar/Strandlines"
  Properties {
   [NoScaleOffset] _Rock ("Exposed stone",2D)="grey"{}
   [NoScaleOffset] _Vein ("Reef veins",2D)="grey"{}
+  [NoScaleOffset] _Shelter ("Beach sky visibility",2D)="white"{}
  }
  SubShader {
   Tags {"RenderType"="Opaque" "Queue"="Geometry"}
@@ -14,7 +15,7 @@ Shader "Nightjar/Strandlines"
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
    #include "Assets/Nightjar/Daywatch.cginc"
-   sampler2D _Rock,_Vein;
+   sampler2D _Rock,_Vein,_Shelter;
    struct Input {float4 p:POSITION;float3 n:NORMAL;float4 data:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID};
    struct V {float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float4 data:TEXCOORD2; UNITY_VERTEX_OUTPUT_STEREO};
    V vert(Input a) {
@@ -85,6 +86,12 @@ Shader "Nightjar/Strandlines"
     float sky=n.y*.5+.5;
     float3 light=lerp(float3(.128,.186,.24),float3(.49,.609,.71),sky)*faceLight+float3(1.57,1.24,.84)*saturate(dot(sun,n))*lerp(faceLight,i.data.w,smoothstep(.54,.98,dot(sun,normalize(float3(.63,.53,-.567)))));
     float3 col=stone*light;
+    // Local sky visibility under the stranded shell and its scattered plates.
+    float2 island=(p.xz-float2(1200,4448))/float2(512,256);
+    if(all(abs(island-.5)<.5)&&p.y<14){
+     float cover=1-tex2Dlod(_Shelter,float4(island,0,max(0,log2(max(1,dist*.012))))).r;
+     col*=1-cover*float3(.82,.73,.61)*saturate((14-p.y)*.25);
+    }
     col=lerp(col,float3(.025,.113,.125),.77*saturate((-p.y-.6)/5));
     float warm=pow(saturate(dot(ray,sun)),4);
     float3 air=lerp(float3(.29,.467,.608),float3(.704,.597,.478),warm);

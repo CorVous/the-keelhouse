@@ -1,0 +1,61 @@
+var shoreline=coast.GetComponent<MeshRenderer>();
+var sand=shoreline.sharedMaterial;
+var shadow=saved?sand:new Material(sand);
+Texture2D skyMap=saved?(Texture2D)sand.GetTexture("_Shelter"):null;
+void Sky(){
+ const int W=1024,H=512;
+ var holder=new float[W*H];
+ foreach(var mr in district.GetComponentsInChildren<MeshRenderer>()){
+  var m=mr.GetComponent<MeshFilter>().sharedMesh;
+  var v=m.vertices;
+  for(int j=0;j<v.Length;j++){
+   var p=mr.transform.TransformPoint(v[j]);
+   v[j]=P((p.x-1200)*2-.5f,(p.z-4448)*2-.5f,p.y);
+  }
+  var id=m.triangles;
+  for(int j=0;j<id.Length;j+=3){
+   var a=v[id[j]];var b=v[id[j+1]];var c=v[id[j+2]];
+   var ab=b-a;var ac=c-a;float area=ab.x*ac.y-ab.y*ac.x;
+   if(Mathf.Abs(area)<.00001f)continue;
+   int x1=Mathf.Max(0,(int)Mathf.Min(a.x,b.x,c.x)),x2=Mathf.Min(W-1,(int)Mathf.Max(a.x,b.x,c.x));
+   int y1=Mathf.Max(0,(int)Mathf.Min(a.y,b.y,c.y)),y2=Mathf.Min(H-1,(int)Mathf.Max(a.y,b.y,c.y));
+   for(int y=y1;y<=y2;y++)for(int x=x1;x<=x2;x++){
+    float u=((x-a.x)*ac.y-(y-a.y)*ac.x)/area;
+    float r=((y-a.y)*ab.x-(x-a.x)*ab.y)/area;
+    if(u<0||r<0||u+r>1)continue;
+    float h=a.z+u*ab.z+r*ac.z;
+    if(h<-.42f)continue;
+    holder[x+y*W]=1;
+   }
+  }
+ }
+ float[] Blur(float[] input,int radius){
+  var aa=new float[input.Length];var bb=new float[input.Length];
+  for(int i=0;i<H;i++){
+   float sum=0;
+   for(int x=-radius;x<W;x++){
+    if(x+radius<W)sum+=input[x+radius+i*W];
+    if(x>radius)sum-=input[x-radius-1+i*W];
+    if(x>=0)aa[x+i*W]=sum/(2*radius+1);
+   }
+  }
+  for(int x=0;x<W;x++){
+   float sum=0;
+   for(int y=-radius;y<H;y++){
+    if(y+radius<H)sum+=aa[x+(y+radius)*W];
+    if(y>radius)sum-=aa[x+(y-radius-1)*W];
+    if(y>=0)bb[x+y*W]=sum/(2*radius+1);
+   }
+  }
+  return bb;
+ }
+ var a1=Blur(holder,1);var b1=Blur(Blur(a1,4),4);var c1=Blur(Blur(b1,17),17);
+ var density=new byte[holder.Length];
+ for(int j=0;j<density.Length;j++)
+  density[j]=(byte)Mathf.Clamp(255-67*holder[j]-44*a1[j]-66*b1[j]-73*c1[j],0,255);
+ skyMap=new Texture2D(W,H,TextureFormat.R8,true,true);
+ skyMap.name="Strand shade";skyMap.wrapMode=TextureWrapMode.Clamp;
+ skyMap.SetPixelData(density,0);skyMap.Apply(true,false);
+ shadow.name="Shell sands";shadow.SetTexture("_Shelter",skyMap);
+ shoreline.sharedMaterial=shadow;
+}

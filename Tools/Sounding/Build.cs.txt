@@ -1,0 +1,175 @@
+part=Child(district,"The receiver",baseAt,benchAngle);
+Ear();
+var corners=new[]{P(-3.7f,0,-2.7f),P(3.7f,0,-2.7f),P(3.7f,0,2.3f),P(-3.7f,0,2.3f)};
+for(int i=0;i<4;i++){
+ var a=corners[i];var b=corners[(i+1)%4];int n=12;
+ Vector3 Fringe(Vector3 d){
+  d.y=Ground(part.TransformPoint(d))-baseAt.y-.008f;
+  return d;
+ }
+ Vector3 Outer(Vector3 d)=>P(d.x*1.52f,0,d.z*1.86f);
+ solid=true;
+ Tri(Vector3.zero,a,b,C(0x806853));
+ for(int j=0;j<n;j++){
+  var s=Vector3.Lerp(a,b,j/(float)n);var t=Vector3.Lerp(a,b,(j+1)/(float)n);
+  Quad(s,t,Fringe(Outer(t)),Fringe(Outer(s)),C(j%4==0?0x9c8265:0x977e63));
+ }
+ solid=false;
+}
+Fit(Seal());
+// Weathered chamber arches, a broken stretch down to the sea.
+for(int j=0;j<12;j++){
+ float x=1449-j*16.7f+3.7f*Sin(j*2.7f);
+ float z=4598+.11f*(1449-x)+5*Sin(.49f*j);
+ float h=9+17*Mathf.Pow(Sin(.28f*j+.2f),2);
+ foreach(int side in new[]{-1,1}){
+  if((side==1&&(j==3||j==7||j==9))||(side<0&&(j==1||j==6)))continue;
+  bool broken=(side==1&&j%4==0)||(side==-1&&j%3==2);
+  var at=Beach(x+side*Sin(j*2)*2.6f,z+side*(10+j*.42f));
+  if(at.y<-.5f)continue;
+  if(j==9&&side<0)at=Beach(1306,4593);
+  part=Child(district,"Septum "+j+(side<0?" sea":" land"),at,Quaternion.Euler(0,(side>0?180:0)+14*Sin(j*1.8f+side),0));
+  Flute(7*j+side,h*(broken?.31f:(side>0?1:.79f)),(broken?3.6f:side>0?14.8f:7f)+Sin(j),1.52f+.053f*h,side*(3.8f+4*Sin(j*.44f)),broken);Calcite();
+ }
+}
+var wrackSet=new Mesh[3];var rng=new System.Random(717);
+float Pick(float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rng.NextDouble());
+int colonies=0;
+for(int k=0;k<69;k++){
+ float x=Pick(1251,1682),z=Pick(4569,4661);
+ if(k<29){
+  z=4494;
+  while(z<4635&&(!coast.Raycast(new Ray(P(x,100,z),Vector3.down),out var edge,150)||edge.point.y<-.28f))z+=1.32f;
+  z+=Pick(0,6);
+ }else if(k<55){
+  var near=district.GetChild(rng.Next(2,21)).position;
+  x=near.x+Pick(-5,5);z=near.z+Pick(-5,5);
+ }else if(k<64){x=Pick(1578,1656);z=Pick(4543,4577);}
+ var p=Beach(x,z);
+ if(live.Any(o=>o.transform.parent==district&&(o.transform.position-p).sqrMagnitude<3.75f))continue;
+ if(p.y<-.49f||p.y>10||Vector3.Distance(baseAt,p)<7||Mathf.Abs(x-1494)<9)continue;
+ int variant=p.y>2.6f?2:p.y>.64f?1:k%2;
+ part=Child(district,new[]{"Kelpline","Rock pool","Salt meadow"}[variant],p-upAxis*.064f,Quaternion.Euler(0,Pick(0,360),0));
+ part.localScale=Vector3.one*Pick(.86f,1.84f);
+ if(!wrackSet[variant]){Wrack(variant);wrackSet[variant]=Seal();}
+ Fit(wrackSet[variant]);colonies++;
+}
+notes.Add("Colonies "+colonies);
+
+// Pebble beaches shelter patches of saltwort. Leave the drift path bare.
+for(int cell=0;cell<7;cell++){
+ float bx=1250+cell*63;
+ part=Child(district,"Shingle "+cell,P(bx,0,4560),eye);
+ for(int j=0;j<43;j++){
+  float x=bx+Pick(-29,33);
+  float ridge=4607+(1400-x)*.068f+4*Sin(x*.017f);
+  float z=ridge+(j%2==0?1:-1)*Pick(7,44);
+  if(j<18){
+   var foot=district.GetChild(2+(j+cell*3)%19).position;
+   if(Mathf.Abs(foot.x-bx)<60){x=foot.x+Pick(-7,7);z=foot.z+Pick(-6,6);}
+  }
+  if(cell>=4){
+   if(j<14){x=1618+Pick(-32,52);z=4564+Pick(-17,24);}
+   else z=4584+Pick(-51,53);
+  }
+  if(Mathf.Abs(1495-x)<10&&z<4583)continue;
+  if(!coast.Raycast(new Ray(P(x,130,z),Vector3.down),out var sh,135)||sh.point.y<-.69f||sh.point.y>12||sh.normal.y<.92f)continue;
+  var root=sh.point;
+  if((root-baseAt).magnitude<7.7f)continue;
+  bool grass=root.y>1.95f&&j%4!=2;
+  int colour=j%3==0?0x5c5646:j%3==1?0x967d68:0xcbb294;
+  for(int q=0;q<14;q++){
+   float a=Pick(0,2*pi),r=Pick(.24f,1.4f);
+   float wide=Pick(.72f,1.33f);
+   var p=root+P(r*3.35f*Cos(a),0,r*1.28f*Sin(a));
+   if(!coast.Raycast(new Ray(p+upAxis*3,Vector3.down),out var hh,6)||Mathf.Abs(hh.point.y-root.y)>.52f)continue;
+   var v=hh.point-part.position;
+   if(grass&&q%3!=0){
+    int leaf=j%5==0?0x9a773e:j%3==0?0x556442:0x557665;
+    for(int k=0;k<7;k++){
+     float alpha=2.4f*k+q;
+     var outwards=P(Cos(alpha),0,Sin(alpha));
+     var across=P(-outwards.z,0,outwards.x)*.088f*wide;
+     float height=Pick(.25f,.93f)*wide;
+     var mid=v+upAxis*(height*.52f)+outwards*(height*.32f);
+     var tip=v+upAxis*height+outwards*(height*.86f)+Vector3.right*.19f;
+     Quad(v-across-upAxis*.14f,v+across-upAxis*.14f,mid+across,mid-across,Hue(leaf,.71f,1));
+     Tri(mid+across,mid-across,tip,Hue(leaf,1.17f,1));
+    }
+   }else{
+    float size=(q==0?1f:Pick(.09f,.58f))*wide;
+    var up=v+upAxis*size*.235f;
+    var c=Hue(q==0?colour:q%4==0?0x575046:colour,Pick(.79f,1.08f),1);
+    Vector3 Rim(int k,float t){
+     float b=k*2*pi/6+a;
+     return v+size*P((1.5f-.71f*t)*Cos(b),-.38f+.57f*t+.09f*Cos(2*b),(.81f-.43f*t)*Sin(b));
+    }
+    for(int k=0;k<6;k++){
+     Quad(Rim(k,0),Rim(k+1,0),Rim(k+1,1),Rim(k,1),c);
+     Tri(up,Rim(k,1),Rim(k+1,1),c);
+    }
+   }
+  }
+ }
+ Fit(Seal());
+}
+
+// Short backsights follow the level strand between the exposed cobbles.
+var marks=new[]{Beach(1275,4606),Beach(1272,4591),Beach(1308,4583),Beach(1345,4584),Beach(1392,4576),Beach(1430,4562),Beach(1466,4550),Beach(1482,4571),Beach(1509,4579),Beach(1548,4558),Beach(1580,4551)};
+var paintRed=C(0xca4b28);var brass=C(0xe5ac52);var teal=C(0x1c5960);var ivory=C(0xffe8bd);
+part=Child(district,"Tide marks",P(1410,0,4570),eye);
+for(int j=0;j<marks.Length;j++){
+ var p=marks[j]-part.position;
+ float deep=1.16f+.14f*Sin(j);
+ Tube(p-upAxis*.41f,p+upAxis*deep,.085f,.071f,teal);
+ for(int i=0;i<4;i++)Tube(p+upAxis*(deep+.13f*i),p+upAxis*(deep+.13f*(i+1)),.078f,.078f,i%2==0?paintRed:ivory);
+ var cap=p+upAxis*(deep+.52f);
+ Tube(cap,cap+upAxis*.091f,.105f,.093f,brass);
+ Beam(cap+P(-.26f,.025f,0),cap+P(.26f,.025f,0),.145f,.064f,brass);
+ foreach(int s in new[]{-1,1}){
+  var end=cap+P(s*.246f,.024f,0);
+  Tube(end,end+upAxis*.14f,.028f,.024f,teal);
+ }
+ for(int i=0;i<3;i++){
+  float h=.28f*i+.24f;
+  Tube(p+upAxis*h,p+upAxis*(h+.055f),.089f,.089f,ivory);
+ }
+}
+Fit(Seal());
+// A sun sight over the keel. The patterns of the three moons are cut into its rim.
+var seat=Beach(1251,4610);
+part=Child(district,"Three transits",seat,Quaternion.LookRotation(P(-.263f,0,-.965f)));
+Tube(P(0,-.59f,0),P(0,.13f,0),.84f,.71f,teal,16);
+Tube(P(0,.13f,0),P(0,.18f,0),.74f,.72f,brass,16);
+Tube(P(0,.18f,0),P(0,.59f,0),.49f,.21f,teal,12);
+Tube(P(0,.59f,0),P(0,.72f,0),.24f,.24f,brass,12);
+Box(P(0,.34f,0),P(1,.79f,1));
+var hub=P(0,1.61f,0);
+Vector3 Ring(float t,float r)=>hub+P(r*Cos(t),r*Sin(t),0);
+for(int j=0;j<64;j++){
+ float a=j*pi/32,b=(j+1)*pi/32;
+ void Collar(float inner,float outer,float depth,Color32 c){
+  var d=Vector3.forward*depth;
+  var aa=Ring(a,inner);var ab=Ring(b,inner);var ba=Ring(a,outer);var bb=Ring(b,outer);
+  Quad(aa+d,ab+d,bb+d,ba+d,c);Quad(aa-d,ba-d,bb-d,ab-d,c);
+  Quad(aa-d,ab-d,ab+d,aa+d,c);Quad(ba+d,bb+d,bb-d,ba-d,c);
+ }
+ Collar(.905f,1.052f,.0505f,teal);Collar(.871f,.906f,.055f,brass);
+ Beam(Ring(a,.984f)-Vector3.forward*.063f,Ring(a,j%4==0?.866f:.94f)-Vector3.forward*.063f,.022f,.016f,ivory);
+ if(j==7||j==16||j==24){
+  var mid=Ring(a,.82f);
+  float radius=j==7?.102f:j==16?.17f:.078f;
+  Tube(mid-Vector3.forward*.04f,mid+Vector3.forward*.04f,radius,radius,j==7?paintRed:j==16?ivory:C(0x8de6d7),16);
+ }
+ if(j%8==0){
+  var mid=Ring(a,1);
+  Tube(mid-Vector3.forward*.126f,mid+Vector3.forward*.088f,.038f,.038f,brass,8);
+ }
+}
+foreach(int s in new[]{-1,1}){
+ Box(P(s*.946f,1.59f,0),P(.135f,1.18f,.14f));
+ Beam(P(s*.88f,1.6f,0),P(s*.67f,1.6f,0),.035f,.035f,brass);
+}
+Box(P(0,2.49f,0),P(1.6f,.2f,.16f));
+Beam(P(0,.66f,0),P(0,.98f,0),.021f,.04f,brass);
+Fit(Seal());

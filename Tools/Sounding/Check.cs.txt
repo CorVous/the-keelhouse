@@ -1,0 +1,76 @@
+var report=new List<string>();var faults=new List<string>();
+var shellWall=district.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="The last whorl");
+var receiver=district.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="The receiver");
+var local=district.GetComponentsInChildren<AudioSource>().Single();
+if(!local.clip||local.clip.length!=54||!local.loop||!local.playOnAwake||local.spatialBlend!=1||local.transform.parent!=receiver.transform||!local.GetComponent<VRC.SDK3.Components.VRCSpatialAudioSource>())faults.Add("Audio");
+var groups=district.GetComponentsInChildren<LODGroup>();
+if(groups.Sum(g=>g.GetLODs().Sum(l=>l.renderers.Length))!=renderers.Length||groups.Any(g=>g.GetLODs().Last().screenRelativeTransitionHeight!=0))faults.Add("Range");
+int Count(int i)=>groups.Sum(g=>g.GetLODs()[i].renderers.Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3));
+report.Add("Groups "+groups.Length+" near "+Count(0)+" distant "+Count(1));
+if(!skyMap||skyMap.width!=1024||shoreline.sharedMaterial.GetTexture("_Shelter")!=skyMap)faults.Add("Shelter");
+var solids=district.GetComponentsInChildren<MeshCollider>();
+foreach(var rib in solids.Where(c=>c.name.StartsWith("Septum "))){
+ var verts=rib.sharedMesh.vertices.Take(21).Select(p=>rib.transform.TransformPoint(p)).ToArray();
+ if(verts.Any(p=>p.y>Ground(p)+.04f))faults.Add("Root "+rib.name);
+}
+var vv=receiver.GetComponent<MeshFilter>().sharedMesh.vertices;
+int strikes=0;
+foreach(var p in vv.Where(v=>v.y>.85f)){
+ var q=receiver.transform.TransformPoint(p);
+ if(shellWall.ClosestPointOnBounds(q)!=q)continue;
+ if(shellWall.Raycast(new Ray(q-upAxis*.2f,upAxis),out var hit,.4f))strikes++;
+}
+if(strikes!=0)faults.Add("Shell clash "+strikes);
+var dummy=EditorUtility.CreateGameObjectWithHideFlags("Track",HideFlags.HideAndDontSave);
+int walks=0,samples=0;float stepMax=0,gradeMax=0;
+try{
+ var body=dummy.AddComponent<CharacterController>();body.enabled=false;body.radius=.27f;body.skinWidth=.025f;body.minMoveDistance=0;body.slopeLimit=45;body.stepOffset=.24f;
+ Vector3 Local(float x,float z)=>baseAt+benchAngle*P(x,0,z);
+ void Walk(string name,params Vector3[] route){
+  foreach(float offset in new[]{0f,-.55f,.55f})foreach(float ht in new[]{1.13f,1.85f})foreach(int sign in new[]{-1,1}){
+   var path=sign>0?route:route.Reverse().ToArray();
+   body.enabled=false;body.height=ht;body.center=upAxis*(ht*.5f);
+   float worst=0,loss=0;bool init=false;int n=0;string fail="";
+   for(int k=1;k<path.Length&&fail=="";k++){
+    var a=path[k-1];var b=path[k];int ct=Mathf.CeilToInt(Vector3.Distance(a,b)/.085f);
+    Vector3 Perp(int j){
+     var dif=path[Math.Min(j+1,path.Length-1)]-path[Math.Max(0,j-1)];
+     return Vector3.Cross(upAxis,dif).normalized;
+    }
+    for(int j=0;j<=ct;j++){
+     float f=j/(float)ct;
+     var p=Vector3.Lerp(a+Perp(k-1)*offset,b+Perp(k)*offset,f);
+     float floor=Ground(p);
+     var start=P(p.x,floor+1,p.z);
+     if(receiver.Raycast(new Ray(start,-upAxis),out var hit,1.04f)&&hit.point.y>floor){
+      floor=hit.point.y;gradeMax=Mathf.Max(gradeMax,Vector3.Angle(hit.normal,upAxis));
+     }
+     p.y=floor;
+     if(!init){dummy.transform.position=p+upAxis*.15f;body.enabled=true;body.Move(-upAxis*.46f);init=true;}
+     var before=dummy.transform.position;
+     var delta=p-before;delta.y=0;
+     body.Move(delta);body.Move(-upAxis*.13f);
+     var next=dummy.transform.position;
+     var diff=next-p;float err=Mathf.Abs(diff.y);diff.y=0;
+     worst=Mathf.Max(worst,Mathf.Abs(next.y-before.y));loss=Mathf.Max(loss,diff.magnitude);
+     if(loss>.085f||err>.16f||worst>.105f){fail=name+" "+p.ToString("F2")+" reached "+next.ToString("F2");break;}
+     n++;
+    }
+   }
+   body.enabled=false;samples+=n;walks++;stepMax=Mathf.Max(stepMax,worst);
+   if(fail!="")faults.Add(fail);
+   report.Add(string.Join("\t",name,sign,offset,ht,n,worst,loss,fail));
+  }
+ }
+ var landing=Beach(1497,4581);
+ Walk("East",landing,Beach(1520,4574),Beach(1550,4560),Beach(1579,4553),Local(-6,-7),Local(0,-6),Local(0,-1.85f));
+ Walk("West",landing,Beach(1468,4595),Beach(1430,4603),Beach(1380,4609),Beach(1311,4608),Beach(1255,4614));
+ Walk("Tide",Beach(1255,4614),Beach(1273,4610),Beach(1274,4590),Beach(1308,4585),Beach(1344,4586),Beach(1392,4578),Beach(1430,4564),Beach(1467,4552),Beach(1480,4572),landing);
+ Walk("Sight",Beach(1255,4614),Beach(1252.9f,4612.6f),Beach(1251.45f,4611.64f));
+ Walk("Side",Local(-7,-2.06f),Local(6,-2.06f));
+}finally{UnityEngine.Object.DestroyImmediate(dummy);}
+report.Add("Walks "+walks+" samples "+samples+" step "+stepMax+" grade "+gradeMax);
+report.Add("Faults "+faults.Count);report.AddRange(faults);
+System.IO.File.WriteAllLines(outdir+phase+"-Walk.tsv",report);
+notes.Add(report[0]);notes.Add(report[walks+1]);notes.AddRange(faults.Take(4));
+if(faults.Count>0)return new{n=faults.Count,faults=faults.Distinct().Take(6).ToArray()};

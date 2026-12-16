@@ -1,0 +1,32 @@
+if(save){
+ if(faults.Count!=0||walks!=60||samples!=94068||pieces.Count!=67||scene.isDirty||groups.Length!=13||renderers.Length!=101)return "Review first";
+
+ var nameM=folder+"Chambers.asset";var nameA=folder+"Strand shade.asset";
+ var nameP=folder+"Remnant.mat";var nameS=folder+"Shell sands.mat";
+ if(new[]{nameM,nameA,nameP,nameS}.Any(s=>System.IO.File.Exists(s)))return "Already installed";
+ shoreline.sharedMaterial=sand;
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true))return "Copy failed";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity"))||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "Scene changed";
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(skyMap,nameA);AssetDatabase.CreateAsset(pearl,nameP);AssetDatabase.CreateAsset(shadow,nameS);
+  AssetDatabase.CreateAsset(pieces[0],nameM);
+  foreach(var m in pieces.Skip(1))AssetDatabase.AddObjectToAsset(m,nameM);
+  foreach(var m in pieces)EditorUtility.SetDirty(m);
+  AssetDatabase.SaveAssetIfDirty(pieces[0]);AssetDatabase.SaveAssetIfDirty(pearl);AssetDatabase.SaveAssetIfDirty(shadow);AssetDatabase.SaveAssetIfDirty(skyMap);
+ }finally{AssetDatabase.StopAssetEditing();}
+ if(pieces.Any(m=>!AssetDatabase.Contains(m))||!AssetDatabase.Contains(shadow)||shadow.GetTexture("_Shelter")!=skyMap)return "Asset references";
+ Undo.IncrementCurrentGroup();int groupId=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(title);
+ try{
+  Undo.RegisterCreatedObjectUndo(district.gameObject,title);
+  foreach(var o in live){
+   o.hideFlags=HideFlags.None;
+   foreach(var c in o.GetComponents<Component>())c.hideFlags=HideFlags.None;
+  }
+  Undo.RecordObject(shoreline,title);shoreline.sharedMaterial=shadow;EditorUtility.SetDirty(shoreline);
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(groupId);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  keep=true;
+ }catch{Undo.RevertAllDownToGroup(groupId);throw;}
+}

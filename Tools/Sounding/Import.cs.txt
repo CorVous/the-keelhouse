@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sounding/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+AssetDatabase.ImportAsset("Assets/Nightjar/Keelhouse/Transit/Stranded.shader",ImportAssetOptions.ForceSynchronousImport);
+AssetDatabase.ImportAsset("Assets/Nightjar/Keelhouse/Landfall/Strandlines.shader",ImportAssetOptions.ForceSynchronousImport);
+var other=Shader.Find("Nightjar/Strandlines");
+if(!other||ShaderUtil.ShaderHasError(other))return "Strand shader";
+var sh=Shader.Find("Nightjar/Stranded pearl");
+var mat=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Select(r=>r.sharedMaterial).First(t=>t&&t.HasProperty("_Growth")&&t.GetTexture("_Growth"));
+return new{sh=sh&&sh.isSupported,err=ShaderUtil.ShaderHasError(sh),tex=AssetDatabase.GetAssetPath(mat.GetTexture("_Growth")),scene.isDirty};

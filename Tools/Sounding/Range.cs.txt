@@ -1,0 +1,48 @@
+// Keep complete landmarks offshore. Combine the small casts in their own stretches of beach.
+var original=district.GetComponentsInChildren<MeshRenderer>().ToArray();
+int tile=0;
+foreach(var batch in original.GroupBy(r=>r.sharedMaterial==pearl?(r.name=="The last whorl"?100:110+Mathf.FloorToInt((r.transform.position.x-1200)/95)):r.name=="Tide marks"?60:r.name=="The receiver"||r.name=="Three transits"?70+ (r.name=="Three transits"?1:0):Mathf.FloorToInt((r.transform.position.x-1200)/88))){
+ var near=batch.ToArray();
+ bool shell=batch.Key==100;
+ var centre=near[0].bounds;
+ foreach(var r in near)centre.Encapsulate(r.bounds);
+ var anchor=Child(district,"Range "+(++tile),shell?origin:centre.center,shell?spin:eye);
+ foreach(var r in near)r.transform.SetParent(anchor,true);
+ part=Child(anchor,"Long beach "+tile,Vector3.zero,eye);
+ if(shell){farView=true;Spiral();farView=false;}
+ else foreach(var r in near){
+  var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+  float scale=(batch.Key==70||batch.Key==71)?.225f:batch.Key==60?.36f:batch.Key>100?1.26f:r.name.StartsWith("Shingle")?.84f:.38f;
+  var v=mesh.vertices;var col=mesh.colors32;var tri=mesh.triangles;
+  var remap=new int[v.Length];var keys=new Dictionary<Vector3Int,int>();
+  for(int j=0;j<v.Length;j++){
+   var p=part.InverseTransformPoint(r.transform.TransformPoint(v[j]));
+   var key=Vector3Int.RoundToInt(p/scale);
+   if(!keys.TryGetValue(key,out int dest)){
+    dest=pts.Count;keys.Add(key,dest);pts.Add(p);shades.Add(col[j]);
+   }
+   remap[j]=dest;
+  }
+  var unique=new HashSet<Vector3Int>();
+  for(int j=0;j<tri.Length;j+=3){
+   int a=remap[tri[j]],b=remap[tri[j+1]],c=remap[tri[j+2]];
+   if(a==b||b==c||c==a)continue;
+   int low=Math.Min(a,Math.Min(b,c)),high=Math.Max(a,Math.Max(b,c));
+   if(!unique.Add(new Vector3Int(low,a+b+c-low-high,high)))continue;
+   faces.Add(a);faces.Add(b);faces.Add(c);
+  }
+ }
+ Fit(Seal());
+ var distant=part.GetComponent<MeshRenderer>();distant.sharedMaterial=near[0].sharedMaterial;
+ var group=anchor.gameObject.AddComponent<LODGroup>();
+ group.SetLODs(new[]{new LOD(shell?.29f:(batch.Key==70||batch.Key==71)?.15f:batch.Key>100?.38f:.77f,near),new LOD(0,new Renderer[]{distant})});
+ group.RecalculateBounds();
+}
+var ear=district.GetComponentsInChildren<MeshRenderer>().Single(r=>r.name=="The receiver").transform;
+var needle=Child(ear,"Echo pickup",P(.22f,1.05f,-.83f),eye);
+var sound=needle.gameObject.AddComponent<AudioSource>();
+sound.clip=AssetDatabase.LoadAssetAtPath<AudioClip>(folder+"Echo.wav");
+sound.playOnAwake=true;sound.loop=true;sound.spatialBlend=1;sound.volume=.185f;sound.dopplerLevel=0;sound.spread=32;
+sound.minDistance=1.45f;sound.maxDistance=10.5f;sound.rolloffMode=AudioRolloffMode.Linear;
+var space=needle.gameObject.AddComponent<VRC.SDK3.Components.VRCSpatialAudioSource>();
+space.EnableSpatialization=true;space.Gain=0;space.VolumetricRadius=.6f;space.Near=1.45f;space.Far=10.5f;space.UseAudioSourceVolumeCurve=true;

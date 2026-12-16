@@ -1,0 +1,90 @@
+bool farView=false;
+float Sin(float a)=>Mathf.Sin(a);
+float Cos(float a)=>Mathf.Cos(a);
+float pi=Mathf.PI;
+Color32 Hue(int rgb,float energy,float gloss){
+ var c=C(rgb);
+ byte B(byte a)=>(byte)Mathf.Clamp(Mathf.RoundToInt(a*energy),0,255);
+ return new Color32(B(c.r),B(c.g),B(c.b),(byte)(255*Mathf.Clamp01(gloss)));
+}
+void Grid(int m,int n,Func<float,float,Vector3> spot,Func<float,float,Color32> tint){
+ var b=pts.Count;
+ for(int i=0;i<=m;i++)for(int j=0;j<=n;j++){
+  float u=i/(float)m,v=j/(float)n;
+  int k=pts.Count;
+  pts.Add(spot(u,v));shades.Add(tint(u,v));
+  if(i>0&&j>0){
+   faces.Add(k-n-2);faces.Add(k-1);faces.Add(k);
+   faces.Add(k);faces.Add(k-n-1);faces.Add(k-n-2);
+  }
+ }
+}
+void Spiral(){
+ float Scale(float u)=>51*Mathf.Exp(-.194f*u);
+ Vector3 Shell(float u,float r,float z){
+  float phi=u-.5f*pi+.015f*Sin(4*u)+.012f*Cos(9*u);
+  float flow=1+.016f*Sin(5*u+.7f)+.009f*Sin(17*u+z*5)+.016f*Cos(2*u);
+  float h=Scale(u);
+  return P(h*r*flow*Cos(phi)*1.19f,h*r*flow*Sin(phi),h*(z+.036f*Cos(3*u)+.027f*Sin(5*u)));
+ }
+ float Lip(float u)=>-.31f+.035f*Sin(3.7f*u)+.02f*Cos(13*u)+.012f*Sin(35*u)-.12f*Mathf.Exp(-u*u);
+ float Band(float t)=>-.69f+t*17.62f;
+ // Whorl in section. The roll at the break turns back over itself.
+ var rr=new[]{.277f,.294f,.326f,.42f,.55f,.7f,.82f,.90f,.943f,.97f,.984f,.994f,1f,1.012f,1.029f,1.041f,1.044f,1.041f,1.03f,1.021f,1.005f,.986f,.95f,.89f,.8f,.675f,.52f,.39f,.30f,.27f};
+ var zz=new[]{.04f,.112f,.193f,.281f,.329f,.323f,.266f,.182f,.083f,0,-.085f,-.155f,-.208f,-.226f,-.218f,-.16f,-.095f,0,.079f,.125f,.179f,.217f,.263f,.316f,.363f,.39f,.367f,.312f,.226f,.112f};
+ Grid(farView?143:388,rr.Length-1,(s,t)=>{
+  float u=Band(s);int j=Mathf.RoundToInt(t*(rr.Length-1));
+  float w=Mathf.Clamp01(1-Mathf.Abs(j-13)/5f);
+  float ribs=.5f+.5f*Cos(41*u+zz[j]*8+Sin(7*u));
+  float relief=(j>=15?.023f:.004f)*ribs*ribs;
+  float open=Mathf.Clamp01(-u/.69f);
+  var surf=Shell(u,rr[j]+relief,zz[j]+w*(Lip(u)+.226f));
+  surf.y-=open*open*(5+3*Cos(t*9));
+  surf.z+=open*open*5*Sin(t*6.28f);
+  return surf;
+ },(s,t)=>{
+  int j=Mathf.RoundToInt(t*(rr.Length-1));
+  float u=Band(s);
+  float light=.83f+.09f*Sin(u*4)+.08f*Cos(u*13);
+  if(j>=12&&j<=15)return Hue(j==14?0xffcf8b:0xffefbc,1,.87f);
+  if(j>15)return Hue(Cos(u*12+zz[j]*4)>.45f?0xb86a48:0xe0b787,light,.15f);
+  return Hue(j<5?0x547d86:j<8?0x99bdbf:0xffdfbd,light*(j<4?.72f:1),j<5?.32f:.81f);
+ });
+ // Curving septa with recessed turquoise roots and rolled pearl edges.
+ for(int k=0;k<49;k++){
+  float a=.85f+k*.307f+.026f*Sin(1.68f*k);
+  Vector3 Web(float s,float t){
+   float wave=Sin(s*pi);
+   float u=a-.143f*wave+.033f*Sin(4*pi*s+2*t)*wave+.059f*t*t;
+   float r=.282f+.71f*s;
+   float face=Lip(u)*(.34f+.6f*s)-.033f*Sin(s*pi*3)+.12f*Sin(k*2.3f)*wave;
+   float z=Mathf.Lerp(.131f+.23f*wave,face,t);
+   return Shell(u,r,z);
+  }
+  Grid(farView?7:18,farView?3:7,Web,(s,t)=>Hue(t<.43f?0x49797a:t<.8f?0x8cbdbc:0xffdeb3,.66f+.34f*t,t*.88f));
+  if(!farView)Grid(18,8,(s,t)=>{
+   float w=2*pi*t;
+   float rad=Scale(a)*(.012f+.009f*Cos(pi*2*s));
+   return Web(s,1)+P(-Cos(a)*Cos(w),-Sin(a)*Cos(w),Sin(w))*rad;
+  },(s,t)=>Hue(k%4==1?0xffdfb0:0xfff3da,.94f,.8f));
+ }
+
+}
+void Flute(int seed,float tall,float reach,float width,float lean,bool old){
+ // Swept triangular ribs with a milky keel and russet worn root.
+ Vector3 Point(float t){
+  float rot=t*1.76f+.12f*Sin(seed)*t;
+  return P(lean*t+width*.21f*Sin(6*t+seed),-3.6f+(tall+3.6f)*Sin(rot),reach*(1-Cos(rot))+.44f*Sin(t*3+seed));
+ }
+ Grid(31,20,(t,s)=>{
+  float a=2*pi*s+.31f*t;
+  var tangent=(Point(t+.002f)-Point(t-.002f)).normalized;
+  var y=Vector3.Cross(Vector3.right,tangent).normalized;
+  var x=Vector3.Cross(tangent,y);
+  float rib=1+.13f*Cos(a*3+1.4f)+.042f*Sin(9*a+2*t)+.043f*Sin(20*t+a+seed);
+  float taper=.89f+.58f*Mathf.Exp(-6*t)-.51f*t+.15f*Sin(2*pi*t+seed);
+  if(old)taper*=1+.18f*Sin(7*t);
+  float thick=width*rib*taper*(t>.929f?Mathf.Max(.018f,(1-t)*14):1);
+  return Point(t)+thick*(x*Cos(a)+y*.62f*Sin(a))+tangent*(old?1f:.36f)*Sin(4*a+seed)*Mathf.Pow(t,7)*(1-t)*22;
+ },(t,s)=>Hue(t<.14f?0x5b7b72:t<.21f?0xb29168:t>.90f?0xffdea0:Cos(2*pi*s*3+1.4f)>.24f?0xf9e4c9:0xe4b287,.94f+.06f*Sin(t*26+seed),.16f+.36f*t));
+}

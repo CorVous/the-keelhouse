@@ -1,0 +1,79 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sounding/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+
+string phase="@PHASE@";bool saved=phase=="Saved",save=phase=="Save";
+string title="The listening strand",folder="Assets/Nightjar/Keelhouse/Transit/";
+if(roots.Any(o=>o.name==title)!=saved)return "Wrong scene version";
+var coast=roots.Single(t=>t.name=="The strandlines").GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="The tide gate");
+var eye=Quaternion.identity;
+var paint=AssetDatabase.LoadAssetAtPath<Material>(folder+"Rope walk.mat");
+var shader=Shader.Find("Nightjar/Stranded pearl");
+if(!shader||ShaderUtil.ShaderHasError(shader)||!paint)return "Missing material";
+var pearl=saved?AssetDatabase.LoadAssetAtPath<Material>(folder+"Remnant.mat"):new Material(shader);
+if(!saved){pearl.name="Remnant";pearl.SetTexture("_Growth",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Nightjar/Keelhouse/Slings/Growth layers.asset"));}
+if(!pearl.GetTexture("_Growth"))return "No growth";
+var notes=new List<string>();
+// GEOMETRY
+float Ground(Vector3 p){
+ if(!coast.Raycast(new Ray(P(p.x,510,p.z),Vector3.down),out var h,720))throw new Exception("No sand "+p);
+ return h.point.y;
+}
+Vector3 Beach(float x,float z)=>P(x,Ground(P(x,0,z)),z);
+var district=saved?roots.Single(o=>o.name==title).transform:Child(null,title,Vector3.zero,eye);
+var origin=P(1618,26.5f,4560);
+var spin=Quaternion.Euler(0,24,0);
+var baseAt=origin+spin*P(-6,0,-6);
+baseAt.y=Ground(baseAt)+.21f;
+var benchAngle=Quaternion.Euler(0,51,0);
+var stats=new List<string>();bool keep=false;
+// FORM
+// SHADE
+void Ear(){
+// EAR
+}
+void Wrack(int variant){
+// WRACK
+}
+void Calcite(){
+ var m=Seal();Fit(m);
+ part.GetComponent<Renderer>().sharedMaterial=pearl;
+ var skin=new Mesh();skin.name=part.name+" inner and outer walk";
+ skin.vertices=m.vertices;skin.triangles=m.triangles.Concat(m.triangles.Reverse()).ToArray();
+ skin.RecalculateBounds();pieces.Add(skin);
+ part.gameObject.AddComponent<MeshCollider>().sharedMesh=skin;
+}
+try{
+if(!saved){
+ part=Child(district,"The last whorl",origin,spin);
+ Spiral();Calcite();
+ // BUILD
+ Sky();
+ // RANGE
+}
+Physics.SyncTransforms();
+var renderers=district.GetComponentsInChildren<MeshRenderer>();
+foreach(var rend in renderers){
+ var m=rend.GetComponent<MeshFilter>().sharedMesh;
+ stats.Add(string.Join("\t",rend.name,m.triangles.Length/3,m.bounds.size.ToString("F2"),rend.sharedMaterial.name,rend.transform.position.ToString("F3")));
+}
+System.IO.File.WriteAllLines(outdir+phase+"-Layout.tsv",stats);
+// CHECK
+// CAMERA
+// INSTALL
+return new{scene.isDirty,keep,n=pieces.Count,count=renderers.Length,baseAt=baseAt.ToString("F3"),info=notes.Take(7).ToArray()};
+}finally{
+ if(!saved&&!keep){
+  shoreline.sharedMaterial=sand;
+  if(!AssetDatabase.Contains(shadow))UnityEngine.Object.DestroyImmediate(shadow);
+  if(skyMap&&!AssetDatabase.Contains(skyMap))UnityEngine.Object.DestroyImmediate(skyMap);
+  if(district)UnityEngine.Object.DestroyImmediate(district.gameObject);
+  foreach(var o in live)if(o)UnityEngine.Object.DestroyImmediate(o);
+  foreach(var m in pieces)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+  if(!AssetDatabase.Contains(pearl))UnityEngine.Object.DestroyImmediate(pearl);
+ }
+}

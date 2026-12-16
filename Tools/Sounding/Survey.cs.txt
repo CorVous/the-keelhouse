@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Sounding/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+var terrain=roots.Single(t=>t.name=="The strandlines").GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="The tide gate");
+if(!roots.Any(r=>r.name=="The tide gate crossing"))return "Wrong revision";
+using(var writer=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Fan.bin"))){
+ for(int z=4400;z<=5150;z+=2)for(int x=960;x<=2060;x+=2){
+  var ray=new Ray(new Vector3(x,500,z),Vector3.down);
+  writer.Write(terrain.Raycast(ray,out var hit,690)?hit.point.y:-200);
+ }
+}
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "Copy failed";
+return new{scene.isDirty,same=System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity"))};
