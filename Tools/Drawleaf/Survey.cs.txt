@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Drawleaf/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var homes=System.IO.File.ReadAllLines("Tools/Drawleaf/Houses.txt").Select(s=>s.Trim('(',')').Split(',')).Select(a=>new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]))).ToArray();
+var court=roots.Single(g=>g.name=="The Exchange and the long court");
+var rs=court.GetComponentsInChildren<MeshRenderer>();
+
+var lines=new List<string>();
+foreach(var r in rs.Where(r=>r.name.Contains("Lace 01")||r.name.Contains("Lace 00")||r.name.Contains("Measuring")||r.name.Contains("Porridge")||r.name.Contains("household")).Take(12)){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ lines.Add(r.name+" "+m.name+" "+r.transform.position+" "+r.bounds.center+" "+AssetDatabase.GetAssetPath(r.sharedMaterial)+" "+r.sharedMaterial.shader.name+" "+m.vertexCount+" "+string.Join(",",m.GetVertexAttributes().Select(q=>q.attribute.ToString()+q.dimension)));
+}
+System.IO.File.WriteAllLines(outdir+"House.tsv",lines);
+System.IO.File.WriteAllLines(outdir+"Region.tsv",rs.Where(r=>r.bounds.SqrDistance(homes[1])<9).Select(r=>r.name+" "+r.bounds.center+" "+r.bounds.size));
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "copy failed";
+return new{count=rs.Length,lines=lines.Take(2).ToArray(),scene.isDirty};

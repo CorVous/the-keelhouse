@@ -1,0 +1,42 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Drawleaf/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var homes=System.IO.File.ReadAllLines("Tools/Drawleaf/Houses.txt").Select(s=>s.Trim('(',')').Split(',')).Select(a=>new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]))).ToArray();
+var court=roots.Single(g=>g.name=="The Exchange and the long court");
+var rs=court.GetComponentsInChildren<MeshRenderer>();
+
+var ids=new[]{1,2,5,6,7,9,10,12,15,18,21,22,23,24,26,28,31,34};
+Physics.SyncTransforms();
+var samples=roots.SelectMany(t=>t.GetComponentsInChildren<LightProbeGroup>()).SelectMany(g=>g.probePositions.Select(v=>g.transform.TransformPoint(v))).Where(w=>w.z>155&&w.z<365&&w.y<3.3f&&w.y>1.7f&&w.x>-150&&w.x<110).ToArray();
+var plans=new List<string>();
+foreach(var j in ids){
+ var h=homes[j];var door=Vector3.right*(j%2==0?1:-1);
+ var z=Vector3.forward*(j%4<2?1:-1);
+ int matches=0;
+ foreach(float angle in new float[]{0,15,30,45,60,75,90,-15,-30}){
+ var u=Mathf.Cos(angle*Mathf.Deg2Rad)*door-Mathf.Sin(angle*Mathf.Deg2Rad)*z;
+ var rot=Quaternion.LookRotation(Vector3.Cross(u,Vector3.up));
+ foreach(float ax in new float[]{3,3.3f,2.7f,3.6f,2.4f,2.1f,1.8f})foreach(float az in new float[]{2.48f,2.78f,2.18f,3.08f,1.88f,3.38f}){
+ var p=h+door*ax+z*az;
+ if(az-1.17f*Mathf.Abs(u.z)-.55f*Mathf.Abs(u.x)<1.16f)continue;
+ if(samples.Any(w=>{var t=Quaternion.Inverse(rot)*(w-p);return Mathf.Abs(t.x)<1.356f&&Mathf.Abs(t.z)<.73f&&t.y<1.06f;}))continue;
+ if(Physics.CheckBox(p+Vector3.up*.79f,new Vector3(1.162f,.705f,.564f),rot,~0,QueryTriggerInteraction.Ignore))continue;
+ var min=100f;var max=-100f;
+ for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){
+ var v=p+rot*new Vector3(a*1.1f,.25f,b*.51f);
+ RaycastHit hit;
+ if(!Physics.Raycast(v,Vector3.down,out hit,.43f,~0,QueryTriggerInteraction.Ignore)){max=200;break;}
+ min=Mathf.Min(min,hit.point.y);max=Mathf.Max(max,hit.point.y);
+ }
+ if(max-min>.02f)continue;
+ matches++;
+ plans.Add(string.Join("\t",j,ax,az,angle,(min+max)*.5f));
+ }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Fit.tsv",plans);
+return new{n=plans.Count,by=ids.Select(j=>plans.Count(a=>a.StartsWith(j+"\t"))).ToArray()};

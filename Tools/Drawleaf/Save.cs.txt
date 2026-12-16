@@ -1,0 +1,25 @@
+if(!save||hosts.Count!=18||floorCount!=72||!System.IO.File.ReadAllLines(outdir+"Turn.tsv").SequenceEqual(logs))return "Preview changed";
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Disk changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "Editor changed";
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(cloud[0],path);
+ foreach(var m in cloud.Skip(1))AssetDatabase.AddObjectToAsset(m,cloud[0]);
+ foreach(var m in cloud)EditorUtility.SetDirty(m);
+ AssetDatabase.SaveAssetIfDirty(cloud[0]);
+}finally{AssetDatabase.StopAssetEditing();}
+if(cloud.Any(m=>!AssetDatabase.Contains(m)))return "Mesh import failure";
+Undo.IncrementCurrentGroup();int groupId=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(title);
+try{
+ var district=new GameObject(title);Undo.RegisterCreatedObjectUndo(district,title);
+ foreach(var obj in hosts){
+  obj.hideFlags=HideFlags.None;
+  foreach(var component in obj.GetComponents<Component>())component.hideFlags=HideFlags.None;
+  obj.transform.SetParent(district.transform,true);
+  EditorUtility.SetDirty(obj);
+ }
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(groupId);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+ kept=true;
+}catch{Undo.RevertAllDownToGroup(groupId);throw;}
