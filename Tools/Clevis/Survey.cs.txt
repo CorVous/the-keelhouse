@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Clevis/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var rows=new List<string>();var files=new List<string>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.bounds.SqrDistance(new Vector3(1160,4,-3653))<20*20)){
+ var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh||!f.sharedMesh.isReadable)continue;
+ var m=f.sharedMesh;
+ int n=0;var v=m.vertices;int j=files.Count;
+ foreach(var s in v){
+  var p=r.transform.TransformPoint(s);
+  if(p.x<1149||p.x>1172||p.z< -3665||p.z> -3641||p.y<1||p.y>10)continue;
+  n++;rows.Add(j+"\t"+p.x.ToString("F4")+"\t"+p.y.ToString("F4")+"\t"+p.z.ToString("F4"));
+ }
+ if(n>0)files.Add(string.Join("\t",j,r.transform.root.name,r.name,m.name,n,AssetDatabase.GetAssetPath(r.sharedMaterial),r.sharedMaterial.shader.name));
+}
+System.IO.File.WriteAllLines(outdir+"Points.tsv",rows.Distinct());
+System.IO.File.WriteAllLines(outdir+"Meshes.tsv",files);
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "copy failed";
+var phase="Before";
+System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Clevis/Hero.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Clevis",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+return new{count=files.Count,scene.isDirty};

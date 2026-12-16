@@ -1,0 +1,21 @@
+if(!save||hits!=12696||obstructions>0||misses>0||maxStep>.012f||high>.001f||edits.Count!=5||!System.IO.File.ReadAllLines(outdir+"Proof.tsv").SequenceEqual(samples))return "Check coverage";
+foreach(var q in components)set(q,old[q]);
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Disk changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "Editor changed";
+var keep=edits.Values.ToArray();
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(keep[0],path);
+ foreach(var m in keep.Skip(1))AssetDatabase.AddObjectToAsset(m,keep[0]);
+ EditorUtility.SetDirty(keep[0]);AssetDatabase.SaveAssetIfDirty(keep[0]);
+}finally{AssetDatabase.StopAssetEditing();}
+if(keep.Any(m=>!AssetDatabase.Contains(m)))return "Import failed";
+Undo.IncrementCurrentGroup();int step=Undo.GetCurrentGroup();
+try{
+ Undo.RecordObjects(components.Cast<UnityEngine.Object>().ToArray(),"Join the Tide crossing to the port walk");
+ foreach(var q in components){set(q,edits[old[q]]);EditorUtility.SetDirty(q);}
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(step);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+ kept=true;
+}catch{Undo.RevertAllDownToGroup(step);throw;}

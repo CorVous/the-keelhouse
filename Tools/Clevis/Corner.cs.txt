@@ -1,0 +1,145 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Clevis/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var phase="@PHASE@";bool save=phase=="Save";bool check=phase=="Saved";bool before=phase=="Baseline";
+var cape=roots.Single(o=>o.name=="Cape");
+var path="Assets/Nightjar/Keelhouse/Cape/Turn irons.asset";
+if(scene.isDirty||System.IO.File.Exists(path)!=check)return "Check baseline";
+var fs=cape.GetComponentsInChildren<MeshFilter>().Where(f=>f.name.StartsWith("Tide crossing ")||f.sharedMesh.name.Contains("2b7de0c1f0885e249964e32af194bacc")||f.sharedMesh.name.StartsWith("Turn irons")).ToArray();
+var components=fs.Cast<Component>().Concat(fs.Select(f=>f.GetComponent<MeshCollider>()).Where(c=>c).Cast<Component>()).ToArray();
+Func<Component,Mesh> mesh=c=>c is MeshFilter?((MeshFilter)c).sharedMesh:((MeshCollider)c).sharedMesh;
+Action<Component,Mesh> set=(c,m)=>{if(c is MeshFilter)((MeshFilter)c).sharedMesh=m;else ((MeshCollider)c).sharedMesh=m;};
+var old=components.ToDictionary(c=>c,c=>mesh(c));
+var originals=old.Values.Distinct().ToArray();
+if(originals.Length!=5||components.Length!=6)return string.Join("/",components.Select(q=>q.name+" "+mesh(q).name));
+var edits=new Dictionary<Mesh,Mesh>();var kept=false;
+var log=new List<string>();
+try{
+if(!before&&!check){
+ foreach(var source in originals){
+ bool deck=source.name=="Tide crossing deck"||source.name=="60a5b7c61285ee24cae1fdef99553446";
+ bool far=source.name.StartsWith("Gossamer");
+ var m=UnityEngine.Object.Instantiate(source);m.name="Turn irons "+edits.Count;edits.Add(source,m);
+ var v=m.vertices.ToList();var ns=m.normals.ToList();var colors=m.colors32.ToList();var tri=m.triangles.ToList();
+ if(v.Count!=colors.Count||v.Count!=ns.Count||m.subMeshCount!=1)return "Vertex format "+source.name;
+ int n=0;
+ for(int i=0;i<v.Count;i++){
+  var p=v[i];
+  if(p.z> -3647.25f||p.x<1166.82f)continue;
+  // Continue the ramp plane through the mitre. The next span already has this pitch.
+  // Square off the pinched inner corner. Keep the approach centre and exit fixed.
+  if(p.x>1168.23f&&p.x<1168.57f&&p.z> -3650.42f&&p.z< -3650.05f)p.z+=.58f;
+  float dz=p.z+3651f;
+  float change=.22f*dz;
+  if(p.x>1169.8f&&p.z> -3650.05f)change=-.0847f;
+  if(p.x<1167.45f)p.x+=.05f;
+  p.y+=change;
+  if(deck&&Mathf.Abs(ns[i].y)>.94f){
+   var normal=ns[i];normal.z-=.22f*normal.y;ns[i]=normal.normalized;
+  }
+  v[i]=p;n++;
+ }
+ if(!deck){
+  Color32 dark=new Color32(46,70,71,255),gold=new Color32(217,154,69,255),oak=new Color32(174,100,57,255);
+  Action<Vector3,Vector3,float,float,Color32> bar=(a,b,w,h,col)=>{
+   var axis=(b-a).normalized;
+   var side=Vector3.Cross(axis,Mathf.Abs(axis.y)>.98f?Vector3.forward:Vector3.up).normalized;
+   var up=Vector3.Cross(axis,side);
+   Vector3 r=side*w*.5f,t=up*h*.5f;
+   Vector3[] corners={a+r+t,a-r+t,a-r-t,a+r-t,b+r+t,b-r+t,b-r-t,b+r-t};
+   int[] quads={0,3,2,1,4,5,6,7,0,1,5,4,1,2,6,5,2,3,7,6,3,0,4,7};
+   for(int j=0;j<24;j+=4){
+    int k=v.Count;var nn=Vector3.Cross(corners[quads[j+1]]-corners[quads[j]],corners[quads[j+2]]-corners[quads[j]]).normalized;
+    for(int l=0;l<4;l++){v.Add(corners[quads[j+l]]);colors.Add(col);ns.Add(nn);}
+    tri.AddRange(new[]{k,k+1,k+2,k,k+2,k+3});
+   }
+  };
+  foreach(int sign in new[]{-1,1}){
+   var tip=new Vector3(1167.13f,4.16f+sign*.3168f,-3651+sign*1.44f);
+   var end=new Vector3(1167.13f,4.16f+sign*.44f,-3651+sign*2f);
+   var y=Vector3.up;
+   bar(tip-y*.24f,tip+y*1.104f,.095f,.095f,dark);
+   bar(end-y*.15f,end+y*1.093f,.079f,.079f,dark);
+   bar(end+y*1.06f,tip+y*1.06f,.093f,.079f,oak);
+   bar(end+y*.49f,tip+y*.49f,.043f,.044f,dark);
+   if(!far){
+    bar(tip-y*.118f,tip+y*.10f,.157f,.146f,dark);
+    bar(tip+y*.818f,tip+y*.951f,.122f,.122f,gold);
+    bar(tip+y*1.021f,tip+y*1.125f,.129f,.129f,gold);
+    bar(end+y*1.011f,end+y*1.117f,.112f,.112f,gold);
+    bar(tip+y*.169f,end+y*.476f,.035f,.038f,dark);
+    bar(tip+y*.157f,tip+y*.219f,.108f,.108f,gold);
+    var foot=tip-y*.26f;
+    var outer=foot+new Vector3(.49f,0,-sign*.165f);
+    bar(foot-y*.54f,outer,.129f,.14f,dark);
+    bar(foot-y*.6f,foot,.168f,.168f,dark);
+   }
+  }
+ }
+ m.SetVertices(v);m.SetNormals(ns);m.SetColors(colors);m.SetTriangles(tri,0);m.RecalculateBounds();
+ log.Add(source.name+" "+n+" "+m.vertexCount);
+ }
+ foreach(var q in components)set(q,edits[old[q]]);
+}
+Physics.SyncTransforms();
+var samples=new List<string>();int misses=0,hits=0,obstructions=0;float high=0,maxStep=0,worstSlope=0;
+var main=cape.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="Port walk deck");
+var minor=cape.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="Tide crossing deck");
+var blockers=new List<string>();var gapMax=0f;int clean=0;
+for(int j=-144;j<=144;j++){
+ float z=-3651+j*.00998f;
+ var y=4.16f+.22f*(z+3651);
+ float last=-500;
+ foreach(float dx in new[]{-.11f,-.052f,-.029f,-.002f,.002f,.004f}){
+  var p=new Vector3(1167.13f+dx,y,z);
+  var ray=new Ray(p+Vector3.up*.65f,Vector3.down);
+  RaycastHit hit,other;
+  var hitMain=main.Raycast(ray,out hit,1.1f);
+  var hitMinor=minor.Raycast(ray,out other,1.1f);
+  if(!hitMain&&!hitMinor){misses++;continue;}
+  if(hitMain&&hitMinor)gapMax=Mathf.Max(gapMax,Mathf.Abs(other.point.y-hit.point.y));
+  if(hitMinor&&(!hitMain||other.distance<hit.distance))hit=other;
+  var height=hit.point.y;
+  high=Mathf.Max(high,Mathf.Abs(height-y));
+  if(last> -400)maxStep=Mathf.Max(maxStep,Mathf.Abs(height-last));last=height;
+  worstSlope=Mathf.Max(worstSlope,Vector3.Angle(hit.normal,Vector3.up));
+  samples.Add("Edge\t"+j+"\t"+dx+"\t"+height.ToString("F5")+"\t"+hit.collider.name);hits++;
+ }
+}
+// Survey across the approach, through the dog-leg and back onto the uphill span.
+// The inner handrail moves inward 67 cm on the first turn.
+var left=new[]{new Vector3(1165.48f,0,-3649.56f),new Vector3(1167.13f,0,-3649.56f),new Vector3(1168.393f,0,-3650.23f),new Vector3(1168.17f,0,-3647f)};
+var right=new[]{new Vector3(1165.48f,0,-3652.44f),new Vector3(1167.13f,0,-3652.44f),new Vector3(1170.827f,0,-3651.77f),new Vector3(1171.05f,0,-3647f)};
+for(int lane=-14;lane<=14;lane++){
+ float fraction=.5f+.022f*lane;
+ Vector3 last=Vector3.zero;
+ for(int k=0;k<3;k++){
+  var a=Vector3.Lerp(left[k],right[k],fraction);
+  var b=Vector3.Lerp(left[k+1],right[k+1],fraction);
+  for(int i=0;i<=125;i++){
+   var p=Vector3.Lerp(a,b,i/125f);p.y=4.16f+.22f*(p.z+3651);
+   RaycastHit hit;
+   if(!Physics.Raycast(p+Vector3.up*.54f,Vector3.down,out hit,1.06f,~0,QueryTriggerInteraction.Ignore)){misses++;continue;}
+   if(hit.collider!=minor&&hit.collider!=main)obstructions++;
+   high=Mathf.Max(high,Mathf.Abs(hit.point.y-p.y));
+   if(last!=Vector3.zero)maxStep=Mathf.Max(maxStep,Mathf.Abs(last.y-hit.point.y));last=hit.point;
+   worstSlope=Mathf.Max(worstSlope,Vector3.Angle(hit.normal,Vector3.up));
+   var issues=Physics.OverlapCapsule(hit.point+Vector3.up*.367f,hit.point+Vector3.up*1.79f,.29f,~0,QueryTriggerInteraction.Ignore);
+   if(issues.Length!=0){obstructions++;blockers.Add(string.Join("\t",lane,k,i,p.ToString("F3"),string.Join("/",issues.Select(t=>t.name))));}
+   else clean++;
+   hits++;samples.Add("Lane\t"+lane+"\t"+k+"\t"+i+"\t"+hit.point.y.ToString("F5")+"\t"+hit.collider.name);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+".tsv",samples);System.IO.File.WriteAllLines(outdir+"Blocks.tsv",blockers);
+ // CAMERA
+ // SAVE
+return new{phase,log=log.ToArray(),hits,misses,obstructions,clean,gapMax,maxStep,high,worstSlope,scene.isDirty};
+}finally{
+ if(!kept&&!before&&!check)foreach(var q in components)set(q,old[q]);
+ foreach(var m in edits.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

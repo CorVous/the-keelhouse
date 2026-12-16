@@ -1,0 +1,23 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Clevis/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var cape=roots.Single(o=>o.name=="Cape");
+var lines=new List<string>();var geo=new List<string>();
+foreach(var f in cape.GetComponentsInChildren<MeshFilter>()){
+ var m=f.sharedMesh;
+ if(!m||!(m.name.Contains("Tide crossing")||f.name.Contains("Tide crossing")||f.name.Contains("Port walk")||m.name.Contains("Port walk")||f.name.Contains("Starboard walk")))continue;
+ var c=f.GetComponent<MeshCollider>();var id=lines.Count;
+ lines.Add(string.Join("\t",id,f.name,m.name,m.vertexCount,c?c.sharedMesh.name:"-",c?c.sharedMesh==m:false,m.subMeshCount,string.Join(",",m.GetVertexAttributes().Select(q=>q.attribute.ToString()+q.dimension)),f.transform.position,AssetDatabase.GetAssetPath(m)));
+ var vs=m.vertices;
+ for(int i=0;i<vs.Length;i++){
+ var p=f.transform.TransformPoint(vs[i]);if(!m.name.Contains("Tide")&&p.z> -3600)continue;
+ geo.Add(string.Join("\t",id,p.x.ToString("F4"),p.y.ToString("F4"),p.z.ToString("F4")));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Detail.tsv",lines);
+System.IO.File.WriteAllLines(outdir+"Corners.tsv",geo.Distinct());
+return new{rows=lines.Count,geo=geo.Count};
