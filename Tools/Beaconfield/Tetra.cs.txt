@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Beaconfield/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var points=System.IO.File.ReadAllLines(outdir+"Probes.tsv").Select(line=>line.Split('\t')).Select(a=>new{p=new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2])),t=a[3]}).ToArray();
+if(points.Length!=22998||points.Select(a=>a.p).Distinct().Count()!=points.Length)return "Malformed survey";
+var sections=points.GroupBy(a=>a.t=="Light"||a.t=="Lockwater"||a.t=="Homes"?a.t:(a.t=="Sea"||a.t=="Shore"?"Sound":a.t=="Lift"||a.t=="Car"?"Transit":a.p.y<20?"Tide":a.p.y<330?"Galleries":"Crown")+" "+(5+Mathf.FloorToInt(a.p.z/900)).ToString("D2")).OrderBy(g=>g.Key).ToArray();
+
+var fn=typeof(Lightmapping).GetMethods().FirstOrDefault(x=>x.Name=="Tetrahedralize"&&x.GetParameters().Length==3);
+if(fn==null)return "No tetrahedralization method";
+object[] args={points.Select(a=>a.p).ToArray(),null,null};
+fn.Invoke(null,args);
+var ix=(int[])args[1];var verts=(Vector3[])args[2];
+return new{count=points.Length,groups=sections.Length,largest=sections.Max(g=>g.Count()),cells=ix.Length/4,n=verts.Length,used=ix.Distinct().Count(),scene.isDirty};

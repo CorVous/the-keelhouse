@@ -1,0 +1,20 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Beaconfield/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var points=System.IO.File.ReadAllLines(outdir+"Probes.tsv").Select(line=>line.Split('\t')).Select(a=>new{p=new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2])),t=a[3]}).ToArray();
+if(points.Length!=22998||points.Select(a=>a.p).Distinct().Count()!=points.Length)return "Malformed survey";
+var sections=points.GroupBy(a=>a.t=="Light"||a.t=="Lockwater"||a.t=="Homes"?a.t:(a.t=="Sea"||a.t=="Shore"?"Sound":a.t=="Lift"||a.t=="Car"?"Transit":a.p.y<20?"Tide":a.p.y<330?"Galleries":"Crown")+" "+(5+Mathf.FloorToInt(a.p.z/900)).ToString("D2")).OrderBy(g=>g.Key).ToArray();
+
+var gr=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>(true)).ToArray();
+if(gr.Length!=sections.Length)return "Group count mismatch";
+var saved=sections.SelectMany(g=>{var o=gr.Single(a=>a.name==g.Key);return o.probePositions.Select(v=>o.transform.TransformPoint(v));}).ToArray();
+var target=sections.SelectMany(g=>g.Select(a=>a.p)).ToArray();
+var err=target.Zip(saved,(a,b)=>Vector3.Distance(a,b)).Max();
+var conflicts=saved.Count(p=>Physics.CheckSphere(p,.20f,~0,QueryTriggerInteraction.Ignore));
+var lod=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lp=LightmapSettings.lightProbes;
+return new{n=saved.Length,groups=gr.Length,maxError=err,conflicts,points=lod.PointLightVolumeInstances.Length,regions=lod.LightVolumeInstances.Length,maps=LightmapSettings.lightmaps.Length,baked=lp?lp.count:0,asset=AssetDatabase.GetAssetPath(Lightmapping.lightingDataAsset),scene.isDirty};

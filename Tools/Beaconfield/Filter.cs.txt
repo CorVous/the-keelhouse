@@ -1,0 +1,46 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Beaconfield/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+Physics.SyncTransforms();
+var sea=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var water=new List<string>();
+var output=new List<string>();
+var sets=new Dictionary<Vector3Int,List<Vector3>>();
+var offsets=(from i in Enumerable.Range(-1,3) from j in Enumerable.Range(-1,3) from k in Enumerable.Range(-1,3) select new Vector3Int(i,j,k)).ToArray();
+Func<Vector3,string> pos=p=>p.x.ToString("F3")+"\t"+p.y.ToString("F3")+"\t"+p.z.ToString("F3");
+int reject=0,near=0;
+Action<Vector3,string> accept=(p,t)=>{
+ if(Physics.CheckSphere(p,.20f,~0,QueryTriggerInteraction.Ignore)){reject++;return;}
+ var key=Vector3Int.FloorToInt(p);
+ foreach(var off in offsets){
+  List<Vector3> bucket;
+  if(sets.TryGetValue(key+off,out bucket)&&bucket.Any(a=>(a-p).sqrMagnitude<.36f)){near++;return;}
+ }
+ if(!sets.ContainsKey(key))sets.Add(key,new List<Vector3>());
+ sets[key].Add(p);
+ output.Add(pos(p)+"\t"+t);
+};
+int index=0;
+foreach(var line in System.IO.File.ReadAllLines(outdir+"Sites.tsv")){
+ var s=line.Split('\t');var t=s[3];
+ var p=new Vector3(float.Parse(s[0]),float.Parse(s[1]),float.Parse(s[2]));
+ if(t=="Shore"||t=="Sea"){
+  var y=sea.Surface(p.x,p.z);
+  if(y< -10)continue;
+  p.y=y;
+  if(Physics.CheckSphere(p,.4f,~0,QueryTriggerInteraction.Ignore))continue;
+  RaycastHit hit;
+  if(!Physics.Raycast(p,Vector3.down,out hit,140,~0,QueryTriggerInteraction.Ignore)||hit.distance<1.1f)continue;
+  water.Add(pos(p)+"\t"+hit.distance.ToString("F3"));
+  accept(p+Vector3.up*(.76f+.0221f*(index%18)),t);
+  accept(p-Vector3.up*Mathf.Min(hit.distance*.51f,3.85f+.12f*(index%13)),t);
+  if(hit.distance>11f)accept(hit.point+Vector3.up*(1.3f+.061f*(index%17)),t);
+  index++;
+ }else accept(p,t);
+}
+System.IO.File.WriteAllLines(outdir+"Probes.tsv",output);System.IO.File.WriteAllLines(outdir+"Water.tsv",water);
+return new{probes=output.Count,water=water.Count,reject,near,scene.isDirty};

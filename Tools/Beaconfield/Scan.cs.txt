@@ -1,0 +1,59 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Beaconfield/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var cs=roots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Where(c=>c&&c.enabled&&!c.isTrigger).ToArray();
+var rows=new List<string>();var stats=new List<string>();var keys=new HashSet<Vector3Int>();
+var names=new List<string>();var flights=new List<string>();var bad=new List<string>();
+Func<Vector3,string> pos=p=>p.x.ToString("F3")+"\t"+p.y.ToString("F3")+"\t"+p.z.ToString("F3");
+Physics.SyncTransforms();
+int total=0;
+for(int i=0;i<cs.Length;i++){
+ var c=cs[i];var b=c.bounds;
+ names.Add(i+"\t"+c.transform.root.name+"\t"+c.name+"\t"+c.transform.parent?.name);
+ if(b.max.y<-8||b.size.x>10000||c.name.Contains("Tidal datum"))continue;
+ var m=c as MeshCollider;var box=c as BoxCollider;
+ if(!m&&!box)continue;
+ Vector3[] vs;int[] ids;
+ if(m){
+ var sm=m.sharedMesh;if(!sm)continue;
+ if(!sm.isReadable){bad.Add(sm.name);continue;}
+ vs=sm.vertices;ids=sm.triangles;
+ }else{
+ var d=box.size*.5f;var o=box.center;vs=new Vector3[8];for(int j=0;j<8;j++)vs[j]=o+new Vector3((j&1)==0?-d.x:d.x,(j&2)==0?-d.y:d.y,(j&4)==0?-d.z:d.z);
+ ids=new int[]{2,6,7,2,7,3,0,1,5,0,5,4,0,2,3,0,3,1,4,5,7,4,7,6,0,4,6,0,6,2,1,3,7,1,7,5};
+ }
+ var mat=c.transform.localToWorldMatrix;
+ for(int j=0;j<vs.Length;j++)vs[j]=mat.MultiplyPoint3x4(vs[j]);
+ int before=rows.Count;float area=0;int sign=mat.determinant<0?-1:1;
+ for(int j=0;j<ids.Length;j+=3){
+ var a=vs[ids[j]];var u=vs[ids[j+1]]-a;var v=vs[ids[j+2]]-a;
+ var n=Vector3.Cross(u,v)*sign;
+ if(n.y<.09f||n.y<.75f*n.magnitude)continue;
+ area+=n.y*.5f;
+ int steps=Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(u.magnitude,v.magnitude,(u-v).magnitude)/12),1,42);
+ for(int l=0;l<steps;l++)for(int h=0;h<steps-l;h++){
+ var p=a+((l+.333f)*u+(h+.333f)*v)/steps;
+ if(p.y< -8||p.x< -1150||p.x>2260||p.z< -3800||p.z>3700||p.y>1050)continue;
+ var key=Vector3Int.FloorToInt(new Vector3(p.x/3,p.y/1.8f,p.z/3));
+ if(keys.Contains(key))continue;
+ if(++total>3000000)return "oversized "+i+" "+c.name;
+ if(Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.75f,.23f,~0,QueryTriggerInteraction.Ignore))continue;
+ keys.Add(key);rows.Add(pos(p)+"\t"+i);
+ }
+ }
+ stats.Add(i+"\t"+(rows.Count-before)+"\t"+area.ToString("F0")+"\t"+ids.Length/3+"\t"+c.name);
+}
+foreach(var rail in roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelRailway>()))
+ foreach(var p in rail.route)flights.Add(pos(p)+"\tRail "+rail.name);
+foreach(var lift in roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelCounterlift>()))
+ for(int side=-1;side<=1;side+=2)for(int j=0;j<=100;j++)flights.Add(pos(lift.cars[0].parent.TransformPoint(new Vector3(0,lift.height*j/100,side*2.08f)))+"\tRise "+lift.name);
+foreach(var car in roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelhouseHoist>()))
+ for(int j=0;j<=20;j++)flights.Add(pos(car.transform.parent.TransformPoint(car.lower+Vector3.up*(car.stroke*j/20)))+"\tFreight");
+var lod=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=lod.PointLightVolumeInstances.Where(l=>l).Select(l=>pos(l.transform.position)+"\t"+l.name).Concat(roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled&&l.type!=LightType.Directional).Select(l=>pos(l.transform.position)+"\tUnity "+l.name)).ToArray();
+System.IO.File.WriteAllLines(outdir+"Names.tsv",names);System.IO.File.WriteAllLines(outdir+"Decks.tsv",rows);System.IO.File.WriteAllLines(outdir+"Stats.tsv",stats);System.IO.File.WriteAllLines(outdir+"Motion.tsv",flights);System.IO.File.WriteAllLines(outdir+"Lamps.tsv",lamps);
+return new{colliders=cs.Length,accepted=rows.Count,total,motion=flights.Count,lamps=lamps.Length,bad=bad.Count,missing=bad.Take(3).ToArray()};
