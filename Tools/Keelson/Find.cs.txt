@@ -1,0 +1,28 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Keelson/Output/";System.IO.Directory.CreateDirectory(outdir);
+bool check=@check@,save=@save@;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Keelson.asset";
+var loaded=roots.SelectMany(g=>g.GetComponentsInChildren<Component>()).ToArray();
+var table=System.IO.File.ReadAllLines("Tools/Keelson/Selection.tsv").ToDictionary(s=>int.Parse(s.Split('\t')[0]));
+var required=new[]{790,791,794,795,796,797,798,799,800,801,802,803,804,805};
+Func<int,Component> fetch=id=>{
+ var row=table[id].Split('\t');
+ return loaded.Single(c=>{
+  if(c==null||c.name!=row[2]||c.transform.parent?.name!=row[3])return false;
+  var m=row[1]=="V"?(c as MeshFilter)?.sharedMesh:(c as MeshCollider)?.sharedMesh;
+  if(check)return m!=null&&m.name==(id==790?"Keelson":"Keelson "+id)&&AssetDatabase.GetAssetPath(m)==asset;
+  return m!=null&&m.name==row[4]&&AssetDatabase.GetAssetPath(m)==row[5]&&m.vertexCount==int.Parse(row[6]);
+ });
+};
+var items=required.ToDictionary(i=>i,i=>fetch(i));
+var flights=System.IO.File.ReadAllLines("Tools/Keelson/Flights.tsv").Select(s=>s.Split('\t')).ToArray();
+Func<string,Vector3> vec=s=>{var a=s.Split(',');return new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]));};
+var boxes=loaded.OfType<BoxCollider>().Where(b=>b.enabled!=check&&!b.isTrigger).ToArray();
+var ramps=new List<BoxCollider>();
+foreach(var f in flights){
+ var centre=(vec(f[1])+vec(f[2]))*.5f;
+ ramps.Add(boxes.Single(b=>(b.name=="Promenade"||b.name.EndsWith(" Incline"))&&(b.transform.TransformPoint(b.center)-centre).sqrMagnitude<.06f));
+}
+var rail=boxes.Single(b=>b.name=="Railing collision"&&(b.transform.TransformPoint(b.center)-new Vector3(-22.86f,.52f,68)).sqrMagnitude<.0001f);

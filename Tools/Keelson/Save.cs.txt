@@ -1,0 +1,32 @@
+if(check||!save||next.Count!=27||!System.IO.File.Exists(outdir+"Final/Seam.jpg"))return "Profile or photographs missing";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ var report=System.IO.File.ReadAllLines(outdir+"Save.tsv");
+ if(report.Length!=352||report.Any(s=>s.Split('\t')[6]!=""))return "Blocked route";
+ if(!System.IO.File.ReadAllBytes(outdir+"Save.bin").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final.bin")))return "Compare motion";
+ restore();
+ var keep=next.Values.ToArray();
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(keep[0],asset);
+  foreach(var m in keep.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(keep[0]);AssetDatabase.SaveAssetIfDirty(keep[0]);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=keep.Length||keep.Any(m=>!held.Contains(m)))return "Asset import";
+ Undo.IncrementCurrentGroup();int undoGroup=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Land the steam yard bridge and connect the four Orchard paths");
+ try{
+  Undo.RecordObjects(items.Values.Concat(ramps).Append(rail).Cast<UnityEngine.Object>().ToArray(),"Fit Lockwater inclines");
+  foreach(var kv in items){use(kv.Value,next[kv.Key]);EditorUtility.SetDirty(kv.Value);}
+  rail.enabled=false;EditorUtility.SetDirty(rail);
+  for(int i=0;i<13;i++){
+   var b=ramps[i];b.enabled=false;EditorUtility.SetDirty(b);
+   var q=Undo.AddComponent<MeshCollider>(b.gameObject);
+   q.sharedMesh=next[i];q.sharedMaterial=b.sharedMaterial;
+   EditorUtility.SetDirty(q);
+  }
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undoGroup);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(undoGroup);throw;}

@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Keelson/Output/";System.IO.Directory.CreateDirectory(outdir);
+var coll=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger&&c.name!="Bloom 16 By the steam yard"&&c.bounds.SqrDistance(new Vector3(-43,5,66))<4f).ToArray();
+var res=new List<string>();foreach(var c in coll){
+ var mc=c as MeshCollider;if(!mc)continue;var m=mc.sharedMesh;
+ var vs=m.vertices;var ts=m.triangles;var list=new List<string>();
+ for(int i=0;i<ts.Length;i+=3){
+ var p=Enumerable.Range(i,3).Select(j=>mc.transform.TransformPoint(vs[ts[j]])).ToArray();
+ if(p.Max(q=>q.y)<4.7||p.Min(q=>q.y)>7.5||p.Max(q=>q.x)<-46||p.Min(q=>q.x)>-31||p.Max(q=>q.z)<62||p.Min(q=>q.z)>72)continue;
+ list.Add(string.Join("\t",p.Select(v=>v.ToString("F3"))));}
+ if(list.Count>0){res.Add(c.name+" "+list.Count);System.IO.File.WriteAllLines(outdir+c.name+".tsv",list);}
+}
+return res;

@@ -1,0 +1,13 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Keelson/Output/";System.IO.Directory.CreateDirectory(outdir);
+var cs=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger).ToArray();
+var infos=new List<string>();
+foreach(var c in cs){
+ var q=c as MeshCollider;
+ var v=c.bounds;
+ infos.Add(string.Join("\t",c.GetInstanceID(),c.transform.parent?.name,c.name,c.GetType().Name,v.center.ToString("F3"),v.size.ToString("F3"),q&&q.sharedMesh?q.sharedMesh.name:"",q&&q.sharedMesh?q.sharedMesh.vertexCount:0,c.transform.rotation.eulerAngles.ToString("F2")));
+}
+System.IO.File.WriteAllLines(outdir+"Walk.tsv",infos);
+return new{cs.Length,scene.isDirty};

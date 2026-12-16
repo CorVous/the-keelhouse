@@ -1,0 +1,36 @@
+var runPhase="@phase@";
+var log=new List<string>();var failures=new List<string>();
+var player=EditorUtility.CreateGameObjectWithHideFlags("Grade probe",HideFlags.HideAndDontSave);
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.24f;
+ Physics.SyncTransforms();
+ using(var stream=new System.IO.BinaryWriter(System.IO.File.Create(outdir+runPhase+".bin"))){
+ foreach(var row in System.IO.File.ReadLines("Tools/Keelson/Output/Lanes.tsv")){
+  var data=row.Split('\t');var points=data[1].Split(' ').Select(q=>q.Split(',')).Select(a=>new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]))).ToArray();
+  foreach(float stature in new[]{1.85f,1.13f})foreach(int side in new[]{1,-1}){
+   var pts=side==1?points:points.Reverse().ToArray();
+   cc.enabled=false;cc.height=stature;cc.center=Vector3.up*(stature*.5f);player.transform.position=pts[0]+Vector3.up*.15f;
+   cc.enabled=true;cc.Move(Vector3.down*.4f);
+   float worst=0,peak=0;var fail="";int count=0;
+   for(int i=1;i<pts.Length&&fail=="";i++){
+    int n=Mathf.CeilToInt(Vector3.Distance(pts[i-1],pts[i])/.048f);
+    for(int j=1;j<=n;j++){
+     var goal=Vector3.Lerp(pts[i-1],pts[i],(float)j/n);
+     var diff=goal-player.transform.position;diff.y=0;
+     if(diff.sqrMagnitude>.049f*.049f)diff=diff.normalized*.049f;
+     cc.Move(diff);cc.Move(Vector3.down*.09f);
+     var p=player.transform.position;
+     var err=goal-p;peak=Mathf.Max(peak,Mathf.Abs(err.y));err.y=0;worst=Mathf.Max(worst,err.magnitude);
+     stream.Write(goal.x);stream.Write(goal.y);stream.Write(goal.z);stream.Write(p.x);stream.Write(p.y);stream.Write(p.z);count++;
+     if(peak>.255f||worst>.32f){fail=goal.ToString("F3")+" got "+p.ToString("F3");break;}
+    }
+   }
+   cc.enabled=false;
+   var record=string.Join("\t",data[0],stature,side,peak,worst,count,fail);
+   log.Add(record);if(fail!="")failures.Add(record);
+  }
+ }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines(outdir+runPhase+".tsv",log);

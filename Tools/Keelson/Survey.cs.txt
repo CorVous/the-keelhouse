@@ -1,0 +1,47 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Keelson/Output/";System.IO.Directory.CreateDirectory(outdir);
+var list=new List<string>();
+var spots=new[]{new Vector3(-9,3,66),new Vector3(85,1,45.5f)};
+foreach(var c in roots.SelectMany(g=>g.GetComponentsInChildren<Component>()).Where(t=>t is MeshCollider||t is MeshFilter|| t is BoxCollider)){
+ var b=c is Collider?((Collider)c).bounds:c.GetComponent<Renderer>()?.bounds??new Bounds();
+ if(b.SqrDistance(spots[0])>25*25&&b.SqrDistance(spots[1])>6*6)continue;
+ var m=c is MeshCollider?((MeshCollider)c).sharedMesh:c is MeshFilter?((MeshFilter)c).sharedMesh:null;
+ if(!m&&!(c is BoxCollider))continue;
+ var mat=c.transform.localToWorldMatrix;var v=m?m.vertices:new Vector3[0];
+ if(m&&!v.Any(z=>{var pt=mat.MultiplyPoint3x4(z);return (pt-spots[0]).sqrMagnitude<625||(pt-spots[1]).sqrMagnitude<36;}))continue;
+ var id=list.Count;
+ list.Add(string.Join("\t",id,c is MeshCollider?"C":c is BoxCollider?"B":"V",c.name,c.transform.parent?.name,m?m.name:"",m?AssetDatabase.GetAssetPath(m):"",v.Length,b.center.ToString("F2"),b.size.ToString("F2"),c.transform.position.ToString("F2"),m?string.Join(" ",m.GetVertexAttributes().Select(x=>x.attribute.ToString()+x.dimension)):""));
+ if(m){
+ var ts=m.triangles;
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(outdir+id+".mesh"))){
+  f.Write(v.Length);f.Write(ts.Length);
+  foreach(var pt in v){var a=mat.MultiplyPoint3x4(pt);f.Write(a.x);f.Write(a.y);f.Write(a.z);}
+  foreach(var j in ts)f.Write(j);
+ }}
+}
+System.IO.File.WriteAllLines(outdir+"Source.tsv",list);
+var phase="Survey";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Keelson/Survey.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Keelson",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return list.Count;

@@ -1,0 +1,73 @@
+
+if(items.Count!=14||ramps.Count!=13||ramps.Any(b=>b.GetComponents<MeshCollider>().Length!=(check?1:0)))return "Unexpected contacts";
+var ids=System.IO.File.ReadAllLines("Tools/Keelson/Inputs.tsv").Skip(14).Select(r=>ulong.Parse(r.Split('\t').Last()));
+if(!ids.SequenceEqual(ramps.Concat(new[]{rail}).Select(b=>GlobalObjectId.GetGlobalObjectIdSlow(b).targetObjectId)))return "Source boxes changed";
+if(!check&&System.IO.File.Exists(asset))return "Already installed";
+Func<Component,Mesh> current=c=>c is MeshFilter?((MeshFilter)c).sharedMesh:((MeshCollider)c).sharedMesh;
+Action<Component,Mesh> use=(c,m)=>{if(c is MeshFilter)((MeshFilter)c).sharedMesh=m;else ((MeshCollider)c).sharedMesh=m;};
+var old=items.ToDictionary(p=>p.Key,p=>current(p.Value));
+var next=new Dictionary<int,Mesh>();var temps=new List<GameObject>();
+bool done=false;
+Action restore=()=>{
+ foreach(var g in temps)if(g)UnityEngine.Object.DestroyImmediate(g);
+ temps.Clear();
+ foreach(var kv in old)use(items[kv.Key],kv.Value);
+ foreach(var b in ramps)b.enabled=true;rail.enabled=true;
+ Physics.SyncTransforms();
+};
+try{
+ foreach(int num in required.Concat(Enumerable.Range(0,13))){
+  var tr=num<13?ramps[num].transform:items[num].transform;
+  bool visual=num>=13&&items[num]is MeshFilter;
+  var m=new Mesh{name="Keelson "+num};
+  next[num]=m;
+  using(var f=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+num+".fit"))){
+   int n=f.ReadInt32(),cnt=f.ReadInt32();
+   var v=new Vector3[n];var norm=new Vector3[n];var colors=new Color32[n];var coords=new List<Vector4>();var ts=new int[cnt];
+   for(int j=0;j<n;j++){
+    v[j]=tr.InverseTransformPoint(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    norm[j]=tr.InverseTransformDirection(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    colors[j]=new Color32(f.ReadByte(),f.ReadByte(),f.ReadByte(),f.ReadByte());
+    coords.Add(new Vector4(f.ReadSingle(),f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+   }
+   for(int j=0;j<cnt;j++)ts[j]=f.ReadInt32();
+   if(f.BaseStream.Position!=f.BaseStream.Length)return "Stream "+num;
+   if(n>65000)m.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   m.vertices=v;
+   if(visual){
+    m.normals=norm;m.colors32=colors;
+    if(num<792)m.SetUVs(1,coords.Select(q=>new Vector2(q.x,q.y)).ToList());
+    if(num==794)m.SetUVs(0,coords);
+    if(num>=804||num==799||num==800)m.SetUVs(3,coords);
+   }
+   m.triangles=ts;m.RecalculateBounds();
+   if(check){
+    var actual=num<13?ramps[num].GetComponent<MeshCollider>().sharedMesh:old[num];
+    if(!actual||actual.name!=(num==790?"Keelson":m.name)||AssetDatabase.GetAssetPath(actual)!=asset||!actual.vertices.SequenceEqual(v)||!actual.triangles.SequenceEqual(ts)||!actual.normals.SequenceEqual(m.normals)||!actual.colors32.SequenceEqual(m.colors32))return "Mismatch "+num;
+    foreach(int ch in new[]{0,1,3}){
+     var a=new List<Vector4>();var b=new List<Vector4>();actual.GetUVs(ch,a);m.GetUVs(ch,b);
+     if(!a.SequenceEqual(b))return "UV "+num;
+    }
+   }
+  }
+ }
+ if(!check){
+  foreach(var kv in items)use(kv.Value,next[kv.Key]);
+  rail.enabled=false;
+  for(int i=0;i<13;i++){
+   var b=ramps[i];b.enabled=false;
+   var g=EditorUtility.CreateGameObjectWithHideFlags("Incline preview",HideFlags.HideAndDontSave);
+   temps.Add(g);g.layer=b.gameObject.layer;
+   g.transform.SetPositionAndRotation(b.transform.position,b.transform.rotation);g.transform.localScale=b.transform.lossyScale;
+   var mc=g.AddComponent<MeshCollider>();mc.sharedMesh=next[i];
+  }
+  Physics.SyncTransforms();
+ }
+ // TEST
+ // SAVE
+ var lines=System.IO.File.ReadAllLines(outdir+"@phase@.tsv");
+ return new{count=lines.Length,failed=lines.Count(l=>l.Split('\t')[6]!=""),done};
+}finally{
+ if(!check&&!done)restore();
+ foreach(var m in next.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
