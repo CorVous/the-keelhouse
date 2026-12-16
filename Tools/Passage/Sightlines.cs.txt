@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Passage/Output/";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var host=EditorUtility.CreateGameObjectWithHideFlags("Meridian line of sight",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.fieldOfView=73;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(448,280,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1344,1120,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ int index=0;
+ foreach(var line in System.IO.File.ReadAllLines(dir+"Road.tsv")){
+  var a=line.Split('\t');
+  host.transform.position=V(a,1);host.transform.LookAt(V(a,4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,448,280),index%3*448,(3-index/3%4)*280,false);
+  if(++index%12==0){
+   pic.Apply();System.IO.File.WriteAllBytes(dir+"Road "+index/12+".jpg",ImageConversion.EncodeToJPG(pic,93));
+  }
+ }
+ return new{index,scene.isDirty};
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}

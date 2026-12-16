@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wickspan · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#122c30;color:#fff1d4;font:16px/1.53 system-ui}main{max-width:1130px;padding:20px 3vw;margin:auto}
+h1,h2{font:normal clamp(2rem,5vw,3.5rem) Georgia;margin:.4em 0 .18em}h2{font-size:1.72rem}small{color:#f4bf77;letter-spacing:.14em;text-transform:uppercase}p{max-width:80ch;color:#d3e1d9;margin:.5em 0 1.1em}
+button,select{background:#184247;border:1px solid #608783;color:inherit;border-radius:5px;font:inherit;padding:.45em .75em;cursor:pointer}button:hover,button[aria-pressed=true]{color:#132e31;background:#ffc682}
+nav,header,footer{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}header,footer{border-block-end:1px solid #537573;padding:.65em 0}footer{border-block:1px solid #537573;margin:1em 0}
+figure{margin:14px 0;position:relative}img{width:100%;height:auto;display:block;border-radius:5px}#after{position:absolute;inset:0}#line{width:2px;height:100%;position:absolute;top:0;background:#ffe0a1;left:100%;pointer-events:none}
+input{width:100%;accent-color:#e98a4a;cursor:ew-resize}section{display:grid;grid-template-columns:2fr 1fr;gap:2em}svg{width:100%;background:#f5e4bd;border-radius:5px;margin-top:16px}a{color:#f3c17e}#blurb{min-height:3em}button:disabled{opacity:.45}
+@media(max-width:660px){section{display:block}nav select{width:100%}nav{gap:5px}button{padding:.4em .6em}}
+#chart{position:relative;margin:1.1em 0 .8em;background:#173d45;border:1px solid #70958e;border-radius:7px;overflow:hidden}#chart svg{display:block;margin:0;background:transparent;min-width:620px}#chart text{fill:#fae6bf;text-anchor:middle;font-size:14px}#chart g{cursor:pointer}#chart circle{fill:#d96839;stroke:#ffeabd;stroke-width:2}#chart g:hover circle,#chart g:focus circle,#chart g.active circle{fill:#ffdf80;stroke:#d96839;stroke-width:4}#chart g.active text{fill:white;font-weight:bold}#stops{justify-content:start;gap:6px}#stops button{font-size:14px}#blurb{margin-bottom:.6em}h1{margin-top:.25em}figure{margin-bottom:4px}summary{color:#ffce8a;cursor:pointer}details{margin:1.3em 0}#scroll{overflow-x:auto}input{margin:.7em 0}#count{letter-spacing:.04em}
+</style>
+<main><header><small>Keelhouse &nbsp; / &nbsp; North basin</small><small>Gauge · Rain Lip · Spring</small></header>
+<h1>Wickspan</h1>
+<p>Follow the three strands over the basin. At the red deck stripe, turn towards the light and follow the timber spiral down to the wick fields. Choose a stop on the profile to look around.</p>
+<div id="chart"><div id="scroll"><svg viewBox="0 0 1000 158" aria-label="Schematic side view of the crossing. Select a stop.">
+<path fill="#215461" d="M0 132 Q210 123 400 132 T800 132L1000 132V160H0Z"/>
+<g fill="none" stroke="#598688" stroke-width="3" style="cursor:default"><path d="M52 40V137 M132 49V134 M225 57V137 M324 64V138 M413 71V133 M516 77V139 M608 77V139 M715 77V137 M790 57V136 M867 40V139 M945 24V135"/></g>
+<path d="M52 40L516 77H715L945 24" stroke-width="5" stroke="#edbb69" fill="none"/>
+<path d="M676 77C769 85 583 86 676 95S583 104 676 113H482V130" stroke-width="4" stroke="#e49a70" fill="none"/>
+<g stroke="#98c7b4" fill="none" stroke-width="2" style="cursor:default"><path d="M649 46L665 26H686L702 46V121H649ZM649 46H702M665 26V16H686V26M676 16V7"/></g>
+@pins@
+</svg></div></div>
+<nav><button id="prev" aria-label="Previous">←</button><select id="place" aria-label="View"></select><button id="next" aria-label="Next">→</button><small id="count"></small><span><button id="old">Before</button> <button id="new">Saved</button></span></nav>
+<figure><img width="1088" height="680" id="before" alt="Before installation" src="Before/From the water.jpg"><img width="1088" height="680" id="after" alt="Wickspan" src="Saved/From the water.jpg"><div id="line"></div></figure>
+<input type="range" min="0" max="100" value="100" id="slider" aria-label="Reveal the crossing">
+<p id="blurb" aria-live="polite"></p>
+<nav id="stops" aria-label="Quick views"></nav>
+<section><div><h2>From either side</h2>
+<p>On Gauge walk, leave Bellows towards the market. Look for three copper rings on the left. Coming up Spring arcade from Kite Bridge, keep the basin on your left. The rings mark both ends.</p>
+<p>The old charts now carry an amber line across the north basin. The small loop marks the spindle. Its short branch leads down to the reed beds. At the water, turn towards the field to find the fork between Reed and Plume.</p></div>
+<div><h2>Walking time</h2>
+<p>At 2 m/s, allow about 6½ minutes to cross between the roads. The descent to Rain Lip takes another 2¾ minutes. The gauge, reels and fibre displays are stationary.</p>
+<a href="Notes.txt">Clearance and inspection notes</a></div></section>
+<details><summary>Comparing the same viewpoints</summary><p>Drag the divider to reveal the old scene on the right. Several cameras stood over open water before the crossing was built. The first ten views include the approaches and the field. After those, follow the road east, then the spiral, the landing and all nine maps. Use the left and right arrow keys to step through the views.</p></details>
+<footer><small>58 pairs · Unity editor</small><small>Local inspection copy</small></footer></main>
+<script>
+const rows=@rows@, el=id=>document.getElementById(id), pins=[...document.querySelectorAll('[data-key]')];
+let i=0;
+function reveal(v){
+ el('slider').value=v;
+ el('after').style.clipPath='inset(0 '+(100-v)+'% 0 0)';
+ el('line').style.left=v+'%';
+ el('old').setAttribute('aria-pressed',v==0);
+ el('new').setAttribute('aria-pressed',v==100);
+}
+function show(n){
+ i=(n+rows.length)%rows.length;
+ let [key,title,note]=rows[i];
+ el('place').selectedIndex=i;
+ el('count').textContent=(i+1)+' / '+rows.length;
+ el('before').src='Before/'+key+'.jpg';
+ el('after').src='Saved/'+key+'.jpg';
+ el('before').alt=title+' before installation';
+ el('after').alt=title+' with Wickspan';
+ el('blurb').textContent=note;
+ for(const p of pins)p.classList.toggle('active',p.dataset.key===key);
+}
+function go(key){show(rows.findIndex(row=>row[0]===key))}
+for(const [key,title] of rows)el('place').add(new Option(title,key));
+for(const p of pins){
+ p.onclick=()=>go(p.dataset.key);
+ p.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();p.onclick()}};
+}
+for(const key of ['From the water','Crossing','Fork','Splice detail','Turn 13','Slip','Map Gauge']){
+ const b=document.createElement('button');
+ b.textContent=rows.find(row=>row[0]===key)[1];
+ b.onclick=()=>go(key);el('stops').appendChild(b);
+}
+el('prev').onclick=()=>show(i-1);
+el('next').onclick=()=>show(i+1);
+el('place').onchange=()=>show(el('place').selectedIndex);
+el('old').onclick=()=>reveal(0);
+el('new').onclick=()=>reveal(100);
+el('slider').oninput=()=>reveal(+el('slider').value);
+document.onkeydown=e=>{
+ if(['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(e.key==='ArrowLeft')show(i-1);
+ if(e.key==='ArrowRight')show(i+1);
+};
+show(0);reveal(100);
+</script></html>

@@ -1,0 +1,23 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Passage/Output/";
+var district="Rain - Wickspan";
+var store=scene.GetRootGameObjects().SingleOrDefault(g=>g.name==district);
+bool fitted=@CHECK@;
+if((store!=null)!=fitted)return "Wrong scene state";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var notes=new List<string>();int total=0;
+Physics.SyncTransforms();
+foreach(var line in System.IO.File.ReadAllLines("Tools/Meridian/Output/Samples.tsv")){
+ var a=line.Split('\t');var p=V(a,1);total++;
+ if(!Physics.Raycast(p+Vector3.up*.357f,Vector3.down,out var h,.719f,-1,QueryTriggerInteraction.Ignore)||h.normal.y<.8f){
+    notes.Add(total+" Missing "+a[0]);continue;
+ }
+ foreach(var c in Physics.OverlapCapsule(h.point+.475f*Vector3.up,h.point+1.94f*Vector3.up,.36f,-1,QueryTriggerInteraction.Ignore))notes.Add(total+" Blocked "+a[0]+" "+c.name);
+}
+notes.Sort();System.IO.File.WriteAllLines(dir+(fitted?"PriorSaved":"PriorOriginal")+".txt",notes);
+if(!fitted)store=scene.GetRootGameObjects().Single(x=>x.name=="The Salt Harp");
+if(store.transform.localToWorldMatrix!=Matrix4x4.identity)return "Wrong anchor";
+// PHOTO
+return new{total,count=notes.Count,scene.isDirty};

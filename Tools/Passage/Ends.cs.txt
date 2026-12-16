@@ -1,0 +1,41 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Passage/Output/";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var features=new List<string>();
+foreach(var row in System.IO.File.ReadAllLines(dir+"Tips.tsv")){
+ var a=row.Split('\t');var p=V(a,1);
+ var area=new Bounds(p,new Vector3(55,49,32));
+ foreach(var r in scene.GetRootGameObjects().SelectMany(z=>z.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.enabled&&r.bounds.Intersects(area))){
+ var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh||!f.sharedMesh.isReadable)continue;
+ int inside=0; Vector3 low=Vector3.one*100000f,high=-low;
+ foreach(var q in f.sharedMesh.vertices){
+    var v=r.localToWorldMatrix.MultiplyPoint3x4(q);
+    if(!area.Contains(v))continue;
+    inside++;low=Vector3.Min(low,v);high=Vector3.Max(high,v);
+ }
+ if(inside>0)features.Add(string.Join("\t",a[0],f.sharedMesh.name,inside,(low-p).ToString("F2"),(high-p).ToString("F2")));
+ }
+ foreach(var col in Physics.OverlapBox(p,new Vector3(10,4,6),Quaternion.identity,-1,QueryTriggerInteraction.Ignore))features.Add(a[0]+" Collider "+col.name);
+}
+System.IO.File.WriteAllLines(dir+"Features.txt",features);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Meridian line of sight",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.fieldOfView=73;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(448,280,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1344,1120,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ int index=0;
+ foreach(var line in System.IO.File.ReadAllLines(dir+"Ends.tsv")){
+  var a=line.Split('\t');
+  host.transform.position=V(a,1);host.transform.LookAt(V(a,4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,448,280),index%3*448,(3-index/3%4)*280,false);
+  if(++index%12==0){
+   pic.Apply();System.IO.File.WriteAllBytes(dir+"Ends "+index/12+".jpg",ImageConversion.EncodeToJPG(pic,93));
+  }
+ }
+ return new{index,scene.isDirty};
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}

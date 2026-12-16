@@ -1,0 +1,30 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Passage/Output/";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+
+var pts=new List<string>();var obs=new List<string>();
+Physics.SyncTransforms();
+foreach(var row in System.IO.File.ReadAllLines(dir+"Tips.tsv").Where(a=>a.StartsWith("Rain")||a.Contains("at 1480"))){
+ var a=row.Split('\t');var q=V(a,1);bool rain=a[0]=="Rain";
+ for(int k=-48;k<=48;k++){
+ var p=q+Vector3.forward*k*.1f;
+ var span=Physics.RaycastAll(p+Vector3.up*8,Vector3.down,17,-1,QueryTriggerInteraction.Ignore);
+ for(int j=-60;j<=60;j++){
+    var pt=p+Vector3.right*j*.05f;
+    if(!Physics.Raycast(pt+Vector3.up*1.8f,Vector3.down,out var h,3.2f,-1,QueryTriggerInteraction.Ignore))continue;
+    pts.Add(string.Join("\t",a[0],k,j,h.point.y,h.collider.name));
+ }
+ }
+ foreach(var r in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>())){
+   if(!r.sharedMesh||!r.sharedMesh.isReadable||!r.sharedMesh.name.Contains("Rain lip wood"))continue;
+   foreach(var v in r.sharedMesh.vertices){
+    var w=r.transform.TransformPoint(v)-q;
+    if(w.y>.1f&&w.z> -5f&&Mathf.Abs(w.x)<3&&Mathf.Abs(w.z)<3)obs.Add(string.Join("\t",w.x,w.y,w.z));
+   }
+ }
+}
+System.IO.File.WriteAllLines(dir+"Joint.tsv",pts);
+System.IO.File.WriteAllLines(dir+"Lip.tsv",obs.Distinct());
+return new{pts.Count,obs=obs.Count,scene.isDirty};
