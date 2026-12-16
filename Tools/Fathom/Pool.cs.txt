@@ -1,0 +1,80 @@
+
+var mesh=new Mesh{name="Sounding pool"};
+var gauge=new Mesh{name="Chamber marks"};
+var dep="Assets/Nightjar/Keelhouse/Trials/Sounding pool.asset";
+var brass=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("5f9a611da61b81447a04c49dcc71afc9"));
+if(!brass)return "Paint missing";
+if(pool[0].name!="Swim basin 0"||pool[1].name!="Swim basin 2")return "Water";
+var low=pool[1].GetComponent<MeshFilter>();
+var high=pool[0].GetComponent<MeshFilter>();
+var former=low.sharedMesh;
+GameObject target=null;
+try{
+ // Lower plane continues to X 62, with an upright join to the second basin.
+ var p=new List<Vector3>();var u=new List<Vector2>();var t=new List<int>();
+ for(int part=0;part<2;part++){
+  int stride=part==0?10:2;
+  for(int j=0;j<=10;j++)for(int i=0;i<stride;i++){
+   var wp=new Vector3(part==0?53+i:62,part==1&&i==1?-.41f:-.608f,-76+j);
+   int a=p.Count;
+   p.Add(low.transform.InverseTransformPoint(wp));u.Add(new Vector2(1f-(wp.x-53)/14f-(part==1?i*.01414f:0),1f-j*.1f));
+   if(j>0&&i>0)t.AddRange(new[]{a-stride-1,a-1,a,a-stride-1,a,a-stride});
+  }
+ }
+ mesh.SetVertices(p);mesh.SetTriangles(t,0);mesh.SetUVs(0,u);mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();
+ using(var f=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Depth.fit"))){
+  var n=f.ReadInt32();int count=f.ReadInt32();var v=new Vector3[n];var norm=new Vector3[n];var col=new Color32[n];var tri=new int[count];
+  for(int k=0;k<n;k++){
+   v[k]=new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle());
+   norm[k]=new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle());
+   col[k]=new Color32(f.ReadByte(),f.ReadByte(),f.ReadByte(),f.ReadByte());
+   f.BaseStream.Position+=16;
+  }
+  for(int j=0;j<count;j++)tri[j]=f.ReadInt32();
+  gauge.vertices=v;gauge.normals=norm;gauge.colors32=col;gauge.triangles=tri;gauge.RecalculateBounds();
+ }
+ bool check=@check@,save=@save@;
+ if(check){
+  target=all.Single(x=>x.name=="Chamber marks").gameObject;
+  var gm=target.GetComponent<MeshFilter>().sharedMesh;
+  if(AssetDatabase.GetAssetPath(gm)!=dep||AssetDatabase.GetAssetPath(former)!=dep||target.GetComponent<MeshRenderer>().sharedMaterial!=brass||target.GetComponent<Collider>()||target.transform.localToWorldMatrix!=Matrix4x4.identity)return "Trial binding";
+  foreach(var entry in new[]{new[]{mesh,former},new[]{gauge,gm}}){
+   var src=entry[0];var dst=entry[1];
+   if(!src.vertices.SequenceEqual(dst.vertices)||!src.uv.SequenceEqual(dst.uv)||!src.triangles.SequenceEqual(dst.triangles)||!src.colors32.SequenceEqual(dst.colors32)||!src.tangents.SequenceEqual(dst.tangents)||!src.normals.SequenceEqual(dst.normals))return "Mesh mismatch "+src.name;
+  }
+ }else{
+  if(System.IO.File.Exists(dep)||former.name!="Plane")return "Unexpected original "+former.name;
+  target=EditorUtility.CreateGameObjectWithHideFlags("Chamber marks",HideFlags.HideAndDontSave);
+  UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(target,trial);
+  target.layer=30;target.AddComponent<MeshFilter>().sharedMesh=gauge;
+  var rend=target.AddComponent<MeshRenderer>();rend.sharedMaterial=brass;rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  low.sharedMesh=mesh;
+ }
+ var audit=new List<string>();
+ foreach(var h in new[]{low,high}){
+  var surf=h.sharedMesh;var idx=surf.triangles;var vs=surf.vertices;
+  var r=h.GetComponent<Renderer>();if(!r.enabled||r.sharedMaterial.shader.name!="Mochie/Water"||h.GetComponent<Collider>())return "Surface state";
+  for(int j=0;j<idx.Length;j+=3){
+   var q=h.transform.TransformPoint(vs[idx[j]]);var s=h.transform.TransformPoint(vs[idx[j+1]]);var w=h.transform.TransformPoint(vs[idx[j+2]]);
+   audit.Add(string.Join("\t",h.name,q.x,q.y,q.z,s.x,s.y,s.z,w.x,w.y,w.z));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Faces@phase@.tsv",audit);
+ // ACTION
+ if(save){
+  if(check||!System.IO.File.ReadAllBytes(path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Trials changed";
+  if(!System.IO.File.ReadAllBytes(outdir+"FacesFit.tsv").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"FacesMake.tsv")))return "Geometry changed";
+  AssetDatabase.CreateAsset(mesh,dep);AssetDatabase.AddObjectToAsset(gauge,dep);EditorUtility.SetDirty(mesh);AssetDatabase.SaveAssetIfDirty(mesh);AssetDatabase.ImportAsset(dep);
+  var ids=new List<string>();
+  foreach(var g in new[]{mesh,gauge}){
+   if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(g,out string guid,out long local))return "No id";
+   ids.Add(g.name+"\t"+guid+"\t"+local);
+  }
+  System.IO.File.WriteAllLines("Tools/Fathom/Assets.tsv",ids);
+ }
+ return new{phase="@phase@",tri=gauge.triangles.Length/3,faces=audit.Count,material=brass.name};
+}finally{
+ if(!@check@){low.sharedMesh=former;if(target)UnityEngine.Object.DestroyImmediate(target);}
+ if(mesh&&!AssetDatabase.Contains(mesh))UnityEngine.Object.DestroyImmediate(mesh);
+ if(gauge&&!AssetDatabase.Contains(gauge))UnityEngine.Object.DestroyImmediate(gauge);
+}

@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Fathom/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var path="Assets/Scenes/Keelhouse Trials.unity";
+var trial=UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path,UnityEditor.SceneManagement.OpenSceneMode.Additive);
+try{
+var objects=trial.GetRootGameObjects();
+var all=objects.SelectMany(g=>g.GetComponentsInChildren<Transform>(true)).ToArray();
+var pool=all.Where(x=>x.name.StartsWith("Swim basin ")).OrderBy(x=>x.name).ToArray();
+if(pool.Length!=2)return "Pool count "+pool.Length;
+
+if(!trial.isLoaded||trial.path!=path||UnityEngine.SceneManagement.SceneManager.GetActiveScene()!=scene)return "Unexpected scene";
+if(roots.SelectMany(g=>g.GetComponentsInChildren<Renderer>()).Any(c=>c.gameObject.layer==30))return "Layer occupied";
+var originals=objects.SelectMany(g=>g.GetComponentsInChildren<Renderer>(true)).Select(r=>r.gameObject).Distinct().ToDictionary(g=>g,g=>g.layer);
+try{
+foreach(var kv in originals)kv.Key.layer=30;

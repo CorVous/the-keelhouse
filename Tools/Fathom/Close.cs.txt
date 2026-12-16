@@ -1,0 +1,2 @@
+}finally{foreach(var kv in originals)if(kv.Key)kv.Key.layer=kv.Value;}
+}finally{if(trial.isLoaded&&trial.path==path)UnityEditor.SceneManagement.EditorSceneManager.CloseScene(trial,true);}
