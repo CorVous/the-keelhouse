@@ -1,0 +1,49 @@
+if(jobs.Count!=16||jobs.Sum(j=>j.far.triangles.Length/3)!=206602)return "Candidate set";
+foreach(string ext in new[]{"Buffers.tsv","Silhouettes.tsv"}){
+ if(!System.IO.File.ReadAllBytes(outdir+phase+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+ext)))return "Study changed "+ext;
+}
+if(!check){
+ if(phase!="Save"||System.IO.File.Exists(asset)||!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path)))return "Original required";
+ var screen=System.IO.File.ReadAllLines(outdir+"Pixels.tsv");
+ if(screen.Length!=40||screen.Any(s=>int.Parse(s.Split('\t')[1])>150)||System.IO.File.ReadAllLines(outdir+"FinalEdges.tsv").Length!=32)return "Preview required";
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(jobs[0].far,asset);
+  foreach(var j in jobs.Skip(1))AssetDatabase.AddObjectToAsset(j.far,asset);
+  foreach(var j in jobs)EditorUtility.SetDirty(j.far);
+  AssetDatabase.SaveAssetIfDirty(jobs[0].far);
+ }finally{AssetDatabase.StopAssetEditing();}
+}
+var imports=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToDictionary(m=>m.name);
+if(imports.Count!=jobs.Count||scene.isDirty)return "Asset count or scene changed";
+foreach(var j in jobs){
+ var m=imports[j.far.name];
+ if(!m.vertices.SequenceEqual(j.far.vertices)||!m.normals.SequenceEqual(j.far.normals)||!m.colors32.SequenceEqual(j.far.colors32)||!m.triangles.SequenceEqual(j.far.triangles)||m.bounds!=j.near.bounds)return "Asset mismatch "+j.key;
+}
+int undo=-1;
+if(!check){Undo.IncrementCurrentGroup();undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Give the tidal works a distant profile");}
+try{
+ foreach(var j in jobs){
+  var r=j.source;var label="Reachline - "+j.key;
+  if(!check){
+   var go=new GameObject(label);go.layer=r.gameObject.layer;go.transform.SetParent(r.transform,false);Undo.RegisterCreatedObjectUndo(go,label);
+   go.AddComponent<MeshFilter>().sharedMesh=imports[j.far.name];
+   var mr=go.AddComponent<MeshRenderer>();EditorUtility.CopySerialized(r,mr);
+   var levels=Undo.AddComponent<LODGroup>(r.gameObject);
+   levels.SetLODs(new[]{new LOD(j.cut,new Renderer[]{r}),new LOD(0,new Renderer[]{mr})});
+   levels.localReferencePoint=j.near.bounds.center;levels.size=j.span;
+  }
+  var lod=r.GetComponent<LODGroup>();var l=lod.GetLODs();var child=r.transform.Find(label);
+  var far=child.GetComponent<MeshRenderer>();
+  if(!far||!far.enabled||far.forceRenderingOff||!child.gameObject.activeInHierarchy||child.GetComponent<Collider>()||child.localToWorldMatrix!=r.localToWorldMatrix||
+   child.GetComponent<MeshFilter>().sharedMesh!=imports[j.far.name]||far.sharedMaterial!=r.sharedMaterial||far.shadowCastingMode!=r.shadowCastingMode||far.gameObject.layer!=r.gameObject.layer||
+   !lod.enabled||l.Length!=2||l[0].renderers.Single()!=r||l[1].renderers.Single()!=far||l[1].screenRelativeTransitionHeight!=0||
+   Mathf.Abs(l[0].screenRelativeTransitionHeight-j.cut)>.000001f||Mathf.Abs(lod.size-j.span)>.004f||(lod.localReferencePoint-j.near.bounds.center).magnitude>.004f)
+   throw new Exception("Distance pair "+j.key+" "+lod.size+" expected "+j.span);
+ }
+ if(!check){
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undo);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ }
+}catch{if(!check)Undo.RevertAllDownToGroup(undo);throw;}

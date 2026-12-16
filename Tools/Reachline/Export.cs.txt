@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Reachline/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var renderers=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var refs=System.IO.File.ReadAllLines(outdir+"Before/Stock.tsv").Select(x=>x.Split('\t')).ToArray();
+if(renderers.Length!=refs.Length)return "Scene mismatch";
+var used=new HashSet<Renderer>(roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers));
+
+var table=System.IO.File.ReadAllLines(outdir+"Survey.tsv").Select(s=>s.Split('\t')).ToArray();
+var lines=new List<string>();
+foreach(var a in table){
+ int i=int.Parse(a[0]);var r=renderers[i];var m=r.GetComponent<MeshFilter>().sharedMesh;
+ if(a[7]!="-1"||a[6]!="(1.00, 1.00, 1.00)"||a[4]!="Position,Normal,Color"||int.Parse(a[1])<3500||r.transform.localToWorldMatrix!=Matrix4x4.identity)continue;
+ if(m.name!=refs[i][3]||m.colors32.Length!=m.vertexCount||m.normals.Length!=m.vertexCount||r.GetComponents<Component>().Any(c=>!(c is Transform||c is MeshRenderer||c is MeshFilter||c is MeshCollider)))continue;
+ var v=m.vertices;var t=m.triangles;
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(outdir+i+".raw"))){
+  f.Write(v.Length);f.Write(t.Length);
+  foreach(var p in v){f.Write(p.x);f.Write(p.y);f.Write(p.z);}
+  foreach(int k in t)f.Write(k);
+ }
+ lines.Add(string.Join("\t",i,r.name,t.Length/3,m.bounds.size.magnitude,GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId));
+}
+System.IO.File.WriteAllLines(outdir+"Input.tsv",lines);
+return new{lines.Count,scene.isDirty};

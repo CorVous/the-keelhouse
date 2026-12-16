@@ -1,0 +1,29 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Reachline/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var renderers=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var refs=System.IO.File.ReadAllLines(outdir+"Before/Stock.tsv").Select(x=>x.Split('\t')).ToArray();
+if(renderers.Length!=refs.Length)return "Scene mismatch";
+var used=new HashSet<Renderer>(roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers));
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var lines=new List<string>();var stats=new List<string>();
+for(int i=0;i<renderers.Length;i++){
+ var r=renderers[i];var m=r.GetComponent<MeshFilter>().sharedMesh;
+ if(r.name!=refs[i][2]||m.name!=refs[i][3])return "Index "+i;
+ if(used.Contains(r)||r.GetComponentInParent<LODGroup>()||!r.sharedMaterial||r.sharedMaterials.Length!=1||r.sharedMaterial.renderQueue>2500||r.HasPropertyBlock())continue;
+ if(!m.isReadable||m.subMeshCount!=1||m.GetIndexCount(0)<3000||!AssetDatabase.GetAssetPath(m).StartsWith("Assets/Nightjar/")||r.bounds.size.magnitude>1150)continue;
+ var pts=m.vertices;var q=m.triangles;
+ var leader=Enumerable.Range(0,pts.Length).ToArray();var ids=new Dictionary<Vector3,int>();
+ for(int j=0;j<pts.Length;j++){if(!ids.TryGetValue(pts[j],out int id)){id=j;ids.Add(pts[j],id);}leader[j]=id;}
+ int root(int j){while(leader[j]!=j){leader[j]=leader[leader[j]];j=leader[j];}return j;}
+ for(int j=0;j<q.Length;j+=3){int a=root(q[j]);leader[root(q[j+1])]=a;leader[root(q[j+2])]=a;}
+ var counts=ids.Values.GroupBy(root).ToDictionary(g=>g.Key,g=>g.Count());
+ var parts=Enumerable.Range(0,q.Length/3).GroupBy(j=>root(q[3*j])).Select(g=>new{n=counts[g.Key],t=g.Count()}).GroupBy(t=>(t.n,t.t)).OrderByDescending(g=>g.Key.t*g.Count()).ToArray();
+ lines.Add(string.Join("\t",i,q.Length/3,ids.Count,r.sharedMaterial.shader.name,string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute.ToString())),string.Join(" ",parts.Take(7).Select(g=>g.Key.n+"/"+g.Key.t+"x"+g.Count())),r.transform.lossyScale,r.lightmapIndex, r.GetComponents<Component>().Length,r.name));
+ foreach(var p in parts)stats.Add(string.Join("\t",i,p.Key.n,p.Key.t,p.Count()));
+}
+System.IO.File.WriteAllLines(outdir+"Survey.tsv",lines);System.IO.File.WriteAllLines(outdir+"Parts.tsv",stats);return new{lines.Count,scene.isDirty};

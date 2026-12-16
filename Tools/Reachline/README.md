@@ -1,0 +1,17 @@
+# The long view
+
+Sixteen distant meshes for the submerged Exchange, DRAFT, the Menders Loft, Last Fire, BELL and smaller static structures. Original renderers and colliders stay in place. One extra LOD per object, final threshold zero. The lowest screen height is never used as a visibility cut. These statements use the local editor script runner, Unity 2022.3, D3D11, Python 3 and .NET 10. No new client code or textures.
+
+## Reproduce locally
+
+The survey uses ordering from the saved Keelhouse scene at 829f14cd. Use a separate local copy at that revision, carrying this tool directory with it. Run from the project root unless indicated. Never install over an existing set.
+
+1. Open just the clean main scene. Run Measure.cs.txt with @PHASE@ set to Before. Run Survey and Export. The unsaved outputs in Output include a local copy of the original scene. Exports use exact position equality to find connected components.
+2. In Tools/Reachline run dotnet run --configuration Release. The program contracts edges between incident faces onto an existing endpoint. It locks open and nonmanifold edges and extrema, constrains normal turns and accumulated plane error, and preserves both end rings on the original seabed components. The original variants with 40 or 70 vertices retain all vertices. Choices.tsv records the final subset and span divided by the switching threshold in metres. Avoid using indices with other revisions.
+3. From the root run python -B Tools/Reachline/verify_shapes.py. This checks every connected component, boundary incidence, aggregate Euler characteristic and the locked contacts. Profiles compare six orthographic coverage masks, depth and approximate lighting. They estimate subpixel coverage. Even a connected object can alias.
+4. In Layout replace @phase@ by Final and // ACTION by Profile followed by Trial and Switch, each of the latter two in a separate brace block. Trial temporarily substitutes pairs for visual comparison and restores the originals on exit. Switch checks the change on isolated meshes from two directions at vertical FOV 70 and bias one. Compare Pixels.tsv, FinalEdges.tsv and the corresponding captures. For Save and Saved use Profile then Install. Only Save modifies the project. It requires a matching original scene, sample count and measured profiles. Saved checks the imported buffers, transforms and two levels.
+5. Run Measure with After. Run scene.py against the installation revision, selections.py for the camera counts, pack.py for the comparison and node Tools/Reachline/test.cjs for navigation and archive contents. The mesh recorder uses the existing Hidden/Nightjar/Horizon recorder shader and restores all property blocks. The same-frame comparison used 40 editor cameras at 1280 by 720. Its largest difference above 12 levels in any colour channel was 111 pixels. The gallery uses separate recorded frames, so animated phase may vary.
+
+## Limits
+
+40 views selected 2,141,420 fewer triangles in aggregate out of 239,257,462. 33 improved and seven held steady. The high-detail source geometry is intact. The 16 additional buffers total roughly 6.9 MiB of raw data before compression and engine overhead. This study does not measure a VRChat upload, runtime memory or frame time. Check stereo highlights on the Slings shell and the metal castings during motion. The long splice remains unchanged because a thin profile lost too much coverage in the first comparison.
