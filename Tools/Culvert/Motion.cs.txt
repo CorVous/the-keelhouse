@@ -1,0 +1,44 @@
+var log=new List<string>();int failures=0;
+var player=EditorUtility.CreateGameObjectWithHideFlags("Tube survey",HideFlags.HideAndDontSave);
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.24f;
+ Physics.SyncTransforms();
+ foreach(float x in new[]{222f,221.3f,222.7f})foreach(float height in new[]{1.85f,1.13f})foreach(int side in new[]{1,-1}){
+  cc.enabled=false;cc.height=height;cc.center=Vector3.up*(height*.5f);
+  float start=side==1?225:521;
+  player.transform.position=new Vector3(x,grade(start)+.18f,start);
+  cc.enabled=true;cc.Move(Vector3.down*.44f);
+  float peak=0,sway=0,step=0,stepZ=0,flat=0;int misses=0;
+  string fail="";
+  for(int j=1;j<=7400;j++){
+   float z=start+side*j*.04f;
+   var prev=player.transform.position;
+   var diff=new Vector3(x-prev.x,0,z-prev.z);
+   cc.Move(Vector3.ClampMagnitude(diff,.058f));cc.Move(Vector3.down*.09f);
+   var here=player.transform.position;
+   if(!cc.isGrounded)misses++;
+   float err=Mathf.Abs(here.y-grade(z)),shift=new Vector2(here.x-x,here.z-z).magnitude;
+   peak=Mathf.Max(peak,err);sway=Mathf.Max(sway,shift);
+   float rise=Mathf.Abs(here.y-prev.y);
+   if(rise>step){step=rise;stepZ=z;}
+   if(z>275&&z<469)flat=Mathf.Max(flat,rise);
+   if(err>.14f||shift>.15f){fail=here.ToString("F3");break;}
+  }
+  if(fail!=""||misses>0||step>.03f||flat>.005f)failures++;
+  log.Add(string.Join("\t",x,height,side,peak,sway,step,stepZ,flat,misses,fail));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines(outdir+stage+"Motion.tsv",log);
+var silt=new List<string>();float clearance=100;
+for(int j=0;j<=592;j++){
+ float z=225+j*.5f;float best=100;
+ foreach(float x in new[]{218.72f,220,222,224,225.28f}){
+  RaycastHit h;
+  if(!bed.Raycast(new Ray(new Vector3(x,1,z),Vector3.down),out h,100))throw new Exception("Shelf");
+  best=Mathf.Min(best,grade(z)-h.point.y);
+ }
+ clearance=Mathf.Min(clearance,best);
+ silt.Add(z+"\t"+grade(z)+"\t"+best);
+}
+System.IO.File.WriteAllLines(outdir+stage+"Bed.tsv",silt);

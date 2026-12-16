@@ -45,6 +45,13 @@ namespace Nightjar {
         }
         return best;
     }
+    // The submerged gallery has a walkable air space under a swimmable roof.
+    // Follow the two ramp grades and keep the exterior of the tube wet.
+    public bool InDryGallery(Vector3 p){
+        if(p.x<218.72f||p.x>225.28f||p.z<225f||p.z>521f)return false;
+        float floor=-12f+Mathf.Max(0f,Mathf.Max((274f-p.z)*(11.5f/44f),(p.z-470f)*(14f/58f)));
+        return p.y>=floor-.55f && p.y<floor+4.39f;
+    }
     public override void InputMoveHorizontal(float value,UdonInputEventArgs args){across=value;}
     public override void InputMoveVertical(float value,UdonInputEventArgs args){along=value;}
     public override void InputJump(bool value,UdonInputEventArgs args){if(value&&swimming)hop=true;}
@@ -64,7 +71,7 @@ namespace Nightjar {
             if(swimming)Release();return;
         }
         Vector3 feet=p.GetPosition();
-        if(feet.y>-.56f||feet.y< -25.9f){if(swimming)Release();return;}
+        if(feet.y>-.56f||feet.y< -25.9f||InDryGallery(feet)){if(swimming)Release();return;}
         level=Surface(feet.x,feet.z);
         float depth=level-feet.y;
         if(depth<.18f){if(swimming)Release();return;}

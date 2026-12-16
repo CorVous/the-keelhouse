@@ -18,7 +18,8 @@ float3 BasinColumn(float3 radiance, float metres, float elevation)
     float2 xz=camera.xz;
     if (all(abs(xz-float2(530,3230))<float2(82,72)) ||
         all(abs(xz-float2(1556.587,2846))<float2(63,83)) ||
-        all(abs(xz-float2(222,374))<float2(3.3,146)) ||
+        (all(abs(xz-float2(222,373))<=float2(3.28,148)) &&
+         abs(camera.y+10.08-max(0.,max((274.-camera.z)*(11.5/44.),(camera.z-470.)*(14./58.))))<2.47) ||
         all(abs(xz-float2(-194,-304))<float2(69,74)))
         return BasinAir(radiance,metres);
     float below = -.608-elevation;

@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Culvert/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Reload.unity",true))return "Comparison failed";
+
+var dir="Assets/Nightjar/Keelhouse/Tide/";
+foreach(var s in new[]{"KeelTide","KeelWash"}){
+var path=dir+s+".asset";
+var pr=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(path);
+var bin=AssetDatabase.LoadMainAssetAtPath("Assets/SerializedUdonPrograms/"+AssetDatabase.AssetPathToGUID(path)+".asset");
+if(!pr||!bin)return "Program missing";
+EditorUtility.SetDirty(pr);AssetDatabase.SaveAssetIfDirty(pr);
+EditorUtility.SetDirty(bin);AssetDatabase.SaveAssetIfDirty(bin);}
+return new{scene.isDirty,loaded=typeof(Nightjar.KeelTide).GetMethod("InDryGallery")!=null};

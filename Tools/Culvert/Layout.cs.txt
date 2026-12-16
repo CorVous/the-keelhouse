@@ -1,0 +1,126 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Culvert/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var stage="@phase@";bool install=stage=="Save",check=stage=="Saved",original=stage=="Before";
+var all=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).ToArray();
+var bed=all.Single(c=>c.name=="Skein 01 Silt shelf");
+var floor=all.Single(c=>c.name=="Floating dry floor");
+var bmf=bed.GetComponent<MeshFilter>();
+var frames=all.Single(c=>c.name=="Pressure frames");
+System.IO.File.WriteAllLines(outdir+"Bearings.tsv",frames.sharedMesh.vertices.Select(p=>frames.transform.TransformPoint(p)).Where(v=>v.y< -12.55f).Select(v=>v.ToString("F4")));
+Mesh old=bed.sharedMesh,grating=floor.sharedMesh,cut=old,walk=grating;
+string asset="Assets/Nightjar/Keelhouse/Evenfall/Culvert.asset";
+if(old!=bmf.sharedMesh||bed.transform.localToWorldMatrix!=Matrix4x4.identity)return "Mesh changed";
+if(check && (AssetDatabase.GetAssetPath(old)!=asset||AssetDatabase.GetAssetPath(grating)!=asset))return "Mesh missing";
+if(!check&&(old.vertexCount!=18796||grating!=floor.GetComponent<MeshFilter>().sharedMesh))return "Already done";
+Func<float,float> pitch=z=>Mathf.Max((274-z)*(11.5f/44),(z-470)*(14f/58));
+Func<float,float> grade=z=>-12+Mathf.Max(.032f,pitch(z));
+int changed=0;
+if(!check&&!original){
+ cut=UnityEngine.Object.Instantiate(old);cut.name="Silt shelf with service channel";
+ var v=cut.vertices;
+ for(int i=0;i<v.Length;i++){
+  var p=v[i];
+  if((p.x!=211f&&p.x!=225f)||p.z<252||p.z>439)continue;
+  float y=grade(p.z)-.40f+.061f*Mathf.Sin(p.z*.27f+p.x);
+  if(y<p.y){v[i].y=y;changed++;}
+ }
+ if(changed<80||changed>120)throw new Exception("Bed grid "+changed);
+ cut.vertices=v;cut.RecalculateBounds();cut.RecalculateNormals();
+ walk=new Mesh{name="Grate with eased ramp landings"};
+ var w=new List<Vector3>();var t=new List<int>();
+ for(int k=0;k<32;k++){
+  float z=(k<16?273.2f:469.3f)+(k%16)*.10f;
+  float q=pitch(z)-.032f,r=.135f;
+  float y=-11.968f+(q<=-r?0:q>=r?q:(q+r)*(q+r)/(4*r));
+  foreach(float x in new[]{219.2f,224.8f})w.Add(floor.transform.InverseTransformPoint(new Vector3(x,y,z)));
+  int a=2*k;
+  if(k>0)t.AddRange(new[]{a-2,a,a-1,a-1,a,a+1});
+ }
+ walk.SetVertices(w);walk.SetTriangles(t,0);walk.RecalculateNormals();
+}
+var fmf=frames.GetComponent<MeshFilter>();
+var source=frames.sharedMesh;Mesh piles=source;
+if(fmf.sharedMesh!=source||frames.transform.localToWorldMatrix!=Matrix4x4.identity||(check&&AssetDatabase.GetAssetPath(source)!=asset))return "Pressure frame mismatch";
+var filters=frames.GetComponentInParent<LODGroup>().GetLODs().SelectMany(l=>l.renderers).Select(o=>o.GetComponent<MeshFilter>()).Distinct().ToArray();
+var initial=filters.Select(o=>o.sharedMesh).ToArray();
+if(filters.Length!=3||filters[0]!=fmf||filters.Any(o=>o.transform.localToWorldMatrix!=Matrix4x4.identity)||check&&initial.Any(m=>AssetDatabase.GetAssetPath(m)!=asset))return "Distance mesh mismatch";
+var fitted=(Mesh[])initial.Clone();
+var pcs=source.vertices;
+var toes=new List<string>();int unsupported=0;
+for(int i=0;i<20;i++)foreach(float x in new[]{219.28f,224.72f}){
+ float z=190+i*24;
+ int[] ids=Enumerable.Range(0,pcs.Length).Where(j=>pcs[j].y<=-36.99f&&Mathf.Abs(pcs[j].x-x)<1.3f&&Mathf.Abs(pcs[j].z-z)<1.3f).ToArray();
+ if(ids.Length!=35)throw new Exception("Pile shape "+z+" / "+ids.Length);
+ float bottom=0;
+ foreach(int j in ids){
+  RaycastHit h;var q=pcs[j];q.y=2;
+  if(!bed.Raycast(new Ray(q,Vector3.down),out h,130))throw new Exception("No bed");
+  bottom=Mathf.Min(bottom,h.point.y);
+ }
+ float level=Mathf.Min(-37,bottom-1.45f);
+ if(!original&&!check)foreach(int j in ids)pcs[j].y=level;
+ if(ids.Any(j=>pcs[j].y>bottom-.8f))unsupported++;
+ toes.Add(string.Join("\t",x,z,bottom,pcs[ids[0]].y));
+}
+if(!original&&unsupported!=0)throw new Exception("Suspended pile");
+if(!original&&!check){
+ piles=UnityEngine.Object.Instantiate(source);piles.name="Pressure frames to bearing depth";
+ piles.vertices=pcs;piles.RecalculateBounds();piles.RecalculateNormals();fitted[0]=piles;
+}
+for(int k=1;k<3;k++){
+ var far=initial[k].vertices;var count=new int[40];
+ for(int j=0;j<far.Length;j++){
+  var p=far[j];if(p.y> -36.98f)continue;
+  int ix=Mathf.RoundToInt((p.z-190)/24)*2+(p.x<222?0:1);
+  var toe=toes[ix].Split('\t');
+  if(Mathf.Abs(p.z-float.Parse(toe[1]))>2)throw new Exception("Unknown frame foot");
+  count[ix]++;
+  if(!original&&!check)far[j].y=float.Parse(toe[3]);
+  if(!original&&Mathf.Abs(far[j].y-float.Parse(toe[3]))>.01f)throw new Exception("Foot mismatch");
+ }
+ if(count.Min()<3)throw new Exception("Insufficient vertices "+k+": "+string.Join(",",count));
+ if(!original&&!check){
+  Mesh m=UnityEngine.Object.Instantiate(initial[k]);m.name="Pressure frames at distance "+k;
+  m.vertices=far;m.RecalculateBounds();m.RecalculateNormals();fitted[k]=m;
+ }
+
+}
+System.IO.File.WriteAllLines(outdir+stage+"Piles.tsv",toes);
+int group=-1;
+if(install){
+ if(System.IO.File.Exists(asset)||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Source changed";
+ Undo.IncrementCurrentGroup();group=Undo.GetCurrentGroup();
+ Undo.RecordObjects(new UnityEngine.Object[]{bmf,bed,floor,fmf,frames,filters[1],filters[2]},"Clear the service tube");
+}
+try{
+ if(!check&&!original){
+  if(install){AssetDatabase.CreateAsset(cut,asset);AssetDatabase.AddObjectToAsset(walk,cut);foreach(var piece in fitted)AssetDatabase.AddObjectToAsset(piece,cut);AssetDatabase.SaveAssetIfDirty(cut);AssetDatabase.ImportAsset(asset);}
+  bmf.sharedMesh=bed.sharedMesh=cut;floor.sharedMesh=walk;for(int k=0;k<3;k++)filters[k].sharedMesh=fitted[k];frames.sharedMesh=piles;
+ }
+ int collisions=0;
+foreach(var line in toes){
+ var a=line.Split('\t');float x=float.Parse(a[0]),z=float.Parse(a[1]),y=float.Parse(a[2]);
+ if(z<526)continue;
+ RaycastHit hit;
+ if(frames.Raycast(new Ray(new Vector3(x-2,y+2,z),Vector3.right),out hit,2.1f))collisions++;
+}
+if(!original&&collisions!=12)throw new Exception("Pile contact "+collisions);
+// WALK
+ // CAMERA
+ if(install){
+  if(failures!=0||clearance<.21f||!log.SequenceEqual(System.IO.File.ReadAllLines(outdir+"PreviewMotion.tsv"))||!silt.SequenceEqual(System.IO.File.ReadAllLines(outdir+"PreviewBed.tsv")))throw new Exception("Walk check failed");
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ }
+ return new{changed,unsupported,collisions,failures,clearance,first=log[0],scene.isDirty};
+}catch{if(install)Undo.RevertAllDownToGroup(group);throw;}
+finally{
+ if(!install&&!check&&!original){
+  bmf.sharedMesh=bed.sharedMesh=old;floor.sharedMesh=grating;frames.sharedMesh=source;for(int k=0;k<3;k++){filters[k].sharedMesh=initial[k];UnityEngine.Object.DestroyImmediate(fitted[k]);}
+  UnityEngine.Object.DestroyImmediate(cut);UnityEngine.Object.DestroyImmediate(walk);
+ }
+}

@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Culvert/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var bed=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Skein 01 Silt shelf");
+var m=bed.sharedMesh;
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var objs=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(o=>o.enabled&&o.bounds.Intersects(new Bounds(new Vector3(222,-8,378),new Vector3(14,19,310)))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Local.tsv",objs.Select(o=>string.Join("\t",o.name,o.GetType().Name,o.bounds.center.ToString("F2"),o.bounds.size.ToString("F2"),o.gameObject.layer,o.isTrigger)));
+foreach(var o in objs.OfType<MeshCollider>().Where(a=>a.name=="Immersed tube and dry ramps"||a.name=="Floating dry floor")){
+ var v=o.sharedMesh.vertices.Select(p=>o.transform.TransformPoint(p));
+ System.IO.File.WriteAllLines(outdir+o.name+".tsv",v.Select(a=>a.ToString("F5")));
+}
+var layers=new List<string>();
+for(float z=220;z<524;z+=.5f)for(float x=220.5f;x<=223.5f;x+=1.5f){
+ var q=new Vector3(x,-7.91f,z);
+ var h=Physics.RaycastAll(q,Vector3.down,22,-1,QueryTriggerInteraction.Ignore).OrderBy(a=>a.distance).Take(7).Select(a=>a.collider.name+"@"+a.point.y.ToString("F3"));
+ layers.Add(x+"\t"+z+"\t"+string.Join("|",h));
+}
+System.IO.File.WriteAllLines(outdir+"Floor.tsv",layers);
+return new{count=objs.Length,bed.name,m.vertexCount,mat=bed.GetComponent<Renderer>().sharedMaterial.name,same=m==bed.GetComponent<MeshFilter>().sharedMesh,identity=bed.transform.localToWorldMatrix==Matrix4x4.identity,att=string.Join(" ",m.GetVertexAttributes().Select(a=>a.attribute)),mesh=AssetDatabase.GetAssetPath(m)};

@@ -51,6 +51,7 @@ namespace Nightjar {
             outside = jump ? exposure : outside + (exposure - outside) * .14f;
         }
         bool waterHere = plane > -10f;
+        if (waterHere && p.x>=218.72f && p.x<=225.28f && sea.InDryGallery(p)) waterHere = false;
         float depth = waterHere ? plane - p.y : -100f;
         float immersion = Ease(-.035f, .12f, depth);
         float shore = waterHere ? (1 - Ease(3, 85, -depth)) / (1 + .065f * Mathf.Max(0,-depth)) : 0;
