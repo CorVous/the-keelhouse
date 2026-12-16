@@ -1,0 +1,15 @@
+if(hits.Count>0||flags0.Length>0||lines.Length!=9983||specs.Length!=32)return "Unverified contacts";
+ if(AssetDatabase.IsValidFolder(dst)||System.IO.Directory.Exists(dst))return "Asset directory in use";
+ if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Saltlines")))return "Could not create asset folder";
+ AssetDatabase.StartAssetEditing();
+ try{
+  foreach(var m in meshes){
+   AssetDatabase.CreateAsset(m,dst+"/"+m.name+".asset");
+   EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+  }
+ }finally{AssetDatabase.StopAssetEditing();}
+ foreach(var m in meshes)if(AssetDatabase.LoadAssetAtPath<Mesh>(dst+"/"+m.name+".asset")!=m)return "Import mismatch "+m.name;
+ Undo.RegisterCreatedObjectUndo(store,"Fit the six salt draws");
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ saved=true;

@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Saltlines/Output/";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var store=scene.GetRootGameObjects().Single(x=>x.name=="The Salt Harp");
+if(store.transform.localToWorldMatrix!=Matrix4x4.identity)return "Not identity";
+var outputDir="Concepts/Keelhouse/Saltlines/";
+System.IO.Directory.CreateDirectory(outputDir+"Before");
+var host=EditorUtility.CreateGameObjectWithHideFlags("Crossing study",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1088,680,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1088,680,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ foreach(var view in System.IO.File.ReadAllLines(dir+"Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>store.transform.TransformPoint(V(a,i));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1088,680),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(outputDir+"Before/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
+return new{scene.isDirty};

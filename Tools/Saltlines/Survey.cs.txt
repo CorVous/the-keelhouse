@@ -1,0 +1,32 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Saltlines/Output/";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var store=scene.GetRootGameObjects().Single(x=>x.name=="The Salt Harp");
+if(store.transform.localToWorldMatrix!=Matrix4x4.identity)return "Not identity";
+
+var temp=new List<GameObject>();
+var scores=new List<string>();
+try{
+ foreach(var f in store.GetComponentsInChildren<MeshFilter>().Where(f=>f.sharedMesh.name.Contains("Harp blossoms"))){
+ var go=EditorUtility.CreateGameObjectWithHideFlags(f.sharedMesh.name,HideFlags.HideAndDontSave);temp.Add(go);
+ go.transform.SetPositionAndRotation(f.transform.position,f.transform.rotation);go.transform.localScale=f.transform.lossyScale;
+ var c=go.AddComponent<MeshCollider>();c.sharedMesh=f.sharedMesh;
+ }
+ Physics.SyncTransforms();
+ foreach(var view in System.IO.File.ReadAllLines(dir+"All.tsv")){
+  var a=view.Split('\t');var p=V(a,1);
+  foreach(float u in new[]{0f}){
+    var row=new List<string>();
+    for(int k=0;k<23;k++){
+     float d=2.3f+.08f*k;
+     var hits=Physics.OverlapBox(p+new Vector3(-d,1.38f,u),new Vector3(.046f,1.07f,.44f),Quaternion.identity,-1,QueryTriggerInteraction.Ignore);
+     row.Add(hits.Any(h=>temp.Contains(h.gameObject))?"X":".");
+    }
+    scores.Add(a[0]+" "+u+" "+string.Join("",row));
+  }
+ }
+ System.IO.File.WriteAllLines(dir+"Survey.txt",scores);
+ return new{temp.Count,scores=scores.Where(s=>s.Contains(" 0 ")).ToList(),scene.isDirty};
+}finally{foreach(var t in temp)UnityEngine.Object.DestroyImmediate(t);}
