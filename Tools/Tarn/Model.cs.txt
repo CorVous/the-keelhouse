@@ -1,0 +1,118 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Tarn/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+string phase="@phase@";bool save=phase=="Save",check=phase=="Saved",baseView=phase=="Before";
+string asset="Assets/Nightjar/Keelhouse/Evenfall/Gills.asset",title="The Gills";
+string Store(int i)=>asset.Replace("Gills.asset",i==0?"Gills.asset":"Gills"+i+".asset");
+var stone=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Select(r=>r.sharedMaterial).First(m=>m&&m.name=="Silt and fired copper"&&m.shader.name=="Nightjar/First Soil");
+var bed=roots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Single(c=>c.name=="Wash Rain lip walkway");
+var cloud=new List<Mesh>();var hosts=new List<GameObject>();
+var desc=new List<string>();var patches=new List<string>();
+var path=new List<Vector3>();var secondary=new List<Vector3>();
+var pt=new List<Vector3>();var shade=new List<Color32>();var uv=new List<Vector4>();var faces=new List<int>();var phys=new List<int>();
+bool solid=false;float kind=2;
+Color32 C(int c,float mul=1)=>new Color32((byte)Mathf.Min(255,(c>>16)*mul),(byte)Mathf.Min(255,((c>>8)&255)*mul),(byte)Mathf.Min(255,(c&255)*mul),255);
+void Vtx(Vector3 p,Color32 c){pt.Add(p);shade.Add(c);uv.Add(new Vector4(.5f,0,0,kind));}
+void Idx(int a,int b,int c){faces.Add(a);faces.Add(b);faces.Add(c);if(solid){phys.Add(a);phys.Add(b);phys.Add(c);}}
+void Tri(Vector3 a,Vector3 b,Vector3 c,Color32 paint){
+ if(Vector3.Cross(b-a,c-a).sqrMagnitude<1e-14f)return;
+ int i=pt.Count;Vtx(a,paint);Vtx(b,paint);Vtx(c,paint);Idx(i,i+1,i+2);
+}
+void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 paint){
+ int i=pt.Count;Vtx(a,paint);Vtx(b,paint);Vtx(c,paint);Vtx(d,paint);Idx(i,i+1,i+2);Idx(i,i+2,i+3);
+}
+Mesh Finish(string name){
+ var m=new Mesh{name=name};if(pt.Count>65532)m.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+ m.SetVertices(pt);m.SetColors(shade);m.SetUVs(3,uv);m.SetTriangles(faces,0);m.RecalculateNormals();m.RecalculateBounds();
+ desc.Add(string.Join("\t",name,pt.Count,faces.Count/3,phys.Count/3,m.bounds));
+ cloud.Add(m);pt.Clear();shade.Clear();uv.Clear();faces.Clear();phys.Clear();return m;
+}
+Vector3 upAxis=Vector3.up;
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+Vector3 Unit(float a)=>P(Mathf.Cos(a),0,Mathf.Sin(a));
+float S(float t)=>Mathf.Sin(t);
+float B(float v)=>Mathf.Clamp01(v);
+float T(float a,float b,float t)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
+float pi=Mathf.PI;
+var random=new System.Random(6172);
+float Pick(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
+var spawns=new List<Vector3>();var sizes=new List<float>();var orientations=new List<float>();var flags=new List<int>();
+void Root(Vector3 p,float h,float yaw,bool small){
+ spawns.Add(p);sizes.Add(h);orientations.Add(yaw);flags.Add(small?1:0);
+}
+void Column(Vector3 p,Vector3 q,float r,float s,Color32 tint,int sides=8){
+ var y=(q-p).normalized;
+ var x=Vector3.Cross(y,Mathf.Abs(y.y)>.88f?Vector3.right:upAxis).normalized;
+ var z=Vector3.Cross(y,x);
+ Vector3 Dir(int j)=>x*Mathf.Cos(2*pi*j/sides)+z*S(2*pi*j/sides);
+ for(int j=0;j<sides;j++){
+  var a=Dir(j);var b=Dir(j+1);
+  Quad(p+a*r,p+b*r,q+b*s,q+a*s,tint);Tri(q,q+a*s,q+b*s,tint);Tri(p,p+b*r,p+a*r,tint);
+ }
+}
+void Beam(Vector3 a,Vector3 b,float width,float height,Color32 c){
+ var dir=(b-a).normalized;var dx=Vector3.Cross(upAxis,dir).normalized*width*.5f;var dy=Vector3.Cross(dir,dx.normalized)*height*.5f;
+ Quad(a-dx+dy,b-dx+dy,b+dx+dy,a+dx+dy,c);Quad(a-dx-dy,a+dx-dy,b+dx-dy,b-dx-dy,c);
+ Quad(a-dx-dy,b-dx-dy,b-dx+dy,a-dx+dy,c);Quad(a+dx-dy,a+dx+dy,b+dx+dy,b+dx-dy,c);
+ Quad(a-dx-dy,a-dx+dy,a+dx+dy,a+dx-dy,c);Quad(b-dx-dy,b+dx-dy,b+dx+dy,b-dx+dy,c);
+}
+var parts=new List<Mesh[]>();var groupNames=new List<string>();
+void Piece(string name,Mesh near,Mesh far=null,Mesh collision=null){parts.Add(new[]{near,far,collision});groupNames.Add(name);}
+var sound=roots.SelectMany(g=>g.GetComponentsInChildren<AudioSource>()).Where(a=>a.name=="Drip tray"||a.name=="Cleats under load").OrderBy(a=>a.name).ToArray();
+var newPos=new[]{P(299.33f,2.85f,-3370.26f),P(111.31f,24.30f,-3263.53f)};
+
+// BANNERS
+// GARDENS
+// LAND
+// OUTER
+// CROWN
+// FIX
+string Data(Vector3 p)=>p.x+"\t"+p.y+"\t"+p.z;
+System.IO.File.WriteAllLines(outdir+"Track.tsv",path.Select(p=>Data(p)));
+System.IO.File.WriteAllLines(outdir+"Fork.tsv",secondary.Select(p=>Data(p)));
+System.IO.File.WriteAllLines(outdir+"Roots.tsv",spawns.Select((p,j)=>Data(p)+"\t"+sizes[j]+"\t"+flags[j]));
+bool keep=false;
+try{
+for(int j=0;j<parts.Count;j++){
+ var part=parts[j];var name=groupNames[j];var go=check?roots.Single(g=>g.name==title).transform.Find(name).gameObject:EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+ if(!check)hosts.Add(go);
+ MeshRenderer Bind(GameObject o,Mesh m){
+  if(check){
+   var orig=o.GetComponent<MeshFilter>().sharedMesh;
+   if(!orig||orig.name!=m.name||orig.vertexCount!=m.vertexCount||!orig.vertices.SequenceEqual(m.vertices)||!orig.triangles.SequenceEqual(m.triangles)||!AssetDatabase.GetAssetPath(orig).StartsWith(asset.Substring(0,asset.Length-6)))throw new Exception("Unmatched "+name);
+   return o.GetComponent<MeshRenderer>();
+  }
+  o.AddComponent<MeshFilter>().sharedMesh=m;var mr=o.AddComponent<MeshRenderer>();mr.sharedMaterial=stone;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;return mr;
+ }
+ var a=Bind(go,part[0]);
+ if(part[1]){
+  var low=check?go.transform.GetChild(0).gameObject:EditorUtility.CreateGameObjectWithHideFlags(name+" outline",HideFlags.HideAndDontSave);
+  if(!check)low.transform.SetParent(go.transform,false);
+  var b=Bind(low,part[1]);
+  if(!check){
+   var group=go.AddComponent<LODGroup>();group.SetLODs(new[]{new LOD(.43f,new Renderer[]{a}),new LOD(.00001f,new Renderer[]{b})});group.RecalculateBounds();
+  }
+ }
+ if(part[2]&&!check)go.AddComponent<MeshCollider>().sharedMesh=part[2];
+ if(part[2]&&check&&go.GetComponent<MeshCollider>().sharedMesh!=go.GetComponent<MeshFilter>().sharedMesh)throw new Exception("Unmatched physics "+name);
+ if(baseView)go.SetActive(false);
+}
+if(!check&&!baseView){
+ foreach(int j in new[]{0,1})links[j].sharedMesh=fitted[j];
+ hosts[4].AddComponent<MeshCollider>().sharedMesh=toes;
+}
+Physics.SyncTransforms();
+// WALK
+// CAMERA
+// SAVE
+return new{phase,scene.isDirty,parts=parts.Count,fans=flags.Count(q=>q==0),gardens=flags.Sum(),countOut,triangles=cloud.Sum(m=>m.triangles.Length/3),start=A,finish=path.Last()};
+}finally{
+ if(!check&&!keep&&!baseView)foreach(int j in new[]{0,1})links[j].sharedMesh=sources[j];
+ if(!keep)foreach(var go in hosts)if(go)UnityEngine.Object.DestroyImmediate(go);
+ foreach(var m in cloud)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}

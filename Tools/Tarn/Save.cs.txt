@@ -1,0 +1,45 @@
+if(!save||hosts.Count!=41||Enumerable.Range(0,4).Any(i=>System.IO.File.Exists(Store(i)))||roots.Any(o=>o.name==title))return "Existing installation";
+if(walk.Count!=1784||walk.Any(line=>{var a=line.Split('\t');return float.Parse(a[4])>.085f||float.Parse(a[5])>.04f||float.Parse(a[6])>.19f||int.Parse(a[7])!=0;}))return "Walk check";
+foreach(string suffix in new[]{"Walk.tsv","Meshes.tsv"})if(!System.IO.File.ReadAllBytes(outdir+phase+suffix).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Proof"+suffix)))return "Preview mismatch "+suffix;
+for(int j=0;j<2;j++)links[j].sharedMesh=sources[j];
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"PreSave.unity",true))return "copy failed";
+if(!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path))||!System.IO.File.ReadAllBytes(outdir+"PreSave.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "Intervening changes";
+if(sound.Length!=2||sound[0].name!="Cleats under load"||sound[1].name!="Drip tray"||sound.Any(s=>s.transform.childCount!=0))return "Audio changed";
+if(noises.Any(n=>!clips.Any(c=>c.name==n)))return "Missing sound";
+AssetDatabase.StartAssetEditing();
+try{
+ for(int i=0;i<4;i++){
+  var pack=cloud.Where((m,k)=>k%4==i).ToList();
+  AssetDatabase.CreateAsset(pack[0],Store(i));
+  foreach(var m in pack.Skip(1))AssetDatabase.AddObjectToAsset(m,Store(i));
+  foreach(var m in pack)EditorUtility.SetDirty(m);
+  AssetDatabase.SaveAssetIfDirty(pack[0]);
+ }
+}finally{AssetDatabase.StopAssetEditing();}
+if(cloud.Any(m=>!AssetDatabase.Contains(m)))return "Mesh import failure";
+Undo.IncrementCurrentGroup();int groupId=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(title);
+try{
+ var district=new GameObject(title);Undo.RegisterCreatedObjectUndo(district,title);
+ foreach(var obj in hosts){
+  foreach(var t in obj.GetComponentsInChildren<Transform>(true)){
+   t.gameObject.hideFlags=HideFlags.None;
+   foreach(var component in t.GetComponents<Component>())component.hideFlags=HideFlags.None;
+  }
+  obj.transform.SetParent(district.transform,false);
+  foreach(var r in obj.GetComponentsInChildren<MeshRenderer>()){r.receiveGI=UnityEngine.ReceiveGI.LightProbes;EditorUtility.SetDirty(r);}
+ }
+ for(int i=0;i<2;i++){
+  Undo.RecordObject(links[i],title);links[i].sharedMesh=fitted[i];EditorUtility.SetDirty(links[i]);
+  var t=sound[i].transform;Undo.RecordObject(t,title);t.position=newPos[i];EditorUtility.SetDirty(t);
+ }
+ for(int k=0;k<callouts.Length;k++){
+  var o=new GameObject("Gills "+noises[k]+" "+k);o.transform.SetParent(district.transform,false);o.transform.position=callouts[k];
+  var src=o.AddComponent<AudioSource>();src.clip=clips.First(c=>c.name==noises[k]);src.loop=true;src.playOnAwake=true;src.spatialBlend=1;src.dopplerLevel=0;
+  src.volume=k==0?.19f:k<3?.34f:.24f;src.minDistance=k<1?2:k<3?17:3;src.maxDistance=k<1?19:k<3?88:29;
+  src.rolloffMode=AudioRolloffMode.Linear;src.pitch=new[]{.79f,.91f,.73f,.81f,.67f,.86f}[k];
+ }
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(groupId);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+ keep=true;
+}catch{Undo.RevertAllDownToGroup(groupId);throw;}

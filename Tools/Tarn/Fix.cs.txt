@@ -1,0 +1,50 @@
+// Join the rails at the two existing bollards. Only the rope bay between them comes out.
+var lineRoot=roots.SelectMany(o=>o.GetComponentsInChildren<Transform>()).Single(t=>t.name=="Wash Rain lip wood");
+var links=new[]{lineRoot.GetComponent<MeshFilter>(),lineRoot.Find("Horizon detail").GetComponent<MeshFilter>()};
+var sources=new[]{"ee9a239cafdd4d34fb1b3a08a205f066","0ecd358810a9e43479a041135e8aa0e2"}.Select(s=>AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Selvedge/"+s+".asset")).ToArray();
+var fitted=new List<Mesh>();
+for(int j=0;j<2;j++){
+ var m=UnityEngine.Object.Instantiate(sources[j]);m.name="The open handrail "+j;
+ var pts=m.vertices.Select(p=>links[j].transform.TransformPoint(p)).ToArray();var ix=m.triangles;var kept=new List<int>();
+ for(int k=0;k<ix.Length;k+=3){
+  var a=pts[ix[k]];var b=pts[ix[k+1]];var c=pts[ix[k+2]];var center=(a+b+c)/3;
+  bool cord=center.z>1432.59f&&center.z<1435.2f&&center.x<637&&Mathf.Min(a.y,b.y,c.y)>3.08f;
+  if(!cord)kept.AddRange(new[]{ix[k],ix[k+1],ix[k+2]});
+ }
+ int dropped=(ix.Length-kept.Count)/3;
+ if(dropped!=(j==0?24:8))throw new Exception("Rope count "+j+" "+dropped);
+ m.triangles=kept.ToArray();fitted.Add(m);cloud.Add(m);
+ if(check&&!links[j].sharedMesh.triangles.SequenceEqual(m.triangles))throw new Exception("rope drift");
+ if(!check&&links[j].sharedMesh!=sources[j])throw new Exception("old rail missing");
+}
+kind=1;
+// A low bronze edge turns into a gauge, leaving the seat a clear view.
+var endPoint=path.Last()+P(0,0,3.53f);
+for(int j=-2;j<=2;j++){
+ var p=endPoint+P(j*2.44f,0,0);
+ Column(p-upAxis*.52f,p+upAxis*.82f,.096f,.075f,C(0x324448));
+ Column(p+upAxis*.82f,p+upAxis*.93f,.115f,.105f,C(0xbb8347));
+ if(j==2)continue;
+ foreach(float y in new[]{.36f,.78f})Beam(p+upAxis*y,p+upAxis*y+Vector3.right*2.44f,.076f,.068f,C(0xad723b));
+}
+var scope=endPoint-P(0,0,1.04f)+Vector3.right*2.48f;
+Column(scope-upAxis*.29f,scope+upAxis*.24f,.38f,.27f,C(0x59525c),14);
+Column(scope+upAxis*.24f,scope+upAxis*1.14f,.152f,.117f,C(0xbd7a44),14);
+var axisScope=P(.08f,.16f,1);
+Column(scope+upAxis*1.2f-axisScope*.52f,scope+upAxis*1.2f+axisScope*.45f,.09f,.178f,C(0x395b5b),14);
+foreach(float k in new[]{-.49f,-.31f,.21f,.46f}){
+ var p=scope+upAxis*1.2f+axisScope*k;float r=.16f+.09f*k;
+ Column(p,p+axisScope*.064f,r,r,C(0xdf9e48),14);
+}
+Piece("Tide reader",Finish("Tide reader"));
+// Collision for fluted feet. The fronds are soft.
+kind=5;
+for(int i=0;i<spawns.Count;i++){
+ if(flags[i]!=0)continue;
+ float h=sizes[i];
+ Column(spawns[i]-upAxis*h*.031f,spawns[i]+upAxis*h*.135f,.079f*h,.026f*h,C(0xede6ca),6);
+}
+var toes=Finish("Colony cores");
+var callouts=new[]{new Vector3(441,18,2554),new Vector3(377,70,2541),new Vector3(506,56,2554),path[225]-upAxis*.52f,secondary[43]-upAxis*.46f,path[124]-upAxis*.5f};
+var noises=new[]{"Shell chimes","Lower air","Lower air","Runoff","Runoff","Runoff"};
+var clips=roots.SelectMany(g=>g.GetComponentsInChildren<AudioSource>()).Where(o=>o.clip).Select(o=>o.clip).Distinct().ToList();

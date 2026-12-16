@@ -1,0 +1,129 @@
+// Dry link with a scarf joint on the actual Rain Comb deck.
+var rails=new List<Vector3>();var highs=new List<Vector3>();
+Vector3 Edge(float z){
+ float l=633,h=638;
+ for(int i=0;i<19;i++){
+  float x=(l+h)/2;
+  if(bed.Raycast(new Ray(P(x,5,z),Vector3.down),out var hit,5))h=x;else l=x;
+ }
+ if(!bed.Raycast(new Ray(P(h+.01f,5,z),Vector3.down),out var top,5))throw new Exception("lip");
+ return P(h+.003f,top.point.y,z);
+}
+var left=Edge(1432.36f);var right=Edge(1435.64f);
+var A=(left+right)*.5f;var D=P(609,1.48f,1480);
+Vector3 Bezier(float u){
+ float q=1-u;return q*q*q*A+3*q*q*u*(A+P(-22,0,0))+3*q*u*u*P(609,1.48f,1457)+u*u*u*D;
+}
+for(int j=0;j<=40;j++){
+ float u=j/40f;var p=Bezier(u);var t=Bezier(u+.001f)-Bezier(u-.001f);
+ var side=Vector3.Cross(upAxis,t).normalized*1.64f;
+ if(j==0)side=(right-left)*.5f;
+ rails.Add(p-side);highs.Add(p+side);path.Add(p);
+}
+kind=5;solid=true;
+for(int j=0;j<40;j++){
+ var a=rails[j];var b=highs[j];var c=highs[j+1];var d=rails[j+1];
+ Quad(a,d,c,b,C(j%3==0?0xbf9869:0xb38c62));
+}
+solid=false;
+var entry=Finish("Gills");Piece("The comb threshold",entry,null,entry);
+kind=1;
+for(int j=0;j<40;j++){
+ foreach(var side in new[]{rails,highs}){
+  var a=side[j];var b=side[j+1];
+  Beam(a-upAxis*.135f,b-upAxis*.135f,.16f,.26f,C(0x3a5459));
+  Beam(a+upAxis*.046f,b+upAxis*.046f,.108f,.092f,C(0xaf6938));
+  if(j<37){
+   Beam(a+upAxis*1.02f,b+upAxis*1.02f,.085f,.074f,C(0xdb9142));
+   Beam(a+upAxis*.44f,b+upAxis*.44f,.045f,.04f,C(0x2a494e));
+   if(j%2==0||j==36)Column(a,a+upAxis*1.06f,.058f,.044f,C(0x285454),6);
+  }
+ }
+ if(j%5==2){
+  Beam(rails[j]-upAxis*.27f,highs[j]-upAxis*.27f,.26f,.22f,C(0x684635));
+  foreach(float s in new[]{.09f,.91f}){
+   var a=Vector3.Lerp(rails[j],highs[j],s)-upAxis*.31f;
+   Column(a-upAxis*95,a,.29f,.172f,C(0x48514b));
+   Column(a-upAxis*.41f,a,.206f,.2f,C(0xb38043));
+  }
+ }
+}
+Piece("The comb threshold fittings",Finish("Tide brass"));
+// The calcified ridges leave channels open beneath the flood bridge.
+float Track(float z){
+ float t=z-1480;
+ return 609-57*T(0,74,t)*(1-T(112,210,t))+T(0,105,t)*(45*S(t*.014f)-.217f*t+42*S(t*.024f)) - 42*T(480,650,t)+55*T(810,1100,t)+88*T(2070,2200,z)*(1-T(2260,2400,z));
+}
+float Bend(float z)=>T(1510,1780,z)*(1-T(1940,2170,z));
+float Fork(float z)=>Track(z)-(165+46*S((z-1580)*.011f))*Bend(z)*T(1572,1612,z)*(1-T(2064,2104,z));
+float Level(float z)=>1.48f+T(1480,1590,z)*(.89f*S(z*.024f)+1.45f*S(z*.013f)+1.24f)+14*T(1850,1980,z)*(1-T(1980,2140,z))+8*T(2310,2420,z);
+float Merge(float z)=>T(1536,1564,z)*(1-T(1596,1620,z))+T(2042,2076,z)*(1-T(2110,2146,z));
+float Gap(float z)=>.5f+.5f*S(.031f*z+.57f*S(z*.078f));
+var joints=new List<Vector3>();
+foreach(int route in new[]{0,1}){
+ int count=route==0?273:133;
+ Vector3[] prev=null;
+ for(int j=0;j<=count;j++){
+  float z=(route==0?1480:1572)+j*4;
+  float x=route==0?Track(z):Fork(z);
+  float y=Level(z);
+  float span=Gap(z);
+  float breadth=route==0?Mathf.Lerp(1.64f,5+span*span*29+6*S(z*.034f)*S(z*.034f),T(1480,1520,z)):4+14*(1-span);
+  if(route==1){
+   breadth=Mathf.Lerp(2.7f,breadth,T(1572,1620,z)*(1-T(2056,2104,z)));
+   float delta=Track(z)-x;
+   y=Mathf.Lerp(y,.93f+1.04f*S(z*.043f)+.82f,B(delta/60))*1f;
+   if(j<12)y=Mathf.Lerp(Level(z),y,j/12f);
+   if(j>count-12)y=Mathf.Lerp(Level(z),y,(count-j)/12f);
+  }
+  if(route==1)y=Mathf.Lerp(y,Level(z),Merge(z))+.036f;
+  float wet=route==1?T(1692,1736,z)*(1-T(1750,1784,z)):T(1776,1812,z)*(1-T(1824,1858,z))+T(2172,2206,z)*(1-T(2220,2256,z));
+  y=Mathf.Lerp(y,.14f,wet);
+  if(route==0&&j>0&&j<count)path.Add(P(x,y,z));
+  if(route==1)secondary.Add(P(x,y,z));
+  var line=new Vector3[15];line[7]=P(x,y,z);
+  float finish=route==0?T(1480,1540,z):T(1572,1616,z)*(1-T(2060,2104,z));
+  foreach(int sign in new[]{-1,1}){
+   float width=Mathf.Max(1.655f,breadth*(1+finish*.28f*S(z*.027f+sign*1.57f)));
+   float edge=Mathf.Lerp(1.64f,Mathf.Min(2.7f+.7f*S(z*.11f+sign),width*.64f),finish);
+   float raised=finish*(1-Merge(z))*(.2f+.22f*S(z*.12f+sign));
+   float ledge=width*(1+.044f*S(z*.34f+sign));
+   Vector3 Q(float d,float dh)=>P(x+sign*d,y+dh,z);
+   line[7+sign]=Q(edge,0);line[7+2*sign]=Q(Mathf.Lerp(edge,ledge,.52f),raised*.65f);
+   float slip=sign==1?wet:0;
+   line[7+3*sign]=Q(ledge+slip*5,raised-slip*.93f);
+   line[7+4*sign]=Q(ledge+.6f*finish+slip*6,-.31f+raised*.8f-slip*.96f);
+   line[7+5*sign]=Q(ledge+1.36f*finish+slip*7,-1.25f-slip*.95f);
+   line[7+6*sign]=Q(ledge+2.46f*finish,-4.1f);
+   line[7+7*sign]=Q(ledge*.85f+2.5f*finish,-93-y);
+   if(finish>.6f&&j%2==0&&width>5&&Merge(z)<.25f&&slip<.1f){
+    var basePt=Q(Mathf.Lerp(edge,ledge,.73f),raised*.72f-.04f);
+    if((j+(sign==1?2:0))%8==0)Root(basePt,Mathf.Min(width*.66f,Pick(5,24)),Pick(-55,55),false);
+    else Root(basePt,Pick(.86f,2.05f),0,true);
+    if(width>9)Root(Q(edge+1.48f,raised*.14f-.046f),Pick(1,2.35f),0,true);
+   }
+  }
+  if(prev!=null){
+   solid=true;kind=2;
+   for(int k=0;k<14;k++){
+    int band=Mathf.Min(k,13-k);
+    var color=C(new[]{0x3a424d,0x493e50,0x765e68,0xddbd8f,0x796968,0x968979,0xac9a81}[band],.95f+.085f*S(z*.17f+band)+.045f*S(k+z*.046f));
+    Quad(prev[k],line[k],line[k+1],prev[k+1],color);
+   }
+  }
+  if(j==0||j==count){
+   solid=true;
+   for(int k=1;k<=6;k++){
+    var a=line[7-k];var b=line[7-k+1];var c=line[7+k-1];var d=line[7+k];
+    if(j==0){if(k==1)Tri(a,b,d,C(0x94736d));else Quad(a,b,c,d,C(0x826769));}
+    else{if(k==1)Tri(a,d,b,C(0x94736d));else Quad(a,d,c,b,C(0x826769));}
+   }
+   if(j==count)Quad(line[1],line[0],line[14],line[13],C(0x40414e));
+   else Quad(line[1],line[13],line[14],line[0],C(0x40414e));
+  }
+  prev=line;
+ }
+ solid=false;
+ var m=Finish(route==0?"The high lip":"The return shoal");
+ Piece(m.name,m,null,m);
+}

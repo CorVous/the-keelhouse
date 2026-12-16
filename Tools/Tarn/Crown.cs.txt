@@ -1,0 +1,70 @@
+// The old siphon. A hollow stack of fluted lips leans over the last dry shelf.
+kind=2;
+void Siphon(Vector3 origin,float h,float radius,float lean,float wind,int variant){
+ int sides=44;float phase0=variant*1.37f;
+ Vector3 Rib(int n,float t,float inset=0){
+  float a=2*pi*n/sides+phase0;
+  float bend=.53f*S(pi*t)+.38f*t;
+  float rise=h*t;
+  float lip=T(.65f,1,t);float toe=1-T(-.12f,.3f,t);
+  float profile=.48f+.46f*lip+toe*.61f+.15f*S(2*pi*t+.74f);
+  float r=radius*(profile*(1+.17f*S(a*3-2.6f*t)+.09f*S(5*a+t)+.055f*S(11*a-1.4f*t))+.026f*S(t*37+a)-inset);
+  float theta=a+.61f*t;
+  return origin+P(lean*bend+r*Mathf.Cos(theta),rise+h*lip*(.077f*S(a*2)+.052f*S(a*5-1)+.061f*S(a)),wind*t+r*S(theta)*.79f);
+ }
+ for(int k=0;k<sides;k++){
+  var color=C(k%4==0?0xefe3bd:k%4==1?0x856777:k%4==2?0xa87d67:0xd9bc85);
+  for(int j=-3;j<24;j++){
+   float a=j<0?j*.42f:j/24f,b=(j+1)<0?(j+1)*.42f:(j+1)/24f;
+   var p=Rib(k,a);var q=Rib(k+1,a);var r=Rib(k+1,b);var s=Rib(k,b);
+   Quad(p,s,r,q,j>21?C(0xffdd98):j<0?C(0x484051):color);
+   if(j>=0)Quad(Rib(k,a,.13f),Rib(k+1,a,.13f),Rib(k+1,b,.13f),Rib(k,b,.13f),C(j>20?0xcc5031:0x793447));
+   if(j==23)Quad(s,Rib(k,b,.13f),Rib(k+1,b,.13f),r,C(0xffc459));
+   if(j==6||j==14||j==20||j==23){
+    var x=Rib(k,b,-.06f);var y=Rib(k+1,b,-.06f);
+    Quad(p,x,y,q,C(j==23?0xffdf91:0xba8268));Quad(x,s,r,y,C(0xf1b981));
+   }
+  }
+ }
+}
+Siphon(P(377,0,2541),113,30,41,-19,2);
+Siphon(P(506,0,2554),87,26,-49,16,0);
+Siphon(P(529,0,2514),49,12,-21,-11,3);
+Siphon(P(375,0,2479),60,18,1,8,4);
+var horns=Finish("Chimneys");Piece("The old siphon",horns,null,horns);
+kind=5;
+// Seven shell ribs washed out into an open listening chamber.
+for(int j=0;j<7;j++){
+ float z=2532+j*5f;
+ float r=11+.34f*j+1.2f*S(j);
+ Vector3 Curve(float t){
+  float a=t*pi;return P(Track(z)+(Mathf.Cos(a)+.131f*S(a)*S(a))*r,10+(15+j*.21f)*S(a),z+1.32f*S(a*2+j));
+ }
+ for(int k=0;k<20;k++){
+  float a=k/20f,b=(k+1)/20f;
+  var d=Curve(a);var e=Curve(b);
+  Column(d,e,1.16f-.56f*S(pi*a),1.16f-.56f*S(pi*b),C(0xeacb96),9);
+  if(k==0||k==19){
+   var foot=k==0?d:e;
+   Column(foot-upAxis*104,foot,1.9f,1.15f,C(0x816761));
+  }
+  if((k+j*3)%4==1&&k>4&&k<16){
+   var q=d-upAxis*(3.4f+3*S(k*.91f+j*2));
+   Column(d,q,.047f,.043f,C(0x4f4d42),6);
+   Column(q,q-upAxis*1.32f,.12f,.38f,C(0xf09a46),9);
+   Column(q-upAxis*1.32f,q-upAxis*1.47f,.41f,.41f,C(0x603c42),9);
+  }
+ }
+}
+var ribs=Finish("Seven ribs");Piece("Seven ribs",ribs,null,ribs);
+kind=1;
+var listen=path.Last()-P(0,0,2.1f);var benchPos=listen+P(-2.6f,0,-.35f);
+for(int j=0;j<4;j++){
+ var p=benchPos+P(.137f*j,.49f,0);
+ Beam(p-Vector3.forward*1.65f,p+Vector3.forward*1.65f,.127f,.094f,C(0xad7354));
+}
+foreach(var s in new[]{-1,1}){
+ var p=benchPos+P(.18f,0,s*1.4f);
+ Column(p-upAxis*.42f,p+upAxis*.45f,.175f,.13f,C(0x38494a));
+}
+var seat=Finish("Watch seat");Piece("Watch seat",seat,null,seat);

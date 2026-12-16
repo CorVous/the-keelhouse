@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Tarn/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var rail=roots.SelectMany(o=>o.GetComponentsInChildren<Transform>()).Single(t=>t.name=="Wash Rain lip wood");
+var items=rail.GetComponentsInChildren<MeshFilter>(true);
+var report=new List<string>();
+foreach(var f in items){
+ var m=f.sharedMesh;var v=m.vertices.Select(p=>f.transform.TransformPoint(p)).ToArray();var tri=m.triangles;
+ report.Add(f.name+" "+m.name+" "+AssetDatabase.GetAssetPath(m)+" "+m.vertexCount+" "+m.subMeshCount+" "+f.GetComponent<MeshRenderer>().enabled);
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+f.name+".raw"))){
+ w.Write(v.Length);w.Write(tri.Length);foreach(var p in v){w.Write(p.x);w.Write(p.y);w.Write(p.z);}foreach(int n in tri)w.Write(n);}
+}
+return string.Join(" / ",report);

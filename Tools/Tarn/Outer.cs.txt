@@ -1,0 +1,90 @@
+// Bands of interlocking live colonies divide around the caissons.
+float Clearance(float x,float z){
+ float d=Mathf.Min(Mathf.Abs(x-Track(z)),Mathf.Abs(x-Fork(z)));
+ for(int k=-5;k<=5;k++){
+  float t=z+k*8;
+  d=Mathf.Min(d,Mathf.Sqrt((t-z)*(t-z)+(x-Track(t))*(x-Track(t))));
+  d=Mathf.Min(d,Mathf.Sqrt((t-z)*(t-z)+(x-Fork(t))*(x-Fork(t))));
+ }
+ return d;
+}
+int countOut=0;
+for(int l=0;l<6;l++){
+ for(int j=0;j<29;j++){
+  float z=1560+j*36+Pick(-13,13);
+  float x=300+l*87+60*S(l*2+z*.009f)+Pick(-17,17);
+  if((z>2420&&Mathf.Abs(x-440)<100)||x<275||x>804||Clearance(x,z)<50||new[]{336,494,649,806}.Any(b=>Mathf.Abs(x-b)<54&&Mathf.Abs(z-2230)<58))continue;
+  float field=.5f+.5f*S(z*.019f+l*.98f);
+  if(field<.12f&&Pick(0,1)<.65f)continue;
+  float R=Pick(9,22);float h=Pick(23,61)+field*34;
+  float water=Pick(-2.5f,1.25f);
+  if(j==0||j==28)h*=.55f;
+  var o=P(x,water,z);
+  var rootSeed=Pick(0,12);
+  Vector3 Lip(int n,float width,float elevation){
+   float a=n*pi/9;float rr=width*(.86f+.1f*S(rootSeed+3*a)+.065f*S(5*a));
+   return o+P(rr*Mathf.Cos(a),elevation,rr*1.24f*S(a));
+  }
+  kind=2;solid=true;
+  for(int k=0;k<18;k++){
+   var a=Lip(k,R,0);var b=Lip(k+1,R,0);
+   Tri(o,b,a,C(0x86635e,.84f+.17f*S(k*.62f)));
+   var u=Lip(k,R+.85f,-.46f);var v=Lip(k+1,R+.85f,-.46f);
+   Quad(a,b,v,u,C(0xdec697));var d=Lip(k,R*1.09f,-5);var e=Lip(k+1,R*1.09f,-5);
+   Quad(u,v,e,d,C(0x745365));
+   Quad(d,e,Lip(k+1,R*.85f,-98),Lip(k,R*.85f,-98),C(0x3b4950));
+  }
+  solid=false;
+  Root(o,h,Pick(-76,76),false);
+  for(int n=0;n<3;n++){
+   var c=Lip(n*6+2,R*.82f,0);Root(c,h*Pick(.17f,.52f),Pick(-95,95),false);
+  }
+  for(int n=0;n<2;n++)Root(Lip(4+n*10,R*.68f,-.026f),R*.17f,0,true);
+  countOut++;
+ }
+}
+var banks=Finish("Mussel beds");Piece("Outer reefs",banks,null,banks);
+// Cushion beds wedge into the broken mineral lip.
+kind=2;
+foreach(var track in new[]{path,secondary}){
+ int init=track==path?51:12;
+ for(int j=init;j<track.Count-8;j++){
+  var o=track[j];float z=o.z;
+  if(Merge(z)>.3f||o.y<.33f||j%9==0)continue;
+  foreach(float s in new[]{-1f,1f}){
+   float span=Gap(z);float wide=track==path?5+span*span*29+6*S(z*.034f)*S(z*.034f):4+14*(1-span);
+   wide*=1+.28f*S(z*.027f+s*1.57f);
+   if(wide<6||Pick(0,1)<.28f)continue;
+   for(int n=0;n<3;n++){
+    float size=Pick(.46f,Mathf.Min(2.6f,wide*.18f));var c=o+P(s*Pick(3.5f+size,wide*.87f),.08f,0);
+    float h=size*Pick(.42f,.93f);float rot=Pick(0,6.28f);
+    Vector3 Rim(int k,float r,float e){
+     float a=k*pi/4+rot;var d=Unit(a)*size*(1+.16f*S(3*a+rot));
+     return c+P(d.x*r,e*h+.085f*S(2*a),d.z*r*.7f);
+    }
+    for(int k=0;k<8;k++){
+     var a=Rim(k,.93f,.41f);var b=Rim(k+1,.93f,.41f);var d=Rim(k,.62f,.83f);var e=Rim(k+1,.62f,.83f);
+     Quad(Rim(k,1.1f,-.88f)-upAxis*.42f,Rim(k+1,1.1f,-.88f)-upAxis*.42f,b,a,C(0x50404c));
+     Quad(a,b,e,d,C(n==1?0x426965:0x98716a,1+.165f*S(k+rot)));
+     Tri(c+upAxis*h,e,d,C(n==1?0x7d9483:0xc99174,.95f+.08f*S(k)));
+    }
+   }
+  }
+ }
+}
+Piece("Salt cushions",Finish("Salt cushions"));
+var bins=Enumerable.Range(0,spawns.Count).GroupBy(j=>Mathf.FloorToInt(spawns[j].z/146)*100+Mathf.FloorToInt(spawns[j].x/165)).ToArray();
+foreach(var bin in bins){
+ Mesh near=null;
+ for(int lod=0;lod<2;lod++){
+  foreach(int idx in bin){
+   kind=4;
+   if(flags[idx]==0)Fan(spawns[idx],sizes[idx],orientations[idx],idx*43+193,lod==1||sizes[idx]<30&&spawns[idx].y<1.3f&&Clearance(spawns[idx].x,spawns[idx].z)>28);
+   else Garden(spawns[idx],sizes[idx],idx+80,lod==1||Clearance(spawns[idx].x,spawns[idx].z)>40);
+  }
+  if(pt.Any(p=>p.y>121||p.y< -6||p.x<150||p.x>900||p.z<1400||p.z>2700))throw new Exception("Growth bounds "+bin.Key);
+  var chunk=Finish("Filter "+bin.Key+" "+lod);
+  if(lod==0)near=chunk;else Piece("Gill bed "+bin.Key,near,chunk);
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+"Meshes.tsv",desc);

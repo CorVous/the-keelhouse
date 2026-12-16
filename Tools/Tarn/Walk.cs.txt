@@ -1,0 +1,30 @@
+var walk=new List<string>();
+var testPaths=new[]{new List<Vector3>(path),new List<Vector3>(secondary)};
+testPaths[0].Insert(0,A+Vector3.right*1.6f);
+var agent=EditorUtility.CreateGameObjectWithHideFlags("Walker",HideFlags.HideAndDontSave);
+try{
+ var cc=agent.AddComponent<CharacterController>();cc.enabled=false;cc.radius=.28f;cc.height=1.85f;cc.center=upAxis*.925f;cc.minMoveDistance=0;cc.skinWidth=.025f;cc.stepOffset=.22f;cc.slopeLimit=45;
+ foreach(float size in new[]{1.15f,2.05f})foreach(var way in testPaths){
+ foreach(int dir in new[]{1,-1}){
+ var track=dir==1?way:way.AsEnumerable().Reverse().ToList();
+ cc.enabled=false;cc.height=size;cc.center=upAxis*(size*.5f);agent.transform.position=track[0]+upAxis*.48f;cc.enabled=true;cc.Move(Vector3.down*.8f);
+ for(int k=1;k<track.Count;k++){
+  int count=Mathf.CeilToInt((track[k]-track[k-1]).magnitude/.125f);float peak=0,delta=0,err=0;int air=0;Vector3 worst=Vector3.zero;
+  for(int j=1;j<=count;j++){
+   var p=Vector3.Lerp(track[k-1],track[k],j/(float)count);
+   var last=agent.transform.position;var diff=p-last;diff.y=0;
+   cc.Move(Vector3.ClampMagnitude(diff,.15f));cc.Move(-upAxis*.165f);
+   var actual=agent.transform.position;
+   if(!cc.isGrounded)air++;
+   peak=Mathf.Max(peak,Mathf.Abs(last.y-actual.y));
+   float off=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(actual.x,actual.z));
+   if(off>delta){delta=off;worst=actual;}
+   err=Mathf.Max(err,Mathf.Abs(actual.y-p.y));
+   if(off>.28f||err>.43f){cc.enabled=false;agent.transform.position=p+upAxis*.31f;cc.enabled=true;cc.Move(Vector3.down*.61f);}
+  }
+  walk.Add(string.Join("\t",way.Count+size,dir,k,track[k],peak,delta,err,air,worst));
+ }
+ }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(agent);}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",walk);

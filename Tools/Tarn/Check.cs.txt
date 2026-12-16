@@ -1,0 +1,4 @@
+var installed=roots.Single(g=>g.name==title);
+if(installed.GetComponentsInChildren<AudioSource>().Length!=6||installed.GetComponentsInChildren<MeshCollider>().Any(c=>!c.enabled||!c.sharedMesh)||installed.GetComponentsInChildren<MeshFilter>().Any(f=>!f.sharedMesh||!f.GetComponent<Renderer>().enabled))throw new Exception("Installation check");
+for(int j=0;j<2;j++)if(Vector3.Distance(sound[j].transform.position,newPos[j])>.01f)throw new Exception("Acoustic position");
+var app=installed.GetComponentsInChildren<AudioSource>();for(int j=0;j<6;j++)if(!app.Any(q=>q.clip.name==noises[j]&&(q.transform.position-callouts[j]).sqrMagnitude<.001f&&q.spatialBlend==1&&q.playOnAwake))throw new Exception("Sound "+j);

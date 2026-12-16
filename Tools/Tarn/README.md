@@ -1,0 +1,6 @@
+# The Gills
+The filter beds connect Rain Comb to a new listening chamber under the flood head. The high ridge and the return shoal share two forks. Low slopes run into the water. The wrist of the entry bridge joins the existing lip between two posts. Sound positions include the six new directional loops, a correction to the mooring line near the tug and one to the tray at West Heel.
+
+Run the editor snippets through the Nightjar Unity bridge on the isolated Keelhouse scene at 060c7a67. Survey takes both baseline copies and captures Shore. Rail records the rope survey. Replace the named markers in Model with the corresponding files and append SceneEnd. Replace @phase@ with Proof, Save or Saved and // WALK with Walk. Include Check before Walk in Saved. Use Camera at // CAMERA for saved views. Save at // SAVE is a one-time guarded operation. scene.py checks the serialized delta. pack.py creates a local review and ZIP.
+
+The meshes use the existing Silt and fired copper material, no new textures or external assets. The 31 detail groups keep the reduced plant model in the distance. The walking check is a centerline simulation. It checks both branches, both directions, and two heights. It does not certify headset movement, swimming or compressed build size.

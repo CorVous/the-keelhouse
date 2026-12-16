@@ -1,0 +1,45 @@
+string Data(Vector3 p)=>p.x+"\t"+p.y+"\t"+p.z;
+System.IO.File.WriteAllLines(outdir+"Track.tsv",path.Select(p=>Data(p)));
+System.IO.File.WriteAllLines(outdir+"Fork.tsv",secondary.Select(p=>Data(p)));
+System.IO.File.WriteAllLines(outdir+"Roots.tsv",spawns.Select((p,j)=>Data(p)+"\t"+sizes[j]+"\t"+flags[j]));
+bool keep=false;
+try{
+for(int j=0;j<parts.Count;j++){
+ var part=parts[j];var name=groupNames[j];var go=check?roots.Single(g=>g.name==title).transform.Find(name).gameObject:EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+ if(!check)hosts.Add(go);
+ MeshRenderer Bind(GameObject o,Mesh m){
+  if(check){
+   var orig=o.GetComponent<MeshFilter>().sharedMesh;
+   if(!orig||(orig.name!=m.name&&(!AssetDatabase.IsMainAsset(orig)||orig.name!=System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(orig))))||orig.vertexCount!=m.vertexCount||!orig.vertices.SequenceEqual(m.vertices)||!orig.colors32.SequenceEqual(m.colors32)||!orig.normals.SequenceEqual(m.normals)||!orig.triangles.SequenceEqual(m.triangles)||!AssetDatabase.GetAssetPath(orig).StartsWith(asset.Substring(0,asset.Length-6)))throw new Exception("Unmatched "+name+" "+orig.name+" "+orig.vertexCount+" "+m.vertexCount+" "+AssetDatabase.GetAssetPath(orig));
+   return o.GetComponent<MeshRenderer>();
+  }
+  o.AddComponent<MeshFilter>().sharedMesh=m;var mr=o.AddComponent<MeshRenderer>();mr.sharedMaterial=stone;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;return mr;
+ }
+ var a=Bind(go,part[0]);
+ if(part[1]){
+  var low=check?go.transform.GetChild(0).gameObject:EditorUtility.CreateGameObjectWithHideFlags(name+" outline",HideFlags.HideAndDontSave);
+  if(!check)low.transform.SetParent(go.transform,false);
+  var b=Bind(low,part[1]);
+  if(!check){
+   var group=go.AddComponent<LODGroup>();group.SetLODs(new[]{new LOD(.43f,new Renderer[]{a}),new LOD(.00001f,new Renderer[]{b})});group.RecalculateBounds();
+  }
+ }
+ if(part[2]&&!check)go.AddComponent<MeshCollider>().sharedMesh=part[2];
+ if(part[2]&&check&&go.GetComponent<MeshCollider>().sharedMesh!=go.GetComponent<MeshFilter>().sharedMesh)throw new Exception("Unmatched physics "+name);
+ if(baseView)go.SetActive(false);
+}
+if(!check&&!baseView){
+ foreach(int j in new[]{0,1})links[j].sharedMesh=fitted[j];
+ hosts[4].AddComponent<MeshCollider>().sharedMesh=toes;
+}
+Physics.SyncTransforms();
+// WALK
+// CAMERA
+// SAVE
+return new{phase,scene.isDirty,parts=parts.Count,fans=flags.Count(q=>q==0),gardens=flags.Sum(),countOut,triangles=cloud.Sum(m=>m.triangles.Length/3),start=A,finish=path.Last()};
+}finally{
+ if(!check&&!keep&&!baseView)foreach(int j in new[]{0,1})links[j].sharedMesh=sources[j];
+ if(!keep)foreach(var go in hosts)if(go)UnityEngine.Object.DestroyImmediate(go);
+ foreach(var m in cloud)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}

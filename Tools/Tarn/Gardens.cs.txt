@@ -1,0 +1,144 @@
+void Garden(Vector3 center, float radius, int seed, bool far)
+{
+    // Each rosette has a leader and smaller recruits. Keep leaders in the
+    // same places at both distances, independent of the number of recruits.
+    int species = seed & 3;
+    const float tau = 6.28318531f;
+    Vector3 up = Vector3.up;
+    Vector3 Ray(float angle) => new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+    float Noise(int index)
+    {
+        unchecked
+        {
+            uint bits = (uint)seed + 0x9e3779b9u * (uint)(index + 1);
+            bits = (bits ^ (bits >> 16)) * 0x7feb352du;
+            bits = (bits ^ (bits >> 15)) * 0x846ca68bu;
+            return ((bits ^ (bits >> 16)) >> 8) * (1f / 16777216f);
+        }
+    }
+    Color32 Pigment(byte red, byte green, byte blue) => new Color32(red, green, blue, 255);
+    Color32 wine = Pigment(97, 48, 67), shadow = Pigment(48, 38, 62);
+    Color32 pearl = Pigment(237, 208, 168), gold = Pigment(238, 157, 78);
+    Color32 coral = Pigment(197, 84, 58), iris = Pigment(141, 139, 175);
+    Color32 milk = Pigment(202, 214, 209), shale = Pigment(81, 80, 116);
+    float scale = Mathf.Sqrt(radius);
+    float phase = Noise(0) * tau;
+    Vector3 current = Ray(phase + 1.2f);
+    for (int group = 0; group < 3; group++)
+    {
+        float bearing = phase + group * 2.4f;
+        Vector3 anchor = center + Ray(bearing) * (radius * (0.13f + 0.235f * group));
+        float vigor = scale * (1f - group * 0.105f) * (0.9f + Noise(1 + group) * 0.2f);
+        int count = far ? 1 : species == 3 ? 2 : 3;
+        for (int recruit = 0; recruit < count; recruit++)
+        {
+            int key = 10 + 20 * group + recruit * 5;
+            float angle = bearing + 1.9f + 2.25f * recruit + Noise(key) * 0.46f;
+            Vector3 outward = Ray(angle);
+            float reach = species == 0 ? 0.195f : species == 1 ? 0.24f : species == 2 ? 0.16f : 0.34f;
+            Vector3 origin = anchor + (recruit == 0 ? Vector3.zero : outward * (reach * vigor));
+            float size = vigor * (recruit == 0 ? 1f : 0.46f + Noise(key + 1) * 0.38f);
+            Vector3 foot = origin - up * (0.067f * vigor);
+            bool warm = Noise(key + 2) > 0.42f;
+
+            if (species == 2)
+            {
+                // A current-bent rachis with paired, swept, folded pinnae.
+                Vector3 across = Ray(phase + 2.77f + (Noise(key + 3) - 0.5f) * 1.6f);
+                Vector3 drift = (current * 0.21f + outward * 0.14f) * size;
+                Vector3 Spine(float t) => foot + up * (size * 0.81f * t) + drift * (t * t);
+                Color32 vane = warm ? coral : iris;
+                Color32 glint = warm ? gold : milk;
+                int steps = far ? 6 : 3;
+                for (int i = 0; i < steps; i++)
+                {
+                    float t = i / (float)steps, u = (i + 1f) / steps;
+                    float Width(float x) => size * (far ? 0.009f + 0.125f * Mathf.Sin(x * Mathf.PI) : 0.018f - x * 0.014f);
+                    Vector3 a = Spine(t), b = Spine(u);
+                    Vector3 p = across * Width(t), q = across * Width(u);
+                    Quad(a - p, b - q, b + q, a + p, far ? (i == 5 ? glint : vane) : gold);
+                }
+                if (far) continue;
+                for (int i = 0; i < 7; i++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float t = 0.21f + i * 0.108f + side * 0.013f;
+                    float span = size * (0.048f + 0.104f * Mathf.Sin(t * Mathf.PI));
+                    Vector3 a = Spine(t), b = Spine(t + 0.072f);
+                    Vector3 tip = Spine(t + 0.145f) + across * (side * span) + current * (0.052f * size);
+                    Vector3 ridge = (a + tip) * 0.5f + current * (size * 0.032f);
+                    Vector3 edge = (b + tip) * 0.5f + up * (size * 0.021f);
+                    Tri(a, b, ridge, warm ? wine : shale);
+                    Tri(ridge, b, edge, vane);
+                    Tri(ridge, edge, tip, i % 3 == 0 ? glint : vane);
+                }
+                continue;
+            }
+
+            bool shell = species == 1, flower = species == 3;
+            float height = size * (shell ? 0.18f : flower ? 0.175f : 0.41f + Noise(key + 3) * 0.215f);
+            float width = size * (shell ? 0.148f : flower ? 0.155f : 0.103f);
+            Vector3 lean = outward * (height * (shell ? 0.09f : 0.235f));
+            Vector3 neck = origin + up * (height * 0.54f) + lean * 0.3f;
+            Vector3 mouth = origin + up * height + lean;
+            Color32 body = shell ? iris : flower ? wine : warm ? coral : Pigment(165, 66, 68);
+            Color32 lip = shell ? milk : flower ? coral : warm ? gold : Pigment(233, 131, 97);
+            int facets = far ? 4 : shell ? 5 : 6;
+            for (int i = 0; i < facets; i++)
+            {
+                Vector3 p = Ray(angle + tau * i / facets), q = Ray(angle + tau * (i + 1) / facets);
+                Vector3 a = foot + p * (width * (shell ? 1.12f : 0.85f));
+                Vector3 b = foot + q * (width * (shell ? 1.12f : 0.85f));
+                if (far)
+                {
+                    Vector3 top = flower ? mouth + up * (size * 0.147f) : mouth;
+                    float span = width * (shell ? 0.55f : flower ? 1.34f : 1f);
+                    Vector3 c = top + p * span, d = top + q * span;
+                    Quad(a, c, d, b, flower ? coral : body);
+                    Tri(c, top, d, flower ? pearl : shell ? milk : shadow);
+                    continue;
+                }
+                float waist = width * (shell ? 0.87f : flower ? 0.69f : 0.76f);
+                Vector3 c0 = neck + p * waist, c1 = neck + q * waist;
+                float rim = width * (shell ? 0.53f : 1f);
+                Vector3 d0 = mouth + p * rim, d1 = mouth + q * rim;
+                Quad(a, c0, c1, b, shell ? shale : wine);
+                Quad(c0, d0, d1, c1, shell && i % 2 == 0 ? milk : body);
+                if (flower)
+                {
+                    Tri(d0, mouth - up * (0.054f * size), d1, i % 2 == 0 ? gold : lip);
+                    continue;
+                }
+                float aperture = shell ? 0.74f : 0.79f;
+                Vector3 e0 = mouth + p * (rim * aperture), e1 = mouth + q * (rim * aperture);
+                Quad(d0, e0, e1, d1, i == 2 ? pearl : lip);
+                if (shell)
+                {
+                    // Fluted buttresses and an uneven crown of ivory teeth.
+                    Tri(e0, mouth - up * (0.05f * size), e1, shadow);
+                    Vector3 rib = neck + (p + q).normalized * width;
+                    Tri(a, rib, b, iris);
+                    Tri(rib, d0, d1, milk);
+                    Tri(d0, (d0 + d1) * 0.5f + up * (size * (0.025f + 0.012f * (i % 2))), d1, pearl);
+                }
+                else
+                {
+                    Quad(e0, neck + p * (waist * 0.64f), neck + q * (waist * 0.64f), e1, shadow);
+                }
+            }
+            if (!flower || far) continue;
+            for (int i = 0; i < 9; i++)
+            {
+                float theta = angle + tau * i / 9f;
+                Vector3 radial = Ray(theta), tangent = Ray(theta + 1.5707963f) * (size * 0.039f);
+                Vector3 root = mouth + radial * (0.126f * size);
+                Vector3 elbow = root + (radial * 0.087f + up * 0.064f) * size;
+                Vector3 curl = elbow + (up * (0.06f + 0.029f * (i % 3)) + current * 0.041f) * size;
+                Vector3 tip = curl + (up * 0.041f - radial * 0.037f) * size;
+                Quad(root - tangent, elbow - tangent, elbow + tangent, root + tangent, coral);
+                Quad(elbow - tangent, curl - tangent * 0.53f, curl + tangent * 0.53f, elbow + tangent, warm ? gold : iris);
+                Tri(curl - tangent * 0.53f, tip, curl + tangent * 0.53f, warm ? pearl : milk);
+            }
+        }
+    }
+}
