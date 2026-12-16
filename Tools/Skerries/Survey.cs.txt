@@ -1,0 +1,30 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Skerries/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+if(scene.isDirty)return "unsaved";
+var tide=roots.SelectMany(x=>x.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var rs=roots.SelectMany(r=>r.GetComponentsInChildren<Renderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
+var ss=new List<string>();
+foreach(var r in rs){
+ var b=r.bounds;
+ var m=r.sharedMaterial;
+ var name=m?m.shader.name:"-";
+ if(b.max.x<990&&b.min.x>-990&&b.min.z>-3000&&b.max.z<3000&&b.max.y<650&&name!="Mochie/Water")continue;
+ var f=r.GetComponent<MeshFilter>();
+ ss.Add(string.Join("\t",b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z,r.transform.root.name,r.name,name,f&&f.sharedMesh?f.sharedMesh.vertexCount:0));
+}
+System.IO.File.WriteAllLines(outdir+"Edge.tsv",ss);
+var grid=new List<string>();
+for(int z=10500;z>=-10500;z-=250){
+ string row=z+"\t";for(int x=-10500;x<=10500;x+=250){var level=tide.Surface(x,z);row+=(level<-500?".":level<-.61f?"o":"~");}
+ grid.Add(row);
+}
+System.IO.File.WriteAllLines(outdir+"Sea.tsv",grid);
+var cameras=roots.SelectMany(x=>x.GetComponentsInChildren<Camera>(true)).Select(c=>c.name+" "+c.farClipPlane).Take(8).ToArray();
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "failed";
+return new{scene.isDirty,cameras,tide=tide.boundsXZ[0].ToString(),n=ss.Count,root=roots.Length};

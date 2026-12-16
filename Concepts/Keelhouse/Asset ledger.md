@@ -2,6 +2,10 @@
 
 Materials obtained through the [local asset catalog](http://cc0.cor.home/llms.txt). The creator names and licenses below come from the individual asset and pack records. The catalog mixes licenses, so each new pack needs its own license entry. Only items confirmed in a saved scene count as in use.
 
+## The Strandlines
+
+The surrounding islands reuse Rob Tuytel’s [Concrete Moss](https://polyhaven.com/a/concrete_moss) from Rain Comb and the Salt map from Swifts. Both were already in the project. [Terrain and references](../../Tools/Skerries/README.md) · [Shader](../../Assets/Nightjar/Keelhouse/Landfall/Strandlines.shader)
+
 ## Ripple and Skein · Under the streets
 
 Ripple uses desktop Mochie/Water and existing wave maps. The roof cubemap was captured in the Unity editor. Three 64-pixel cubemaps blend its light with the existing sea sky. [Water notes](Ripple/Notes.md)

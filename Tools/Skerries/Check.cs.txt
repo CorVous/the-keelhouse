@@ -1,0 +1,33 @@
+var log=new List<string>();
+var tide=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var landings=new[]{new float[]{-2203,1662,-88,405},new float[]{-2195,-2284,-91,375},new float[]{2862,1482,108,482},new float[]{3308,-4086,78,435},new float[]{3286,-3281,116,520},new float[]{1488,4559,168,315}};
+var cast=hosts.Select(o=>o.GetComponent<MeshCollider>()).ToArray();
+foreach(var f in landings)foreach(var lateral in new[]{-3f,0f,3f}){
+ float a=f[2]*Mathf.Deg2Rad;
+ var side=new Vector3(-Mathf.Sin(a),0,Mathf.Cos(a));
+ var shore=new Vector3(f[0],0,f[1])+lateral*new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+ float last=-9999,top=-999,bottom=999,grade=0,delta=0;
+ int miss=0,good=0;var high=Vector3.zero;
+ for(float u=.3f*f[3];u>-.184f*f[3];u-=.5f){
+  var p=shore+side*u;
+  var water=tide.Surface(p.x,p.z);
+  float highest=-999;var normal=Vector3.zero;
+  foreach(var c in cast)if(c.Raycast(new Ray(p+Vector3.up*2300,Vector3.down),out var hit,2480)&&hit.point.y>highest){highest=hit.point.y;normal=hit.normal;}
+  if(water< -100||highest< -140){miss++;continue;}
+  if(highest>top){top=highest;high=p+Vector3.up*highest;}
+  bottom=Mathf.Min(bottom,highest);
+  if(last> -999)delta=Mathf.Max(delta,Mathf.Abs(last-highest));
+  last=highest;
+  grade=Mathf.Max(grade,Vector3.Angle(Vector3.up,normal));
+  if(highest>=water+.4f)good++;
+ }
+ log.Add(string.Join("\t",shore.ToString("F0"),top,bottom,grade,delta,high.ToString("F1"),miss,good));
+}
+int checks=0,bad=0;
+for(float z=-3680;z<=-3510;z+=2)for(float y=-5;y<=4;y+=3){
+ var p=new Vector3(2680,y,z);
+ if(cast.Any(c=>c.Raycast(new Ray(p,Vector3.right),out var h,2330))||cast.Any(c=>c.Raycast(new Ray(p+Vector3.right*2330,Vector3.left),out var h,2330)))bad++;
+ checks++;
+}
+log.Add("Arch channel\t"+checks+"\t"+bad);
+System.IO.File.WriteAllLines(outdir+phase+"-Water.tsv",log);

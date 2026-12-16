@@ -1,0 +1,31 @@
+if(!save||hosts.Count!=11||roots.Any(g=>g.name==title))return "Unexpected region";
+string mPath=path+"Raised coast.mat",objPath=path+"Strandlines.asset";
+if(System.IO.File.Exists(mPath)||System.IO.File.Exists(objPath))return "Already installed";
+if(stats.Any(s=>!s.EndsWith("\t0"))||checks!=344||bad!=0||log.Count!=19)return "Check slopes";
+foreach(var line in log.Take(18)){
+ var a=line.Split('\t');if(float.Parse(a[1])<3||float.Parse(a[2])>-2||float.Parse(a[3])>9||float.Parse(a[4])>.08||a[6]!="0"||int.Parse(a[7])<100)return "Beach problem "+line;
+}
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true))return "Copy failed";
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity"))||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "Scene changed";
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(mat,mPath);AssetDatabase.CreateAsset(meshes[0],objPath);
+ foreach(var m in meshes.Skip(1))AssetDatabase.AddObjectToAsset(m,objPath);
+ foreach(var m in meshes)EditorUtility.SetDirty(m);
+ AssetDatabase.SaveAssetIfDirty(meshes[0]);AssetDatabase.SaveAssetIfDirty(mat);
+}finally{AssetDatabase.StopAssetEditing();}
+if(meshes.Any(m=>!AssetDatabase.Contains(m))||!AssetDatabase.Contains(mat))return "Mesh save failed";
+Undo.IncrementCurrentGroup();int groupId=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(title);
+try{
+ var district=new GameObject(title);
+ Undo.RegisterCreatedObjectUndo(district,title);
+ foreach(var o in hosts){
+  o.hideFlags=HideFlags.None;
+  foreach(var c in o.GetComponents<Component>())c.hideFlags=HideFlags.None;
+  o.transform.SetParent(district.transform,false);
+ }
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(groupId);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ keep=true;
+}catch{Undo.RevertAllDownToGroup(groupId);throw;}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strandlines · The Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c202a;color:#ebe6d9;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1340px;margin:auto;padding:2vw 3vw}header,nav,footer,.compare{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font:normal clamp(30px,5.4vw,64px)/1 Georgia,serif;margin:.2em 0}b,small{color:#edbb7e;font-size:.78em;text-transform:uppercase;letter-spacing:.14em}
+figure{aspect-ratio:16/9;position:relative;margin:1em 0 .7em;background:#102e38;overflow:hidden}
+img{width:100%;position:absolute;inset:0;display:block}#old{clip-path:inset(0 100% 0 0)}
+#line{position:absolute;top:0;height:100%;width:2px;background:ivory;display:none}button,select{color:inherit;background:#173945;border:1px solid #427083;border-radius:3px;padding:.58em .85em;font:inherit;cursor:pointer}button:hover,button:focus-visible{background:#286070}input{min-width:75px;flex:1;accent-color:#ecaf6b;cursor:ew-resize}
+h2{font:normal 28px Georgia,serif;margin:.65em 0 .3em}p{color:#bfd3d5;max-width:800px;margin:.3em 0 1em}a{color:#f8c986}
+footer{border-top:1px solid #29434d;margin:1.5em 0;padding-top:.85em;color:#91acb5;font-size:.87em}
+@media(max-width:650px){main{padding:4vw}nav{gap:6px}nav>*{font-size:.9em}.compare{gap:8px}.compare button{padding:.35em .58em}}
+</style>
+<main>
+<header><div><b>The Keelhouse &nbsp; / &nbsp; Pilot book</b><h1>Strandlines</h1></div>
+<nav><button id="prev" aria-label="Previous view">←</button><select aria-label="View" id="place"></select><button id="next" aria-label="Next view">→</button></nav></header>
+<figure><img id="sky" alt="New coast"><img id="old" alt="Open ocean"><div id="line"></div></figure>
+<div class="compare"><button id="s">Strandlines</button><input type="range" aria-label="Share of open ocean" id="split" min="0" max="100" value="0"><button id="b">Original</button></div>
+<nav><button id="day">Day</button><button id="rose">Sunset</button><button id="dark">Night</button><span id="mode"></span></nav>
+<h2 id="title"></h2><p id="caption"></p>
+<footer><span>Unity editor · Clock previews · Daylight comparison slider</span><a id="photo" href="#">Full size</a></footer><h2>From the water</h2><p>The arches and the far side of the ship from six approaches. Open a picture to see it at full size.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:12px">@NEAR@</div>
+</main>
+<script>
+const data=@DATA@;
+const el=id=>document.getElementById(id);
+data.forEach(([k,t],i)=>el('place').add(new Option(String(i+1).padStart(2,'0')+' / '+t,i)));
+function wipe(v){
+ el('split').value=v;
+ el('old').style.clipPath='inset(0 '+(100-v)+'% 0 0)';
+ el('line').style.display=v>0&&v<100?'block':'none';el('line').style.left=v+'%';
+}
+let phase='Saved';
+function go(i){
+ i=(i+data.length)%data.length;
+ const [k,t,c]=data[i];
+ el('place').selectedIndex=i;
+ el('photo').href=el('sky').src=phase+'-'+k+'.jpg';
+ el('mode').textContent=phase==='Saved'?'Daylight':phase;
+ el('sky').alt=t+' / '+el('mode').textContent;
+ el('old').src='Before-'+k+'.jpg';el('title').textContent=t;el('caption').textContent=c;
+}
+el('next').onclick=()=>go(el('place').selectedIndex+1);el('prev').onclick=()=>go(el('place').selectedIndex-1);
+el('place').onchange=e=>go(+e.target.value);el('split').oninput=e=>wipe(+e.target.value);
+el('b').onclick=()=>wipe(100);el('s').onclick=()=>wipe(0);
+function choose(p){phase=p;wipe(0);go(el('place').selectedIndex)}
+el('day').onclick=()=>choose('Saved');
+el('rose').onclick=()=>choose('Sunset');
+el('dark').onclick=()=>choose('Night');
+el('s').onclick=()=>choose('Saved');
+el('split').oninput=e=>{const v=+e.target.value;if(phase!=='Saved')choose('Saved');wipe(v)};
+go(0);
+</script></html>

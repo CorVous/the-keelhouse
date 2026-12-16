@@ -1,0 +1,99 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Skerries/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+if(scene.isDirty)return "Unsaved";
+string phase="@PHASE@";
+bool check=phase=="Saved",save=phase=="Save";
+string path="Assets/Nightjar/Keelhouse/Landfall/",title="The strandlines";
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(path+"Strandlines.shader");
+if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader))return "Shader problem";
+var source=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Select(r=>r.sharedMaterial).First(t=>t&&t.name=="Silt and fired copper");
+var mat=check?AssetDatabase.LoadAssetAtPath<Material>(path+"Raised coast.mat"):new Material(shader);
+if(!check){
+ mat.name="Raised coast";
+ mat.SetTexture("_Rock",source.GetTexture("_Stone"));mat.SetTexture("_Vein",source.GetTexture("_Salt"));
+}
+if(!mat||mat.GetTexture("_Rock")!=source.GetTexture("_Stone")||mat.GetTexture("_Vein")!=source.GetTexture("_Salt"))return "material mismatch";
+var hosts=new List<GameObject>();var meshes=new List<Mesh>();var stats=new List<string>();
+bool keep=false;
+try{
+ using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Coasts.bin"))){
+  int count=reader.ReadInt32();
+  for(int g=0;g<count;g++){
+   var name=System.Text.Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadInt32()));
+   int n=reader.ReadInt32(),e=reader.ReadInt32();
+   var pts=new Vector3[n];var uv=new Vector2[n];var idx=new int[e];
+   for(int i=0;i<n;i++){
+    pts[i]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+    uv[i]=new Vector2(reader.ReadSingle(),reader.ReadSingle());
+   }
+   for(int i=0;i<e;i++)idx[i]=reader.ReadInt32();
+   var o=check?roots.Single(q=>q.name==title).transform.Find(name).gameObject:EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+   hosts.Add(o);
+   var m=check?o.GetComponent<MeshFilter>().sharedMesh:new Mesh();
+   meshes.Add(m);
+   if(!check){
+    m.name=name;m.vertices=pts;// Rasterize a set of sky directions onto the shore in editor memory.
+var exposure=Enumerable.Repeat(Vector4.zero,n).ToArray();
+Vector3 noon=new Vector3(.63022f,.52992f,-.56745f).normalized;
+for(int sample=0;sample<13;sample++){
+ float theta=sample*2.4f;
+ float elevation=.16f+(sample%3)*.31f;
+ var dir=sample==12?noon:new Vector3(Mathf.Cos(theta),elevation,Mathf.Sin(theta)).normalized;
+ var X=Vector3.Cross(Vector3.up,dir).normalized;var Y=Vector3.Cross(dir,X);
+ var verts=new Vector3[n];var area=new Bounds();
+ for(int i=0;i<n;i++){
+  var p=pts[i];verts[i]=new Vector3(Vector3.Dot(p,X),Vector3.Dot(p,Y),Vector3.Dot(p,dir));
+  if(i==0)area=new Bounds(verts[i],Vector3.zero);else area.Encapsulate(verts[i]);
+ }
+ const int D=640;var step=Mathf.Max(area.size.x,area.size.y)/(D-4);
+ var offset=area.min;
+ for(int i=0;i<n;i++)verts[i]=(verts[i]-offset)/step;
+ var map=new float[D*D];
+ for(int i=0;i<idx.Length;i+=3){
+  var a=verts[idx[i]];var b=verts[idx[i+1]];var c=verts[idx[i+2]];
+  int x0=(int)Mathf.Min(a.x,Mathf.Min(b.x,c.x)),y0=(int)Mathf.Min(a.y,Mathf.Min(b.y,c.y));
+  int x1=(int)Mathf.Max(a.x,Mathf.Max(b.x,c.x)),y1=(int)Mathf.Max(a.y,Mathf.Max(b.y,c.y));
+  var ab=b-a;var ac=c-a;float det=ab.x*ac.y-ab.y*ac.x;
+  if(Mathf.Abs(det)<1e-5f)continue;
+  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+   float u=((x-a.x)*ac.y-(y-a.y)*ac.x)/det;
+   float v=(ab.x*(y-a.y)-ab.y*(x-a.x))/det;
+   if(u<0||v<0||u+v>1)continue;
+   int at=y*D+x;map[at]=Mathf.Max(map[at],a.z+ab.z*u+ac.z*v);
+  }
+ }
+ for(int i=0;i<n;i++){
+  var p=verts[i];float delta=map[Mathf.RoundToInt(p.y)*D+Mathf.RoundToInt(p.x)]-p.z;
+  float lit=1-Mathf.SmoothStep(0,1,Mathf.Clamp01((delta-1.54f)/4.6f));
+  if(sample==12)exposure[i].w=lit;else exposure[i].z+=lit/12;
+  exposure[i].x=uv[i].x;exposure[i].y=uv[i].y;
+ }
+}
+    m.SetUVs(0,exposure.ToList());m.triangles=idx;m.RecalculateBounds();m.RecalculateNormals();
+    o.AddComponent<MeshFilter>().sharedMesh=m;
+    var mr=o.AddComponent<MeshRenderer>();mr.sharedMaterial=mat;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=false;
+    mr.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+    o.AddComponent<MeshCollider>().sharedMesh=m;
+   }
+   if(!m.vertices.SequenceEqual(pts)||!m.uv.SequenceEqual(uv)||!m.triangles.SequenceEqual(idx)||o.GetComponent<MeshCollider>().sharedMesh!=m||o.GetComponent<MeshRenderer>().sharedMaterial!=mat||o.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception(name);
+   stats.Add(string.Join("\t",name,n,e/3,m.bounds.min.ToString("F1"),m.bounds.max.ToString("F1"),m.normals.Count(v=>v.sqrMagnitude<.5f)));
+  }
+ }
+ Physics.SyncTransforms();
+ System.IO.File.WriteAllLines(outdir+phase+"-Model.tsv",stats);
+ // CHECK
+ // CAMERA
+ // SAVE
+ return new{count=hosts.Count,scene.isDirty,keep};
+}finally{
+ if(!check&&!keep){
+  foreach(var o in hosts)UnityEngine.Object.DestroyImmediate(o);
+  foreach(var m in meshes)if(!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+  if(!AssetDatabase.Contains(mat))UnityEngine.Object.DestroyImmediate(mat);
+ }
+}

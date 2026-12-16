@@ -1,0 +1,12 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Skerries/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var file="Assets/Nightjar/Keelhouse/Landfall/Strandlines.shader";
+AssetDatabase.ImportAsset(file,ImportAssetOptions.ForceSynchronousImport);
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(file);
+var m=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Select(r=>r.sharedMaterial).First(t=>t&&t.name=="Silt and fired copper");
+return new{shader.isSupported,err=ShaderUtil.ShaderHasError(shader),msg=ShaderUtil.GetShaderMessages(shader).Select(q=>q.line+" "+q.message).Take(4).ToArray(),rock=m.GetTexture("_Stone").name,salt=m.GetTexture("_Salt").name,scene.isDirty};
