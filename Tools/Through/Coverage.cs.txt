@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Through/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var trans=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>(true)).ToArray();
+var p=trans.Select(t=>t.GetComponent<LightProbeGroup>()).Where(c=>c).ToArray();
+var lights=trans.Select(t=>t.GetComponent<Light>()).Where(c=>c&&c.enabled&&c.gameObject.activeInHierarchy).ToArray();
+var lv=trans.SelectMany(t=>t.GetComponents<MonoBehaviour>()).Where(c=>c&&c.GetType().Name.Contains("LightVolume")).ToArray();
+var rr=trans.Select(t=>t.GetComponent<Renderer>()).Where(r=>r&&r.enabled&&r.gameObject.activeInHierarchy).ToArray();
+var manager=lv.Single(m=>m.GetType().Name=="LightVolumeManager");
+var so=new SerializedObject(manager);
+var atlas=so.FindProperty("LightVolumeAtlas").objectReferenceValue as Texture3D;
+var point=lv.Where(v=>v.GetType().Name=="PointLightVolumeInstance").ToArray();
+var region=lv.Where(v=>v.GetType().Name=="LightVolumeInstance").ToArray();
+var seen=new List<Vector3>();var log=new List<string>();
+foreach(var r in rr.Where(z=>z.name.StartsWith("Inlay Glass ")&&z.sharedMaterial&&z.sharedMaterial.name=="Honey lantern")){
+ var f=r.GetComponent<MeshFilter>();var locations=f.sharedMesh.vertices.Select(x=>f.transform.TransformPoint(x)).ToList();
+ while(locations.Count>0){
+  var a=locations[0];var cluster=locations.Where(x=>(x-a).sqrMagnitude<.95f).ToList();
+  locations.RemoveAll(x=>(x-a).sqrMagnitude<.95f);
+  var pos=cluster.Aggregate(Vector3.zero,(acc,x)=>acc+x)/cluster.Count;
+  var closest=point.OrderBy(x=>Vector3.Distance(pos,x.transform.position)).First();
+  var inside=region.Where(x=>{var v=x.transform.InverseTransformPoint(pos);return Mathf.Max(Mathf.Abs(v.x),Mathf.Abs(v.y),Mathf.Abs(v.z))<=.5f;}).Select(x=>x.name);
+  log.Add(string.Join("\t",r.name,pos,closest.name,Vector3.Distance(pos,closest.transform.position),string.Join(" ",inside),lights.Where(x=>x.type==LightType.Point||x.type==LightType.Spot).Count(x=>Vector3.Distance(x.transform.position,pos)<x.range)));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Coverage.tsv",log);
+return new{atlas=atlas?atlas.name+" "+atlas.width+" "+atlas.height+" "+atlas.depth:"missing",volumes=so.FindProperty("LightVolumeInstances").arraySize,points=so.FindProperty("PointLightVolumeInstances").arraySize,lanterns=log.Count,region=region.Take(2).Select(v=>v.transform.lossyScale).ToArray()};

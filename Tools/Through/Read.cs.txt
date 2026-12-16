@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Through/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var desc=new List<string>();var names=new[]{"Mature shell 1","Mature shell 2","Mature shell 3","Mature shell 4","Mature shell 5","Bloom Stair 1","Bloom Stair 3","01 Nursery walk","01 Nursery planks","01 Nursery rails","Inlay Seat 71","Cantor Deck 1","Cantor Guard 1","Saddles - Orchard","Seed nursery"};
+Bounds b=new Bounds(new Vector3(101,1,8),new Vector3(80,20,70));
+foreach(var f in roots.SelectMany(z=>z.GetComponentsInChildren<Transform>()).Where(t=>names.Contains(t.name)||t.parent&&names.Contains(t.parent.name))){
+ var fm=f.GetComponent<MeshFilter>();var cm=f.GetComponent<MeshCollider>();
+ foreach(var type in new[]{"Render","Collision"}){
+  var mesh=type=="Render"?(fm?fm.sharedMesh:null):(cm?cm.sharedMesh:null);
+  if(!mesh||!new Bounds(f.TransformPoint(mesh.bounds.center),mesh.bounds.size).Intersects(b))continue;
+  int idx=desc.Count;
+  var v=mesh.vertices.Select(p=>f.TransformPoint(p)).ToArray();var q=mesh.triangles;
+  desc.Add(string.Join("\t",idx,type,f.name,f.parent.name,mesh.name,v.Length,q.Length/3,f.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(mesh),GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId));
+  using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+idx+".raw"))){
+   w.Write(v.Length);w.Write(q.Length);foreach(var p in v){w.Write(p.x);w.Write(p.y);w.Write(p.z);}foreach(int j in q)w.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Sources.tsv",desc);var cs=roots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Where(c=>c.bounds.Intersects(new Bounds(new Vector3(71,2,-7),new Vector3(16,8,18)))).Select(c=>c.name+" "+c.GetType().Name+" "+c.bounds+" "+(c is MeshCollider ? ((MeshCollider)c).sharedMesh.name:"")+" "+c.isTrigger).ToArray();System.IO.File.WriteAllLines(outdir+"Physics.txt",cs);return desc.Count;

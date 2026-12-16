@@ -1,0 +1,34 @@
+if(!save||check||!changed||ms.Count!=4||issues.Count!=0||report.Count!=138||System.IO.File.Exists(asset)||scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Save conditions not met";
+if(!System.IO.File.ReadAllBytes(outdir+"SaveWalk.tsv").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"FinalWalk.tsv")))return "Preview mismatch";
+foreach(var i in ids){
+ old[i].sharedMesh=before[i];
+ if(i%6==0)targets[i].GetComponent<MeshCollider>().sharedMesh=before[i];
+}
+for(int j=0;j<bench.Length;j++)bench[j].position=origins[j];
+changed=false;
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(ms[0],asset);
+ foreach(var i in ids.Skip(1))AssetDatabase.AddObjectToAsset(ms[i],asset);
+ foreach(var m in ms.Values)EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(ms[0]);
+}finally{AssetDatabase.StopAssetEditing();}
+var imported=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(imported.Length!=ids.Length||ms.Values.Any(m=>!imported.Contains(m))||scene.isDirty)return "Import";
+Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();
+string title="Open Lockwater's nursery to the boardwalk";Undo.SetCurrentGroupName(title);
+try{
+ foreach(int i in ids){
+  var f=targets[i].GetComponent<MeshFilter>();
+  Undo.RecordObject(f,title);f.sharedMesh=ms[i];EditorUtility.SetDirty(f);
+  if(i%6==0){
+   var c=targets[i].GetComponent<MeshCollider>();
+   Undo.RecordObject(c,title);c.sharedMesh=ms[i];EditorUtility.SetDirty(c);
+  }
+ }
+ foreach(var t in bench){Undo.RecordObject(t,title);t.position+=offset;EditorUtility.SetDirty(t);}
+ Physics.SyncTransforms();
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undo);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+
+}catch{Undo.RevertAllDownToGroup(undo);throw;}

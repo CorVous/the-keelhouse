@@ -1,0 +1,131 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Through/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+string phase="@phase@";
+var rows=System.IO.File.ReadAllLines(outdir+"Sources.tsv").Select(line=>line.Split('\t')).ToArray();
+var ids=new[]{0,2,6,8};
+var transforms=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Where(t=>rows.Any(a=>a[2]==t.name&&t.parent&&a[3]==t.parent.name)).ToArray();
+var targets=ids.ToDictionary(i=>i,i=>transforms.Single(t=>t.name==rows[i][2]&&t.parent.name==rows[i][3]&&GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId.ToString()==rows[i][9]));
+var before=ids.ToDictionary(i=>i,i=>targets[i].GetComponent<MeshFilter>().sharedMesh);
+
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Through.asset";
+bool save=phase=="Save",check=phase=="Saved",baseline=phase=="Before";
+var ms=new Dictionary<int,Mesh>();
+var seats=new ulong[]{815903902,389081448,1914869554,1401776336,1025925025};
+var bench=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Where(t=>new[]{"Inlay Seat 71","Seat","Leg","Backrest"}.Contains(t.name)&&Vector3.Distance(t.position,new Vector3(71,.4f,-11.84f))<3&&seats.Contains(GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId)).ToArray();
+if(bench.Length!=5)return "Bench count "+bench.Length;
+var offset=new Vector3(-.87f,0,.9f);
+var origins=bench.Select(t=>t.position).ToArray();
+var old=ids.ToDictionary(i=>i,i=>targets[i].GetComponent<MeshFilter>());
+var saved=ids.ToDictionary(i=>i,i=>AssetDatabase.LoadAllAssetsAtPath(rows[i][8]).OfType<Mesh>().Single(x=>x.name==rows[i][4]));
+if(!check&&ids.Any(i=>before[i]!=saved[i]))return "Unexpected source";
+if(bench.Any(t=>t.name=="Seat"&&Vector3.Distance(t.position,new Vector3(71,.4f,-11.84f)+(check?offset:Vector3.zero))>.01f))return "Seat drift";
+float DoorV(int i,float a){
+        float high=-1.31f;
+        void Eye(float b,float span,float h){
+            float d=Mathf.Abs(Mathf.DeltaAngle(a*Mathf.Rad2Deg,b*Mathf.Rad2Deg))*Mathf.Deg2Rad/span;
+            if(d<1)high=Mathf.Max(high,Mathf.Lerp(-1.31f,h,Mathf.Pow(Mathf.Max(0,1-d*d),.32f)));
+        }
+        switch(i){
+        case 0:Eye(-.046f,.56f,4.02f);Eye(-1.098f,.427f,3.66f);Eye(2.9f,.23f,1.62f);break;
+        case 1:Eye(-1.57f,.54f,3.91f);Eye(1.47f,.48f,3.78f);Eye(-.21f,.61f,4.6f);Eye(3.1f,.29f,1.82f);break;
+        case 2:Eye(Mathf.PI,.55f,4.65f);Eye(-1.57f,.49f,3.78f);Eye(.62f,.269f,2.87f);Eye(1.97f,.18f,1.37f);break;
+        case 3:Eye(1.57f,.58f,4.24f);Eye(-.36f,.32f,2.08f);Eye(-2.49f,.24f,2.09f);break;
+        default:Eye(Mathf.PI+.355f,.56f,4.05f);Eye(-1.57f,.482f,4.03f);Eye(1.27f,.37f,2.25f);Eye(.04f,.22f,1.25f);break;
+        }
+        return high;
+    }
+    float CrestV(int i,float a){
+        float h=new[]{6.82f,7.58f,6.5f,8.72f,7.1f}[i];
+        float low=new[]{.12f,-1.79f,3.94f,1.42f,2.94f}[i];
+        return Mathf.Max(DoorV(i,a)+.79f,h-2.19f*Mathf.Cos(a-low)+.69f*Mathf.Sin(3*a+i)+.32f*Mathf.Cos(6*a+1.3f*i)+.16f*Mathf.Sin(9*a));
+    }
+    Vector3 BowlV(int i,float a,float u,float inset){
+        float lo=DoorV(i,a),hi=CrestV(i,a);
+        float y=Mathf.Lerp(lo,hi,u),v=Mathf.Clamp01((y+1.31f)/(hi+1.31f));
+        float phase=a*(7+i)-v*(2.5f+i*.62f)+i*2+.28f*Mathf.Sin(a*3+v*4);
+        float flute=.342f*Mathf.Sin(phase)+.095f*Mathf.Sin(2*phase-1)+.051f*Mathf.Cos(5*a+v*9);
+        float foot=Mathf.Pow(1-v,6)*(.52f+.54f*Mathf.Cos(11*a+i));
+        float crown=Mathf.Pow(v,2.28f);
+        float rim=Mathf.Pow(Mathf.Abs(u*2-1),13);
+        float r=5.48f+.37f*Mathf.Sin(v*Mathf.PI)+foot+flute+.383f*rim-inset;
+        float curl=(i==3?3.53f:i==1?1.83f:2.3f)+.45f*Mathf.Cos(3*a+.82f*i);
+        r-=curl*crown;
+        float asym=.37f*Mathf.Sin(3*a+1.43f*i)+.135f*Mathf.Cos(9*a);
+        float twist=.11f*crown*Mathf.Sin(a*2+i);
+        var pt=new Vector3((r+asym)*1.045f*Mathf.Cos(a+twist)+.53f*crown*Mathf.Sin(i+1),y,
+                 (r+asym)*.953f*Mathf.Sin(a+twist)+.58f*crown*Mathf.Cos(1.95f*i));
+        // Preserve the folded crown. Give the stairs a deep pocket for their outer stringers.
+        float window(float mid,float width,float fade){
+            float d=Mathf.Abs(Mathf.DeltaAngle(a*Mathf.Rad2Deg,mid*Mathf.Rad2Deg))*Mathf.Deg2Rad;
+            return Mathf.SmoothStep(1,0,(d-width)/fade);
+        }
+        float radius=Mathf.Sqrt(pt.x*pt.x+pt.z*pt.z);
+        float wt=window(1.51f,.91f,.37f)*Mathf.SmoothStep(1,0,(y-3.1f)/2.6f);
+        float cradle=5.73f-.47f*Mathf.SmoothStep(0,1,(y-2.45f)/1.54f)+.07f*Mathf.Sin(6*a+v*2);
+        float protect=i==0?window(-2.04f,.4f,.25f)*Mathf.SmoothStep(1,0,(y-1.2f)/1.9f):0;
+        float growth=Mathf.Max(wt*Mathf.Max(0,cradle-inset-radius),protect*Mathf.Max(0,5.84f-inset-radius));
+        pt.x*=1+growth/radius;pt.z*=1+growth/radius;
+        // Lean the common jamb out of the tall avatar lane on the boardwalk.
+        if(i==0)pt.x+=.52f*window(-.71f,.15f,.38f)*Mathf.SmoothStep(1,0,(y-1.6f)/2.35f);
+        return pt;
+    }
+
+bool changed=false;
+try{
+if(!baseline){
+ foreach(int id in new[]{0,6}){
+  var src=saved[id];var v=src.vertices;var mapped=new Dictionary<Vector3,Vector3>();
+  int row=0;
+  void Band(float u,float inset){
+   for(int j=0;j<192;j++){
+     var p=BowlV(id/3,j*2*Mathf.PI/192,u,inset);
+     int h=row*192+j;
+     if(Mathf.Abs(v[h].y-p.y)>.001f&&(id==6||j>18&&j<129))throw new Exception("Profile "+id+" "+h+" "+v[h]+" "+p);
+     mapped[v[h]]=p;v[h]=p;
+   }
+   row++;
+  }
+  Band(0,.19f);Band(.005f,.066f);Band(.014f,.006f);Band(.026f,-.029f);Band(.041f,.034f);Band(.055f,0);
+  for(int j=0;j<=28;j++)Band(.072f+.856f*j/28,0);
+  Band(.946f,.032f);Band(.965f,-.057f);Band(.985f,.012f);Band(.998f,.137f);Band(1,.319f);Band(.983f,.448f);
+  for(int j=0;j<=26;j++)Band(.953f-.906f*j/26,.493f);
+  Band(.017f,.461f);Band(.003f,.39f);
+  foreach(int i in new[]{id,id+2}){
+   var m=UnityEngine.Object.Instantiate(saved[i]);ms.Add(i,m);m.name=i==0?"Through":"Through "+i;
+   m.vertices=i==id?v:saved[i].vertices.Select(p=>mapped[p]).ToArray();
+   m.RecalculateNormals();m.RecalculateBounds();
+   if(m.tangents.Length>0)m.RecalculateTangents();
+  }
+ }
+ if(check){
+  foreach(var i in ids)if(AssetDatabase.GetAssetPath(before[i])!=asset||!ms[i].vertices.SequenceEqual(before[i].vertices)||!before[i].triangles.SequenceEqual(ms[i].triangles)||i%6==0&&targets[i].GetComponent<MeshCollider>().sharedMesh!=before[i])return "Mismatch "+i;
+ }else{
+  changed=true;
+  foreach(var i in ids){
+   old[i].sharedMesh=ms[i];
+   if(i%6==0)targets[i].GetComponent<MeshCollider>().sharedMesh=ms[i];
+  }
+  foreach(var t in bench)t.position+=offset;
+ }
+}
+Physics.SyncTransforms();
+// TEST
+// CAMERA
+// SAVE
+return new {phase,dirty=scene.isDirty,errors=issues.Count,first=issues.Take(5).ToArray(),samples};
+}finally{
+ if(changed){
+  foreach(var i in ids){
+   old[i].sharedMesh=before[i];
+   if(i%6==0)targets[i].GetComponent<MeshCollider>().sharedMesh=before[i];
+  }
+  for(int j=0;j<bench.Length;j++)bench[j].position=origins[j];
+ }
+ foreach(var m in ms.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}
