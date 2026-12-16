@@ -1,0 +1,23 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Earshot/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+if(scene.isDirty)return "Unsaved";
+var mesh=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Single(m=>m.sharedMesh&&m.GetComponent<MeshRenderer>()&&m.GetComponent<MeshRenderer>().sharedMaterial&&m.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Nightjar/Condensation");
+var src=roots.SelectMany(o=>o.GetComponentsInChildren<AudioSource>()).Where(a=>a.clip&&new[]{"First return","Late return","Under the Silk"}.Contains(a.clip.name)).OrderBy(a=>a.clip.name).ToArray();
+var t=mesh.transform;var vertices=mesh.sharedMesh.vertices;var uv=new List<Vector4>();mesh.sharedMesh.GetUVs(0,uv);
+var drops=new List<Vector3>();var tips=new List<Vector3>();
+for(int i=0;i<uv.Count;i++){
+ var a=uv[i];if(a.z*a.z+a.w*a.w<.6f)continue;
+ int j=Mathf.RoundToInt(a.y/.734f);
+ if(drops.Count>j)continue;
+ if(j!=drops.Count)return "index";
+ var at=t.TransformPoint(vertices[i]-new Vector3(a.z,0,a.w));drops.Add(at);tips.Add(at+Vector3.up*a.x);
+}
+var row=drops.Select((p,i)=>i).OrderBy(i=>Vector3.Distance(drops[i],new Vector3(-194,0,-284))).Take(9).ToArray();
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "copy failed";
+return new{count=drops.Count,first=row.Select(i=>i+" "+tips[i].ToString("F3")+" > "+drops[i].ToString("F2")).ToArray(),sounds=src.Select(a=>a.name+" "+a.transform.childCount+" "+a.rolloffMode+" "+a.minDistance+" "+a.clip.length).ToArray()};

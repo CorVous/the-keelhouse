@@ -1,0 +1,54 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Earshot/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+if(scene.isDirty)return "Unsaved";
+var mesh=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Single(m=>m.sharedMesh&&m.GetComponent<MeshRenderer>()&&m.GetComponent<MeshRenderer>().sharedMaterial&&m.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Nightjar/Condensation");
+var src=roots.SelectMany(o=>o.GetComponentsInChildren<AudioSource>()).Where(a=>a.clip&&new[]{"First return","Late return","Under the Silk"}.Contains(a.clip.name)).OrderBy(a=>a.clip.name).ToArray();
+var t=mesh.transform;var vertices=mesh.sharedMesh.vertices;var uv=new List<Vector4>();mesh.sharedMesh.GetUVs(0,uv);
+var drops=new List<Vector3>();var tips=new List<Vector3>();
+for(int i=0;i<uv.Count;i++){
+ var a=uv[i];if(a.z*a.z+a.w*a.w<.6f)continue;
+ int j=Mathf.RoundToInt(a.y/.734f);
+ if(drops.Count>j)continue;
+ if(j!=drops.Count)return "index";
+ var at=t.TransformPoint(vertices[i]-new Vector3(a.z,0,a.w));drops.Add(at);tips.Add(at+Vector3.up*a.x);
+}
+var row=drops.Select((p,i)=>i).OrderBy(i=>Vector3.Distance(drops[i],new Vector3(-194,0,-284))).Take(9).ToArray();
+
+bool check=@CHECK@;
+if(drops.Count!=61||src.Length!=3||src.Any(a=>a.transform.childCount!=0||!a.loop||a.spatialBlend<.999f||!a.isActiveAndEnabled||a.rolloffMode!=AudioRolloffMode.Linear))return "Changed audio";
+var was=new[]{new Vector3(-199,2,-288),new Vector3(-189,1,-291),new Vector3(-194,4.75f,-284)};
+var desired=new[]{drops[4],drops[5],tips[15]};
+var range=new[]{30f,34f,40f};
+var mgr=roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelEarshot>()).Single();
+if(Array.IndexOf(mgr.sources,src[2])<0||src[2].GetComponent<Renderer>()!=null)return "new instrument";
+for(int j=0;j<src.Length;j++){
+ if(Vector3.Distance(src[j].transform.position,check?desired[j]:was[j])>.004f)return "changed location "+j;
+ if(src[j].maxDistance!=(check?range[j]:new[]{21f,23f,40f}[j]))return "changed range "+j;
+}
+if(check){
+ var report=new List<string>();
+ for(int j=0;j<src.Length;j++){
+  var a=src[j];var d=Vector3.Distance(a.transform.position,new Vector3(-194,2,-284));
+  report.Add(string.Join("\t",a.clip.name,a.transform.position.ToString("F4"),a.maxDistance,d,Mathf.InverseLerp(a.maxDistance,a.minDistance,d)*a.volume));
+ }
+ System.IO.File.WriteAllLines(outdir+"After.tsv",report);
+ return new{report,scene.isDirty};
+}
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Review.unity",true)||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity"))||!System.IO.File.ReadAllBytes(outdir+"Review.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "intervening changes";
+Undo.IncrementCurrentGroup();int g=Undo.GetCurrentGroup();string name="Tie the song to the shell and its returns to the drops";Undo.SetCurrentGroupName(name);
+try{
+ for(int j=0;j<3;j++){
+  var a=src[j];
+  Undo.RecordObject(a.transform,name);a.transform.position=desired[j];EditorUtility.SetDirty(a.transform);
+  if(j<2){Undo.RecordObject(a,name);a.maxDistance=range[j];EditorUtility.SetDirty(a);}
+ }
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(g);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Failed save");
+ return "Saved three points";
+}catch{Undo.RevertAllDownToGroup(g);throw;}

@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Earshot/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var audio=roots.SelectMany(o=>o.GetComponentsInChildren<AudioSource>(true)).ToArray();
+var manager=roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelEarshot>()).Single();
+var lines=new List<string>();
+Func<Transform,string> path=null;
+path=t=>t.parent?path(t.parent)+"/"+t.name:t.name;
+foreach(var a in audio){
+ var t=a.transform;int i=Array.IndexOf(manager.sources,a);
+ var mesh=t.GetComponent<MeshRenderer>();
+ var dist=(mesh?Mathf.Sqrt(mesh.bounds.SqrDistance(t.position)):-1);
+ var spatial=a.GetComponents<Component>().FirstOrDefault(c=>c&&c.GetType().Name=="VRCSpatialAudioSource");
+ lines.Add(string.Join("\t",a.GetInstanceID(),a.clip?a.clip.name:"-",t.position.x,t.position.y,t.position.z,a.spatialBlend,a.minDistance,a.maxDistance,a.volume,a.loop?1:0,a.playOnAwake?1:0,a.isActiveAndEnabled?1:0,i,dist,spatial?"vrc":"-",path(t)));
+}
+System.IO.File.WriteAllLines(outdir+"Sounds.tsv",lines);
+return new{scene.isDirty,total=audio.Length,managed=manager.sources.Length,twoD=audio.Count(a=>a.spatialBlend<.99f),clips=audio.Select(a=>a.clip).Distinct().Count(),missing=audio.Count(a=>!a.clip),nonspatial=audio.Count(a=>a.spatialBlend<.99f)};
