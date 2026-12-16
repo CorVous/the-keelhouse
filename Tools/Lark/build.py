@@ -237,11 +237,13 @@ def gate():
    lantern(p+Y*3.63,1.32)
   p=V(2,3.15,z)
   cube(p,.23,.24,3.74,rust)
-  cube(p+.22*Y-.138*X,.15,.81,2.22,blue)
-  for k in sides:cube(p+.22*Y+k*.36*Y-.138*X,.169,.038,2.24,brass)
-  for a,b,c,d in strokes(terms['lark']+terms['quay']):
-   def at(x,y):return p+.22*Y+.55*(Z*x+Y*y)-.226*X
-   rod(at(a,b),at(c,d),.022,cream,6)
+  cube(p+.22*Y,.426,.81,2.22,blue)
+  for k in sides:
+   cube(p+.22*Y+k*.36*Y,.44,.038,2.24,brass)
+   # Facing east, the reader's right is south. Reverse the return face.
+   for a,b,c,d in strokes(terms['lark']+terms['quay']):
+    def at(x,y):return p+.22*Y+.55*(Z*x*k+Y*y)+.226*X*k
+    rod(at(a,b),at(c,d),.022,cream,6)
   ring(p+.07*Y-.24*X-s*1.49*Z,Y,Z,.33)
   ring(V(2.23,.84,z+s*1.405),Z,Y,.36)
  batch('Lettersea gates')
