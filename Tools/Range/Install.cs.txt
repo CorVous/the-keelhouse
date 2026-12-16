@@ -1,0 +1,74 @@
+var dst=prefix+"Across";
+var approvedModels=System.IO.File.ReadAllLines("Tools/Range/Accepted.tsv").Where(s=>s.Length>0).ToArray();
+if(!stats.SequenceEqual(approvedModels)||jobs.Count!=141||jobs.Select(j=>j.r.transform).Distinct().Count()!=jobs.Count)return "The candidate set changed. Check selection and photographs.";
+if(scene.isDirty||jobs.Any(j=>j.r.forceRenderingOff||j.r.GetComponent<LODGroup>()||!j.r.enabled||j.r.GetComponent<MeshFilter>().sharedMesh!=j.mesh||j.r.additionalVertexStreams!=null))return "Source state changed";
+var assets=new List<string>();
+bool alreadySaved=AssetDatabase.IsValidFolder(dst);
+if(alreadySaved){
+   for(int i=0;i<jobs.Count;i+=16)assets.Add(dst+"/Distance "+(i/16).ToString("D2")+".asset");
+}else{
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder(prefix.TrimEnd('/'),"Across")))return "Could not create asset directory";
+AssetDatabase.StartAssetEditing();
+try{
+  string path="";
+  for(int k=0;k<jobs.Count;k++){
+     var m=jobs[k].far;
+     if(k%16==0){
+        path=dst+"/Distance "+(k/16).ToString("D2")+".asset";
+        AssetDatabase.CreateAsset(m,path);assets.Add(path);
+     }else AssetDatabase.AddObjectToAsset(m,path);
+     EditorUtility.SetDirty(m);
+  }
+  foreach(var job in jobs)AssetDatabase.SaveAssetIfDirty(job.far);
+}finally{AssetDatabase.StopAssetEditing();}
+}
+var byName=assets.SelectMany(f=>AssetDatabase.LoadAllAssetsAtPath(f)).OfType<Mesh>().ToDictionary(m=>m.name);
+if(byName.Count!=jobs.Count)return "Count after asset import "+byName.Count;
+// Unity assigns the file stem to each main mesh. Subassets retain their own names.
+for(int i=0;i<assets.Count;i++){
+   var main=AssetDatabase.LoadAssetAtPath<Mesh>(assets[i]);
+   if(!main)return "Missing main mesh "+assets[i];
+   byName["Across - "+jobs[i*16].mesh.name]=main;
+}
+foreach(var j in jobs){
+   if(!byName.TryGetValue("Across - "+j.mesh.name,out var mesh)||mesh.vertexCount!=j.far.vertexCount||
+      mesh.GetIndexCount(0)!=j.far.GetIndexCount(0)||mesh.bounds!=j.mesh.bounds||!EditorUtility.IsPersistent(mesh))
+        return "Imported data mismatch "+j.mesh.name;
+   if(alreadySaved){
+      if(!mesh.vertices.SequenceEqual(j.far.vertices)||!mesh.triangles.SequenceEqual(j.far.triangles)||
+         !mesh.colors32.SequenceEqual(j.far.colors32)||!mesh.normals.SequenceEqual(j.far.normals))
+         return "Buffer mismatch "+j.mesh.name;
+      for(int channel=0;channel<8;channel++){
+         var v1=new List<Vector4>();var v2=new List<Vector4>();
+         j.far.GetUVs(channel,v1);mesh.GetUVs(channel,v2);
+         if(!v1.SequenceEqual(v2))return "Texture coordinate mismatch "+j.mesh.name;
+      }
+   }
+}
+if(scene.isDirty)return "The scene changed during import";
+var newObjects=new List<GameObject>();
+var newGroups=new List<LODGroup>();
+try{
+  foreach(var job in jobs){
+    var r=job.r;
+    var go=new GameObject("Across - "+job.mesh.name,typeof(MeshFilter),typeof(MeshRenderer));
+    newObjects.Add(go);go.layer=r.gameObject.layer;
+    go.transform.SetParent(r.transform,false);
+    go.GetComponent<MeshFilter>().sharedMesh=byName[go.name];
+    var distant=go.GetComponent<MeshRenderer>();
+    EditorUtility.CopySerialized(r,distant);
+    var g=r.gameObject.AddComponent<LODGroup>();
+    newGroups.Add(g);
+    g.SetLODs(new[]{new LOD(job.cut,new Renderer[]{r}),new LOD(0,new Renderer[]{distant})});
+    g.localReferencePoint=job.mesh.bounds.center;g.size=job.radius;
+    if(!g.enabled||!r.enabled||!distant.enabled||distant.GetComponent<Collider>()||!distant.sharedMaterials.SequenceEqual(r.sharedMaterials)||
+       go.transform.localPosition!=Vector3.zero||go.transform.localRotation!=Quaternion.identity||go.transform.localScale!=Vector3.one||
+       g.GetLODs()[1].renderers.Single()!=distant||g.GetLODs()[0].renderers.Single()!=r)throw new Exception("Check "+r.name);
+  }
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Keelhouse save failed");
+}catch{
+  foreach(var g in newGroups)if(g)UnityEngine.Object.DestroyImmediate(g);
+  foreach(var go in newObjects)if(go)UnityEngine.Object.DestroyImmediate(go);
+  throw;
+}

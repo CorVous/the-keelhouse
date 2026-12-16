@@ -1,0 +1,28 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var rows=System.IO.File.ReadAllLines("Tools/Range/Accepted.tsv").Where(s=>s.Length>0).Select(s=>s.Split('\t')).ToDictionary(a=>a[2]);
+var all=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.name.StartsWith("Across - ")).ToArray();
+if(rows.Count!=all.Length)return "Saved renderer count "+all.Length;
+var audit=new List<string>();long bytes=0;
+foreach(var far in all){
+ var near=far.transform.parent.GetComponent<MeshRenderer>();var g=near.GetComponent<LODGroup>();
+ var hi=near.GetComponent<MeshFilter>().sharedMesh;var lo=far.GetComponent<MeshFilter>().sharedMesh;
+ if(!rows.TryGetValue(hi.name,out var a)||!g||!g.enabled||g.lodCount!=2||!hi||!lo||!near.enabled||!far.enabled||far.forceRenderingOff||near.forceRenderingOff||!far.gameObject.activeInHierarchy)return "Visibility "+far.name;
+ var lod=g.GetLODs();
+ if(lod[0].renderers.Single()!=near||lod[1].renderers.Single()!=far||Mathf.Abs(lod[0].screenRelativeTransitionHeight-float.Parse(a[7]))>.000001f||
+ lod[1].screenRelativeTransitionHeight!=0||hi.bounds!=lo.bounds||g.localReferencePoint!=hi.bounds.center||
+ far.transform.localPosition!=Vector3.zero||far.transform.localRotation!=Quaternion.identity||far.transform.localScale!=Vector3.one||
+ far.GetComponent<Collider>()||far.gameObject.layer!=near.gameObject.layer||!far.sharedMaterials.SequenceEqual(near.sharedMaterials)||
+ !far.sharedMaterial||!far.sharedMaterial.shader.isSupported||!AssetDatabase.GetAssetPath(lo).StartsWith("Assets/Nightjar/Keelhouse/Across/")||
+ hi.GetIndexCount(0)!=int.Parse(a[3])*3||lo.GetIndexCount(0)!=int.Parse(a[4])*3||hi.vertexCount!=int.Parse(a[5])||lo.vertexCount!=int.Parse(a[6]))return "Pair mismatch "+far.name;
+ var attrs=hi.GetVertexAttributes();
+ foreach(var attr in attrs)if(!lo.HasVertexAttribute(attr.attribute)||lo.GetVertexAttributeDimension(attr.attribute)!=attr.dimension)return "Layout "+far.name;
+ for(int i=0;i<lo.vertexBufferCount;i++)bytes+=(long)lo.vertexCount*lo.GetVertexBufferStride(i);
+ bytes+=(lo.indexFormat==UnityEngine.Rendering.IndexFormat.UInt16?2L:4L)*lo.GetIndexCount(0);
+ audit.Add(string.Join("\t",hi.name,GlobalObjectId.GetGlobalObjectIdSlow(near),GlobalObjectId.GetGlobalObjectIdSlow(far),GlobalObjectId.GetGlobalObjectIdSlow(g),hi.GetIndexCount(0)/3,lo.GetIndexCount(0)/3));
+ rows.Remove(hi.name);
+}
+var paths=AssetDatabase.FindAssets("t:Mesh",new[]{"Assets/Nightjar/Keelhouse/Across"}).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToArray();
+var models=paths.SelectMany(p=>AssetDatabase.LoadAllAssetsAtPath(p)).OfType<Mesh>().Count();
+System.IO.File.WriteAllLines("Tools/Range/Output/Bindings.tsv",audit);
+return new{count=all.Length,unpaired=rows.Count,assets=paths.Length,models,bytes,scene.isDirty};

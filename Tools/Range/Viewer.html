@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Across · The Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101e23;color:#f3ecda;font:16px/1.45 system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:20px 4vw 32px}
+header,nav,.track,section{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header{font:12px monospace;letter-spacing:.14em;color:#9ccfc9;border-bottom:1px solid #38555d;padding-bottom:12px}
+h1{font:normal clamp(24px,3vw,40px)/1.1 Georgia,serif;letter-spacing:-.015em;margin:0}nav{margin:20px 0 16px;flex-wrap:wrap}
+button,select{font:inherit;border-radius:4px;border:1px solid #59848a;background:#19333b;color:inherit;padding:.45rem .75rem;cursor:pointer}
+button:hover,button:focus-visible,select:focus-visible{border-color:#ffc090;color:#ffc090}select{max-width:53vw}
+figure{position:relative;margin:0;aspect-ratio:16/9;background:#0b171c}img{width:100%;height:100%;position:absolute;inset:0}
+#divider{position:absolute;top:0;bottom:0;width:2px;background:#ffbe79;pointer-events:none}
+#drag{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;opacity:0}figure:focus-within{outline:1px solid #ffbe79}
+.track{margin:10px 0 19px}.track input{accent-color:#ffb06d;flex:1;min-width:30px}
+section{align-items:flex-start;flex-wrap:wrap;border-top:1px solid #38555d;padding-top:13px}b{font:normal clamp(20px,2.5vw,30px) Georgia,serif;display:block;font-variant-numeric:tabular-nums}
+small,p{color:#abc3c6;font-size:14px}p{max-width:82ch;margin-bottom:0}#gain{color:#ffbf8d}
+</style><main>
+<header><span>THE KEELHOUSE　 /　ACROSS</span><span id="count"></span></header>
+<nav><h1 id="heading"></h1><div><button id="back" aria-label="Previous view">←</button> <select id="views" aria-label="Camera"></select> <button id="next" aria-label="Next view">→</button></div></nav>
+<figure><img id="after" alt="Revised distance view"><img id="before" alt="Original view"><div id="divider"></div><input id="drag" aria-label="Slide between images" type="range" min="0" max="100"></figure>
+<div class="track"><button id="old">Before</button><input type="range" id="cut" aria-label="Compare original and revised"><button id="new">After</button></div>
+<section aria-live="polite"><div><small>Original triangles</small><b id="a"></b></div><div><small>Saved scene</small><b id="b"></b></div><div><small>Reduction</small><b id="gain"></b></div><div><small>New distance meshes in view</small><b id="meshes"></b></div></section>
+<p id="caption"></p>
+<p>Drag across the image to compare, or use the arrow keys to move between views. The two images share one Unity editor frame. Counts come from separate surveys of the original and saved scenes. A selected mesh contributes all its triangles, even those behind a wall. Headset frame times need a separate test.</p>
+</main><script>
+const data=PHOTO_DATA, el=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('en-US')
+let i=0
+data.forEach(([key,name],j)=>el('views').add(new Option(String(j+1).padStart(2,'0')+'   '+name,j)))
+function show(j){
+ i=(j+data.length)%data.length
+ const [key,name,a,b,n,pix]=data[i]
+ el('count').textContent=(i+1)+' / '+data.length
+ el('heading').textContent=name
+ el('views').selectedIndex=i
+ el('a').textContent=fmt(a)
+ el('b').textContent=fmt(b)
+ el('meshes').textContent=fmt(n)
+ el('gain').textContent=fmt(a-b)+'  ·  '+(100*(a-b)/a).toFixed(1)+'%'
+ el('caption').textContent=fmt(pix)+' of 921,600 pixels changed by more than 12 levels in at least one colour channel before JPEG compression.'
+ el('before').src='Before/'+key+'.jpg'
+ el('after').src='After/'+key+'.jpg'
+}
+function slide(n){
+ el('drag').value=el('cut').value=n
+ el('before').style.clipPath='inset(0 '+(100-n)+'% 0 0)'
+ el('divider').style.left=n+'%'
+ el('divider').hidden=n==0||n==100
+}
+el('drag').oninput=el('cut').oninput=e=>slide(e.target.value)
+el('back').onclick=()=>show(i-1)
+el('next').onclick=()=>show(i+1)
+el('views').onchange=e=>show(+e.target.value)
+el('old').onclick=()=>slide(100)
+el('new').onclick=()=>slide(0)
+document.onkeydown=e=>{if(e.target.matches('input,select'))return
+if(e.key=='ArrowLeft')show(i-1)
+if(e.key=='ArrowRight')show(i+1)}
+show(0)
+slide(0)
+</script></html>
