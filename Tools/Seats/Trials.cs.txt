@@ -1,0 +1,54 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Concepts/Keelhouse/Mile/";
+System.IO.Directory.CreateDirectory(dir);
+var output=new List<string>();var made=new List<GameObject>();
+try{
+var host=EditorUtility.CreateGameObjectWithHideFlags("View",HideFlags.HideAndDontSave);
+
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.cullingMask=1<<30;cam.backgroundColor=new Color(.41f,.57f,.69f);
+cam.clearFlags=CameraClearFlags.SolidColor;cam.nearClipPlane=.04f;cam.farClipPlane=500;cam.allowHDR=true;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(960,600,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(960,600,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ Action<string,Vector3,Vector3,float> shot=(id,eye,target,fov)=>{
+  host.transform.position=eye;host.transform.LookAt(target);cam.fieldOfView=fov;
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,960,600),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(dir+id+".jpg",ImageConversion.EncodeToJPG(pic,95));
+ };
+GameObject Make(string title,Mesh shape,Material surf){
+ var g=EditorUtility.CreateGameObjectWithHideFlags(title,HideFlags.HideAndDontSave);
+ g.layer=30;made.Add(g);
+ g.AddComponent<MeshFilter>().sharedMesh=shape;g.AddComponent<MeshRenderer>().sharedMaterial=surf;
+ return g;
+}
+Mesh Model(string guid)=>AssetDatabase.LoadAssetAtPath<Mesh>(AssetDatabase.GUIDToAssetPath(guid));
+
+var paint=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("5f9a611da61b81447a04c49dcc71afc9"));
+Make("Pier",Model("948de18fd0cada1498146ff94172baff"),paint);
+Make("Instruments",Model("ef15f5495f055c9488669e846b3ed083"),paint);
+var roots=scene.GetRootGameObjects();
+var cushions=roots.Single(x=>x.name=="Gale - bench stations");
+var shelter=roots.Single(x=>x.name=="Gale - leeward promenade").transform.Find("Leeward 2");
+foreach(var t in new[]{shelter,cushions.transform.Find("Cushions 2")}){
+ var sample=Make(t.name,t.GetComponent<MeshFilter>().sharedMesh,t.GetComponent<MeshRenderer>().sharedMaterial);
+ sample.transform.SetPositionAndRotation(new Vector3(46.7f,0,-97.5f),Quaternion.Euler(0,180,0));
+}
+shot("Pier",new Vector3(51.34f,1.53f,-90.3f),new Vector3(47.4f,1.34f,-97.6f),58);
+shot("Rail",new Vector3(44.42f,1.56f,-101.64f),new Vector3(46.3f,1.19f,-98),66);
+shot("Sit",new Vector3(47.215f,1.19f,-98.473f),new Vector3(50.72f,1.12f,-90.8f),68);
+var ct=0;
+foreach(var ud in cushions.GetComponentsInChildren<Component>().Where(c=>c.GetType().Name=="UdonBehaviour")){
+ var so=new SerializedObject(ud);
+ if(so.FindProperty("interactText").stringValue!="use"||Mathf.Abs(so.FindProperty("proximity").floatValue-1.78f)>.001f)return "Changed controls";
+ var vals=so.FindProperty("publicVariablesUnityEngineObjects");
+ if(vals==null||vals.arraySize!=2||vals.GetArrayElementAtIndex(0).objectReferenceValue.name!=ud.name||vals.GetArrayElementAtIndex(1).objectReferenceValue.name!="Two striped slips")return "Recheck "+ud.name;
+ ct++;
+}
+output.Add("Bound seats "+ct);
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
+}finally{foreach(var g in made)if(g)UnityEngine.Object.DestroyImmediate(g);}
+return string.Join(" ",output)+" dirty="+scene.isDirty;

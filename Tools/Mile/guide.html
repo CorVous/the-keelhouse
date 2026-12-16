@@ -14,6 +14,7 @@ figure{margin:12px 0;position:relative}img{display:block;width:100%;height:auto;
 <main>
 <header><small>Keelhouse &nbsp; / &nbsp; Windward</small><small>Cape to North &nbsp; · &nbsp; 9 stations</small></header>
 <h1>Walking Gale</h1>
+<nav><button id="rest">See the sheltered seats</button><a href="#pier">Test on the small pier ↓</a></nav>
 <p>Pick a station by its lantern. Find the same mark in the road and on the sheltered benches. At the archive, look for the little red drum with the wave across it.</p>
 <section><aside id="stops" aria-label="Stations from south to north"></aside><article>
 <div class="band"><h2 id="title"></h2><small id="position"></small></div>
@@ -25,7 +26,12 @@ figure{margin:12px 0;position:relative}img{display:block;width:100%;height:auto;
 <p id="trip"></p><nav id="go"></nav>
 </article></section>
 <footer><small>Matched Unity views · 62 pairs</small><a href="Checks.txt">Walking checks and limits</a></footer>
-<p>Distances between markers follow the centre of the road. Allow extra time for the ramps, stops and side trips. The benches are scenery. You can sit on the trolley cushions.</p>
+<p>Distances between markers follow the centre of the road. Allow extra time for the ramps, stops and side trips. At the ten shelters, choose a navy cushion for the road or a green cushion for the sea.</p>
+<h2 id="pier">A seat between songs</h2>
+<p>In the local Keelhouse Trials scene, head past the pool towards the tall string frame. Follow the brass line until you see the shelter between the strings and the pipes. Try a cushion beside a friend. The prompt reads “use”. Look over both shoulders, change places and step out on your own side. Try swimming again after you stand up.</p>
+<figure><a href="Pier.jpg"><img loading="lazy" src="Pier.jpg" alt="Shelter beside the brass path on the music pier"></a></figure>
+<nav><a href="Rail.jpg">From the outside rail ↗</a><a href="Sit.jpg">Seated eye height ↗</a></nav>
+<p>These three views use isolated copies of the pier and shelter meshes in Unity. The local scene still needs an in-client test.</p>
 </main>
 <script>
 const points=@POINTS@,icons=@ICONS@,el=id=>document.getElementById(id),tabs=el('stops'),select=el('views');
@@ -56,5 +62,6 @@ points.forEach((p,i)=>{
 });
 el('old').onclick=()=>blend(0);el('new').onclick=()=>blend(100);el('split').oninput=()=>blend(Number(el('split').value));
 el('prev').onclick=()=>photo(shot-1);el('next').onclick=()=>photo(shot+1);select.onchange=()=>photo(Number(select.value));
+el('rest').onclick=()=>{show(points.findIndex(p=>p.name==='Leeward 2'));photo(1);blend(100);el('title').scrollIntoView()};
 show(points.findIndex(p=>p.name==='Reef'));blend(100);
 </script></html>

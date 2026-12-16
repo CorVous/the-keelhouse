@@ -1,6 +1,6 @@
 # Gale promenade
 
-The road from Cape to North passes nine stations. The two advance discs at each stop face approaching pedestrians. A third disc at the bottom of the incline marks the turn. The archive has its own red drum on a two-sided post. Ten wind shelters face both the sea and the walk. Each pair of enamel panels points towards the preceding and following stops. The benches are scenery.
+The road from Cape to North passes nine stations. The two advance discs at each stop face approaching pedestrians. A third disc at the bottom of the incline marks the turn. The archive has its own red drum on a two-sided post. Ten wind shelters face both the sea and the walk. Each pair of enamel panels points towards the preceding and following stops. A second installation adds eight seats per shelter. See ../Seats for the seat and Trials checks.
 
 The symbols come from the front faces of the original Gale street lanterns. The second face on the opposite side of a shelter reverses the direction of the arrows on the page while retaining their direction in the world. Lettersea names come from Tools/Lockwater. The geometry uses the existing Foundry bronze material and adds no images, programmes or lights.
 

@@ -10,7 +10,8 @@ def main():
     base='3bd3c483'
     scene='Assets/Scenes/Keelhouse.unity'
     before=split(git('show',base+':'+scene))
-    after=split((project/scene).read_bytes())
+    # Check the original installation on its own. Seats/verify.py checks the next revision.
+    after=split(git('show','3830b1ce:'+scene))
     delta=[k for k in before if before[k]!=after.get(k)]
     fresh=after.keys()-before.keys()
     print("Old records changed",len(delta),delta[:4])
@@ -24,7 +25,7 @@ def main():
     go=int(re.search(rb'm_GameObject: \{fileID: (\d+)\}',root)[1])
     assert (1,go) in fresh and b'm_Name: Gale - leeward promenade' in after[(1,go)]
     assert count=={1:85,4:85,23:40,33:40,65:44,205:20}
-    assert not git('diff','--name-only',base,'--','Assets/Scenes/Keelhouse Trials.unity')
+    assert not git('diff','--name-only',base,'3830b1ce','--','Assets/Scenes/Keelhouse Trials.unity')
     for name,_,x,y,z,v,t,digest in lines('Specs'):
         data=(here/'Output'/(name+'.bin')).read_bytes()
         assert int(v)*28+int(t)*6==len(data) and hashlib.sha256(data).hexdigest()==digest

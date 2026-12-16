@@ -1,0 +1,112 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+bool write=false,check=false;
+var roots=scene.GetRootGameObjects();
+var store=roots.Single(x=>x.name=="Gale - leeward promenade");
+var title="Gale - bench stations";
+var bank=roots.SingleOrDefault(x=>x.name==title);
+if((bank!=null)!=check||check&&write)return "Unexpected installation";
+var dir="Tools/Seats/";
+var row=System.IO.File.ReadAllText(dir+"pads.tsv").Trim().Split('\t');
+var path="Assets/Nightjar/Keelhouse/Mile/"+row[0]+".asset";
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var src=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/Sound CROWN stair frames.asset");
+System.Type T(string n)=>System.AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(n)).First(t=>t!=null);
+var bench=T("Nightjar.KeelBench");
+var water=UnityEngine.Object.FindObjectsOfType(T("Nightjar.KeelTide")).Single();
+var station=bench.GetField("seat").FieldType;
+var add=T("UdonSharpEditor.UdonSharpComponentExtensions").GetMethods().Single(m=>m.Name=="AddUdonSharpComponent"&&!m.IsGenericMethod&&m.GetParameters().Length==2);
+var api=T("UdonSharpEditor.UdonSharpEditorUtility");
+var back=api.GetMethods().Single(m=>m.Name=="GetBackingUdonBehaviour"&&m.GetParameters().Length==1);
+var copy=api.GetMethods().Single(m=>m.Name=="CopyProxyToUdon"&&m.GetParameters().Length==1);
+var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+if(!mat||!src||!water)return "Missing source";
+var made=new List<GameObject>();bool saved=false;
+GameObject Make(string n,Transform p){
+ var g=write?new GameObject(n):EditorUtility.CreateGameObjectWithHideFlags(n,HideFlags.HideAndDontSave);
+ made.Add(g);g.transform.SetParent(p,false);return g;
+}
+var notes=new List<string>();int rays=0,seats=0;
+try{
+ if(!check){
+  if(!mesh){
+   int nv=int.Parse(row[5]),nt=int.Parse(row[6])*3;
+   var raw=System.IO.File.ReadAllBytes(dir+row[0]+".bin");
+   using(var sha=System.Security.Cryptography.SHA256.Create())if(raw.Length!=nv*28+nt*2||System.BitConverter.ToString(sha.ComputeHash(raw)).Replace("-","").ToLowerInvariant()!=row[7])return "Mesh digest";
+   mesh=new Mesh{name=row[0]};mesh.SetVertexBufferParams(nv,src.GetVertexAttributes());mesh.SetVertexBufferData(raw,0,0,nv*28);
+   mesh.SetIndexBufferParams(nt,UnityEngine.Rendering.IndexFormat.UInt16);mesh.SetIndexBufferData(raw,nv*28,0,nt*2);
+   mesh.subMeshCount=1;mesh.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,nt,MeshTopology.Triangles));mesh.RecalculateBounds();
+  }
+  bank=Make(title,null);
+  for(int k=1;k<=10;k++){
+   var a=store.transform.Find("Leeward "+k);
+   var b=Make("Cushions "+k,bank.transform);b.transform.SetPositionAndRotation(a.position,a.rotation);
+   b.AddComponent<MeshFilter>().sharedMesh=mesh;var mr=b.AddComponent<MeshRenderer>();mr.sharedMaterial=mat;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   foreach(int side in new[]{-1,1}){
+    int i=0;
+    foreach(float z in new[]{-2.203f,-.973f,.973f,2.203f}){
+     var g=Make((side>0?"Sea ":"Road ")+(++i),b.transform);
+     g.transform.localPosition=new Vector3(side*.515f,.57f,z);
+     g.transform.localRotation=Quaternion.LookRotation(Vector3.right*side);
+     var box=g.AddComponent<BoxCollider>();box.isTrigger=true;box.size=new Vector3(1.064f,.14f,.49f);
+     var entry=Make("Sit",g.transform);entry.transform.localPosition=Vector3.up*.04f;
+     var exit=Make("Stand",g.transform);exit.transform.localPosition=new Vector3(0,-.525f,1.035f);
+     if(write){
+      var st=g.AddComponent(station);var so=new SerializedObject(st);
+      so.FindProperty("PlayerMobility").intValue=1;
+      so.FindProperty("seated").boolValue=true;so.FindProperty("disableStationExit").boolValue=false;
+      so.FindProperty("canUseStationFromStation").boolValue=true;
+      so.FindProperty("stationEnterPlayerLocation").objectReferenceValue=entry.transform;
+      so.FindProperty("stationExitPlayerLocation").objectReferenceValue=exit.transform;
+      so.ApplyModifiedPropertiesWithoutUndo();
+      var proxy=(Component)add.Invoke(null,new object[]{g,bench});
+      bench.GetField("seat").SetValue(proxy,st);bench.GetField("water").SetValue(proxy,water);
+      EditorUtility.SetDirty(proxy);copy.Invoke(null,new object[]{proxy});
+      var ud=(Component)back.Invoke(null,new object[]{proxy});var data=new SerializedObject(ud);
+      data.FindProperty("interactText").stringValue="use";data.FindProperty("proximity").floatValue=1.78f;data.ApplyModifiedPropertiesWithoutUndo();
+      EditorUtility.SetDirty(ud);
+     }
+    }
+   }
+  }
+ }
+ Physics.SyncTransforms();
+ foreach(Transform b in bank.transform){
+  var a=store.transform.Find("Leeward "+b.name.Split(' ')[1]);
+  if(!a||a.position!=b.position||a.rotation!=b.rotation||b.childCount!=8||b.GetComponent<MeshFilter>().sharedMesh!=mesh||b.GetComponent<MeshRenderer>().sharedMaterial!=mat)return "Anchor "+b.name;
+  foreach(Transform t in b){
+   seats++;var p=t.Find("Stand").position;
+   if(!Physics.Raycast(p+Vector3.up*.16f,Vector3.down,out var ground,.34f,-1,QueryTriggerInteraction.Ignore)||Mathf.Abs(ground.point.y-p.y+.045f)>.06f||ground.normal.y<.94f)notes.Add("Ground "+b.name+t.name);
+   foreach(var c in Physics.OverlapCapsule(p+Vector3.up*.38f,p+Vector3.up*1.94f,.36f,-1,QueryTriggerInteraction.Ignore))notes.Add("Exit "+b.name+" "+t.name+" "+c.name);
+   foreach(float eye in new[]{1.08f,1.68f})foreach(float zz in new[]{-.25f,0,.25f}){
+    var o=p+Vector3.up*(eye-.045f)+t.right*zz;
+    if(!Physics.Raycast(o,(t.position-o).normalized,out var r,1.78f,-1,QueryTriggerInteraction.Collide)||r.transform!=t)notes.Add("Aim "+b.name+" "+t.name+" "+(r.transform?r.transform.name:"miss"));
+    rays++;
+   }
+   if(write||check){
+    var pr=t.GetComponent(bench);
+    if(!pr||(UnityEngine.Object)bench.GetField("water").GetValue(pr)!=water||(UnityEngine.Object)bench.GetField("seat").GetValue(pr)!=t.GetComponent(station))notes.Add("Binding "+t.name);
+   }
+  }
+ }
+ if(seats!=80||notes.Count!=0)return new{seats,rays,errors=notes.Count,first=notes.Take(6).ToArray()};
+ // PHOTOS
+ if(write){
+  if(!AssetDatabase.Contains(mesh)){
+   if(System.IO.File.Exists(path))return "Asset conflict";
+   AssetDatabase.CreateAsset(mesh,path);EditorUtility.SetDirty(mesh);AssetDatabase.SaveAssetIfDirty(mesh);
+  }
+  if(!AssetDatabase.Contains(mesh))return "Mesh failed";
+  Undo.RegisterCreatedObjectUndo(bank,"Fit Gale bench seats");
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new System.Exception("Save failed");
+  saved=true;
+ }
+ return new{seats,rays,errors=notes.Count,saved,check,stamp=station.FullName};
+}finally{
+ if(!saved&&!check){
+  if(bank)UnityEngine.Object.DestroyImmediate(bank);
+  if(mesh&&!AssetDatabase.Contains(mesh))UnityEngine.Object.DestroyImmediate(mesh);
+ }
+}

@@ -64,13 +64,17 @@ capsule with support tests at intervals up to 24 cm. The shorter walks
 sample the local approaches and the space beside and behind the seats.
 These are editor probes. They do not model player motion, multiplayer or
 headset comfort. Check readability at speed and in stereo in VRChat.
-The benches are scenery. No new interactions or textures.
+The current local revision adds eight individually selectable cushions per
+shelter. All 480 editor rays hit the intended seat. At each of the 80
+standing points a downward ray found the deck and a 72 cm capsule was clear.
+The Trials shelter is on the music pier. Test with a friend in the client.
+These views and checks do not include an upload or a VRChat world bundle.
 ''',encoding='utf8')
 pack=folder/'Walking Gale.zip'
 with ZipFile(pack,'w',ZIP_DEFLATED)as z:
-    for file in ['Index.html','Checks.txt']+[phase+'/'+img+'.jpg'for phase in ('Before','Saved')for img in images]:
+    for file in ['Index.html','Checks.txt','Pier.jpg','Rail.jpg','Sit.jpg']+[phase+'/'+img+'.jpg'for phase in ('Before','Saved')for img in images]:
         z.write(folder/file,file)
 with ZipFile(pack)as z:
-    assert z.testzip() is None and len(z.namelist())==126
+    assert z.testzip() is None and len(z.namelist())==129
 print(len(images),'pairs',len(points),'sites',round(d[-1]),'centreline metres',pack.stat().st_size,'bytes')
 
