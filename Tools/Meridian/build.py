@@ -237,7 +237,7 @@ def badge(o,d,r,leg):
  w=Y.cross(d)
  aim=destination(next(p for p in pool if dist(p-o)<.1),d)
  word=terms[aim]
- y=o+d*(4.94 if dist(o-F)<.1 and d[2]<0 else 3.74 if r>8 else 3.25)
+ y=o+d*(4.94 if ((dist(o-F)<.1 and d[2]<0) or (dist(o-A)<.1 and d[0]>.8)) else 3.74 if r>8 else 3.25)
  side=w*(.34*len(word)+.24)
  for h,c,factor in [(.013,brass,1),(.021,ink,.935)]:
   a=y+Y*h
@@ -248,7 +248,7 @@ def badge(o,d,r,leg):
  # Thin strips pick up the bearing beyond the lettering.
  for s in sides:
   m=w*s*(leg-.94)
-  beam(o+d*(8.1 if dist(o-F)<.1 and d[2]<0 else 6.3)+m*.347+Y*.018,o+d*(r-.27)+m+Y*.018,.052,.014,brass,Y)
+  beam(o+d*(8.1 if ((dist(o-F)<.1 and d[2]<0) or (dist(o-A)<.1 and d[0]>.8)) else 6.3)+m*.347+Y*.018,o+d*(r-.27)+m+Y*.018,.052,.014,brass,Y)
   for i in range(5):
    p=o+m*(1-i*.033)+d*(r-.32-i*.46)
    rod(p+Y*.006,p+Y*.028,.065,iron,7)
@@ -311,7 +311,7 @@ def plaza(k,o):
   # A pair of enamel arrowheads on the bearing of the outgoing road.
   for j in [0,1]:
    r0=min(6.17,r-.65)-j*.74
-   p=center+d*(r0+(1.41 if o==F and d[2]<0 else 0))+Y*.016
+   p=center+d*(r0+(1.41 if ((o==F and d[2]<0) or (o==A and d[0]>.8)) else 0))+Y*.016
    for side in sides:
     v=side*x0*.73-d*.46
     quad(p,p+v,p+v-d*.235,p-d*.235,cream if j else brass)
