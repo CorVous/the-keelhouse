@@ -60,3 +60,24 @@ for(int i=0;i<2600;i++){
  Listen(50,y,-100,1);
  csv.WriteLine($"{s}\t{y}\t{a.swell.volume}\t{a.chamber.volume}\t{a.draft.volume}\t{a.swellFilter.cutoffFrequency}");
 }
+// Optional local swim survey. Keep the audition deterministic by sampling after it.
+int survey=Array.IndexOf(args,"--lanes");
+if(survey>=0){
+ int lines=0,points=0;
+ var uncovered=new List<string>();
+ foreach(string row in File.ReadLines(args[survey+1])){
+  var cols=row.Split('\t');
+  var path=cols[^1].Split(" to ").Select(v=>v.Trim('(',')').Split(',').Select(float.Parse).ToArray()).ToArray();
+  Check(path.Length==2 && path.All(v=>v.Length==3),row);
+  for(int n=0;n<=4;n++){
+   float At(int k)=>path[0][k]+(path[1][k]-path[0][k])*(n*.25f);
+   Listen(At(0),At(1),At(2),100);
+   if(a.swellFilter.cutoffFrequency>750 || a.swell.volume<.20f)
+    uncovered.Add($"{cols[0]} at {n}/4, {a.swellFilter.cutoffFrequency:F0} Hz, gain {a.swell.volume:F2}");
+   points++;
+  }
+  lines++;
+ }
+ Console.WriteLine($"{lines} lines, {points} listening points, {uncovered.Count} outside the underwater mix.");
+ Check(points>0 && uncovered.Count==0,string.Join("\n",uncovered.Take(12)));
+}

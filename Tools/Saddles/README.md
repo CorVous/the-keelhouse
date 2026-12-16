@@ -10,4 +10,6 @@ In Layout substitute Test and Landing at // TEST and // MOTION. Insert Camera at
 
 The 223 straight tests check clearance for a 70 cm wide, 194 cm high vertical capsule in both directions, with the detailed meshes included. The 751 older lines check for interference from these additions. Foot and contact checks sample points on the shelf and sockets. The 12 First Soil tests use an editor CharacterController. These checks cannot establish client performance, comfort or swimming behaviour.
 
-scene.py checks this revision locally. pack.py uses the earlier Tools/Wash listening preview and 34 camera pairs to make the review ZIP. Run node Tools/Saddles/test.cjs to check the gallery. No external assets are required.
+scene.py checks this revision locally. Column.cs.txt renders the saved positions again with the updated Outer Works shader. Verify all four shaders are supported before using the images. pack.py uses the earlier Tools/Wash listening preview and 34 camera pairs to make the review ZIP. Run node Tools/Saddles/test.cjs to check the gallery. No external assets are required.
+
+To replay head tracking for the new swim lines, change to Tools/Wash and run dotnet run --configuration Release -- --lanes ../Saddles/Output/SavedLanes.tsv with the local water survey. This samples the two ends and the three quarter points of each line. It checks water gain and cutoff using the local test doubles. It cannot model audio voice limits.

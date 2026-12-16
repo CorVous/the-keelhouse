@@ -28,6 +28,7 @@ Shader "Nightjar/Outer Works" {
  #pragma shader_feature_local _QUAY_LIGHT
  #pragma target 4.5
  #include "UnityCG.cginc"
+ #include "Assets/Nightjar/BasinAir.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
@@ -169,7 +170,11 @@ Shader "Nightjar/Outer Works" {
  half3 col=albedo*radiance+half3(.8,.64,.48)*spec*_Map.w*.42+sky*f*(.07+.49*_Map.w);
  if(dist<45)col+=min(2,LightVolumeAdditiveSH_L0(p,n*.025,n,2))*(albedo+.1)*saturate(1-dist/45);
  if(i.c.a<.12)col=i.c.rgb*3;
- col=lerp(col,air,1-exp(-dist*density));
+ // Local mist belongs only to the air segment. Underwater the piers,
+ // their fittings and the hull share one attenuation curve.
+ float submerged=BasinWetPath(dist,p.y);
+ col=lerp(col,air,1-exp(-(dist-submerged)*density));
+ col=BasinWaterLight(col,submerged,p.y);
  #ifdef UNITY_COLORSPACE_GAMMA
  col=LinearToGammaSpace(col);
  #endif

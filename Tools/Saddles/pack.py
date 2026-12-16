@@ -10,7 +10,7 @@ aim={a[0]:a[1:]for a in (row.split('\t')for row in read(D/'Views.tsv').splitline
 assert set(aim)==set(row[0]for row in rows) and len(rows)==34
 files=['Index.html','Swims.tsv','Under the vault.wav']
 shutil.copyfile(P.parent/'Wash'/files[-1],P/files[-1])
-for stage,folder in [('Before','Before'),('Saved','After')]:
+for stage,folder in [('Before','Before'),('Column','After')]:
  (P/folder).mkdir(exist_ok=True)
  for key,*_ in rows:
   fn=key+'.jpg'

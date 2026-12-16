@@ -8,25 +8,34 @@ float3 BasinAir(float3 radiance, float metres)
     float density = lerp(0.000115, 0.000029, high);
     return lerp(radiance, float3(.40, .57, .67), 1.0 - exp(-metres * density));
 }
-// Shared by coastal trunks and both structural finishes. Use the ray length
-// below the tide plane. Keep the dry wells and the service tube in air.
-float3 BasinColumn(float3 radiance, float metres, float elevation)
+// Segment of the sightline below the tide plane, excluding dry wells and tube.
+float BasinWetPath(float metres, float elevation)
 {
     float3 camera = _WorldSpaceCameraPos;
     float wet = -.608 - camera.y;
-    if (wet <= 0.) return BasinAir(radiance,metres);
+    if (wet <= 0.) return 0.;
     float2 xz=camera.xz;
     if (all(abs(xz-float2(530,3230))<float2(82,72)) ||
         all(abs(xz-float2(1556.587,2846))<float2(63,83)) ||
         (all(abs(xz-float2(222,373))<=float2(3.28,148)) &&
          abs(camera.y+10.08-max(0.,max((274.-camera.z)*(11.5/44.),(camera.z-470.)*(14./58.))))<2.47) ||
         all(abs(xz-float2(-194,-304))<float2(69,74)))
-        return BasinAir(radiance,metres);
+        return 0.;
     float below = -.608-elevation;
-    float path = metres*smoothstep(0.,.12,wet)*wet/max(wet,wet-below);
+    return metres*smoothstep(0.,.12,wet)*wet/max(wet,wet-below);
+}
+float3 BasinWaterLight(float3 radiance, float path, float elevation)
+{
+    if (path <= 0.) return radiance;
+    float below = -.608-elevation;
     float sun = exp2(-.071*max(0,below));
     float3 veil = lerp(float3(.008,.046,.054),float3(.022,.147,.16),sun);
     float3 transmission = exp2(-path*float3(.048,.025,.021));
-    return lerp(veil,BasinAir(radiance,metres-path),transmission);
+    return lerp(veil,radiance,transmission);
+}
+float3 BasinColumn(float3 radiance, float metres, float elevation)
+{
+    float path = BasinWetPath(metres,elevation);
+    return BasinWaterLight(BasinAir(radiance,metres-path),path,elevation);
 }
 #endif
