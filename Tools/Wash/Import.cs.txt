@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Wash/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var dir="Assets/Nightjar/Keelhouse/Tide/";
+var program=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(dir+"KeelWash.asset");
+var bin=AssetDatabase.LoadMainAssetAtPath("Assets/SerializedUdonPrograms/"+AssetDatabase.AssetPathToGUID(dir+"KeelWash.asset")+".asset");
+if(!program||!bin)return "Program missing";
+EditorUtility.SetDirty(program);AssetDatabase.SaveAssetIfDirty(program);
+EditorUtility.SetDirty(bin);AssetDatabase.SaveAssetIfDirty(bin);
+var info=new List<string>();
+foreach(var clipName in new[]{"Quay wash","Vault draft","Weather side"}){
+ string f=dir+clipName+".wav";
+ AssetDatabase.ImportAsset(f,ImportAssetOptions.ForceSynchronousImport);
+ var importer=(AudioImporter)AssetImporter.GetAtPath(f);
+ var settings=importer.defaultSampleSettings;
+ settings.compressionFormat=AudioCompressionFormat.Vorbis;settings.quality=.58f;settings.loadType=AudioClipLoadType.CompressedInMemory;
+ settings.sampleRateSetting=AudioSampleRateSetting.PreserveSampleRate;
+ importer.defaultSampleSettings=settings;importer.forceToMono=false;importer.SaveAndReimport();
+ var clip=AssetDatabase.LoadAssetAtPath<AudioClip>(f);
+ info.Add(clip.name+" "+clip.length+" "+clip.channels+" "+clip.frequency);
+}
+return new{info,scene.isDirty,unchanged=System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity"))};

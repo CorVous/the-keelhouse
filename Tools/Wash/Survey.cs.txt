@@ -1,0 +1,11 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Wash/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var node=VRC.Udon.Editor.UdonEditorManager.Instance.GetNodeDefinitions().Select(n=>n.fullName).Where(q=>q.Contains("AudioLowPassFilter")&&q.Contains("cutoffFrequency")).ToArray();
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+System.IO.File.WriteAllLines(outdir+"Sound.tsv",roots.SelectMany(g=>g.GetComponentsInChildren<AudioSource>(true)).Select(a=>string.Join("\t",a.name,a.clip?.name,a.transform.position.ToString(),a.loop,a.volume,a.spatialBlend,a.maxDistance,a.GetComponent<VRC.SDK3.Components.VRCSpatialAudioSource>()!=null)));
+System.IO.File.WriteAllLines(outdir+"Wet.tsv",Enumerable.Range(0,tide.cornerA.Length).Select(i=>string.Join("\t",tide.cornerA[i].ToString("F4"),tide.cornerB[i].ToString("F4"),tide.cornerC[i].ToString("F4"))));
+return new{node,tide.name,count=tide.cornerA.Length,levels=tide.cornerA.GroupBy(v=>v.y).OrderByDescending(g=>g.Count()).Take(8).Select(g=>g.Key).ToArray()};

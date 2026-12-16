@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Wash/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+string path="Assets/Nightjar/Keelhouse/Tide/KeelWash";
+var script=AssetDatabase.LoadAssetAtPath<MonoScript>(path+".cs");
+if(!script||script.GetClass()==null){AssetDatabase.Refresh();return "Refresh requested";}
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(path+".asset");
+if(!prog){
+ prog=ScriptableObject.CreateInstance<UdonSharp.UdonSharpProgramAsset>();
+ prog.sourceCsScript=script;
+ AssetDatabase.CreateAsset(prog,path+".asset");
+}
+if(prog.sourceCsScript!=script)return "Unexpected program";
+UdonSharp.UdonSharpProgramAsset.CompileAllCsPrograms(true);
+return new{source=script.name,program=prog.name,scene.isDirty};

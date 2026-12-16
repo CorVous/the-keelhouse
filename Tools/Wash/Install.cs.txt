@@ -1,0 +1,62 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Wash/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var dir="Assets/Nightjar/Keelhouse/Tide/";
+var asset=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(dir+"KeelWash.asset");
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var name="Tide, hollow and weather";
+var tags=new[]{"Quay wash","Vault draft","Weather side"};
+var clips=tags.Select(n=>AssetDatabase.LoadAssetAtPath<AudioClip>(dir+n+".wav")).ToArray();
+if(tide.cornerA.Length!=552||clips.Any(c=>!c)||!asset||tide.transform.localToWorldMatrix!=Matrix4x4.identity)return "Missing source";
+var check=@check@;
+Func<Nightjar.KeelWash,string> verify=m=>{
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(m);
+ if(!u||u.programSource!=asset||!u.enabled||m.sea!=tide)return "Tide";
+ var streams=new[]{m.swell,m.chamber,m.draft};
+ var filters=new[]{m.swellFilter,m.chamberFilter,m.draftFilter};
+ for(int i=0;i<3;i++){
+  var src=streams[i];var f=filters[i];
+  if(!src||!f||!f.enabled||f.gameObject!=src.gameObject||src.transform.parent!=m.transform||src.clip!=clips[i]||src.volume!=0||!src.playOnAwake||!src.loop||src.dopplerLevel!=0||!src.enabled||!src.gameObject.activeInHierarchy)return "Audio "+i;
+  if(src.GetComponent<VRC.SDK3.Components.VRCSpatialAudioSource>().EnableSpatialization!=(i==0))return "Position "+i;
+  if(!u.publicVariables.TryGetVariableValue<AudioSource>(new[]{"swell","chamber","draft"}[i],out var boundSource)||boundSource!=src)return "Source variable "+i;
+  if(!u.publicVariables.TryGetVariableValue<AudioLowPassFilter>(new[]{"swellFilter","chamberFilter","draftFilter"}[i],out var boundFilter)||boundFilter!=f)return "Filter variable "+i;
+ }
+ if(!u.publicVariables.TryGetVariableValue<VRC.Udon.UdonBehaviour>("sea",out var lookup)||lookup!=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(tide))return "Lookup";
+ return "ok";
+};
+if(check){
+ var m=tide.GetComponentsInChildren<Nightjar.KeelWash>().Single();
+ return new{result=verify(m),scene.isDirty,streams=m.GetComponentsInChildren<AudioSource>().Length,filters=m.GetComponentsInChildren<AudioLowPassFilter>().Length};
+}
+if(tide.transform.Find(name)||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Source scene changed";
+Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Bring the sound of the water and the hull through the Keelhouse");
+try{
+ var host=new GameObject(name);
+ host.transform.SetParent(tide.transform,false);Undo.RegisterCreatedObjectUndo(host,name);
+ var streams=new List<AudioSource>();
+ for(int i=0;i<3;i++){
+  var o=new GameObject(tags[i]);o.transform.SetParent(host.transform,false);
+  var src=o.AddComponent<AudioSource>();src.clip=clips[i];src.volume=0;
+  src.playOnAwake=true;src.loop=true;src.dopplerLevel=0;src.priority= i==0?104:110;
+  src.spatialBlend=i==0?1:0;src.rolloffMode=AudioRolloffMode.Linear;
+  src.minDistance=26;src.maxDistance=125;src.spread=i==0?95:0;
+  var v=o.AddComponent<VRC.SDK3.Components.VRCSpatialAudioSource>();
+  v.EnableSpatialization=i==0;v.UseAudioSourceVolumeCurve=true;v.Gain=0;v.Near=26;v.Far=125;v.VolumetricRadius=1.4f;
+  var f=o.AddComponent<AudioLowPassFilter>();f.cutoffFrequency=17500;f.lowpassResonanceQ=1;
+  streams.Add(src);
+ }
+ var mix=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelWash>(host);
+ mix.sea=tide;mix.swell=streams[0];mix.chamber=streams[1];mix.draft=streams[2];
+ mix.swellFilter=mix.swell.GetComponent<AudioLowPassFilter>();
+ mix.chamberFilter=mix.chamber.GetComponent<AudioLowPassFilter>();
+ mix.draftFilter=mix.draft.GetComponent<AudioLowPassFilter>();
+ UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(mix);
+ EditorUtility.SetDirty(mix);EditorUtility.SetDirty(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(mix));
+ var result=verify(mix);if(result!="ok")throw new Exception("Mixer verification "+result);
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ return "Saved "+result;
+}catch{Undo.RevertAllDownToGroup(group);throw;}
