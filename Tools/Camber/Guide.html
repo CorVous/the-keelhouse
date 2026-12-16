@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Camber</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;margin:auto;background:#102c32;color:#fff4da}main{margin:auto;width:min(1120px,94vw);padding:26px 0}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{color:#9ddac8;letter-spacing:.15em;border-bottom:1px solid #679797;padding-bottom:12px;font-size:13px}h1,h2{font:400 clamp(32px,6vw,60px) Georgia;margin:.38em 0 .22em}h2{font-size:24px}button,select{color:#fff0d1;background:#1c454b;border:1px solid #58868b;padding:7px 13px;border-radius:5px;cursor:pointer;font:inherit}button:hover,button[aria-pressed=true]{color:#112f30;background:#ffc06f}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 20px}article{background:#183b40;border-top:3px solid #e8a959;padding:4px 16px 12px}article p{margin:.5em 0;color:#deeee7}figure{position:relative;margin:14px 0 4px}img{display:block;width:100%;height:auto;border-radius:5px}#after,#marker{position:absolute;top:0;left:0}#marker{background:#f3c27b;width:2px;height:100%}input{width:100%;accent-color:#ffa352}footer{border-top:1px solid #679797;margin:18px 0;padding:12px 0;font-size:14px;color:#b9d4d3}a{color:#ffca82}small{color:#aff3de}p{max-width:88ch}@media(max-width:680px){section{grid-template-columns:1fr}select{max-width:74vw}button{padding:6px}article{font-size:15px}article h2{font-size:21px}}
+</style>
+<main><header><span>KEELHOUSE &nbsp; / &nbsp; WALKWAYS</span><span>16 DEC 2026</span></header>
+<h1>Camber</h1>
+<p>Follow the walkway repairs from the orchard to the high crossings. Drag the divider to compare the boards. The chart below tracks the motion of a player crossing the joint.</p>
+<nav><button id="prev" aria-label="Previous view">←</button><select id="pick" aria-label="Camera"></select><button id="next" aria-label="Next view">→</button><small id="counter"></small><span><button id="old">Before</button> <button id="now">After</button></span></nav>
+<figure><img id="before" alt="Original surface" width="1280" height="720"><img id="after" alt="Updated surface" width="1280" height="720"><div id="marker"></div></figure>
+<input id="slider" type="range" min="0" max="100" value="100" aria-label="Reveal updated view">
+<p id="caption" aria-live="polite"></p><div class="summary">
+<h2>Underfoot</h2>
+<p>Largest change in rise between consecutive 4 cm steps, in millimetres. A smaller change means a gentler transition. Each graph shows the worst of 12 passes at each position across the selected walk.</p>
+<div class="legend"><span style="color:#ffbc72" id="then"></span> &nbsp; <span style="color:#98e6d0" id="today"></span></div>
+<svg viewBox="0 0 740 152" width="100%" role="img" aria-label="Comparison of vertical motion along the selected walk">
+<path stroke="#426064" d="M26 10H728M26 50H728M26 90H728M26 130H728M376 10V130"/>
+<g fill="#c2d6cc" font-size="10"><text y="13">15</text><text y="53">10</text><text y="93">5</text><text y="133">0</text><text x="26" y="147">Approach</text><text x="376" y="147" text-anchor="middle">Join</text><text x="728" y="147" text-anchor="end">Departure</text></g>
+<polyline id="early" stroke="#ffbc72" stroke-width="2.6" fill="none"/>
+<polyline id="late" stroke="#98e6d0" stroke-width="2.6" fill="none"/>
+</svg></div><footer>Matched Unity editor views · <a href="Notes.txt">Read the notes</a></footer>
+</main><script>
+const views=@rows@, el=id=>document.getElementById(id);
+const curves=@profiles@;
+let idx=0;
+function reveal(value){
+ el('after').style.clipPath='inset(0 '+(100-value)+'% 0 0)';
+ el('slider').value=value;
+ el('old').setAttribute('aria-pressed',value===0);
+ el('now').setAttribute('aria-pressed',value===100);
+ el('marker').style.left=value+'%';
+}
+function go(i){
+ idx=(i+views.length)%views.length;
+ const [key,title,note]=views[idx];
+ el('pick').selectedIndex=idx;el('counter').textContent=(idx+1)+' / '+views.length;
+ el('before').src='Before/'+key+'.jpg';el('after').src='After/'+key+'.jpg';
+ el('caption').textContent=note;
+ curves[idx].forEach((line,n)=>{
+  el(n?'today':'then').textContent=(n?'After  ':'Before  ')+Math.max(...line).toFixed(2)+' mm';
+  el(n?'late':'early').setAttribute('points',line.map((v,i)=>[26+i*702/(line.length-1),130-8*v].join(',')).join(' '));
+ });
+}
+views.forEach(([key,title],i)=>el('pick').add(new Option(title,i)));
+
+el('slider').oninput=()=>reveal(+el('slider').value);
+el('old').onclick=()=>reveal(0);el('now').onclick=()=>reveal(100);
+el('pick').onchange=()=>go(el('pick').selectedIndex);
+el('prev').onclick=()=>go(idx-1);el('next').onclick=()=>go(idx+1);
+document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft')go(idx-1);if(e.key==='ArrowRight')go(idx+1)};
+go(0);reveal(100);
+</script></html>

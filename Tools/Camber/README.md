@@ -1,0 +1,12 @@
+# Camber
+
+The saved Keelhouse scene already uses these meshes. The editor jobs in this directory are Roslyn snippets for the local Unity runner. For reproduction use the Nightjar root with a disposable checkout of 2ce5f2e1, Keelhouse as the only loaded scene and a copy of these tools. The editor requires a clean scene at each stage.
+
+1. Run Export.cs.txt for the input meshes and the scene snapshot. The first 42 rows in Targets.tsv are the initial audit, followed by the six comparable transitions on Soundings Walk 4. Additional inter-mesh joins are keyed in routes.py. Output is local and ignored.
+2. Run Python 3 with -B on Tools/Camber/routes.py, fit.py, crossing.py and shoes.py in order. Then run Before.cs.txt in the editor for the pre-change comparisons. routes.py creates matched cameras and 159 walking lines. The two triangles of a single warped orchard landing are tested as one elbow.
+3. Replace the phase tokens in Apply.cs.txt with Final to preview and restore. Compare the cameras and run python -B Tools/Camber/trace.py Before Final. Only the Save phase creates the asset and writes scene references. The Saved phase verifies positions, indices, normals, colors and both texture coordinate channels used in these assets. It repeats all 636 local and 48 longer controller walks.
+4. Run python -B Tools/Camber/scene.py to check component records. Use python -B Tools/Camber/pack.py and node Tools/Camber/test.cjs to generate and test the offline comparison. The output is under Concepts/Keelhouse/Camber.
+
+Each approach normally integrates a linear change in slope to produce a quadratic height correction. The South draw finishes the curve on the approach because a perpendicular gallery occupies the crest. At the two orchard elbows the lower deck shares the floor height. The tile mesh is cut back around the wood at both viewing distances. The upper floor overlap is trimmed at the stone boundary. Four Soundings approaches follow the actual outside edge of the rising walk. They bank progressively after a level start.
+
+The tests use a Unity capsule controller with a fixed radius and skin width in the editor. The measurements compare peak second differences of vertical position along each trajectory, with 4 cm horizontal sampling. They cover these locations and do not establish headset comfort or final client performance. Older unrelated serialization changes are excluded from the commit.

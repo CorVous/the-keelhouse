@@ -1,0 +1,56 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Camber/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var names=System.IO.File.ReadAllLines("Tools/Camber/Targets.tsv").Skip(1).Select(a=>a.Split('\t')[9]).Distinct().ToArray();
+var targets=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>names.Contains(c.name)).ToArray();
+if(targets.Length!=names.Length)return "Unexpected count "+targets.Length;
+var items=new Dictionary<int,Component>();
+var records0=new List<string>();
+for(int j=0;j<names.Length;j++){
+ var c=targets.Single(q=>q.name==names[j]);
+ items.Add(10*j,c);int x=1;
+ foreach(var f in c.GetComponentsInChildren<MeshFilter>())items.Add(10*j+x++,f);
+}
+
+foreach(var entry in Enumerable.Range(0,names.Length)){
+ var name=names[entry];
+ string part=name.StartsWith("Bridle")?name.Replace("tread","floor"):name.StartsWith("Soundings")?name.Replace("floor","oak and frame"):name.StartsWith("Bloom")?"Bloom Planks "+name.Substring(6,2):name.StartsWith("Fruit")?"Sun Orchard floor "+(1+int.Parse(name.Substring(11,1))):"";
+ if(part=="")continue;
+ var f=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(z=>z.name==part);
+ items.Add(entry*10+3,f);
+ if(name.StartsWith("Fruit")){
+  items.Add(entry*10+5,f.transform.Find("Horizon detail").GetComponent<MeshFilter>());
+  var fc=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(z=>z.name==name.Replace("deck","frames"));
+  items.Add(entry*10+4,fc);
+ }
+}
+
+for(int j=1;j<=4;j++){
+ var name="Soundings Road crossing "+j;
+ var f=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(z=>z.name==name+" floor");
+ items.Add(200+j*10,f.GetComponent<MeshCollider>());items.Add(201+j*10,f);
+ items.Add(203+j*10,roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(z=>z.name==name+" oak and frame"));
+}
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var records=new List<string>();
+foreach(var pair in items){
+ int i=pair.Key;var c=pair.Value;
+ var m=c is MeshFilter?((MeshFilter)c).sharedMesh:((MeshCollider)c).sharedMesh;
+ var v=m.vertices;var col=m.colors32;var n=m.normals;var ts=m.triangles;
+ var uv=new List<Vector4>();m.GetUVs(m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord3)?3:0,uv);
+ records0.Add(string.Join("\t",i,c.transform.parent.name,c.transform.localToWorldMatrix.Equals(Matrix4x4.identity),AssetDatabase.GetAssetPath(m),string.Join(",",m.GetVertexAttributes().Select(t=>t.attribute.ToString()+t.dimension))));
+ records.Add(string.Join("\t",i,c.name,m.name,m.subMeshCount,v.Length,ts.Length,col.Length,n.Length,uv.Count,c.transform.position.ToString("F4"),c.transform.lossyScale.ToString(),c.GetComponent<Renderer>()?.sharedMaterial?.name));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+i+".raw"))){
+ w.Write(v.Length);w.Write(ts.Length);
+ for(int j=0;j<v.Length;j++){
+  var p=c.transform.TransformPoint(v[j]);var norm=n.Length>0?c.transform.TransformDirection(n[j]):Vector3.up;
+  var co=col.Length>0?col[j]:new Color32(255,255,255,255);var u=uv.Count>0?uv[j]:Vector4.zero;
+  w.Write(p.x);w.Write(p.y);w.Write(p.z);w.Write(norm.x);w.Write(norm.y);w.Write(norm.z);
+  w.Write(co.r);w.Write(co.g);w.Write(co.b);w.Write(co.a);w.Write(u.x);w.Write(u.y);w.Write(u.z);w.Write(u.w);
+ }
+ foreach(int j in ts)w.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Inputs.tsv",records);System.IO.File.WriteAllLines(outdir+"Attributes.tsv",records0);return records.Count;
