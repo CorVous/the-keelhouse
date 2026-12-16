@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Peal/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var grove=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Single(q=>q.name=="Buttress - grove20");
+var m=grove.GetComponent<MeshFilter>().sharedMesh;
+var defs=VRC.Udon.Editor.UdonEditorManager.Instance.GetNodeDefinitions().Select(n=>n.fullName).Where(q=>q.Contains("AudioSource")&&q.Contains("timeSamples")).ToArray();
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var c=new Vector3(-74.067223f,-6.75f,-220.0333f);
+var v=m.vertices;
+var hold=Enumerable.Range(0,v.Length).Where(i=>(v[i]-c).sqrMagnitude<12).ToArray();
+System.IO.File.WriteAllLines(outdir+"Rim.tsv",hold.Select(i=>i+"\t"+v[i].ToString("F6")));
+return new{m.name,m.vertexCount,grove=grove.localToWorldMatrix.ToString(),grove.gameObject.isStatic,mat=grove.GetComponent<Renderer>().sharedMaterial.name,asset=AssetDatabase.GetAssetPath(m),defs,hold=hold.Length};

@@ -1,0 +1,24 @@
+var main=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(main.path!="Assets/Scenes/Keelhouse.unity"||main.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+main.path+" dirty="+main.isDirty;
+
+var path="Assets/Scenes/Keelhouse Trials.unity";
+var outdir="Tools/Peal/Output/Trial/";System.IO.Directory.CreateDirectory(outdir);
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(path,outdir+"Before.unity");
+var scene=UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path,UnityEditor.SceneManagement.OpenSceneMode.Additive);
+try{
+ if(!UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene))return "Cannot activate trial";
+ var roots=scene.GetRootGameObjects();
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+System.IO.File.WriteAllLines(outdir+"Wet.tsv",Enumerable.Range(0,tide.cornerA.Length).Select(i=>string.Join("\t",tide.cornerA[i].ToString("F4"),tide.cornerB[i].ToString("F4"),tide.cornerC[i].ToString("F4"))));
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Editor.unity",true))return "Failed comparison";
+return new{scene.isDirty,tide.name,n=tide.cornerA.Length,mixers=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelWash>()).Count()};
+}finally{
+ UnityEngine.SceneManagement.SceneManager.SetActiveScene(main);
+ // UdonSharp touches the backing object's HideInInspector flag on delayCall.
+ // Close this temporary scene only after that editor callback has run.
+ EditorApplication.delayCall += () => {
+  if(scene.IsValid() && scene.isLoaded && UnityEngine.SceneManagement.SceneManager.GetActiveScene()==main)
+   UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene,true);
+ };
+}

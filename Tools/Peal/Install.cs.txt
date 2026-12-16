@@ -1,0 +1,35 @@
+if(save){
+ var sound=host.AddComponent<AudioSource>();
+ sound.playOnAwake=true;sound.loop=true;sound.clip=clip;sound.spatialBlend=1;sound.volume=.235f;sound.dopplerLevel=0;sound.spread=52;
+ sound.priority=100;sound.minDistance=2.7f;sound.maxDistance=11.5f;sound.rolloffMode=AudioRolloffMode.Linear;
+ var space=host.AddComponent<VRC.SDK3.Components.VRCSpatialAudioSource>();
+ space.EnableSpatialization=true;space.Gain=0;space.VolumetricRadius=1.2f;space.Near=2.7f;space.Far=11.5f;space.UseAudioSourceVolumeCurve=true;
+ var mix=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelPeal>(host);
+ mix.music=sound;mix.tongues=tongues;mix.degrees=angles;mix.samples=times;mix.bells=notes;
+ UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(mix);
+ EditorUtility.SetDirty(mix);EditorUtility.SetDirty(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(mix));
+}
+var player=host.GetComponent<Nightjar.KeelPeal>();
+var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(player);
+var s=host.GetComponent<AudioSource>();
+if(!s||s.clip!=clip||!s.loop||s.spatialBlend!=1||s.dopplerLevel!=0||!s.enabled||!s.playOnAwake||!u||!u.enabled||u.programSource!=program||player.music!=s||!player.tongues.SequenceEqual(tongues)||!player.degrees.SequenceEqual(angles)||!player.samples.SequenceEqual(times)||!player.bells.SequenceEqual(notes))throw new Exception("Proxy");
+if(!u.publicVariables.TryGetVariableValue<AudioSource>("music",out var bound)||bound!=s||
+!u.publicVariables.TryGetVariableValue<Transform[]>("tongues",out var arms)||!arms.SequenceEqual(tongues)||
+!u.publicVariables.TryGetVariableValue<int[]>("samples",out var when)||!when.SequenceEqual(times)||
+!u.publicVariables.TryGetVariableValue<int[]>("bells",out var which)||!which.SequenceEqual(notes)||
+!u.publicVariables.TryGetVariableValue<float[]>("degrees",out var amt)||!amt.SequenceEqual(angles))throw new Exception("Playback variables");
+if(save){
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(body,asset);foreach(var m in meshes)AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(body);AssetDatabase.SaveAssetIfDirty(body);
+ }finally{AssetDatabase.StopAssetEditing();}
+ EditorUtility.SetDirty(src);
+}
+var installed=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(installed.Length!=9||!installed.Contains(body)||meshes.Any(m=>!installed.Contains(m))||src.sharedMesh!=body||host.GetComponent<LODGroup>().GetLODs()[0].renderers.Length!=8)throw new Exception("Saved assets");
+if(save){
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undo);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+}

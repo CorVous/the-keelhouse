@@ -1,0 +1,99 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Peal/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+string phase="@phase@";
+bool check=phase=="Saved",save=phase=="Save";
+var group=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Single(q=>q.name=="Buttress - grove20");
+var src=group.GetComponent<MeshFilter>();
+var old=src.sharedMesh;
+var mat=group.GetComponent<MeshRenderer>().sharedMaterial;
+var dir="Assets/Nightjar/Keelhouse/Tide/";
+var asset=dir+"Sound bow.asset";
+var title="The bronze tide";
+var clip=AssetDatabase.LoadAssetAtPath<AudioClip>(dir+title+".wav");
+var program=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(dir+"KeelPeal.asset");
+var center=new Vector3(-74.067223f,-6.75f,-220.0333f);
+var rows=System.IO.File.ReadAllLines(outdir+"Hinges.tsv").Select(l=>l.Split('\t').Select(float.Parse).ToArray()).ToArray();
+var hits=System.IO.File.ReadAllLines(outdir+"Strikes.tsv").Select(l=>l.Split('\t')).ToArray();
+var times=hits.Select(a=>int.Parse(a[0])).ToArray();
+var notes=hits.Select(a=>int.Parse(a[1])).ToArray();
+if(!clip||clip.frequency!=24000||clip.channels!=1||clip.samples!=1344000||!program||times.Length!=42||rows.Length!=8||group.localToWorldMatrix!=Matrix4x4.identity)return "Missing source";
+if(check!=(group.Find(title)!=null)||check!=System.IO.File.Exists(asset))return "Already installed or missing";
+if(save){
+ if(!System.IO.File.Exists(outdir+"Preview/Strike.jpg"))return "No preview";
+ if(!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path)))return "Changed disk state";
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Last.unity",true)||!System.IO.File.ReadAllBytes(outdir+"Reload.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Last.unity")))return "In-memory changes";
+}
+var tongues=new Transform[8];
+var meshes=new Mesh[8];
+var angles=rows.Select(a=>a[4]).ToArray();
+var cut=new HashSet<int>();
+foreach(var a in rows)for(int j=(int)a[5];j<a[5]+a[6];j++)cut.Add(j);
+var original=AssetDatabase.LoadAllAssetsAtPath("Assets/Nightjar/Keelhouse/Evenfall/Buttress.asset").OfType<Mesh>().Single(q=>q.name=="Buttress grove20");
+var tris=original.triangles;
+var kept=new List<int>();
+for(int j=0;j<tris.Length;j+=3){
+ bool skip=cut.Contains(tris[j]);
+ if(skip!=cut.Contains(tris[j+1])||skip!=cut.Contains(tris[j+2]))return "Connected triangles";
+ if(!skip){kept.Add(tris[j]);kept.Add(tris[j+1]);kept.Add(tris[j+2]);}
+}
+if(tris.Length-kept.Count!=2112||original.vertexCount!=12608)return "Unexpected topology "+(tris.Length-kept.Count);
+var preview=!check&&!save;
+GameObject host=null;Mesh body=null;
+int undo=-1;
+Func<string,GameObject> create=n=>preview?EditorUtility.CreateGameObjectWithHideFlags(n,HideFlags.HideAndDontSave):new GameObject(n);
+try{
+ if(!check){
+  if(old!=original||mat.name!="Drowned supports")return "Unexpected foundry material";
+  body=UnityEngine.Object.Instantiate(original);body.name="Sound bow";body.triangles=kept.ToArray();
+  if(save){
+    Undo.IncrementCurrentGroup();undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName(title);
+    Undo.RecordObject(src,title);
+  }
+  src.sharedMesh=body;
+  host=create(title);
+  if(save){host.transform.SetParent(group,false);Undo.RegisterCreatedObjectUndo(host,title);}
+  host.transform.position=center-Vector3.up*1.55f;
+  for(int i=0;i<8;i++){
+   var a=rows[i];
+   var hinge=create("Pivot "+i);
+   hinge.transform.SetParent(host.transform,false);hinge.transform.position=new Vector3(a[0],a[1],a[2]);
+   var radial=new Vector3(a[0]-center.x,0,a[2]-center.z).normalized;
+   hinge.transform.rotation=Quaternion.LookRotation(Vector3.Cross(radial,Vector3.up),Vector3.up);
+   var o=create("Hammer "+i);o.transform.SetParent(hinge.transform,false);
+   tongues[i]=o.transform;
+   using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Tongue"+i+".bin"))){
+    int n=r.ReadInt32(),nt=r.ReadInt32();var verts=new Vector3[n];var colors=new Color32[n];var indices=new int[nt];
+    for(int j=0;j<n;j++){
+     verts[j]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+     colors[j]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+    }
+    for(int j=0;j<nt;j++)indices[j]=r.ReadInt32();
+    Mesh m=meshes[i]=new Mesh{name="Hammer "+i};m.vertices=verts;m.colors32=colors;m.triangles=indices;m.RecalculateNormals();m.RecalculateBounds();
+    o.AddComponent<MeshFilter>().sharedMesh=m;
+    var mr=o.AddComponent<MeshRenderer>();mr.sharedMaterial=mat;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   }
+  }
+  var lod=host.AddComponent<LODGroup>();lod.SetLODs(new[]{new LOD(.085f,host.GetComponentsInChildren<Renderer>())});lod.size=4.1f;lod.localReferencePoint=Vector3.zero;
+ }else{
+  host=group.Find(title).gameObject;body=src.sharedMesh;
+  for(int i=0;i<8;i++){
+   tongues[i]=host.transform.Find("Pivot "+i+"/Hammer "+i);
+   meshes[i]=tongues[i].GetComponent<MeshFilter>().sharedMesh;
+  }
+ }
+ if(!body.triangles.SequenceEqual(kept)||host.GetComponentsInChildren<Collider>().Length>0||meshes.Any(m=>m.vertexCount!=322)||tongues.Any(t=>t.localRotation!=Quaternion.identity))throw new Exception("Geometry or collision mismatch");
+ // CAMERA
+ // INSTALL
+ return new{phase,scene.isDirty,triangles=meshes.Sum(m=>m.triangles.Length/3),removed=(tris.Length-kept.Count)/3};
+}catch{if(save&&undo>=0)Undo.RevertAllDownToGroup(undo);throw;}
+finally{
+ if(preview){
+  src.sharedMesh=old;
+  if(host)UnityEngine.Object.DestroyImmediate(host);
+  if(body)UnityEngine.Object.DestroyImmediate(body);
+  foreach(var m in meshes)if(m)UnityEngine.Object.DestroyImmediate(m);
+ }
+}

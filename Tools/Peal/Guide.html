@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The bronze tide · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081c21;color:#f6e9c7;font:16px/1.55 system-ui,sans-serif}
+main{width:min(1120px,94vw);margin:4vh auto 9vh}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,.meta{font:600 12px/1.8 system-ui;letter-spacing:.17em;text-transform:uppercase;color:#89c7ba}
+h1{font:400 clamp(38px,6vw,76px)/1.08 Georgia,serif;margin:.08em 0 .3em;letter-spacing:-.04em}
+p{max-width:60ch;color:#b6cbc7}a,summary{color:#f7c98a}a{text-underline-offset:.23em}
+.stage{position:relative;overflow:hidden;border:1px solid #8d9f9159;border-radius:8px;background:#122a30}
+img{width:100%;display:block}#wheel{filter:brightness(.81)}
+.lamp{pointer-events:none;position:absolute;border-radius:50%;opacity:0;transform:translate(-50%,-50%);border:2px solid #ffe3a0;box-shadow:inset 0 0 24px #ffbd42c2,0 0 22px #ffdf6ea1;background:#ffbb4226;aspect-ratio:1}
+#note{position:absolute;bottom:3%;left:2%;color:#fff0c6;background:#071d21d9;padding:.4em .85em;border-radius:5px;font-size:clamp(12px,1.6vw,18px);font-variant-numeric:tabular-nums}
+audio{width:100%;display:block;margin:17px 0;color-scheme:dark}
+button{cursor:pointer;background:transparent;color:#f6e9c7;border:1px solid #567876;border-radius:4px;padding:10px 15px;text-align:left;font:inherit;flex:1 1 170px}
+button:hover,button[aria-current=true]{background:#1e4447;border-color:#87cbb8}button span{color:#9bcdc2;margin-right:10px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:30px 0 16px}figure{margin:0}figcaption{color:#b6cbc7;font-size:14px;padding:8px 0}
+summary{cursor:pointer}details{margin:22px 0}details img{max-width:730px;margin-top:15px}
+@media(max-width:620px){section{grid-template-columns:1fr}button{font-size:14px}header a{margin-bottom:1em}}
+</style></head>
+<body><main><header><div><small>Keelhouse &nbsp; / &nbsp; White Forest</small><h1>The bronze tide</h1></div><a href="The bronze tide.wav" download>Save the recording ↓</a></header>
+<div class="stage" id="stage"><img id="wheel" src="Ring.jpg" alt="Eight bells seen from the seabed through the roots of the White Forest"><span id="note">Eight bells &nbsp; · &nbsp; 56 seconds</span></div>
+<audio id="player" controls preload="metadata" src="The bronze tide.wav"></audio>
+<nav aria-label="Passages"><button data-start="0"><span>0:00</span>One turn</button><button data-start="12"><span>0:12</span>Echoes</button><button data-start="24"><span>0:24</span>Two voices</button><button data-start="36"><span>0:36</span>Low water</button></nav>
+<p>Listen for the tune from Lockwater’s bottle line, slowed down beneath the roots. Two bells sing D and two sing E. Each pair has a slight difference in pitch that makes the sound swell as the notes overlap.</p>
+<section><figure><img src="Rest.jpg" alt="Close view of the brass clapper"><figcaption>At rest, the weighted tail hangs below the rim.</figcaption></figure><figure><img src="Strike.jpg" alt="The clapper tilted against the flared bronze"><figcaption>At impact, the head touches the inside of the flare.</figcaption></figure></section>
+<details><summary>Show the approach and location</summary><p>Swim under the three arches of the White Forest at X −74, Z −220. Descend about eight metres and look up.</p><img src="Window.jpg" alt="The view through the root arch"><img src="Throat.jpg" alt="The instrument suspended from the tree"></details>
+<p>Unity stills with a score overlay. The audio is the original mono recording. In the world the sound comes from the wheel and fades as you swim away.</p>
+<script>
+const events=@events@;
+const pos=[[432,78,181],[670,56,157],[841,174,122],[877,384,124],[768,522,98],[610,592,127],[456,536,150],[377,334,131]];
+const notes=['A','B','D','E','G','E','C♯','D'];
+const player=document.getElementById('player'),stage=document.getElementById('stage'),note=document.getElementById('note');
+const lamps=pos.map(([x,y,d])=>{let s=document.createElement('div');s.className='lamp';s.style.left=x/12.8+'%';s.style.top=y/7.2+'%';s.style.width=d/12.8+'%';stage.appendChild(s);return s});
+const jumps=Array.from(document.querySelectorAll('button'));
+for(const b of jumps)b.onclick=()=>{player.currentTime=Number(b.dataset.start);player.play().catch(()=>{});draw()};
+function draw(){
+ const t=player.currentTime,light=Array(8).fill(0);let count=0;
+ for(const [start,b] of events){if(start>t)break;count++;light[b]=Math.exp(-3*(t-start))}
+ lamps.forEach((s,i)=>s.style.opacity=light[i]);
+ const now=light.map((v,i)=>v>.22?notes[i]:'').filter(Boolean);
+ note.textContent=count?'Strike '+String(count).padStart(2,'0')+' / 42'+(now.length?'   ·   '+now.join(' + '):''):'Eight bells   ·   56 seconds';
+ jumps.forEach((b,i)=>b.setAttribute('aria-current',String(i===Math.min(3,Math.floor(t/12)))));
+}
+let raf=0;
+function run(){draw();if(!player.paused&&!player.ended)raf=requestAnimationFrame(run)}
+player.onplay=()=>{cancelAnimationFrame(raf);run()};player.onseeked=player.onpause=player.onended=draw;draw();
+</script></main></body></html>
