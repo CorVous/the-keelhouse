@@ -1,0 +1,80 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity" || scene.isDirty || UnityEngine.SceneManagement.SceneManager.sceneCount!=1 || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isUpdating || EditorApplication.isCompiling || BuildPipeline.isBuildingPlayer)return "Editor busy or scene unsaved";
+var root=scene.GetRootGameObjects().Single(r=>r.name=="Nightjar - Lockwater");
+var dst="Assets/Nightjar/Keelhouse/Lockwater";
+var folder="Tools/Lockwater/";
+Func<string,string[][]> read=p=>System.IO.File.ReadAllLines(folder+p+".tsv").Select(x=>x.Split('\t')).ToArray();
+var specs=read("Specs");
+var rows=read("Hide");
+var district="Lockwater - waterfront trades";
+if(root.transform.Find(district))return "Already installed";
+var original=root.GetComponentsInChildren<MeshRenderer>(true).ToDictionary(r=>GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId);
+var sources=new List<MeshRenderer>();
+var lods=new HashSet<Renderer>(root.GetComponentsInChildren<LODGroup>(true).SelectMany(x=>x.GetLODs().SelectMany(v=>v.renderers)));
+var names=new HashSet<string>(specs.Select(x=>x[0]));
+if(names.Count!=specs.Length||names.Count==0||rows.Length==0)return "Invalid index";
+foreach(var a in rows){
+ if(!names.Contains(a[0])||!original.TryGetValue(ulong.Parse(a[3]),out var rr)||rr.name!=a[1]||GlobalObjectId.GetGlobalObjectIdSlow(rr.gameObject).targetObjectId!=ulong.Parse(a[2]))return "Source mismatch "+a[1];
+ if(!rr.enabled||!rr.gameObject.activeInHierarchy||lods.Contains(rr)||PrefabUtility.IsPartOfPrefabInstance(rr)||sources.Contains(rr))return "Binding "+a[1];
+ sources.Add(rr);
+}
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var source=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/Sound CROWN stair frames.asset");
+if(!mat||!source||source.GetVertexBufferStride(0)!=28)return "Missing vertex format or shared material";
+var stock=new List<Mesh>();
+var positions=new List<Vector3>();
+var paths=new List<string>();
+var count=0;
+try{
+ foreach(var a in specs){
+  var name=a[0];var nv=int.Parse(a[5]);var nt=int.Parse(a[6])*3;
+  if(name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0||nv<=0||nv>=65536||nt<=0)return "Invalid mesh "+name;
+  var path=dst+"/"+name+".asset";
+  if(System.IO.File.Exists(path)||AssetDatabase.LoadMainAssetAtPath(path))return "Occupied asset path "+path;
+  var raw=System.IO.File.ReadAllBytes(folder+"Buffers/"+name+".bin");
+  using(var sha=System.Security.Cryptography.SHA256.Create()){
+   if(raw.Length!=nv*28+nt*2||BitConverter.ToString(sha.ComputeHash(raw)).Replace("-","").ToLowerInvariant()!=a[7])return "Buffer mismatch "+name;
+  }
+  var mesh=new Mesh{name=name};stock.Add(mesh);paths.Add(path);
+  mesh.SetVertexBufferParams(nv,source.GetVertexAttributes());mesh.SetVertexBufferData(raw,0,0,nv*28);
+  mesh.SetIndexBufferParams(nt,UnityEngine.Rendering.IndexFormat.UInt16);mesh.SetIndexBufferData(raw,nv*28,0,nt*2);
+  mesh.subMeshCount=1;mesh.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,nt,MeshTopology.Triangles));mesh.RecalculateBounds();
+  if(mesh.vertexCount!=nv||mesh.GetIndexCount(0)!=nt||!(mesh.bounds.size.magnitude<120f))return "Bounds or counts "+name;
+  count+=nt/3;
+  positions.Add(new Vector3(float.Parse(a[2]),float.Parse(a[3]),float.Parse(a[4])));
+ }
+ if(!AssetDatabase.IsValidFolder(dst))AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Lockwater");
+ if(!AssetDatabase.IsValidFolder(dst))return "Folder not available";
+ for(int i=0;i<stock.Count;i++){
+  AssetDatabase.CreateAsset(stock[i],paths[i]);AssetDatabase.SaveAssetIfDirty(stock[i]);
+  if(AssetDatabase.LoadAssetAtPath<Mesh>(paths[i])!=stock[i])throw new Exception(paths[i]);
+ }
+ if(scene.isDirty)return "Editor changed during import";
+ var landmark=new GameObject(district);
+ try{
+  landmark.transform.SetParent(root.transform,false);
+  for(int i=0;i<stock.Count;i++){
+   var m=stock[i];var g=new GameObject(m.name);
+   g.transform.SetParent(landmark.transform,false);g.transform.position=positions[i];
+   g.AddComponent<MeshFilter>().sharedMesh=m;
+   var renderer=g.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;
+   renderer.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;renderer.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+   var ext=m.bounds.size;
+   var span=Mathf.Max(ext.x,Mathf.Max(ext.y,ext.z));
+   // Only cull small dressings. Roofs, walls, walking surfaces and railings remain visible.
+   if(span<5.5f && !m.name.StartsWith("Tally")){
+    var lod=g.AddComponent<LODGroup>();
+    lod.SetLODs(new[]{new LOD(Mathf.Clamp(span/500f,.002f,.011f),new Renderer[]{renderer})});
+    lod.RecalculateBounds();
+   }
+  }
+  foreach(var r in sources){r.enabled=false;EditorUtility.SetDirty(r);}
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+ }catch{
+  foreach(var r in sources)if(r)r.enabled=true;
+  UnityEngine.Object.DestroyImmediate(landmark);
+  throw;
+ }
+ return new{scene.path,scene.isDirty,batches=stock.Count,triangles=count,originals=sources.Count,colliders=sources.Count(r=>r.GetComponent<Collider>()!=null),lighting=AssetDatabase.GetAssetPath(Lightmapping.lightingDataAsset)};
+}finally{foreach(var m in stock)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);}

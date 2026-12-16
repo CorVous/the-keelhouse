@@ -11,6 +11,10 @@ Open [Keelhouse](Assets/Scenes/Keelhouse.unity) for the world. Use **Tools → N
 
 A VRChat world set in a working reef yard. Lockwater sits along the interior waterline. Start with the [creative brief](Concepts/Keelhouse/Creative%20brief.md) and [asset ledger](Concepts/Keelhouse/Asset%20ledger.md).
 
+## Lockwater
+
+The [waterfront source](Tools/Lockwater/README.md) includes the generators for the listening station, Mender’s Slip, market, instrument maker, crane fittings, dye yard, homes and kitchen. The [creative brief](Concepts/Keelhouse/Creative%20brief.md) captures the principles for further work. Local playtest notes and camera galleries are kept in Concepts/Keelhouse.
+
 ## Local project
 
 Use Unity **2022.3.22f1**, Git and Git LFS. Install Git LFS before checkout and ensure all large objects are available before opening Unity. This local repository has no configured remote. A copy of the working tree alone omits older scenes. A Git bundle alone omits the LFS media. Back up the project with its hidden Git directory, including the LFS objects, and keep the separately licensed tools available.
