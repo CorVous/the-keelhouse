@@ -188,7 +188,17 @@ namespace Nightjar {
                     deckPoint=localFeet;
                     lastDestination=moved?dest:feet;
                     car.SetPositionAndRotation(position,rotation);
-                    if(moved)player.TeleportTo(dest,turn*player.GetRotation(),VRC_SceneDescriptor.SpawnOrientation.Default,true);
+                    if(moved){
+                        if(player.IsUserInVR()){
+                            // Carry the contact point around the bend, but never steer
+                            // tracking space. Body yaw can lag behind the headset.
+                            var origin=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Origin);
+                            player.TeleportTo(origin.position+(dest-feet),origin.rotation,
+                                VRC_SceneDescriptor.SpawnOrientation.AlignRoomWithSpawnPoint,true);
+                        }else{
+                            player.TeleportTo(dest,turn*player.GetRotation(),VRC_SceneDescriptor.SpawnOrientation.Default,true);
+                        }
+                    }
                 }
             }
             if(nextCar!=i)car.SetPositionAndRotation(position,rotation);
