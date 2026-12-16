@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Tidewalk/Output/";var stage="Old";
+
+var groups=scene.GetRootGameObjects();
+var habitat=groups.Single(g=>g.name=="First Soil - Western beds");
+System.IO.File.WriteAllLines(dir+"Fixtures.tsv",habitat.GetComponentsInChildren<Renderer>().Where(r=>r.name.Contains("quay")||r.name.Contains("fixtures")||r.name.Contains("keepsakes")).Select(r=>r.name+"\t"+r.bounds.center.ToString("F4")+"\t"+r.bounds.extents.ToString("F4")));
+Physics.SyncTransforms();
+var lines=new List<string>();
+foreach(var row in System.IO.File.ReadAllLines(dir+"Places.tsv")){
+ var a=row.Split('\t');var p=new Vector3(float.Parse(a[1]),float.Parse(a[2]),float.Parse(a[3]));
+ if(a[0]=="Bird")p=new Vector3(689,.62f,-523);
+ if(a[0]=="Crab")p=new Vector3(696,.62f,-593);
+ for(int k=-25;k<=25;k++)for(int j=-25;j<=25;j++){
+  var q=p+new Vector3(.16f*k,.32f,.16f*j);
+  if(!Physics.Raycast(q,Vector3.down,out var h,.54f,-1,QueryTriggerInteraction.Ignore))continue;
+  lines.Add(a[0]+"\t"+k+"\t"+j+"\t"+h.point.y+"\t"+h.collider.name);
+ }
+}
+System.IO.File.WriteAllLines(dir+"Surface.tsv",lines);return lines.Count;

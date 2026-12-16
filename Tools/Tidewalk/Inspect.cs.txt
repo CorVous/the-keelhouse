@@ -1,0 +1,53 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Tidewalk/Output/";var stage="Base";
+var routeLog=new List<string>();var failures=new List<string>();var order=0;int moves=0;
+var player=EditorUtility.CreateGameObjectWithHideFlags("Tidewalk probe",HideFlags.HideAndDontSave);
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.24f;
+ Physics.SyncTransforms();
+ foreach(var row in System.IO.File.ReadAllLines(dir+"Lanes.tsv")){
+  var data=row.Split('\t');var points=data[1].Split(' ').Select(q=>q.Split(',')).Select(a=>new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]))).ToArray();
+  foreach(float stature in new[]{1.13f,1.85f})foreach(int side in new[]{1,-1}){
+   var pts=side==1?points:points.Reverse().ToArray();
+   cc.enabled=false;cc.height=stature;cc.center=Vector3.up*(stature*.5f);player.transform.position=pts[0]+Vector3.up*.15f;
+   cc.enabled=true;cc.Move(Vector3.down*.4f);
+   float worst=0,peak=0;var fail="";
+   for(int i=1;i<pts.Length&&fail=="";i++){
+    int n=Mathf.CeilToInt(Vector3.Distance(pts[i-1],pts[i])/.16f);
+    for(int j=1;j<=n;j++){
+     var goal=Vector3.Lerp(pts[i-1],pts[i],(float)j/n);
+     var diff=goal-player.transform.position;diff.y=0;
+     if(diff.sqrMagnitude>.165f*.165f)diff=diff.normalized*.165f;
+     cc.Move(diff);cc.Move(Vector3.down*.158f);moves++;
+     var err=goal-player.transform.position;peak=Mathf.Max(peak,Mathf.Abs(err.y));err.y=0;worst=Mathf.Max(worst,err.magnitude);
+     if(peak>.255f||worst>.32f){fail=goal.ToString("F3")+" got "+player.transform.position.ToString("F3");break;}
+    }
+   }
+   cc.enabled=false;
+   var record=data[0]+"\t"+stature+"\t"+side+"\t"+peak+"\t"+worst+"\t"+fail;
+   routeLog.Add(record);if(fail!="")failures.Add(record);
+  }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines(dir+stage+"Walk.tsv",routeLog);
+System.IO.Directory.CreateDirectory(dir+"Base");
+var host=EditorUtility.CreateGameObjectWithHideFlags("Crossing study",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;
+cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var old=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1152,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1152,720,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=1.6f;
+ foreach(var view in System.IO.File.ReadAllLines("Tools/Tidewalk/Output/Views.tsv")){
+  var a=view.Split('\t');var id=a[0];cam.fieldOfView=float.Parse(a[7]);
+  Vector3 Point(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=Point(1);host.transform.LookAt(Point(4));
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1152,720),0,0,false);pic.Apply();
+  System.IO.File.WriteAllBytes(dir+"Base/"+id+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}
+return new{scene.isDirty,moves,tests=routeLog.Count,failed=failures.Count,examples=failures.Take(4).ToList()};

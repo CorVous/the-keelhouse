@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tidewalk · First Soil</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1610px;background:#112d32;color:#fdf3d9;padding:clamp(14px,3vw,44px);font:16px/1.5 system-ui,sans-serif}
+h1,h2{font:normal clamp(42px,4.4vw,72px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:.13em 0}
+h2{font-size:clamp(28px,2.3vw,42px)}small,label{font:600 12px/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase;color:#efc385}
+header,.inputs,.row,.tools,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid #396065}.inputs{align-items:end}.inputs select{margin-top:5px;display:block}
+button,select{border:1px solid #547878;background:#1d4145;color:#fff4db;font:500 15px system-ui;letter-spacing:0;padding:10px 14px;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.4;cursor:auto}button:enabled:hover,button[aria-pressed=true]{background:#f5c98e;color:#172d2d}
+button:focus-visible,select:focus-visible{outline:3px solid #f7c26d}main{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(18px,2.4vw,42px);padding-top:22px}
+section{min-width:0}#diagram{background:#e4e6cd;border-radius:5px;overflow:auto}
+#plan{width:100%;min-width:600px;display:block}#plan text{font:bold 18px system-ui;fill:#143739;stroke:#e4e6cd;stroke-width:6;paint-order:stroke;text-anchor:middle;pointer-events:none}
+#plan g{cursor:pointer}#plan g:focus circle,#plan g:hover circle{stroke:#e45622;stroke-width:6}
+p{color:#ccddd7;margin:.6em 0}#stops{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#stops button{font-size:14px;padding:7px 10px}#photo{display:block;width:100%;border-radius:5px;aspect-ratio:1.6}
+.tools{justify-content:start;margin:14px 0;gap:6px}.tools button{font-size:14px;padding:7px 10px}
+.row{margin-bottom:14px}#info{min-height:4.5em}#legend{display:grid;grid-template-columns:44px 1fr;column-gap:12px;align-items:center;margin-top:16px}
+#legend p{margin:6px 0}#legend svg{width:44px}#step{margin:18px 0 0}
+footer{font-size:13px;color:#aac6c1;border-top:1px solid #42636a;margin-top:24px;padding-top:18px}
+@media(max-width:1050px){main{grid-template-columns:1fr}#plan{min-width:740px}.inputs{gap:5px}select{max-width:36vw}button,select{font-size:14px;padding:9px}}
+</style>
+<header><div><small>Keelhouse &nbsp; / &nbsp; First Soil</small><h1>Tidewalk</h1></div>
+<div class="inputs"><label>From<select id="from"></select></label><button id="swap" aria-label="Reverse route">⇄</button><label>To<select id="to"></select></label></div></header>
+<main><section>
+<div class="row"><small id="measure"></small><span id="time"></span></div>
+<div id="diagram"><svg id="plan" viewBox="0 0 1120 565" role="group" aria-label="Schematic walking map. Pick a point to set a destination."></svg></div>
+<p>Pick a destination on the diagram or use the menus. Distances follow the boards, including bends and changes of height.</p>
+<div id="stops"></div>
+<div id="legend"></div>
+</section><section>
+<div class="row"><small id="progress"></small><div><button id="prev" aria-label="Previous turn">←</button> <button id="next" aria-label="Next turn">→</button></div></div>
+<img id="photo" alt="">
+<nav class="tools"><button id="view">Along the path</button><button id="dial">Compass</button><button id="read">On foot</button><button id="old">Before</button></nav>
+<div aria-live="polite"><small id="word"></small><h2 id="place"></h2><p id="info"></p></div></section></main>
+<footer><span>Unity editor photographs · 20 inlays · 28 links</span><span>Estimated walking time at 2 m/s without stops</span></footer>
+<script>
+const [pos,links,trips,marks,exits,slips]=/*ROUTES*/;
+const el=id=>document.getElementById(id), keys=Object.keys(pos);
+let start='Sound',end='Wood',idx=0,mode='view';
+const title=n=>({Wood:'Walking Wood',Sound:'Sound high road',Bank:'Old bank'}[n]||n);
+const glyph=(n,x,y,r,current=false)=>{
+ const [word,color,parts]=marks[n];
+ return '<circle cx="'+x+'" cy="'+y+'" r="'+(r+2)+'" fill="#'+color+'" stroke="'+(current?'#df5621':'#d7a154')+'" stroke-width="'+(current?6:2)+'"/>'+parts.map(seq=>'<polyline fill="none" stroke="#fff2bf" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+r*.119+'" points="'+seq.map(([a,b])=>(x+a*r*.81)+','+(y-b*r*.81)).join(' ')+'"/>').join('');
+};
+el('legend').innerHTML=[['Sound','Follow the red mast to Seedfall and the high road.'],['Wood','Follow the green tree to the Walking Wood.'],['Slip','A ring and two bars point to a striped water exit.']].map(([n,t])=>'<svg viewBox="0 0 44 44" aria-hidden="true">'+glyph(n,22,22,18)+'</svg><p>'+t+'</p>').join('');
+for(const menu of ['from','to'])for(const n of keys)el(menu).add(new Option(title(n),n));
+function setTrip(a,b){
+ if(a===b){if(a===start)a=end;else b=start}
+ start=a;end=b;idx=0;mode='view';show();
+}
+function show(){
+ const [distance,path]=trips[start+'-'+end];
+ const here=path[idx],go=path[idx+1],last=idx===path.length-1;
+ el('from').value=start;el('to').value=end;
+ el('measure').textContent=Math.round(distance)+' m  ·  '+(path.length-1)+' '+(path.length===2?'link':'links');
+ const seconds=Math.round(distance/2);
+ el('time').textContent=Math.floor(seconds/60)+' min '+(seconds%60)+' s';
+ let svg=links.map(([a,b])=>'<path stroke="#9aafa0" stroke-width="5" fill="none" d="M'+pos[a].join(' ')+'L'+pos[b].join(' ')+'"/>').join('');
+ svg+='<polyline points="'+path.map(n=>pos[n].join(',')).join(' ')+'" fill="none" stroke="#be4e22" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>';
+ for(const n of keys){
+  const [x,y]=pos[n];
+  svg+='<g data-id="'+n+'" tabindex="0" role="button" aria-label="Go to '+title(n)+'">'+glyph(n,x,y,21,n===here)+'<text x="'+x+'" y="'+(y+45)+'">'+n+'</text></g>';
+ }
+ el('plan').innerHTML=svg;
+ el('stops').replaceChildren();
+ path.forEach((n,i)=>{
+  const b=document.createElement('button');b.textContent=title(n);b.setAttribute('aria-pressed',String(i===idx));
+  b.onclick=()=>{idx=i;show()};el('stops').append(b)
+ });
+ if(!exits[here])mode='view';
+ for(const m of ['view','dial','read','old']){
+  el(m).disabled=m!=='view'&&!exits[here];el(m).setAttribute('aria-pressed',String(m===mode));
+ }
+ el('prev').disabled=idx===0;el('next').disabled=last;
+ el('progress').textContent=(idx+1)+' / '+path.length+'   ·   '+(last?'Arrival':title(here));
+ const leg=last?path[idx-1]+'-'+here:here+'-'+go;
+ el('photo').src=({view:'Leaving/'+leg,dial:'Saved/Dial'+here,read:'Saved/Read'+here,old:'Base/Dial'+here})[mode]+'.jpg';
+ el('photo').alt=(mode==='view'?'Path from '+leg.replace('-',' to '):mode+' at '+here);
+ el('word').textContent=marks[here][0]+(slips.includes(here)?'   ·   Water exit':'');
+ el('place').textContent=last?title(here):title(here)+' → '+title(go);
+ let note=last?'You’ve reached the final landing. Reverse the route to follow it back.':'Walk '+Math.round(links.find(([a,b])=>(a===here&&b===go)||(b===here&&a===go))[2])+' m to '+title(go)+'. ';
+ if(!last&&exits[here]){
+  const choices=['Sound','Wood'].filter(n=>exits[here][n]===go);
+  note+=choices.length?'Take the path marked with '+choices.map(n=>n==='Sound'?'the red mast':'the green tree').join(' and ')+'.':'Match the symbol beside the arrow to the centre of the next compass.';
+ }else if(!last)note+='The first compass is at '+title(go)+'.';
+ if(mode==='view'&&last)note+=' This photograph looks along the last approach.';
+ if(mode==='old')note+=' This is the original deck before the inlay.';
+ el('info').textContent=note;
+}
+function pick(e){
+ const g=e.target.closest('g[data-id]');if(!g)return;
+ const dest=g.dataset.id;if(dest===start)setTrip(end,start);else setTrip(start,dest)
+}
+el('plan').onclick=pick;el('plan').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();pick(e)}};
+el('from').onchange=e=>setTrip(e.target.value,end);el('to').onchange=e=>setTrip(start,e.target.value);
+el('swap').onclick=()=>setTrip(end,start);
+el('prev').onclick=()=>{if(idx>0){idx--;show()}};
+el('next').onclick=()=>{if(!el('next').disabled){idx++;show()}};
+for(const m of ['view','dial','read','old'])el(m).onclick=()=>{mode=m;show()};
+show();
+</script></html>
