@@ -1,0 +1,100 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Meridian/Output/";
+var district="Sound - Meridian walks";
+var dst="Assets/Nightjar/Keelhouse/Meridian";
+var store=scene.GetRootGameObjects().SingleOrDefault(g=>g.name==district);
+bool write=false;
+bool check=false;
+if((store!=null)!=check)return "Unexpected scene";
+var specs=System.IO.File.ReadAllLines(dir+"Specs.tsv").Select(s=>s.Split('\t')).ToArray();
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var src=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/Sound CROWN stair frames.asset");
+if(!mat||!src||src.GetVertexBufferStride(0)!=28||specs.Length%2!=0||specs.Length<18)return "Inputs";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var meshes=new List<Mesh>();
+var made=new List<GameObject>();
+GameObject Make(string name,Transform parent){
+ var g=write?new GameObject(name):EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+ if(!write)made.Add(g);
+ g.transform.SetParent(parent,false);return g;
+}
+var report=new List<string>();bool saved=false;
+try{
+ foreach(var row in specs){
+  int nv=int.Parse(row[5]),nt=int.Parse(row[6])*3;
+  var raw=System.IO.File.ReadAllBytes(dir+row[0]+".bin");
+  using(var sha=System.Security.Cryptography.SHA256.Create()){
+   if(raw.Length!=nv*28+nt*2||BitConverter.ToString(sha.ComputeHash(raw)).Replace("-","").ToLowerInvariant()!=row[7])return "Hash "+row[0];
+  }
+  var m=new Mesh{name=row[0]};meshes.Add(m);
+  m.SetVertexBufferParams(nv,src.GetVertexAttributes());m.SetVertexBufferData(raw,0,0,nv*28);
+  m.SetIndexBufferParams(nt,UnityEngine.Rendering.IndexFormat.UInt16);m.SetIndexBufferData(raw,nv*28,0,nt*2);
+  m.subMeshCount=1;m.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,nt,MeshTopology.Triangles));m.RecalculateBounds();
+ }
+ var contact=new Mesh{name="Meridian deck and rails"};meshes.Add(contact);
+ using(var f=new System.IO.BinaryReader(System.IO.File.OpenRead(dir+"Surface.bin"))){
+  var pts=new List<Vector3>();
+  while(f.BaseStream.Position<f.BaseStream.Length)pts.Add(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+  if(pts.Count>65530)contact.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+  contact.vertices=pts.ToArray();contact.triangles=Enumerable.Range(0,pts.Count).ToArray();contact.RecalculateBounds();
+ }
+ if(!check){
+  store=Make(district,null);
+  for(int i=0;i<specs.Length/2;i++){
+   var g=Make(specs[i][0],store.transform);g.transform.localPosition=V(specs[i],2);
+   var r=new Renderer[2];
+   for(int k=0;k<2;k++){
+    var child=k==0?g:Make("Distant profile",g.transform);
+    child.AddComponent<MeshFilter>().sharedMesh=meshes[i+specs.Length/2*k];var mr=child.AddComponent<MeshRenderer>();
+    mr.sharedMaterial=mat;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    mr.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+    r[k]=mr;
+   }
+   var lod=g.AddComponent<LODGroup>();var b=meshes[i].bounds;
+   lod.size=Mathf.Max(b.size.x,b.size.y,b.size.z);lod.localReferencePoint=b.center;
+   lod.SetLODs(new[]{new LOD(Mathf.Min(.9f,lod.size/(i>=38?110f:326f)),new[]{r[0]}),new LOD(0,new[]{r[1]})});
+  }
+  var deck=Make("Meridian traffic deck",store.transform);
+  deck.AddComponent<MeshCollider>().sharedMesh=contact;
+
+ }
+ var lines=System.IO.File.ReadAllLines(dir+"Samples.tsv").Select(l=>l.Split('\t')).ToArray();
+ var mc=store.GetComponentInChildren<MeshCollider>();
+ var original=new List<string>();var after=new List<string>();
+ var result=new List<string>();
+ void Walk(bool installed){
+  if(!check){store.SetActive(installed);Physics.SyncTransforms();}
+  var log=installed?after:original;
+  float last=0;string key="";int gaps=0,steps=0,obstruct=0;float high=0;
+  foreach(var a in lines){
+   var p=V(a,1);var label=a[0];
+   if(!Physics.Raycast(p+Vector3.up*.357f,Vector3.down,out var h,.719f,-1,QueryTriggerInteraction.Ignore)||h.normal.y<.8f){
+    log.Add(label+"\tmissing\t"+p.ToString("F2")+"\t"+(h.collider?h.collider.name:"none"));gaps++;key="";continue;
+   }
+   var dh=key==label?Mathf.Abs(h.point.y-last):0;key=label;last=h.point.y;high=Mathf.Max(high,dh);
+   if(dh>.105f){steps++;log.Add(label+"\tstep\t"+p.ToString("F2")+"\t"+h.collider.name+" "+dh);}
+   if(Physics.CheckCapsule(h.point+.475f*Vector3.up,h.point+1.94f*Vector3.up,.36f,-1,QueryTriggerInteraction.Ignore)){
+    foreach(var c in Physics.OverlapCapsule(h.point+.475f*Vector3.up,h.point+1.94f*Vector3.up,.36f,-1,QueryTriggerInteraction.Ignore)){
+     log.Add(label+"\tblocked\t"+p.ToString("F2")+"\t"+c.name);obstruct++;
+    }
+   }
+  }
+  var phase=!installed?"Original":check?"Saved":write?"Installation":"Preview";
+  result.Add(phase+" "+lines.Length+" positions, "+gaps+" missed, "+steps+" steps, max "+high+", "+obstruct+" obstructions");
+  System.IO.File.WriteAllLines(dir+phase+".txt",log);
+ }
+ if(!check)Walk(false);
+ Walk(true);
+ var added=after.Except(original).ToList();
+ if(!check)result.Add(added.Count+" new flags");
+ result.Add(after.Count(t=>t.Contains(mc.name)&&t.Contains("\tblocked\t"))+" blocked by new geometry, "+after.Count(t=>t.StartsWith("Through "))+" through and "+after.Count(t=>t.StartsWith("Door "))+" doorway flags");
+ System.IO.File.WriteAllLines(dir+(check?"Saved":"Trial")+"Report.txt",result);
+ // PHASE
+ return new{result,examples=added.Take(3).ToArray(),scene.isDirty};
+}finally{
+ if(write&&!saved&&store)UnityEngine.Object.DestroyImmediate(store);
+ foreach(var g in made)if(g)UnityEngine.Object.DestroyImmediate(g);
+ foreach(var m in meshes)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

@@ -1,0 +1,79 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+
+var root="Tools/Meridian/Output/";
+System.IO.Directory.CreateDirectory(root);
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+var ends=new List<string>();
+foreach(var o in new[]{P(202,25,-3345),P(875,25,-3345),P(87,2,68),P(207,11,160),P(899,49,620)}){
+ for(int k=-100;k<=100;k++){
+ var p=o+Vector3.right*k*.06f+Vector3.back*.65f;
+ var hit=Physics.RaycastAll(p+Vector3.up*.57f,Vector3.down,1.1f,-1,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.8f).Select(h=>h.collider.name);
+ ends.Add(o.x+" "+o.z+"\t"+k+"\t"+string.Join(";",hit));
+ }
+}
+System.IO.File.WriteAllLines(root+"Ends.tsv",ends);
+var outer=new List<string>();
+var rows=new List<string>();var edges=new List<string>();var sight=new List<string>();
+Physics.SyncTransforms();
+string Num(float f)=>f.ToString("F3",System.Globalization.CultureInfo.InvariantCulture);
+void Road(string label,float width,params Vector3[] ps){
+ for(int i=0;i+1<ps.Length;i++){
+  var a=ps[i];var b=ps[i+1];var dir=Vector3.ProjectOnPlane(b-a,Vector3.up);var run=dir.magnitude;dir=dir.normalized;
+  bool Flat(Vector3 v)=>width>=9&&new[]{160f,-1720,-2040,2230,620,1010}.Contains(v.z);
+  float start=Flat(a)?16:0,end=Flat(b)?16:0;
+  var x=Vector3.Cross(Vector3.up,dir);
+  var n=Mathf.CeilToInt(run/.35f);int blocked=0,miss=0;
+  for(int k=0;k<=n;k++){
+   float d=k*run/n;
+   var p=a+dir*d+Vector3.up*((b.y-a.y)*Mathf.Clamp01((d-start)/(run-start-end)));
+   string key=label+"\t"+i+"\t"+Num(d)+"\t";
+   int free=0;int present=0;
+   for(int j=-4;j<=4;j++){
+    var o=p+x*(width*.5f-.59f)*j/4;
+    if(Physics.Raycast(o+Vector3.up*.39f,Vector3.down,out var h,.8f,-1,QueryTriggerInteraction.Ignore)&&h.normal.y>.81f){
+     present++;
+     if(!Physics.CheckCapsule(h.point+.52f*Vector3.up,h.point+1.93f*Vector3.up,.325f,-1,QueryTriggerInteraction.Ignore))free++;
+    }
+   }
+   if(free==0)blocked++;
+   if(present==0)miss++;
+   if(free<9)rows.Add(key+present+"\t"+free+"\t"+p.ToString("F2"));
+   foreach(var s in new[]{-1,1}){
+    var o=p+x*(width*.5f-.18f)*s;
+    {var outward=Physics.RaycastAll(o+x*s*1.83f+Vector3.up*1.7f,Vector3.down,3.4f,-1,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.8f).Select(h=>h.collider.name).Distinct();
+    var bars=Physics.OverlapBox(o+x*s*.55f+Vector3.up*.8f,P(.75f,.75f,.24f),Quaternion.LookRotation(dir),-1,QueryTriggerInteraction.Ignore).Select(c=>c.name).Distinct();
+    if(bars.Any()||outward.Any())outer.Add(key+s+"\t"+string.Join(";",outward)+"\t"+string.Join(";",bars));}
+    {
+    var outward=Physics.RaycastAll(o+x*s*.79f+Vector3.up*.76f,Vector3.down,1.6f,-1,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.8f).Select(h=>h.collider.name).Distinct();
+    var bars=Physics.OverlapBox(o+x*s*.1f+Vector3.up*.8f,P(.41f,.36f,.21f),Quaternion.LookRotation(dir),-1,QueryTriggerInteraction.Ignore).Select(c=>c.name).Distinct();
+    if(bars.Any()||outward.Any())edges.Add(key+s+"\t"+string.Join(";",outward)+"\t"+string.Join(";",bars));}
+   }
+  }
+  sight.Add(label+"\t"+i+"\t"+Num(run)+"\t"+n+"\t"+miss+"\t"+blocked);
+ }
+}
+Vector3 p0=P(207,11,160),south=P(207,213,-2040),east=P(899,213,-2040),
+                north=P(244,168,2230),ne=P(899,168,2230),fork=P(207,92,-1720),p1=P(899,49,620);
+            Road("Orchard sill",3.6f,P(87,.018f,44),P(87,1.45f,48.65f),P(87,1.45f,51),P(87,2,68));
+            Road("Seed run",9,P(87,2,68),P(87,6,160),p0);
+            Road("West lock",12,p0,P(207,13,-102),P(197,25,-424),P(165,25,-887),P(165,51,-1300),fork,south);
+            Road("Towpath",11,south,P(196,111,-2310),P(202,35,-2770),P(202,25,-3110),P(202,25,-3345));
+            Road("Crossing",18,south,P(445,280,-2040),P(615,280,-2040),east);
+            Road("Harbour arm",12,east,P(895,83,-2450),P(879,37,-2910),P(875,25,-3345));
+            Road("East lock",14,east,P(902,54,-1620),P(879,20,-960),P(840,20,-370),P(879,48,325),p1);
+            Road("Spring arcade",13,p1,P(939,78,1140),P(934,101,1530),ne);
+            Road("Intake",17,ne,north);
+            Road("Gauge walk",14,north,P(185,92,1620),P(106,56,1190),P(91,27,650),p0);
+            Road("Inside neck",13,p0,P(491,44,294),p1);
+            Road("Head reach",12,north,P(280,150,2670),P(280,150,2892),P(774,150,2892),P(774,150,2680),ne);
+            Vector3 top=P(455,932,1010);
+            Road("Crown incline",22,fork,P(302,92,-1720),P(262,267,-1100),P(258,429,-519),P(285,619,90),P(350,789,605),top);
+            Road("Upper works",23,top,P(461,993,1480),P(410,988,1920),P(407,928,2223),P(393,792,2650),P(466,707,2960));
+
+System.IO.File.WriteAllLines(root+"Outer.tsv",outer);
+System.IO.File.WriteAllLines(root+"Roads.tsv",sight);
+System.IO.File.WriteAllLines(root+"Flags.tsv",rows);
+System.IO.File.WriteAllLines(root+"Edges.tsv",edges);
+return new{scene.isDirty,sight.Count,ends=edges.Count,issues=rows.Count};

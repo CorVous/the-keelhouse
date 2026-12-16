@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Meridian charts · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11293c;color:#fff1d4;font:16px/1.53 system-ui}main{max-width:1080px;padding:20px 3vw;margin:auto}
+h1,h2{font:normal clamp(2rem,5vw,3.5rem) Georgia;margin:.4em 0 .18em}h2{font-size:1.72rem}small{color:#f4bf77;letter-spacing:.14em;text-transform:uppercase}p{max-width:80ch;color:#d3e1d9;margin:.5em 0 1.1em}
+button,select{background:#184247;border:1px solid #608783;color:inherit;border-radius:5px;font:inherit;padding:.45em .75em;cursor:pointer}button:hover,button[aria-pressed=true]{color:#132e31;background:#ffc682}
+nav,header,footer{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}header,footer{border-block-end:1px solid #537573;padding:.65em 0}footer{border-block:1px solid #537573;margin:1em 0}
+figure{margin:14px 0;position:relative}img{width:100%;height:auto;display:block;border-radius:5px}#after{position:absolute;inset:0}#line{width:2px;height:100%;position:absolute;top:0;background:#ffe0a1;left:100%;pointer-events:none}
+input{width:100%;accent-color:#e98a4a;cursor:ew-resize}section{display:grid;grid-template-columns:2fr 1fr;gap:2em}svg{width:100%;background:#f5e4bd;border-radius:5px;margin-top:16px}a{color:#f3c17e}#blurb{min-height:3em}button:disabled{opacity:.45}
+@media(max-width:660px){section{display:block}nav select{width:100%}nav{gap:5px}button{padding:.4em .6em}}
+#roads{background:#183e49}#roads g{cursor:pointer}#roads g:hover text,#roads g:focus text{fill:white}.sign{display:inline-block;width:5rem;vertical-align:middle;background:none;margin:0}#alphabet{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}#alphabet button{display:flex;justify-content:space-between;align-items:center;text-align:left;flex-wrap:wrap}#legend{min-height:4em}
+@media(max-width:660px){#alphabet{grid-template-columns:1fr}}
+</style>
+<main><header><small>Keelhouse &nbsp; / &nbsp; Sound</small><small>Field book &nbsp; · &nbsp; 09</small></header>
+<h1>The Meridian charts</h1>
+<p>Stand with your feet on the gold ring. The red dots are other junctions, and the little word on the right is the name of this one. Follow a matching name on the road to find your way back.</p>
+<nav><button id="prev">←</button><select id="place" aria-label="View"></select><button id="next">→</button><span><button id="old">Before</button> <button id="new">Now</button></span></nav>
+<figure><img width="896" height="560" id="before" alt="Original crossing site" src="Before/Gauge chart.jpg"><img width="896" height="560" id="after" alt="Gauge junction" src="Saved/Gauge chart.jpg"><div id="line"></div></figure>
+<input type="range" min="0" max="100" value="100" id="slider" aria-label="Reveal the new scene">
+<p id="blurb" aria-live="polite"></p>
+
+
+<nav id="stops" aria-label="Quick views"></nav>
+
+<section><div><h2>Read the road</h2>
+<p>These are the marks cast into the deck. Choose one to see that junction. The gold arrows give the direction to take. The diagram compresses long stretches of water, so use it to count turns.</p>
+<div id="alphabet">@signs@</div>
+<p id="legend"></p>
+<p>At the end of the Orchard road the map is just beyond the old striped signpost. To reach the White Forest, look for the two short lamps beside the Pools and Clay gates on East Lock.</p>
+<a href="Notes.txt">Route checks and limitations</a>
+</div><div><h2>Lower roads</h2>@chart@</div></section>
+<footer><small>Fifty paired views from Unity</small><small>Keelhouse · Local copy</small></footer></main>
+<script>
+const data=[
+@rows@];
+const el=k=>document.getElementById(k),sel=el('place'),slider=el('slider');
+data.forEach(([key,title],n)=>sel.add(new Option(String(n+1).padStart(2,'0')+'  ·  '+title,n)));
+let i=0;
+function split(x){slider.value=x;el('after').style.clipPath='inset(0 '+(100-x)+'% 0 0)';el('line').style.left=x+'%';el('line').style.display=(x==0||x==100)?'none':'block';el('old').setAttribute('aria-pressed',x==0);el('new').setAttribute('aria-pressed',x==100)}
+function show(n){i=(n+data.length)%data.length;sel.value=i;let [key,title,copy]=data[i];el('before').src='Before/'+key+'.jpg';el('after').src='Saved/'+key+'.jpg';el('after').alt=title;el('blurb').textContent=copy}
+el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1);sel.onchange=()=>show(Number(sel.value));el('old').onclick=()=>split(0);el('new').onclick=()=>split(100);slider.oninput=()=>split(Number(slider.value));for(let k of ['Seed chart','Comb letters','Orchard plan','Pools gate','Slings','Tube']){let n=data.findIndex(row=>row[0]===k);let b=document.createElement('button');b.textContent=data[n][1];b.onclick=()=>show(n);el('stops').appendChild(b)}
+function go(id){show(data.findIndex(r=>r[0]===id));split(100);document.querySelector('nav').scrollIntoView({block:'start'})}
+show(0);split(100);
+</script></html>

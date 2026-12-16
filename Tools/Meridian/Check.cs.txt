@@ -1,0 +1,19 @@
+if(wall!=117010||failure!=0||checks.Count!=0||openings!=9933||bases!=29030||holes!=0||worst>.01f||lines.Length!=425652||specs.Length!=94||after.Any(t=>t.StartsWith("Through ")||t.StartsWith("Door ")||t.Contains("\tmissing\t")||(t.Contains(mc.name)&&t.Contains("\tblocked\t"))))return result;
+ var levels=store.GetComponentsInChildren<LODGroup>();
+ if(levels.Length!=47||store.GetComponentsInChildren<MeshCollider>().Length!=1)return "Layout";
+ for(int i=0;i<47;i++){
+  var g=store.transform.GetChild(i);var pair=g.GetComponent<LODGroup>().GetLODs();
+  if(pair.Length!=2||pair[1].screenRelativeTransitionHeight!=0)return "Distance";
+  for(int j=0;j<2;j++){
+   var r=pair[j].renderers.Single();var m=r.GetComponent<MeshFilter>().sharedMesh;var source=meshes[i+47*j];
+   if(!r.enabled||r.sharedMaterial!=mat||!AssetDatabase.Contains(m)||m.name!=source.name||r.transform.position!=store.transform.TransformPoint(V(specs[i],2))||!m.triangles.SequenceEqual(source.triangles)||!m.vertices.SequenceEqual(source.vertices)||!m.colors32.SequenceEqual(source.colors32)||!m.normals.SequenceEqual(source.normals))return "Mismatch "+m.name;
+  }
+ }
+ var walk=store.GetComponentInChildren<MeshCollider>().sharedMesh;
+ if(!AssetDatabase.Contains(walk)||!walk.triangles.SequenceEqual(contact.triangles)||!walk.vertices.SequenceEqual(contact.vertices))return "Walking mesh";
+
+ if(Vector3.Distance(store.transform.position,Vector3.zero)>.001f)return "Anchor";
+ result.Add("All 94 meshes, deck and rail collider and 47 near/far pairs verified.");
+
+System.IO.File.WriteAllLines(dir+"Verified.txt",result);
+
