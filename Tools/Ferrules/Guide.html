@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The acorn gate</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;margin:auto;background:#102c32;color:#fff4da}main{margin:auto;width:min(1120px,94vw);padding:26px 0}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{color:#9ddac8;letter-spacing:.15em;border-bottom:1px solid #679797;padding-bottom:12px;font-size:13px}h1,h2{font:400 clamp(32px,6vw,60px) Georgia;margin:.38em 0 .22em}h2{font-size:24px}button,select{color:#fff0d1;background:#1c454b;border:1px solid #58868b;padding:7px 13px;border-radius:5px;cursor:pointer;font:inherit}button:hover,button[aria-pressed=true]{color:#112f30;background:#ffc06f}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 20px}article{background:#183b40;border-top:3px solid #e8a959;padding:4px 16px 12px}article p{margin:.5em 0;color:#deeee7}figure{position:relative;margin:14px 0 4px}img{display:block;width:100%;height:auto;border-radius:5px}#after,#marker{position:absolute;top:0;left:0}#marker{background:#f3c27b;width:2px;height:100%}input{width:100%;accent-color:#ffa352}footer{border-top:1px solid #679797;margin:18px 0;padding:12px 0;font-size:14px;color:#b9d4d3}a{color:#ffca82}small{color:#aff3de}p{max-width:88ch}@media(max-width:680px){section{grid-template-columns:1fr}select{max-width:74vw}button{padding:6px}article{font-size:15px}article h2{font-size:21px}}
+</style>
+<main><header><span>KEELHOUSE &nbsp; / &nbsp; FIRST SOIL</span><span>16 DEC 2026</span></header>
+<h1>The acorn gate</h1>
+<section>
+<article><h2>Walking Wood</h2><p>The two acorns mark the way into the trees. Follow the rail to see how the new posts carry both bars past the stone edge.</p></article>
+<article><h2>Bird and Crab</h2><p>Look along the grain. Each ramp begins at a brass line across the end of the old walk, leaving the animal trail signs clear.</p></article>
+<article><h2>At the water</h2><p>The striped slipways turn downhill more gradually. The plots below show how far a Unity controller moved vertically at each increment.</p></article>
+</section>
+<nav><button id="prev" aria-label="Previous view">←</button><select id="pick" aria-label="Camera"></select><button id="next" aria-label="Next view">→</button><small id="counter"></small><span><button id="old">Before</button> <button id="now">After</button></span></nav>
+<figure><img id="before" alt="Original surface" width="1280" height="720"><img id="after" alt="Updated surface" width="1280" height="720"><div id="marker"></div></figure>
+<input id="slider" type="range" min="0" max="100" value="100" aria-label="Reveal updated view">
+<p id="caption" aria-live="polite"></p><nav id="jumps"></nav>
+<article style="margin:18px 0;padding-bottom:16px"><h2 id="trace"></h2>
+<div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><span style="color:#ffaf64">● Before</span><span style="color:#87e5d0">● After</span><span id="peak"></span></div>
+<svg viewBox="0 0 860 158" role="img" aria-label="Vertical movement in millimetres at each walking increment" style="display:block;width:100%;margin:12px 0 4px">
+<path d="M60 12H840M60 74H840M60 136H840" fill="none" stroke="#578283" stroke-dasharray="3 6"/>
+<g fill="#b9d4d3" font-size="14"><text id="hi" x="1" y="17"></text><text x="25" y="79">0</text><text id="lo" x="1" y="141"></text></g>
+<path id="oldpath" fill="none" stroke="#ffaf64" stroke-width="3" stroke-linejoin="round"/>
+<path id="newpath" fill="none" stroke="#87e5d0" stroke-width="2.3" stroke-linejoin="round"/>
+</svg><small>Each trace follows one walk from left to right. Positive values mean uphill. The vertical scale adjusts to the route. Each target increment is at most 48 mm. The highlighted peak is the largest change between consecutive vertical movements.</small></article>
+<footer>Local Unity comparison · 14 pairs of views from the same camera positions. Headset testing remains open. <a href="Notes.txt">Read the test notes</a></footer>
+</main><script>
+const traces=@traces@, views=@rows@, el=id=>document.getElementById(id);
+let idx=0;
+function reveal(value){
+ el('after').style.clipPath='inset(0 '+(100-value)+'% 0 0)';
+ el('slider').value=value;
+ el('old').setAttribute('aria-pressed',value===0);
+ el('now').setAttribute('aria-pressed',value===100);
+ el('marker').style.left=value+'%';
+}
+function go(i){
+ idx=(i+views.length)%views.length;
+ const [key,title,note]=views[idx];
+ el('pick').selectedIndex=idx;el('counter').textContent=(idx+1)+' / '+views.length;
+ el('before').src='Before/'+key+'.jpg';el('after').src='After/'+key+'.jpg';
+ el('caption').textContent=note;
+ const [walk,a,b]=traces[views[idx][3]];
+ const limit=Math.max(5,Math.ceil(Math.max(...a.map(Math.abs),...b.map(Math.abs))/5)*5);
+ const plot=ys=>ys.map((v,j)=>(j?'L':'M')+(60+780*j/(ys.length-1)).toFixed(1)+' '+(74-62*v/limit).toFixed(1)).join('');
+ const peak=ys=>Math.max(...ys.slice(1).map((y,k)=>Math.abs(y-ys[k]))).toFixed(1);
+ el('trace').textContent=walk;
+ el('oldpath').setAttribute('d',plot(a));el('newpath').setAttribute('d',plot(b));
+ el('hi').textContent='+'+limit;el('lo').textContent='−'+limit;
+ el('peak').textContent='Peak change from '+peak(a)+' mm to '+peak(b)+' mm';
+}
+views.forEach(([key,title],i)=>el('pick').add(new Option(title,i)));
+for(const [label,n] of [['Gate',0],['Bird',4],['Crab',7],['Nest',9],['Swim ramp',12]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>go(n);el('jumps').appendChild(b);
+}
+el('slider').oninput=()=>reveal(+el('slider').value);
+el('old').onclick=()=>reveal(0);el('now').onclick=()=>reveal(100);
+el('pick').onchange=()=>go(el('pick').selectedIndex);
+el('prev').onclick=()=>go(idx-1);el('next').onclick=()=>go(idx+1);
+document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft')go(idx-1);if(e.key==='ArrowRight')go(idx+1)};
+go(0);reveal(100);
+</script></html>

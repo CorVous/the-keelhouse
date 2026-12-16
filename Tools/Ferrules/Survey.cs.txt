@@ -1,0 +1,45 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Ferrules/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var spots=new[]{new Vector3(742.12f,.62f,-574),new Vector3(690.79f,.64f,-593.5f),new Vector3(683.06f,.64f,-522.52f),new Vector3(369.09f,.92f,-551.82f)};
+var cat=new List<string>();
+foreach(var c in roots.SelectMany(g=>g.GetComponentsInChildren<Component>(true)).Where(t=>t is MeshCollider||t is MeshFilter)){
+ var b=c is MeshCollider?((MeshCollider)c).bounds:c.GetComponent<Renderer>()?.bounds??new Bounds();
+ if(!spots.Any(p=>b.SqrDistance(p)<4f))continue;
+ var m=c is MeshCollider?((MeshCollider)c).sharedMesh:((MeshFilter)c).sharedMesh;
+ if(!m||m.vertexCount>150000)continue;
+ var v=m.vertices;var ts=m.triangles;var mat=c.transform.localToWorldMatrix;
+ if(!v.Any(z=>spots.Any(p=>(mat.MultiplyPoint3x4(z)-p).sqrMagnitude<13f)))continue;
+ cat.Add(string.Join("\t",cat.Count,c is MeshCollider?"C":"V",c.name,c.transform.parent?.name,m.name,AssetDatabase.GetAssetPath(m),v.Length,ts.Length,c.transform.position.ToString("F2"),string.Join(" ",m.GetVertexAttributes().Select(x=>x.attribute.ToString()+x.dimension))));
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(outdir+(cat.Count-1)+".mesh"))){
+  f.Write(v.Length);f.Write(ts.Length);
+  foreach(var pt in v){var a=mat.MultiplyPoint3x4(pt);f.Write(a.x);f.Write(a.y);f.Write(a.z);}
+  foreach(var j in ts)f.Write(j);
+ }
+}
+System.IO.File.WriteAllLines("Tools/Ferrules/Inventory.tsv",cat);
+var phase="Before";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Ferrules/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Ferrules",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{cat.Count,scene.isDirty};

@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Ferrules/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var cat=System.IO.File.ReadAllLines("Tools/Ferrules/Inventory.tsv").Take(44).ToList();
+var holders=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var cols=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+foreach(var c in cols.Where(c=>c.name.StartsWith("Striped return ")&&c.transform.root.name=="First Soil - Western beds").OrderBy(c=>c.name)){
+ foreach(var m in new[]{c.GetComponent<MeshFilter>().sharedMesh,c.sharedMesh})
+ cat.Add(string.Join("\t",cat.Count,m==c.sharedMesh?"C":"V",c.name,c.transform.parent.name,m.name,AssetDatabase.GetAssetPath(m),m.vertexCount,m.triangles.Length,c.transform.position.ToString("F2"),string.Join(" ",m.GetVertexAttributes().Select(x=>x.attribute.ToString()+x.dimension))));
+}
+foreach(var line in cat){
+ var r=line.Split('\t');int i=int.Parse(r[0]);
+ if(i<44&&!new[]{6,7,8,21,22,23,24,25,26,27,35,36,37}.Contains(i))continue;
+ Component h=r[1]=="C"?(Component)cols.Single(c=>c.name==r[2]&&c.sharedMesh.name==r[4]):holders.Single(c=>c.name==r[2]&&c.transform.parent.name==r[3]&&c.sharedMesh.name==r[4]);
+ var m=h is MeshFilter?((MeshFilter)h).sharedMesh:((MeshCollider)h).sharedMesh;
+ if(m.subMeshCount!=1||h.transform.rotation!=Quaternion.identity||h.transform.lossyScale!=Vector3.one)return "Transform "+i;
+ var vs=m.vertices;var ns=m.normals;var cs=m.colors32;var uv=new List<Vector4>();m.GetUVs(3,uv);
+ using(var bw=new System.IO.BinaryWriter(System.IO.File.Create(outdir+i+".raw"))){
+  var ts=m.triangles;bw.Write(vs.Length);bw.Write(ts.Length);
+  for(int j=0;j<vs.Length;j++){
+   var v=h.transform.TransformPoint(vs[j]);var n=ns.Length==0?Vector3.up:ns[j];var c=cs.Length==0?new Color32():cs[j];var u=uv.Count==0?Vector4.zero:uv[j];
+   bw.Write(v.x);bw.Write(v.y);bw.Write(v.z);bw.Write(n.x);bw.Write(n.y);bw.Write(n.z);
+   bw.Write(c.r);bw.Write(c.g);bw.Write(c.b);bw.Write(c.a);bw.Write(u.x);bw.Write(u.y);bw.Write(u.z);bw.Write(u.w);
+  }
+  foreach(int j in ts)bw.Write(j);
+ }
+}
+System.IO.File.WriteAllLines("Tools/Ferrules/Inputs.tsv",cat);
+return new{cat.Count,scene.isDirty};
