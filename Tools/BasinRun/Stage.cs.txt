@@ -1,0 +1,77 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/BasinRun/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var path="Assets/Scenes/Keelhouse Trials.unity";
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(path,outdir+"Before.unity");
+var trial=UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path,UnityEditor.SceneManagement.OpenSceneMode.Additive);
+try{
+var trRoots=trial.GetRootGameObjects();
+var objects=trRoots.SelectMany(o=>o.GetComponentsInChildren<Transform>(true)).ToArray();
+var water=objects.Select(t=>t.GetComponent<Nightjar.KeelTide>()).Where(t=>t).Single();
+
+string phase="@PHASE@";
+bool save=phase=="Fit",read=phase=="Saved";
+string boatName="The proving basin",dir="Assets/Nightjar/Keelhouse/Trials/";
+if(read!=trRoots.Any(o=>o.name==boatName)||(!read&&!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(path))))return "Trial version";
+if(!UnityEngine.SceneManagement.SceneManager.SetActiveScene(trial))return "Trial activation";
+var mainBoat=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelCrossing>()).Single();
+var paint=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Transit/Rope walk.mat");
+var wet=read?AssetDatabase.LoadAssetAtPath<Material>(dir+"Run water.mat"):new Material(objects.First(o=>o.name=="Swim basin 2").GetComponent<MeshRenderer>().sharedMaterial);
+// GEOMETRY
+var eye=Quaternion.identity;
+var yaw=Quaternion.Euler(0,90,0);
+var west=P(102,.572f,-68);
+float runLength=Vector3.Distance(mainBoat.piers[0],mainBoat.piers[1])*16f/88;
+var east=west+Vector3.right*(runLength+14.068f);
+var root=read?trRoots.Single(o=>o.name==boatName).transform:Child(null,boatName,Vector3.zero,eye);
+if(root.gameObject.scene!=trial)return "Cross-scene";
+var stats=new List<string>();
+var district=root;
+var benchList=new List<Nightjar.KeelPassenger>();
+var launchSet=new Transform[2];var locks=new Transform[4];var barriers=new Transform[4];var engines=new AudioSource[2];var wheels=new Transform[2];var points=new Vector3[4];
+var tide=water;
+Nightjar.KeelCrossing driver=null;
+try{
+if(!read){
+ // BUILD
+ if(save){
+  var meshFile=dir+"Proof dock.asset";var matFile=dir+"Run water.mat";
+  if(System.IO.File.Exists(meshFile)||System.IO.File.Exists(matFile))return "Already exported";
+  AssetDatabase.StartAssetEditing();
+  try{
+   AssetDatabase.CreateAsset(pieces[0],meshFile);
+   foreach(var m in pieces.Skip(1))AssetDatabase.AddObjectToAsset(m,meshFile);
+   AssetDatabase.CreateAsset(wet,matFile);
+   foreach(var m in pieces)EditorUtility.SetDirty(m);
+   AssetDatabase.SaveAssetIfDirty(pieces[0]);AssetDatabase.SaveAssetIfDirty(wet);
+  }finally{AssetDatabase.StopAssetEditing();}
+  if(pieces.Any(m=>!AssetDatabase.Contains(m)))return "Asset error";
+  // BIND
+ }
+}else{
+ driver=root.GetComponent<Nightjar.KeelCrossing>();
+ launchSet=driver.launches;barriers=driver.bars;locks=driver.shores;engines=driver.winches;wheels=driver.drums;points=driver.piers;
+}
+Physics.SyncTransforms();
+// CHECK
+// CAMERA
+if(save){
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(trial);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(trial,outdir+"Fitted.unity",true))return "Copy failed";
+}
+System.IO.File.WriteAllLines(outdir+phase+".txt",stats);
+return new{phase,trial.isDirty,stats=stats.Take(9).ToArray(),n=pieces.Count,main=scene.isDirty};
+}finally{
+ if(!read){
+  foreach(var m in pieces)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+  if(wet&&!AssetDatabase.Contains(wet))UnityEngine.Object.DestroyImmediate(wet);
+ }
+}
+}finally{
+ UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
+ EditorApplication.delayCall+=()=>{if(trial.IsValid()&&trial.isLoaded&&UnityEngine.SceneManagement.SceneManager.GetActiveScene()==scene)UnityEditor.SceneManagement.EditorSceneManager.CloseScene(trial,true);};
+}

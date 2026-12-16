@@ -1,0 +1,39 @@
+VRC.Udon.UdonBehaviour Bind(UdonSharp.UdonSharpBehaviour proxy){
+   UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(proxy);
+   var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(proxy);
+   u.proximity=2f;u.interactText="use";
+   EditorUtility.SetDirty(u);EditorUtility.SetDirty(proxy);
+   return u;
+  }
+  Transform New(Transform parent,string title,Vector3 p){
+   var t=new GameObject(title).transform;t.SetParent(parent,false);t.localPosition=p;return t;
+  }
+  int number=0;
+  void Seat(Transform owner,Vector3 p,float heading,bool moving){
+   var chair=New(owner,"Seat "+(++number),p);chair.localRotation=Quaternion.Euler(0,heading,0);
+   var host=chair.gameObject;
+   var trigger=host.AddComponent<BoxCollider>();trigger.size=P(.72f,.17f,.596f);trigger.isTrigger=true;
+   var station=host.AddComponent<VRC.SDK3.Components.VRCStation>();
+   station.seated=true;station.disableStationExit=false;
+   station.PlayerMobility=moving?VRC.SDK3.Components.VRCStation.Mobility.ImmobilizeForVehicle:VRC.SDK3.Components.VRCStation.Mobility.Immobilize;
+   station.stationEnterPlayerLocation=New(chair,"Cushion",P(0,.028f,0));
+   station.stationExitPlayerLocation=New(chair,"Footwell",P(0,-.39f,1f));
+   var passenger=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelPassenger>(host);
+   passenger.seat=station;passenger.exitPoint=station.stationExitPlayerLocation;
+   passenger.flag=New(chair,"Request",Vector3.zero).gameObject;passenger.flag.SetActive(false);
+   Bind(passenger);
+   if(moving)benchList.Add(passenger);
+   var safety=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelTideSeat>(host);
+   safety.water=tide;Bind(safety);
+  }
+  foreach(var boat in launchSet)foreach(int s in new[]{-1,1})for(int j=-1;j<=1;j++)Seat(boat,P(s*2.45f,.455f,j*.78f),-s*90,true);
+
+  var ctrl=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelCrossing>(district.gameObject);
+  ctrl.launches=launchSet;ctrl.bars=barriers;ctrl.shores=locks;ctrl.winches=engines;ctrl.drums=wheels;ctrl.piers=points;ctrl.seats=benchList.ToArray();
+  var backing=Bind(ctrl);
+  if(!backing.publicVariables.TryGetVariableValue<Transform[]>("launches",out var hulls)||!hulls.SequenceEqual(launchSet))throw new Exception("hulls");
+  if(!backing.publicVariables.TryGetVariableValue("seats",out object raw)||((Array)raw).Length!=12)throw new Exception("seats");
+
+driver=ctrl;
+UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(water);
+EditorUtility.SetDirty(water);EditorUtility.SetDirty(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(water));

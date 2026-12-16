@@ -1,0 +1,106 @@
+// Reconstruct only physical and visual components. All seats get fresh references to Trials.
+Transform Duplicate(Transform source,Transform parent,Vector3 pos,Quaternion rot){
+ var copy=Child(parent,source.name,pos,rot);
+ var mf=source.GetComponent<MeshFilter>();
+ if(mf){part=copy;Fit(mf.sharedMesh);}
+ foreach(var c in source.GetComponents<BoxCollider>()){
+  var collider=copy.gameObject.AddComponent<BoxCollider>();
+  collider.center=c.center;collider.size=c.size;
+ }
+ var prior=source.GetComponent<AudioSource>();
+ if(prior){
+  var speaker=copy.gameObject.AddComponent<AudioSource>();speaker.clip=prior.clip;
+  speaker.spatialBlend=1;speaker.loop=true;speaker.playOnAwake=true;speaker.volume=0;speaker.pitch=prior.pitch;
+  speaker.dopplerLevel=0;speaker.rolloffMode=prior.rolloffMode;speaker.maxDistance=prior.maxDistance;speaker.minDistance=prior.minDistance;
+ }
+ foreach(Transform t in source)if(!t.name.StartsWith("Seat "))Duplicate(t,copy,t.localPosition,t.localRotation);
+ return copy;
+}
+var dock=Duplicate(mainBoat.transform.Find("West lip"),root,west,yaw);
+var endDock=Duplicate(mainBoat.transform.Find("East lip"),root,east,Quaternion.Euler(0,-90,0));
+foreach(var tower in new[]{dock,endDock}){
+ var f=tower.GetComponent<MeshFilter>();var clone=UnityEngine.Object.Instantiate(f.sharedMesh);
+ var v=clone.vertices;
+ for(int k=0;k<v.Length;k++)v[k].y=Mathf.Max(-6.71f,v[k].y);
+ clone.name="Basin "+tower.name;clone.vertices=v;clone.RecalculateBounds();pieces.Add(clone);f.sharedMesh=clone;
+}
+var gateHost=Child(root,"Gate level",west,eye);
+for(int i=0;i<2;i++){
+ int k=2*i;var offset=P(0,0,i==0?4.75f:-4.75f);
+ points[k]=west+offset+Vector3.right*7.034f;points[k+1]=east+offset-Vector3.right*7.034f;
+ launchSet[i]=Duplicate(mainBoat.launches[i],root,points[k+i],yaw);
+ engines[i]=launchSet[i].GetComponentInChildren<AudioSource>();wheels[i]=launchSet[i].Find("Seaward drum");
+ for(int j=0;j<2;j++){
+  barriers[k+j]=launchSet[i].Find("Lifting rail "+j);
+  locks[k+j]=Duplicate(mainBoat.shores[k+j],gateHost,(j==0?P(-.12f,0,0):east-west+Vector3.right*.12f)+offset+(i==j?Vector3.down*1.24f:Vector3.zero),yaw);
+ }
+}
+part=Child(root,"Walk and recovery",Vector3.zero,eye);
+void Grade(Vector3 a,Vector3 b,float half,bool swim){
+ var q=Vector3.forward*half;
+ for(int i=0;i<12;i++){
+  float g=i/12f,h=(i+1)/12f;
+  Vector3 At(float v){var pos=Vector3.Lerp(a,b,v);pos.y=Mathf.Lerp(a.y,b.y,v*v*(3-2*v));return pos;}
+  var p=At(g);var r=At(h);
+  solid=true;Quad(p-q,r-q,r+q,p+q,swim?(i%2==0?C(0xffebbd):verd):(i%2==0?plank:tread));solid=false;
+  Quad(p-q,r-q,r-q-upAxis*.21f,p-q-upAxis*.21f,girder);
+  Quad(r+q,p+q,p+q-upAxis*.21f,r+q-upAxis*.21f,girder);
+  Quad(p-q-upAxis*.21f,p+q-upAxis*.21f,r+q-upAxis*.21f,r-q-upAxis*.21f,girder);
+  foreach(int s in new[]{-1,1}){
+   if(i%3==1)Tube(P(p.x,-6.03f,p.z+s*half*.75f),p+q*(s*.75f)-upAxis*.16f,.17f,.137f,girder);
+   if(!swim||i<6){
+    Rail(p+q*s,r+q*s,i==0);
+    if(i==(swim?5:11))Post(r+q*s,false);
+   }
+  }
+ }
+}
+Grade(P(86,0,-68),west-Vector3.right*8,1.72f,false);
+Grade(P(86,0,-55),P(100,-3.1f,-55),1.76f,true);
+Grade(east+Vector3.right*8,P(327,-3.04f,-68),1.72f,true);
+foreach(int s in new[]{-1,1})foreach(int d in new[]{-1,1}){
+ var offset=P(0,-1.78f,4.75f*s+2.68f*d);
+ Tube(west+offset,east+offset,.066f,.066f,girder);
+ foreach(var p in new[]{west+offset,east+offset})Tube(p-upAxis*.1f,p+upAxis*2.16f,.088f,.088f,brass);
+}
+Fit(Seal());
+part=Child(root,"Towing tank",Vector3.zero,eye);
+void Wall(Vector3 p,Vector3 size,Color32 shade){Plinth(p,size,shade);Box(p,size);}
+Wall(P(208,-6.28f,-68),P(244,.56f,36),girder);
+foreach(int d in new[]{-1,1}){
+ var mid=P(208,-2.99f,-68+18.19f*d);
+ Wall(mid,P(244,6.02f,.38f),verd);
+ Plinth(mid+upAxis*3.052f,P(244,.084f,.44f),brass);
+ for(int i=0;i<=10;i++){
+  var here=P(100+22*i,.07f,mid.z);
+  Post(here,i%2==0);
+  for(int j=0;j<1+i%3;j++)Tube(here+upAxis*(.2f+.21f*j),here+upAxis*(.31f+.21f*j),.092f,.092f,i<5?rust:tread);
+  Beam(here-upAxis*5.98f,here-upAxis*.17f,.48f,.46f,girder);
+ }
+}
+foreach(int d in new[]{-1,1}){
+ Wall(P(208+122.18f*d,-3.16f,-68),P(.36f,5.68f,36),girder);
+ if(d==1)Wall(P(330.18f,-.16f,-68),P(.36f,.32f,36),verd);
+}
+Fit(Seal());
+part=Child(root,"Practice water",Vector3.zero,eye);
+wet.name="Run water";wet.SetOverrideTag("MochieWaterMap","");
+foreach(string t in new[]{"_WaterMap","_WaterMapMoments","_WaterMapHeights","_WaterMapShoreFix"})if(wet.HasProperty(t))wet.SetTexture(t,null);
+wet.SetFloat("_WaterMapHeight",-.608f);
+wet.SetVector("_WaterMapUV",new Vector4(1/244f,1/36f,-86f/244f,86f/36f));
+var lake=new Mesh();lake.name="Practice water";
+var va=new List<Vector3>();var uv=new List<Vector2>();var id=new List<int>();
+for(int j=0;j<=18;j++)for(int i=0;i<=122;i++){
+ int v=va.Count;va.Add(P(86+2*i,-.608f,-86+2*j));uv.Add(new Vector2(i/122f,j/18f));
+ if(i>0&&j>0)id.AddRange(new[]{v-124,v-1,v,v,v-123,v-124});
+}
+lake.SetVertices(va);lake.SetUVs(0,uv);lake.SetTriangles(id,0);lake.RecalculateNormals();lake.RecalculateTangents();lake.RecalculateBounds();
+pieces.Add(lake);Fit(lake);part.GetComponent<MeshRenderer>().sharedMaterial=wet;
+if(water.cornerA.Length!=4)return "Existing pool has changed";
+int len=water.face.Length;
+water.cornerA=water.cornerA.Concat(new[]{va[0],va[0]}).ToArray();
+water.cornerB=water.cornerB.Concat(new[]{va[18*123],va.Last()}).ToArray();
+water.cornerC=water.cornerC.Concat(new[]{va.Last(),va[122]}).ToArray();
+water.face=water.face.Concat(new[]{4,5}).ToArray();water.nextNode=water.nextNode.Concat(new[]{len+1,len+2}).ToArray();
+var limits=new Vector4(86,-86,330,-50);
+water.boundsXZ=water.boundsXZ.Concat(new[]{limits,limits}).ToArray();

@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/BasinRun/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+var path="Assets/Scenes/Keelhouse Trials.unity";
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(path,outdir+"Before.unity");
+var trial=UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path,UnityEditor.SceneManagement.OpenSceneMode.Additive);
+try{
+var trRoots=trial.GetRootGameObjects();
+var objects=trRoots.SelectMany(o=>o.GetComponentsInChildren<Transform>(true)).ToArray();
+var water=objects.Select(t=>t.GetComponent<Nightjar.KeelTide>()).Where(t=>t).Single();
+var rows=new List<string>();
+foreach(var x in objects){
+ var c=x.GetComponent<Collider>();var r=x.GetComponent<Renderer>();
+ var b=c?c.bounds:r?r.bounds:new Bounds(x.position,Vector3.zero);
+ rows.Add(string.Join("\t",x.name,x.parent?x.parent.name:"-",x.position.ToString("F3"),b.min.ToString("F3"),b.max.ToString("F3"),string.Join(" ",x.GetComponents<Component>().Where(k=>k).Select(k=>k.GetType().Name)),r&&r.sharedMaterial?r.sharedMaterial.name:"-"));
+}
+System.IO.File.WriteAllLines(outdir+"Inventory.tsv",rows);
+foreach(bool full in new[]{false,true}){
+ var active=full?roots:trRoots;
+ var groups=active.SelectMany(o=>o.GetComponentsInChildren<UdonSharp.UdonSharpBehaviour>(true)).GroupBy(u=>u.GetType().Name).OrderBy(g=>g.Key);
+ System.IO.File.WriteAllLines(outdir+(full?"Main":"Trial")+".txt",groups.Select(g=>g.Key+" "+g.Count()));
+}
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(trial,outdir+"Editor.unity",true))return "copy failed";
+return new{scene.isDirty,n=rows.Count,boxes=water.cornerA.Select((v,i)=>v.ToString("F1")+" "+water.cornerB[i].ToString("F1")).ToArray()};}finally{
+ UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
+ if(trial.IsValid()&&trial.isLoaded)UnityEditor.SceneManagement.EditorSceneManager.CloseScene(trial,true);
+}

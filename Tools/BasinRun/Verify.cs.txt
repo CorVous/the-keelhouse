@@ -1,0 +1,148 @@
+var trial=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(trial.path!="Assets/Scenes/Keelhouse Trials.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or incorrect scene "+trial.path;
+var outdir="Tools/BasinRun/Output/";
+var trRoots=trial.GetRootGameObjects();
+var pipeline=trRoots.SelectMany(o=>o.GetComponentsInChildren<VRC.Core.PipelineManager>()).Single();
+var id="wrld_00000000-0000-0000-0000-000000000000";
+if(pipeline.blueprintId!=id||!System.IO.File.ReadAllBytes(trial.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Verified.unity")))return "Trial mismatch";
+var driver=trRoots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelCrossing>()).Single();
+var water=trRoots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+string phase="Saved";bool read=true,save=false;
+var root=driver.transform;
+var stats=new List<string>();
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+var upAxis=Vector3.up;
+var launchSet=driver.launches;var barriers=driver.bars;var locks=driver.shores;var engines=driver.winches;var wheels=driver.drums;var points=driver.piers;
+var west=P(102,.572f,-68);var east=root.Find("East lip").position;
+var transit="Assets/Nightjar/Keelhouse/Transit/";
+var program=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(transit+"KeelCrossing.asset");
+var masterMesh=AssetDatabase.LoadAssetAtPath<Mesh>(transit+"Chain ferry.asset");
+var mainRoute=new[]{P(0,0,0),P(1046.606f,0,0)};
+var originalShore=trRoots.SelectMany(o=>o.GetComponentsInChildren<Renderer>()).Single(r=>r.name=="Practice water");
+if(!originalShore.sharedMaterial.shader.name.Contains("Water")||Math.Abs(originalShore.bounds.center.y+.608f)>.001f)return "Water plane";
+var backup=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(trial,outdir+"Loaded.unity",true);
+var errors=new List<string>();void Bad(string msg){if(errors.Count<8)errors.Add(msg);}
+if(water.cornerA.Length!=6||Math.Abs(water.Surface(65,-72)+.41f)>.001f||Math.Abs(water.Surface(55,-73)+.608f)>.001f||water.Surface(78,-73)>-99)Bad("Original pool");
+int wetCount=0;
+for(int i=0;i<=244;i++)for(int j=0;j<=36;j++){
+ if(Math.Abs(water.Surface(86+i,-86+j)+.608f)>.001f)Bad("Wet "+i+","+j);
+ wetCount++;
+}
+if(water.Surface(330.01f,-67)>-99||water.Surface(198,-49.99f)>-99)Bad("Flooded edge");
+stats.Add("Wet points "+wetCount);
+if(save||read){
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+ var pool=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(water);
+ if(!u||!u.enabled||!pool||driver.seats.Length!=12||u.programSource!=program)Bad("Driver");
+ void Verify(VRC.Udon.UdonBehaviour proxy,string key,Array expected){
+  if(!proxy.publicVariables.TryGetVariableValue(key,out object raw)||!((Array)raw).Cast<object>().SequenceEqual(expected.Cast<object>()))Bad(key);
+ }
+ Verify(u,"launches",launchSet);Verify(u,"bars",barriers);Verify(u,"shores",locks);Verify(u,"winches",engines);Verify(u,"drums",wheels);Verify(u,"piers",points);
+ Verify(u,"seats",driver.seats.Select(p=>UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(p)).ToArray());
+ Verify(pool,"cornerA",water.cornerA);Verify(pool,"cornerB",water.cornerB);Verify(pool,"cornerC",water.cornerC);Verify(pool,"face",water.face);Verify(pool,"nextNode",water.nextNode);Verify(pool,"boundsXZ",water.boundsXZ);
+ foreach(var seat in driver.seats){
+  var passenger=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(seat);
+  var safety=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(seat.GetComponent<Nightjar.KeelTideSeat>());
+  if(!seat.seat||seat.gameObject.scene!=trial||seat.seat.PlayerMobility!=VRC.SDK3.Components.VRCStation.Mobility.ImmobilizeForVehicle||!seat.seat.seated||passenger.interactText!="use"||passenger.proximity!=2||!safety.publicVariables.TryGetVariableValue<VRC.Udon.UdonBehaviour>("water",out var sea)||sea!=pool)Bad("Seat "+seat.name);
+ }
+ stats.Add("Seats and tide links "+driver.seats.Length);
+}
+for(int i=0;i<2;i++){
+ if(launchSet[i].GetComponent<MeshFilter>().sharedMesh!=masterMesh||launchSet[i].GetComponents<BoxCollider>().Length!=26)Bad("Hull "+i);
+}
+var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+var sim=EditorUtility.CreateGameObjectWithHideFlags("Test",HideFlags.HideAndDontSave);
+try{
+ var drive=sim.AddComponent<Nightjar.KeelCrossing>();
+ drive.launches=launchSet;drive.bars=barriers;drive.shores=locks;drive.winches=engines;drive.drums=wheels;
+ var type=drive.GetType();
+ var start=type.GetMethod("Start",flags);var place=type.GetMethod("Place",flags);var travel=type.GetMethod("Travel",flags);
+ void At(float t)=>place.Invoke(drive,new object[]{t});
+ drive.piers=mainRoute;
+ start.Invoke(drive,null);
+ if((float)type.GetField("passage",flags).GetValue(drive)!=102f)Bad("Full length");
+ float prior=0,peak=0;
+ for(int j=0;j<=1020;j++){
+  float f=(float)travel.Invoke(drive,new object[]{j*.1f});
+  if(f<prior||f>1)Bad("Reverse");
+  peak=Mathf.Max(peak,(f-prior)*10*Vector3.Distance(mainRoute[0],mainRoute[1]));prior=f;
+ }
+ drive.piers=points;
+ start.Invoke(drive,null);
+ if((float)type.GetField("passage",flags).GetValue(drive)!=30f)Bad("Short length");
+ var lastAt=points[0];float top=0;
+ for(int j=0;j<=1680;j++){
+  At(j*.05f);var a=launchSet[0].position;
+  top=Mathf.Max(top,Vector3.Distance(lastAt,a)*20);lastAt=a;
+  if(Vector3.Distance(a,launchSet[1].position)<9.49f)Bad("Hull spacing");
+  for(int k=0;k<4;k++){
+   if(Mathf.Abs(locks[k].position.y-barriers[k].position.y)>.001f)Bad("Gates");
+   if(locks[k].position.y<.57f&&Vector3.Distance(launchSet[k/2].position,points[k])>.001f)Bad("Gate open away");
+  }
+ }
+ if(Mathf.Abs(top-peak)>.01f||Math.Abs(peak-11.89f)>.02f)Bad("Speed");
+ stats.Add("Peak speed "+peak+" / "+top);
+ var solids=trRoots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Concat(root.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger).Distinct().ToArray();
+ int samples=0;float bump=0;
+ void Trace(Vector3 a,Vector3 b,float width){
+  foreach(float ofs in new[]{0,-width,width}){
+   var side=Vector3.Cross(upAxis,b-a).normalized*ofs;
+   float before=0;
+   int n=Mathf.CeilToInt(Vector3.Distance(a,b)/.061f);
+   var zone=new Bounds(a+side,Vector3.one);zone.Encapsulate(b+side);zone.Expand(3.2f);
+   var near=solids.Where(c=>c.bounds.Intersects(zone)).ToArray();
+   for(int k=0;k<n;k++){
+    var p=Vector3.Lerp(a,b,(k+.5f)/n)+side;
+    var ray=new Ray(p+upAxis*1.04f,Vector3.down);float hitY=-100;
+    foreach(var c in near)if(c.Raycast(ray,out var hit,2.3f))hitY=Mathf.Max(hitY,hit.point.y);
+    if(Mathf.Abs(hitY-p.y)>.45f)Bad("Walk "+p.ToString("F3")+" "+hitY);
+    if(k>0)bump=Mathf.Max(bump,Mathf.Abs(before-hitY));
+    before=hitY;samples++;
+   }
+  }
+ }
+ for(int pass=0;pass<2;pass++){
+  At(pass*42+6);Physics.SyncTransforms();
+  Trace(P(85,0,-68),P(95,.572f,-68),1.06f);
+  Trace(P(85.98f,0,-55),P(99.96f,-3.1f,-55),1.02f);
+  Trace(east+Vector3.right*7.97f,P(326.98f,-3.04f,-68),1.02f);
+  foreach(int j in new[]{0,1}){
+   var stopped=launchSet[j].position;
+   var pointAt=j==pass?west:east;
+   var centre=pointAt+Vector3.right*(j==pass?-4:4);
+   Trace(centre,P(centre.x,centre.y,stopped.z),.7f);
+   Trace(P(centre.x,centre.y,stopped.z),stopped+Vector3.right*(j==pass?5:-5),.83f);
+  }
+ }
+ At(6);Physics.SyncTransforms();
+ if(bump>.05f)Bad("Step "+bump);
+ stats.Add("Walk "+samples+" max change "+bump);
+}finally{UnityEngine.Object.DestroyImmediate(sim);}
+if(errors.Count>0)return new{errors=errors.ToArray(),stats=stats.ToArray()};
+System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/BasinRun/Hero.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Daywatch",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+System.IO.File.WriteAllLines(outdir+phase+".txt",stats);
+var compare=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(trial,outdir+"Tested.unity",true);
+return new{trial.isDirty,pass=stats.ToArray(),same=System.IO.File.ReadAllBytes(outdir+"Loaded.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Tested.unity")),loggedIn=VRC.Core.APIUser.IsLoggedIn,window=VRCSdkControlPanel.window!=null,builder=VRCSdkControlPanel.TryGetBuilder<VRC.SDK3.Editor.IVRCSdkWorldBuilderApi>(out var sdk)};

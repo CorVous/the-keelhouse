@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/BasinRun/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var source=typeof(Nightjar.KeelCrossing);
+if(source.GetField("passage",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)==null)return "No new code";
+var key="Assets/Nightjar/Keelhouse/Transit/KeelCrossing.asset";
+var program=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(key);
+var state=new SerializedObject(program);
+var asset=state.FindProperty("serializedUdonProgramAsset").objectReferenceValue;
+if(!asset||!string.IsNullOrEmpty(state.FindProperty("assemblyError").stringValue))return "Compile";
+EditorUtility.SetDirty(asset);EditorUtility.SetDirty(program);
+AssetDatabase.SaveAssetIfDirty(asset);AssetDatabase.SaveAssetIfDirty(program);
+var ferry=roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelCrossing>()).Single();
+return new{scene.isDirty,n=ferry.seats.Length,asset=AssetDatabase.GetAssetPath(asset),len=new System.IO.FileInfo(AssetDatabase.GetAssetPath(asset)).Length};

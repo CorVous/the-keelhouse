@@ -1,0 +1,93 @@
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+Color32 C(int rgb)=>new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+var upAxis=Vector3.up;
+var pts=new List<Vector3>();var faces=new List<int>();var shades=new List<Color32>();var deckFaces=new List<int>();
+var pieces=new List<Mesh>();var live=new List<GameObject>();
+Transform part=null;
+bool solid=false;
+Transform Child(Transform owner,string title,Vector3 position,Quaternion rotation){
+ var o=new GameObject(title);
+ live.Add(o);var tf=o.transform;tf.SetParent(owner,false);tf.localPosition=position;tf.localRotation=rotation;return tf;
+}
+void Tri(Vector3 a,Vector3 b,Vector3 c,Color32 color){
+ if(Vector3.Cross(b-a,c-a).sqrMagnitude<1e-17f)return;
+ int j=pts.Count;
+ pts.Add(a);pts.Add(b);pts.Add(c);
+ for(int i=0;i<3;i++){faces.Add(j+i);shades.Add(color);}
+ if(solid){
+  deckFaces.Add(j);
+  if(Vector3.Cross(b-a,c-a).y>0){deckFaces.Add(j+1);deckFaces.Add(j+2);}
+  else{deckFaces.Add(j+2);deckFaces.Add(j+1);}
+ }
+}
+void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 color){
+ Tri(a,b,c,color);Tri(c,d,a,color);
+}
+void Shape(Vector3 mid,Vector3 x,Vector3 y,Vector3 z,Color32 color){
+ for(int i=0;i<3;i++){
+  Quad(mid+x-y-z,mid+x+y-z,mid+x+y+z,mid+x-y+z,color);
+  Quad(mid-x-y-z,mid-x-y+z,mid-x+y+z,mid-x+y-z,color);
+  var a=x;x=y;y=z;z=a;
+ }
+}
+void Beam(Vector3 a,Vector3 b,float width,float height,Color32 color){
+ var delta=b-a;if(delta.sqrMagnitude<.00000001f)return;
+ var dx=Vector3.Cross(Mathf.Abs(delta.normalized.y)>.995f?Vector3.forward:Vector3.up,delta).normalized;
+ Shape((a+b)*.5f,dx*width*.5f,Vector3.Cross(delta,dx).normalized*height*.5f,delta*.5f,color);
+}
+void Plinth(Vector3 p,Vector3 scale,Color32 color){
+ Shape(p,Vector3.right*scale.x*.5f,Vector3.up*scale.y*.5f,Vector3.forward*scale.z*.5f,color);
+}
+void Box(Vector3 center,Vector3 size){
+ var box=part.gameObject.AddComponent<BoxCollider>();box.center=center;box.size=size;
+}
+void Tube(Vector3 a,Vector3 b,float startRadius,float endRadius,Color32 color,int sides=8){
+ var normal=(b-a).normalized;
+ var dx=Vector3.Cross(Mathf.Abs(normal.y)>.98f?Vector3.forward:Vector3.up,normal).normalized;
+ var dy=Vector3.Cross(normal,dx);
+ Vector3 R(int k)=>dx*Mathf.Cos(k*2*Mathf.PI/sides)+dy*Mathf.Sin(k*2*Mathf.PI/sides);
+ for(int i=0;i<sides;i++){
+  var r=R(i);var s=R((i+1)%sides);
+  Quad(a+startRadius*r,a+startRadius*s,b+endRadius*s,b+endRadius*r,color);
+  Tri(a,a+startRadius*s,a+startRadius*r,color);Tri(b,b+endRadius*r,b+endRadius*s,color);
+ }
+}
+Mesh Seal(){
+ var mesh=new Mesh();mesh.name=part.name;
+ if(pts.Count>65000)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+ mesh.SetVertices(pts);mesh.SetColors(shades);mesh.SetTriangles(faces,0);mesh.RecalculateBounds();mesh.RecalculateNormals();
+ pieces.Add(mesh);
+ if(deckFaces.Count>0){
+  var col=new Mesh();col.name=part.name+" contact";
+  var tr=new List<int>();var cv=new List<Vector3>();
+  foreach(int k in deckFaces){tr.Add(cv.Count);cv.Add(pts[k]);}
+  col.SetVertices(cv);col.SetTriangles(tr,0);col.RecalculateBounds();pieces.Add(col);
+  part.gameObject.AddComponent<MeshCollider>().sharedMesh=col;
+ }
+ pts.Clear();shades.Clear();faces.Clear();deckFaces.Clear();
+ return mesh;
+}
+void Fit(Mesh mesh){
+ part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+ var rend=part.gameObject.AddComponent<MeshRenderer>();rend.sharedMaterial=paint;
+ rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+ rend.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
+ rend.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+}
+var plank=C(0xa46a44);var tread=C(0xc58c5d);var girder=C(0x214452);var verd=C(0x216b72);var brass=C(0xe5ac52);var rust=C(0xbf5133);
+var glow=new Color32(255,218,142,254);
+void Post(Vector3 p,bool lit){
+ Tube(p,p+upAxis*1.13f,.079f,.06f,girder);
+ Tube(p+upAxis*1.13f,p+upAxis*1.19f,.083f,.083f,brass);
+ if(lit){
+  Tube(p+upAxis*1.19f,p+upAxis*1.45f,.073f,.116f,glow);
+  Tube(p+upAxis*1.45f,p+upAxis*1.53f,.156f,.05f,verd);
+ }
+}
+void Rail(Vector3 a,Vector3 b,bool light=false){
+ var post=Child(part,"Rail",(a+b)*.5f+upAxis*.555f,Quaternion.LookRotation(b-a));
+ post.gameObject.AddComponent<BoxCollider>().size=P(.105f,1.11f,(b-a).magnitude);
+ Post(a,light);Beam(a+upAxis*1.07f,b+upAxis*1.07f,.083f,.072f,brass);
+ Beam(a+upAxis*.55f,b+upAxis*.55f,.04f,.042f,verd);
+ Beam(a+upAxis*.094f,b+upAxis*.094f,.088f,.154f,girder);
+}

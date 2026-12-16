@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return new{scene.path,scene.isDirty,n=UnityEngine.SceneManagement.SceneManager.sceneCount,EditorApplication.isUpdating,EditorApplication.isCompiling};
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/BasinRun/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var path="Assets/Scenes/Keelhouse Trials.unity";
+if(UnityEngine.SceneManagement.SceneManager.GetSceneByPath(path).isLoaded)return "Preview still active";
+if(!System.IO.File.ReadAllBytes(path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "New edits";
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Trials/Run water.mat");
+foreach(string t in new[]{"_WaterMap","_WaterMapMoments","_WaterMapHeights","_WaterMapShoreFix"})if(mat.HasProperty(t))mat.SetTexture(t,null);
+mat.SetFloat("_WaterMapHeight",-.608f);EditorUtility.SetDirty(mat);AssetDatabase.SaveAssetIfDirty(mat);
+System.IO.File.Copy(outdir+"Verified.unity",path,true);
+AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+return new{ok=System.IO.File.ReadAllBytes(path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Verified.unity")),scene.isDirty};
