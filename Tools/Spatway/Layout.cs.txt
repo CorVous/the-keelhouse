@@ -1,0 +1,70 @@
+if(!check&&System.IO.File.Exists(asset))return "Already installed";
+Func<Component,Mesh> current=c=>c is MeshFilter?((MeshFilter)c).sharedMesh:((MeshCollider)c).sharedMesh;
+Action<Component,Mesh> use=(c,m)=>{if(c is MeshFilter)((MeshFilter)c).sharedMesh=m;else ((MeshCollider)c).sharedMesh=m;};
+var old=items.ToDictionary(p=>p.Key,p=>current(p.Value));
+var next=new Dictionary<int,Mesh>();
+bool done=false;
+Action restore=()=>{
+ foreach(var kv in old)use(items[kv.Key],kv.Value);
+ Physics.SyncTransforms();
+};
+try{
+ foreach(int num in required){
+  var tr=items[num].transform;
+  bool visual=items[num]is MeshFilter;
+  var m=new Mesh{name="Spatway "+num};
+  next[num]=m;
+  using(var f=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+num+".fit"))){
+   int n=f.ReadInt32(),cnt=f.ReadInt32();
+   var v=new Vector3[n];var norm=new Vector3[n];var colors=new Color32[n];var coords=new List<Vector4>();var ts=new int[cnt];
+   for(int j=0;j<n;j++){
+    v[j]=tr.InverseTransformPoint(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    norm[j]=tr.InverseTransformDirection(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    colors[j]=new Color32(f.ReadByte(),f.ReadByte(),f.ReadByte(),f.ReadByte());
+    coords.Add(new Vector4(f.ReadSingle(),f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+   }
+   for(int j=0;j<cnt;j++)ts[j]=f.ReadInt32();
+   if(f.BaseStream.Position!=f.BaseStream.Length)return "Stream "+num;
+   if(n>65000)m.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   m.vertices=v;
+   if(visual){
+    m.normals=norm;m.colors32=colors;
+   }
+   m.triangles=ts;m.RecalculateBounds();
+   if(check){
+    var actual=old[num];
+    if(!actual||actual.name!=(num==17?"Spatway":m.name)||AssetDatabase.GetAssetPath(actual)!=asset||!actual.vertices.SequenceEqual(v)||!actual.triangles.SequenceEqual(ts)||!actual.normals.SequenceEqual(m.normals)||!actual.colors32.SequenceEqual(m.colors32))return "Mismatch "+num;
+    foreach(int ch in new[]{0,1,3}){
+     var a=new List<Vector4>();var b=new List<Vector4>();actual.GetUVs(ch,a);m.GetUVs(ch,b);
+     if(!a.SequenceEqual(b))return "UV "+num;
+    }
+   }
+  }
+ }
+ if(!check){
+  foreach(var kv in items)use(kv.Value,next[kv.Key]);
+  Physics.SyncTransforms();
+ }
+ if(true){
+ var feet=new List<string>();
+ foreach(int id in new[]{18,21,24,42,45,48}){
+  var c=(MeshCollider)items[id];
+  var pts=current(c).vertices.Select(v=>c.transform.TransformPoint(v)).Where(p=>p.y< -6f).Distinct().ToArray();
+  if(!pts.Any())return "No feet "+id;
+  foreach(var point in pts){
+   var hits=Physics.RaycastAll(new Vector3(point.x,2f,point.z),Vector3.down,100,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.Contains("shelf")||h.collider.name.Contains("Silt")).OrderBy(h=>h.distance).ToArray();
+   float depth=hits.Length==0?-100:hits[0].point.y-point.y;
+   feet.Add(id+"\t"+point.x+"\t"+point.y+"\t"+point.z+"\t"+depth);
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Foot@phase@.tsv",feet);
+ if(feet.Any(s=>float.Parse(s.Split('\t')[4])<=0))return "Floating feet "+feet.Count(s=>float.Parse(s.Split('\t')[4])<=0);
+}
+ // TEST
+ // SAVE
+ var lines=System.IO.File.ReadAllLines(outdir+"@phase@.tsv");
+ return new{count=lines.Length,failed=lines.Count(l=>l.Split('\t')[6]!=""),done};
+}finally{
+ if(!check&&!done)restore();
+ foreach(var m in next.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

@@ -1,0 +1,25 @@
+if(check||!save||next.Count!=27||!System.IO.File.Exists(outdir+"Final/Fan.jpg"))return "Profile or photographs missing";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ var report=System.IO.File.ReadAllLines(outdir+"Save.tsv");
+ if(report.Length!=264||report.Any(s=>s.Split('\t')[6]!=""))return "Blocked route";
+ if(!System.IO.File.ReadAllBytes(outdir+"Save.bin").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final.bin")))return "Compare motion";
+ restore();
+ var keep=required.Select(id=>next[id]).ToArray();
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(keep[0],asset);
+  foreach(var m in keep.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(keep[0]);AssetDatabase.SaveAssetIfDirty(keep[0]);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=keep.Length||keep.Any(m=>!held.Contains(m)))return "Asset import";
+ Undo.IncrementCurrentGroup();int undoGroup=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Fit the Conch Baths paths and swimming returns");
+ try{
+  Undo.RecordObjects(items.Values.Cast<UnityEngine.Object>().ToArray(),"Fit Conch Baths");
+  foreach(var kv in items){use(kv.Value,next[kv.Key]);EditorUtility.SetDirty(kv.Value);}
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undoGroup);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(undoGroup);throw;}

@@ -1,0 +1,10 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Spatway/Output/";System.IO.Directory.CreateDirectory(outdir);
+var list=new List<string>();
+for(int x=91;x<=154;x+=3)for(int z=40;z<=119;z+=3){
+ var cast=Physics.RaycastAll(new Vector3(x,3,z),Vector3.down,109,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.Contains("shelf")||h.collider.name.Contains("Silt")).OrderBy(h=>h.distance).ToArray();
+ if(cast.Length>0)list.Add(x+"\t"+z+"\t"+cast[0].point.y);
+}
+System.IO.File.WriteAllLines("Tools/Spatway/Seabed.tsv",list);return list.Count;
