@@ -1,0 +1,34 @@
+var made=new List<GameObject>();var newRs=new List<MeshRenderer>();var oldRs=new List<MeshRenderer>();
+GameObject Make(string name){
+ var go=EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);made.Add(go);return go;
+}
+MeshRenderer Mirror(GameObject go,MeshRenderer source,Mesh m){
+ go.AddComponent<MeshFilter>().sharedMesh=m;
+ var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=source.sharedMaterial;
+ r.shadowCastingMode=source.shadowCastingMode;r.receiveShadows=source.receiveShadows;
+ r.reflectionProbeUsage=source.reflectionProbeUsage;r.lightProbeUsage=source.lightProbeUsage;
+ r.motionVectorGenerationMode=source.motionVectorGenerationMode;
+ go.layer=source.gameObject.layer;newRs.Add(r);return r;
+}
+try{
+ foreach(var job in batches){
+  var go=Make("Temporary bed");var g=go.AddComponent<LODGroup>();
+  var high=new List<MeshRenderer>();
+  foreach(int i in job.ids){
+   var plant=Make("Clump");var t=plant.transform;t.SetParent(go.transform,false);
+   t.SetPositionAndRotation(near[i].transform.position,near[i].transform.rotation);t.localScale=near[i].transform.localScale;
+   high.Add(Mirror(plant,near[i],near[i].GetComponent<MeshFilter>().sharedMesh));
+   oldRs.Add(near[i]);oldRs.Add(far[i]);
+  }
+  var lo=Mirror(go,far[job.ids[0]],job.mesh);
+  setup(g,high.ToArray(),lo,job.b,job.cut);
+ }
+ Action<bool> switchTo=patched=>{
+  foreach(var r in newRs)r.forceRenderingOff=!patched;
+  foreach(var r in oldRs)r.forceRenderingOff=patched;
+ };
+ undefined
+}finally{
+ foreach(var r in oldRs)r.forceRenderingOff=false;
+ foreach(var go in made)if(go)UnityEngine.Object.DestroyImmediate(go);
+}

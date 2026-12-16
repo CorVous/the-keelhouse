@@ -1,0 +1,62 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var root=scene.GetRootGameObjects().Single(x=>x.name=="The wick fields");
+var beds=root.GetComponentsInChildren<LODGroup>().Where(x=>x.name.StartsWith("Wick ")&&x.name.EndsWith(" stem")).ToArray();
+if(beds.Length!=3523||root.transform.localToWorldMatrix!=Matrix4x4.identity)return "Bad bed count "+beds.Length;
+var dir="Tools/Soundings/Output/";
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Wicks/Wick rush.mat");
+var active=new List<MeshRenderer>();var near=new List<MeshRenderer>();var far=new List<MeshRenderer>();
+var clumps=new SortedDictionary<int,List<int>>();
+var cutoffs=new List<float>();
+var shots=new List<string>();
+var held=new List<Mesh>();
+try{
+ for(int i=0;i<beds.Length;i++){
+  var g=beds[i];var t=g.transform;var lod=g.GetLODs();
+  if(lod.Length!=2||lod[1].screenRelativeTransitionHeight!=0||t.parent!=root.transform||t.childCount!=1||!g.enabled||t.GetComponents<Component>().Length!=4||t.GetChild(0).GetComponents<Component>().Length!=3||t.GetChild(0).childCount!=0)return "Changed plant "+i+" "+g.name;
+  foreach(var l in lod){
+   var r=(MeshRenderer)l.renderers.Single();var m=r.GetComponent<MeshFilter>().sharedMesh;
+   if(!r.enabled||r.forceRenderingOff||r.HasPropertyBlock()||r.lightmapIndex>=0||r.sharedMaterial!=mat||!m.isReadable||m.subMeshCount!=1||m.GetVertexBufferStride(0)!=28||r.additionalVertexStreams)return "Unexpected plant "+r.name+" "+m.GetVertexBufferStride(0);
+   active.Add(r);
+  }
+  near.Add(active[2*i]);far.Add(active[2*i+1]);
+  if(near[i].transform!=t||far[i].transform!=t.GetChild(0))return "Unexpected lod";
+  var p=t.position;
+  var cell=Mathf.FloorToInt(p.z/36)*100+Mathf.FloorToInt(p.x/36);
+  if(!clumps.TryGetValue(cell,out var list)){list=new List<int>();clumps.Add(cell,list);}list.Add(i);
+  cutoffs.Add(g.size*Mathf.Max(t.lossyScale.x,t.lossyScale.y)/lod[0].screenRelativeTransitionHeight);
+ }
+ var batches=new List<(int id,int[] ids,Bounds b,float cut,Mesh mesh)>();
+ foreach(var entry in clumps){
+  var ids=entry.Value.ToArray();
+  if(ids.Length<4)continue;
+  var b=near[ids[0]].bounds;
+  var vs=new List<Vector3>();var ns=new List<Vector3>();var cs=new List<Color32>();var ts=new List<int>();
+  foreach(var i in ids){
+   b.Encapsulate(near[i].bounds);b.Encapsulate(far[i].bounds);
+   var model=far[i].GetComponent<MeshFilter>().sharedMesh;
+   var pose=far[i].localToWorldMatrix;var normal=pose.inverse.transpose;
+   int offset=vs.Count;
+   foreach(var v in model.vertices)vs.Add(pose.MultiplyPoint3x4(v));
+   foreach(var n in model.normals)ns.Add(normal.MultiplyVector(n).normalized);
+   cs.AddRange(model.colors32);foreach(var n in model.triangles)ts.Add(offset+n);
+  }
+  if(vs.Count>=65535||vs.Count!=cs.Count||vs.Count!=ns.Count)return "Channel limit";
+  var m=new Mesh{name="Rush bed "+entry.Key};held.Add(m);
+  m.SetVertices(vs);m.SetNormals(ns);m.SetColors(cs);m.SetTriangles(ts,0,true);
+  var size=Mathf.Max(b.size.x,b.size.y,b.size.z);
+  var span=ids.Select(i=>cutoffs[i]).OrderBy(v=>v).ToArray();
+  float limit=Mathf.Max(span[Mathf.FloorToInt(span.Length*.72f)],(b.extents.magnitude+13f)*2.857f);
+  float cut=size/limit;
+  batches.Add((entry.Key,ids,b,cut,m));
+  shots.Add(string.Join("\t",entry.Key,ids.Length,size,limit,cut,vs.Count,ts.Count/3,string.Join(",",ids)));
+ }
+ System.IO.Directory.CreateDirectory(dir);
+ System.IO.File.WriteAllLines(dir+"Beds.tsv",shots);
+ Action<LODGroup,MeshRenderer[],MeshRenderer,Bounds,float> setup=(g,hi,lo,b,cut)=>{
+  g.SetLODs(new[]{new LOD(cut,hi),new LOD(0,new Renderer[]{lo})});
+  g.localReferencePoint=b.center;g.size=Mathf.Max(b.size.x,b.size.y,b.size.z);
+ };
+ // ACTION
+ return new{scene.isDirty,groups=batches.Count,plants=batches.Sum(j=>j.ids.Length),triangles=batches.Sum(j=>j.mesh.triangles.Length/3)};
+}finally{foreach(var m in held)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);}

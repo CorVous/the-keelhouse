@@ -1,0 +1,53 @@
+if(batches.Count!=442||!shots.SequenceEqual(System.IO.File.ReadAllLines("Tools/Soundings/Selected.tsv")))return "Reviewed layout has changed";
+var folder="Assets/Nightjar/Keelhouse/Rushes";
+if(AssetDatabase.IsValidFolder(folder)||System.IO.Directory.Exists(folder))return "Destination exists";
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Rushes")))return "Folder create failed";
+var paths=new List<string>();
+AssetDatabase.StartAssetEditing();
+try{
+ for(int j=0;j<batches.Count;j+=64){
+  var file=folder+"/Reeds "+(1+j/64)+".asset";
+  var ms=batches.Skip(j).Take(64).Select(x=>x.mesh).ToArray();paths.Add(file);
+  AssetDatabase.CreateAsset(ms[0],file);
+  foreach(var m in ms.Skip(1))AssetDatabase.AddObjectToAsset(m,file);
+  foreach(var m in ms){EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);}
+ }
+}finally{AssetDatabase.StopAssetEditing();}
+var saved=paths.SelectMany(f=>AssetDatabase.LoadAllAssetsAtPath(f)).OfType<Mesh>().ToDictionary(m=>m.name);
+if(saved.Count!=batches.Count)return "Wrong number of saved meshes "+saved.Count;
+foreach(var m in held){
+ var s=saved[m.name];
+ if(!s.vertices.SequenceEqual(m.vertices)||!s.normals.SequenceEqual(m.normals)||!s.triangles.SequenceEqual(m.triangles)||!s.colors32.SequenceEqual(m.colors32))return "Mesh changed "+m.name;
+}
+if(scene.isDirty)return "Scene changed during import";
+var installed=new List<LODGroup>();
+Undo.IncrementCurrentGroup();int step=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Group the rush beds");
+try{
+ foreach(var job in batches){
+  var obj=new GameObject(job.mesh.name);
+  obj.transform.SetParent(root.transform,false);
+  obj.layer=far[job.ids[0]].gameObject.layer;
+  obj.AddComponent<MeshFilter>().sharedMesh=saved[job.mesh.name];
+  var lo=obj.AddComponent<MeshRenderer>();
+  EditorUtility.CopySerialized(far[job.ids[0]],lo);
+  if(lo.sharedMaterial!=mat||!lo.enabled)throw new Exception("Renderer copy");
+  var g=obj.AddComponent<LODGroup>();installed.Add(g);
+  Undo.RegisterCreatedObjectUndo(obj,"Create bed");
+  foreach(int i in job.ids){
+   var t=near[i].transform;
+   var local=t.localPosition;var scale=t.localScale;var turn=t.localRotation;
+   Undo.DestroyObjectImmediate(beds[i]);
+   Undo.DestroyObjectImmediate(far[i].gameObject);
+   Undo.SetTransformParent(t,obj.transform,"Plant clump");
+   t.localPosition=local;t.localRotation=turn;t.localScale=scale;EditorUtility.SetDirty(t);
+  }
+  setup(g,job.ids.Select(i=>near[i]).ToArray(),lo,job.b,job.cut);
+  EditorUtility.SetDirty(g);
+ }
+ var all=root.GetComponentsInChildren<LODGroup>().SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers).ToList();
+ if(all.Any(r=>!r)||all.Count!=all.Distinct().Count()||near.Any(r=>!all.Contains(r))||installed.Count!=442)throw new Exception("Incomplete groups");
+ if(root.GetComponentsInChildren<MeshRenderer>().Count(r=>r.sharedMaterial==mat)!=4325)throw new Exception("Rush stock");
+ Undo.CollapseUndoOperations(step);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save");
+}catch{Undo.RevertAllDownToGroup(step);throw;}
