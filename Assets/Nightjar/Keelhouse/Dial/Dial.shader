@@ -20,11 +20,11 @@ Shader "Nightjar/Almanac" {
  sampler2D _MainTex,_Weather,_Room;
  float4 _Grain; float _Finish;
  struct IN{float4 p:POSITION;float3 n:NORMAL;half4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct OUT{float4 clip:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;float3 local:TEXCOORD2;half4 c:COLOR;UNITY_VERTEX_OUTPUT_STEREO};
+ struct OUT{float4 clip:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;float3 local:TEXCOORD2;half4 c:COLOR;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  OUT vert(IN v){
    UNITY_SETUP_INSTANCE_ID(v);OUT o;UNITY_INITIALIZE_OUTPUT(OUT,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
    o.p=mul(unity_ObjectToWorld,v.p).xyz;o.clip=UnityObjectToClipPos(v.p);
-   o.n=UnityObjectToWorldNormal(v.n);o.local=v.p;o.c=v.c;
+   o.localN=v.n;o.n=UnityObjectToWorldNormal(v.n);o.local=v.p;o.c=v.c;
    #ifndef UNITY_COLORSPACE_GAMMA
    o.c.rgb=GammaToLinearSpace(o.c.rgb);
    #endif
@@ -36,7 +36,7 @@ Shader "Nightjar/Almanac" {
    float d=length(eye);float3 v=eye/max(.001,d);
    float3 n=normalize(i.n);if(dot(v,n)<0)n=-n;
    float3 sun=normalize(float3(.56,.81,1));
-   float3 w=pow(abs(n),5);w/=max(.001,w.x+w.y+w.z);
+   float3 w=pow(abs(i.localN),5);w/=max(.001,w.x+w.y+w.z);
    float3 q=i.local/_Grain.x;
    float3 tex=tex2D(_MainTex,q.zy).rgb*w.x+tex2D(_MainTex,q.xz).rgb*w.y+tex2D(_MainTex,q.xy).rgb*w.z;
    float g=dot(tex,float3(.299,.587,.114))*_Grain.y;

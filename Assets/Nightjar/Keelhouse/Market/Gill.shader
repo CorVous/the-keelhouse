@@ -19,11 +19,11 @@ Shader "Nightjar/Low market" {
  #pragma multi_compile_instancing
  sampler2D _MainTex,_Feet;float4 _Grade;float _Advance;
  struct A{float4 v:POSITION;float3 n:NORMAL;half4 c:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct B{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 q:TEXCOORD1;half3 n:TEXCOORD2;float2 uv:TEXCOORD3;half4 c:COLOR;UNITY_VERTEX_OUTPUT_STEREO};
+ struct B{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 q:TEXCOORD1;half3 n:TEXCOORD2;float2 uv:TEXCOORD3;half4 c:COLOR;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  B vert(A a){
   UNITY_SETUP_INSTANCE_ID(a);B b;UNITY_INITIALIZE_OUTPUT(B,b);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(b);
   b.p=mul(unity_ObjectToWorld,a.v).xyz;b.clip=UnityObjectToClipPos(a.v);
-  b.n=UnityObjectToWorldNormal(a.n);b.q=a.v.xyz;b.c=a.c;b.uv=a.uv;
+  b.localN=a.n;b.n=UnityObjectToWorldNormal(a.n);b.q=a.v.xyz;b.c=a.c;b.uv=a.uv;
   #ifndef UNITY_COLORSPACE_GAMMA
   b.c.rgb=GammaToLinearSpace(b.c.rgb);
   #endif
@@ -50,7 +50,7 @@ Shader "Nightjar/Low market" {
   float3 p=i.p-float3(-48,46,-685),eye=_WorldSpaceCameraPos-i.p;
   float dist=length(eye);float3 v=eye/max(dist,.0001);
   float3 n=normalize(i.n);if(dot(n,v)<0)n=-n;
-  float3 weights=pow(abs(n),5);weights/=max(.0001,weights.x+weights.y+weights.z);
+  float3 weights=pow(abs(i.localN),5);weights/=max(.0001,weights.x+weights.y+weights.z);
   float3 q=i.q/_Grade.x;
   float3 albedo=tex2D(_MainTex,q.zy).rgb*weights.x+tex2D(_MainTex,q.xz).rgb*weights.y+tex2D(_MainTex,q.xy).rgb*weights.z;
   float g=clamp(dot(albedo,float3(.3,.57,.13))*_Grade.y,.29,1.96);

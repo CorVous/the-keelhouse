@@ -1,4 +1,4 @@
-# Lockwater waterfront trades
+# Lockwater waterfront and lower district
 
 The installed meshes live under Assets/Nightjar/Keelhouse/Lockwater. They use the project’s existing Foundry bronze 0 material and its packed vertex colors. Unity can use the saved assets directly. No Python process or external generator runs in VRChat.
 
@@ -16,5 +16,13 @@ For watch room signage, run `node Tools/Lockwater/signs.cjs watch-preview.png` w
 
 Fit.cs.txt records the one-time Unity editor script used for the initial installation on the upload checkpoint. It validates the clean scene, source IDs, asset paths and buffer hashes before writing assets. It refuses an already installed group. For later edits, keep the existing mesh asset GUIDs and update their contents in place. Treat an intentional design change separately from re-creating these original buffers.
 
-The working scene has a single *Lockwater - waterfront trades* child of *Nightjar - Lockwater*. The renderer groups belong to the same neighborhood, and their positions are in Unity metres. Water, the receiver instruments and controls retain their earlier scene bindings.
+The waterfront and lower district are separate groups under *Nightjar - Lockwater*. Positions are in Unity metres. Water, the receiver instruments and controls retain their earlier scene bindings.
+
+## Lower district
+
+The same command rebuilds both sets of buffers. Use `python -B Tools/Lockwater/rebuild.py --lower` to regenerate only the 35 batches in Lower. The second pass has its own Sources.txt, manifests and one-time installation record in Lower/Fit.cs.txt. The two passes use disjoint renderer IDs and mesh names. Regenerating buffers leaves the installed Unity assets alone.
+
+The lower work includes the mitred bridge deck, platform library and canteen, marsh, net and four fly galleries. The working scene adds 54 box colliders, including the inclined walking surfaces under the treads. Four seat parts move 0.93 m west to clear the stair. Check these changes together when revising the loft. The tall service ladder is decorative. Climb the paired flights beside the counterweights to reach the mechanic’s bench.
+
+The fishing birds and the workshop model share the folded neck, yellow bill and long dark legs of the [great egret](https://www.allaboutbirds.org/guide/Great_Egret/id). The models are original geometry.
 

@@ -6,8 +6,8 @@ float JointKS(float x,float w,float aa){
  return 1.-smoothstep(w-aa,w+aa,x);
 }
 // Coordinates stay in metres, including on sloping members. Moving stock supplies local p.
-half3 KeelFinish(float3 p,float3 n,float3 tint,float range,float3 v){
- float3 a=abs(n);
+half3 KeelFinishProjected(float3 p,float3 axisNormal,float3 n,float3 tint,float range,float3 v){
+ float3 a=abs(axisNormal);
  float2 q=a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy;
  bool masonry=_FinishKind<1.5 && (_FinishKind>1.1 || (tint.g>.17 && tint.r<tint.g*1.66 && tint.b<tint.r*1.48));
  bool rail=!masonry && tint.r>tint.g*1.45 && tint.r>.12;
@@ -52,5 +52,8 @@ half3 KeelFinish(float3 p,float3 n,float3 tint,float range,float3 v){
     surface+=salt*.26*float3(.76,.95,1.)*(1-polish);
  }
  return lerp(1.,clamp(surface,.25,2.),1.-smoothstep(63.,218.,range));
+}
+half3 KeelFinish(float3 p,float3 n,float3 tint,float range,float3 v){
+ return KeelFinishProjected(p,n,n,tint,range,v);
 }
 #endif

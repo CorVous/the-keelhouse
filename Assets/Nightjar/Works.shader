@@ -32,12 +32,16 @@ Shader "Nightjar/Outer Works" {
  sampler2D _Crown,_Dock;
  float _Ink,_Zone,_Vehicle;float4 _Map;
  struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
  UNITY_SETUP_INSTANCE_ID(a);vf o;UNITY_INITIALIZE_OUTPUT(vf,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
  o.pos=UnityObjectToClipPos(a.v);o.p=mul(unity_ObjectToWorld,a.v).xyz;
- o.n=UnityObjectToWorldNormal(a.n);o.c=half4(GammaToLinearSpace(a.c.rgb),a.c.a);
- o.uv=_Vehicle>.5?a.v.xyz:float3(a.uv,abs(a.n.x)*step(0,a.v.x));o.deck=a.deck;return o;
+ o.localN=a.n;o.n=UnityObjectToWorldNormal(a.n);o.c=half4(GammaToLinearSpace(a.c.rgb),a.c.a);
+ o.uv=_Vehicle>.5?a.v.xyz:float3(a.uv,abs(a.n.x)*step(0,a.v.x));
+ // Lift falls have unit height, with the car end at local y=-1.
+ // Keep grain at that attachment as cable pays out at the sheave.
+ if(_Vehicle>.5)o.uv.y+=(a.v.y+1)*(length(unity_ObjectToWorld._m01_m11_m21)-1);
+ o.deck=a.deck;return o;
  }
  float hash(float2 p){float3 t=frac(p.xyx*float3(.1031,.103,.0973));t+=dot(t,t.yzx+33.33);return frac((t.x+t.y)*t.z);}
  float noise(float2 p){float2 f=frac(p);f=f*f*(3-2*f);float2 j=floor(p);
@@ -47,17 +51,19 @@ Shader "Nightjar/Outer Works" {
  float3 p=i.p,n=normalize(i.n),v=_WorldSpaceCameraPos-p;
  float dist=length(v);v/=max(.001,dist);n*=dot(n,v)<0?-1:1;
  float f=pow(1-saturate(dot(n,v)),4);
+ // Projection coordinates and axes must turn together. Lighting stays in world space.
  float3 grain=_Vehicle>.5?i.uv:p;
+ float3 axisNormal=_Vehicle>.5?i.localN:n;
  float2 uv=grain.zy+grain.x*float2(.781,.339);
  float m=noise(uv*.53)+noise(uv*3.1)*.42;
  half3 albedo=i.c.rgb*(.76+.34*m);
  if(_Map.z>0){
- float3 w=pow(abs(n),6);w/=max(.001,w.x+w.y+w.z);
- float3 a=p/_Map.x;
+ float3 w=pow(abs(axisNormal),6);w/=max(.001,w.x+w.y+w.z);
+ float3 a=grain/_Map.x;
  half3 base=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
     if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck);
  albedo*=lerp(1,clamp(base*_Map.y,.3,2),_Map.z);}
- if(_FinishKind>.5 && dist<218)albedo*=KeelFinish(grain,n,i.c.rgb,dist,v);
+ if(_FinishKind>.5 && dist<218)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);
  if(_Ink>.5)albedo=lerp(i.c.rgb,tex2D(_MainTex,i.uv.xy).rgb*1.23,smoothstep(.19,.83,i.uv.z));
  float3 l=normalize(float3(-.42,1,-.295));
  float3 sky=lerp(half3(.18,.26,.28),half3(.43,.55,.68),.5+.5*n.y);

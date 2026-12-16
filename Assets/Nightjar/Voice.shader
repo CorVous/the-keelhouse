@@ -25,10 +25,10 @@ Shader "Nightjar/First Voice" {
  sampler2D _Grain;
  float4 _TexScale;
  struct vi {float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf {float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float2 uv:TEXCOORD2;float front:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf {float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float2 uv:TEXCOORD2;float front:TEXCOORD3;float3 local:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
  UNITY_SETUP_INSTANCE_ID(a);vf o;UNITY_INITIALIZE_OUTPUT(vf,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
- o.pos=UnityObjectToClipPos(a.p);o.p=mul(unity_ObjectToWorld,a.p).xyz;o.n=UnityObjectToWorldNormal(a.n);
+ o.local=a.p.xyz;o.pos=UnityObjectToClipPos(a.p);o.p=mul(unity_ObjectToWorld,a.p).xyz;o.n=UnityObjectToWorldNormal(a.n);
  o.c=half4(GammaToLinearSpace(a.c.rgb),a.c.a);o.uv=a.uv;o.front=abs(a.n.x)*step(0,a.p.x);return o;
  }
  float vh(float2 p){
@@ -49,7 +49,8 @@ Shader "Nightjar/First Voice" {
  float chamber=1-smoothstep(47,116,r);
  float shade=smoothstep(0,36,q.y);
  float3 k=normalize(float3(.6,.77,-.21));
- float2 tile=float2(q.x*.68+q.z,q.y+q.x*.73);
+ float3 grainPos=_TexScale.y>0?q:i.local;
+ float2 tile=float2(grainPos.x*.68+grainPos.z,grainPos.y+grainPos.x*.73);
  float cast=vn(tile*.32)+.41*vn(tile*3)+.14*vn(tile*19);
  float patina=smoothstep(.77,1.37,cast);
  half3 col=i.c.rgb*(.75+.32*cast);

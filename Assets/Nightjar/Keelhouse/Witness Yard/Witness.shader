@@ -26,11 +26,11 @@ Shader "Nightjar/Witness" {
  float _Kind;
  float4 _Finish,_Origin;
  struct vi{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 local:TEXCOORD2;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi v){
     UNITY_SETUP_INSTANCE_ID(v);vf f;UNITY_INITIALIZE_OUTPUT(vf,f);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(f);
     f.clip=UnityObjectToClipPos(v.p);f.pos=mul(unity_ObjectToWorld,v.p).xyz;
-    f.n=UnityObjectToWorldNormal(v.n);f.c=half4(GammaToLinearSpace(v.c.rgb),v.c.a);return f;
+    f.local=v.p.xyz;f.localN=v.n;f.n=UnityObjectToWorldNormal(v.n);f.c=half4(GammaToLinearSpace(v.c.rgb),v.c.a);return f;
  }
  float cover(float2 uv,float h){return smoothstep(.096,.31,tex2D(_Field,uv).r*50-4-h);}
  float hash2(float2 p){float3 r=frac(p.xyx*float3(.1031,.103,.0973));r+=dot(r,r.yzx+33.33);return frac((r.x+r.y)*r.z);}
@@ -38,8 +38,8 @@ Shader "Nightjar/Witness" {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(f);
     float3 p=f.pos-_Origin.xyz,n=normalize(f.n),v=_WorldSpaceCameraPos-f.pos;
     float dist=length(v);v/=max(.001,dist);n*=dot(n,v)<0?-1:1;
-    float3 w=pow(abs(n),8);w/=max(.001,w.x+w.y+w.z);
-    float3 a=p/_Finish.x;
+    float3 w=pow(abs(_Kind==4?f.localN:n),8);w/=max(.001,w.x+w.y+w.z);
+    float3 a=(_Kind==4?f.local:p)/_Finish.x;
     half3 grain=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
     half3 base=f.c.rgb*lerp(1,clamp(grain*_Finish.y,.21,2.11),_Finish.z);
     if(_Kind==0){

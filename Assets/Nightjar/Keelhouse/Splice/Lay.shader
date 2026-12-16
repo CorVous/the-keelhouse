@@ -22,10 +22,10 @@ Shader "Nightjar/Ropewalk" {
  float _Arc;
  sampler2D _MainTex,_Field,_Detail;
  struct A{float4 p:POSITION;float3 n:NORMAL;half4 c:COLOR;float2 t:TEXCOORD0;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct B{float4 clip:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;float3 local:TEXCOORD2;half4 c:COLOR;float4 deck:TEXCOORD6;UNITY_VERTEX_OUTPUT_STEREO};
+ struct B{float4 clip:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;float3 local:TEXCOORD2;half4 c:COLOR;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  B vert(A a){
     UNITY_SETUP_INSTANCE_ID(a);B b;UNITY_INITIALIZE_OUTPUT(B,b);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(b);
-    b.local=a.p.xyz;
+    b.local=a.p.xyz;b.localN=a.n;
     if(_Grade.w==5){
        float fraction=saturate(a.p.x/4.2);
        float phase=_Arc*(1-fraction)+a.t.x;
@@ -50,7 +50,7 @@ Shader "Nightjar/Ropewalk" {
     float3 p=i.p-float3(530,575,-2526),eye=_WorldSpaceCameraPos-i.p;
     float d=length(eye);float3 v=eye/max(.0001,d);
     float3 n=normalize(i.n);if(dot(n,v)<0)n=-n;
-    float3 w=pow(abs(n),5);w/=max(.00001,w.x+w.y+w.z);
+    float3 w=pow(abs(i.localN),5);w/=max(.00001,w.x+w.y+w.z);
     float3 q=i.local/_Grade.x;
     float3 albedo=tex2D(_MainTex,q.zy).rgb*w.x+tex2D(_MainTex,q.xz).rgb*w.y+tex2D(_MainTex,q.xy).rgb*w.z;
     if(i.deck.w>40)albedo=DeckGrain(_MainTex,i.deck);

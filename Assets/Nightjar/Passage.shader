@@ -23,9 +23,12 @@ Shader "Nightjar/Shell passage" {
  float4 _LayerInfo;
  float _Surface;
  struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 ao:TEXCOORD2;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half4 c:COLOR;float ao:TEXCOORD2;float4 deck:TEXCOORD6;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half4 c:COLOR;float ao:TEXCOORD2;float4 deck:TEXCOORD6;float3 local:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
  UNITY_SETUP_INSTANCE_ID(a);vf o;UNITY_INITIALIZE_OUTPUT(vf,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+ o.local=a.v.xyz;
+ // Match the moving end of the freight hoist falls, as in Works.
+ o.local.y+=(a.v.y+1)*(length(unity_ObjectToWorld._m01_m11_m21)-1);
  o.pos=UnityObjectToClipPos(a.v);o.p=mul(unity_ObjectToWorld,a.v).xyz;
  o.ao=lerp(1,a.ao.x,a.ao.y);o.n=UnityObjectToWorldNormal(a.n);o.c=half4(GammaToLinearSpace(a.c.rgb),a.c.a);o.deck=a.deck;return o;
  }
@@ -47,7 +50,8 @@ Shader "Nightjar/Shell passage" {
  if(any(abs(project-.5)>.5))sun=1;
  float3 l=normalize(float3(-.42,1,-.295));
  float spec=pow(saturate(dot(normalize(l+v),n)),32)*sun;
- float2 uv=p.xz+float2(.392,1.267)*p.y;
+ float3 grainPos=_LayerInfo.z>0?p:i.local;
+ float2 uv=grainPos.xz+float2(.392,1.267)*grainPos.y;
  float grit=noise(uv*27.92);float m=noise(uv*.64)+noise(uv*2.51)*.43;
  half3 tint=i.c.rgb;
  if(_LayerInfo.z>0){
