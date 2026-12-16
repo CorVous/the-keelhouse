@@ -10,7 +10,7 @@ def main():
     base='6489b1eb'
     scene='Assets/Scenes/Keelhouse.unity'
     before=split(git('show',base+':'+scene))
-    after=split((project/scene).read_bytes())
+    after=split(git('show','5e911924:'+scene))
     delta=[k for k in before if before[k]!=after.get(k)]
     fresh=after.keys()-before.keys()
     print("Old records changed",len(delta),delta[:4])
@@ -45,5 +45,18 @@ def main():
     report=(out/'Verified.txt').read_text(encoding='utf-8-sig')
     assert '4851 gate probes, 0 issues' in report and 'lateral rays, 0 missed' in report
     assert '31608 joint positions, 0 uncovered' in report and 'All 58 meshes' in report
+    current=split((project/scene).read_bytes())
+    assert [k for k in after if after[k]!=current.get(k)]==[roots]
+    fresh=current.keys()-after.keys()
+    assert collections.Counter(k[0] for k in fresh)=={1:4,4:4,23:2,33:2,64:1,205:1}
+    assert current[roots].startswith(after[roots])
+    assert any(b'Salt - The Last Sounding' in current[k] for k in fresh)
+    for mesh in ['Last sounding','Last sounding distant','Sounding deck and rails']:
+        meta=(project/'Assets/Nightjar/Keelhouse/Sounding'/(mesh+'.asset.meta')).read_bytes()
+        guid=re.search(rb'guid: (\w+)',meta)[1]
+        assert sum(guid in current[k] for k in fresh)==1
+    assert len(lines('Point/Samples'))==4082
+    assert not (out/'Point/Saved.txt').read_text(encoding='utf-8-sig').strip()
+    assert 'Both meshes' in (out/'Point/Verified.txt').read_text(encoding='utf-8-sig')
     print("Original objects and Trials preserved. Two continuous routes and Lantern connection passed.")
 if __name__=='__main__':main()

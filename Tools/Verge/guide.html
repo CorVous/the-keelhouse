@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walking Salt · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11293c;color:#fff1d4;font:16px/1.53 system-ui}main{max-width:1080px;padding:20px 3vw;margin:auto}
+h1,h2{font:normal clamp(2rem,5vw,3.5rem) Georgia;margin:.4em 0 .18em}h2{font-size:1.72rem}small{color:#f4bf77;letter-spacing:.14em;text-transform:uppercase}p{max-width:80ch;color:#d3e1d9;margin:.5em 0 1.1em}
+button,select{background:#184247;border:1px solid #608783;color:inherit;border-radius:5px;font:inherit;padding:.45em .75em;cursor:pointer}button:hover,button[aria-pressed=true]{color:#132e31;background:#ffc682}
+nav,header,footer{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}header,footer{border-block-end:1px solid #537573;padding:.65em 0}footer{border-block:1px solid #537573;margin:1em 0}
+figure{margin:14px 0;position:relative}img{width:100%;height:auto;display:block;border-radius:5px}#after{position:absolute;inset:0}#line{width:2px;height:100%;position:absolute;top:0;background:#ffe0a1;left:100%;pointer-events:none}
+input{width:100%;accent-color:#e98a4a;cursor:ew-resize}section{display:grid;grid-template-columns:2fr 1fr;gap:2em}svg{width:100%;background:#f5e4bd;border-radius:5px;margin-top:16px}a{color:#f3c17e}#blurb{min-height:3em}button:disabled{opacity:.45}
+@media(max-width:660px){section{display:block}nav select{width:100%}nav{gap:5px}button{padding:.4em .6em}}
+</style>
+<main><header><small>Keelhouse &nbsp; / &nbsp; Salt</small><small>Crown to the Last Sounding</small></header>
+<h1>Walking Salt</h1>
+<p>Take the trolley to Ridge and keep walking down the long slope. The brass rings at the end of the road are the last two lights a departing crew can see together.</p>
+<nav><button id="prev">←</button><select id="place" aria-label="View"></select><button id="next">→</button><span><button id="old">Before</button> <button id="new">Now</button></span></nav>
+<figure><img width="896" height="560" id="before" alt="Original crossing site" src="Before/Sights.jpg"><img width="896" height="560" id="after" alt="The Last Sounding" src="Saved/Sights.jpg"><div id="line"></div></figure>
+<input type="range" min="0" max="100" value="100" id="slider" aria-label="Reveal the new scene">
+<p id="blurb" aria-live="polite"></p>
+
+
+<nav id="stops" aria-label="Quick views"></nav>
+<section><div><h2>Where to turn</h2>
+<p>Coming uphill from Crown, keep to the left of the stairs for a clear walk. The short red posts with cream lamps mark side paths. From Lantern, the first entrance to the giant fish is about 185 metres uphill from the foot of the station ramp.</p>
+<p>Look down as you cross the dark metal strips. Each fan of plates takes up the difference between two spans as they turn and change pitch. At Lantern, the older half of the joint is still visible on the theatre side.</p></div>
+<div><h2>Field notes</h2><p>42 pairs from the Unity editor. Drag the slider to see the old road underneath. The cameras above and below the deck show the ironwork.</p>
+<a href="Notes.txt">Walking and collision checks</a></div></section>
+<footer><small>Nine bends · 21 side openings</small><small>Local inspection copy</small></footer></main>
+<script>
+const data=[
+["Sights","Last Sounding","Stand on the centre mark and look between the two lamps."],
+["End","Coming down","The road opens out into a shallow bow over the sea."],
+["Compass","Sixteen points","The long ivory blade follows the road axis. The rose is six metres across."],
+["Sun ring","One of the sights","Look for the short divisions inside the brass ring. These are fixed markers."],
+["Landfall","Across the bow","Follow the curve of the copper lip around the deck."],
+["Brackets","Below the rose","Eight triangular brackets transfer the load back to the end truss."],
+["Swifts","Swifts","Find the short opening by the coral walls."],
+["Slings","By the slings","The side doors take you right up to the shell."],
+["Gallery","Soundings","The short wooden crossing comes in on the left."],
+["Lantern","Lantern","Turn onto the theatre balcony beside the station supports."],
+["Crossover","From the station","Head uphill from the lower landing."],
+["Road","First glimpse","Look for a flash of orange on the right."],
+["Mouth","The fish","Turn right through the two small lamps by the eye."],
+["Tail","The way back","The upper door returns to the same road."],
+["Roof","Above the vault","The outer rail climbs above the roof."],
+["At the rail","At hand height","A warm cap, two dark cables and an orange collar at the foot of the post."],
+["Below","Underside","An inspection view along the diagonal braces."],
+["Silk","Fleece","At the upper crossing the lamps stand beside the timber ramp."],
+["Sun","Pans","The white sail rises outside the rail."],
+["Cords","Descending","Keep the towers to your left on the way towards Ridge."],
+["Stacks","Open water","The road falls away towards the horizon."],
+["Basket","Two ways up","The stair and the side bridge meet the high road."],
+["Ridge","Ridge","Look at the outside of the turn where the two spans meet."],
+["Joint","Low view","The dark fold between the two slopes is the centre of the joint."],
+["Bend 1","Bend 1","Walking towards Ridge at the 267 m level. Follow the cap rail around the turn."],
+["Cross 1","Joint 1","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 2","Bend 2","Walking towards Ridge at the 429 m level. Follow the cap rail around the turn."],
+["Cross 2","Joint 2","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 3","Bend 3","Walking towards Ridge at the 619 m level. Follow the cap rail around the turn."],
+["Cross 3","Joint 3","The theatre side keeps the original narrow plate."],
+["Bend 4","Bend 4","Walking towards Ridge at the 789 m level. Follow the cap rail around the turn."],
+["Cross 4","Joint 4","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 5","Bend 5","Walking towards Ridge at the 932 m level. Follow the cap rail around the turn."],
+["Cross 5","Joint 5","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 6","Bend 6","Walking towards Ridge at the 993 m level. Follow the cap rail around the turn."],
+["Cross 6","Joint 6","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 7","Bend 7","Walking towards Ridge at the 988 m level. Follow the cap rail around the turn."],
+["Cross 7","Joint 7","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 8","Bend 8","Walking towards Ridge at the 928 m level. Follow the cap rail around the turn."],
+["Cross 8","Joint 8","Compare the outer edge of the deck with the open seam in the original."],
+["Bend 9","Bend 9","Walking towards Ridge at the 792 m level. Keep inside the station braces."],
+["Cross 9","Joint 9","Compare the outer edge of the deck with the open seam in the original."]];
+const el=k=>document.getElementById(k),sel=el('place'),slider=el('slider');
+data.forEach(([key,title],n)=>sel.add(new Option(String(n+1).padStart(2,'0')+'  ·  '+title,n)));
+let i=0;
+function split(x){slider.value=x;el('after').style.clipPath='inset(0 '+(100-x)+'% 0 0)';el('line').style.left=x+'%';el('line').style.display=(x==0||x==100)?'none':'block';el('old').setAttribute('aria-pressed',x==0);el('new').setAttribute('aria-pressed',x==100)}
+function show(n){i=(n+data.length)%data.length;sel.value=i;let [key,title,copy]=data[i];el('before').src='Before/'+key+'.jpg';el('after').src='Saved/'+key+'.jpg';el('after').alt=title;el('blurb').textContent=copy}
+el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1);sel.onchange=()=>show(Number(sel.value));el('old').onclick=()=>split(0);el('new').onclick=()=>split(100);slider.oninput=()=>split(Number(slider.value));for(let k of ['Swifts','Lantern','Mouth','Cross 9','Ridge','Sights']){let n=data.findIndex(row=>row[0]===k);let b=document.createElement('button');b.textContent=data[n][1];b.onclick=()=>show(n);el('stops').appendChild(b)}
+show(0);split(100);
+</script></html>
