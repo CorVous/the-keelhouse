@@ -1,0 +1,95 @@
+if(!check&&System.IO.File.Exists(asset))return "Already installed";
+Func<Component,Mesh> current=c=>c is MeshFilter?((MeshFilter)c).sharedMesh:((MeshCollider)c).sharedMesh;
+Action<Component,Mesh> use=(c,m)=>{if(c is MeshFilter)((MeshFilter)c).sharedMesh=m;else ((MeshCollider)c).sharedMesh=m;};
+var old=items.ToDictionary(p=>p.Key,p=>current(p.Value));
+var next=new Dictionary<int,Mesh>();
+bool done=false;
+Action restore=()=>{
+ foreach(var kv in old)use(items[kv.Key],kv.Value);
+ Physics.SyncTransforms();
+};
+try{
+ foreach(int num in required){
+  var tr=items[num].transform;
+  bool visual=items[num]is MeshFilter;
+  var m=new Mesh{name="Tidemark "+num};
+  next[num]=m;
+  using(var f=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+num+".fit"))){
+   int n=f.ReadInt32(),cnt=f.ReadInt32();
+   var v=new Vector3[n];var norm=new Vector3[n];var colors=new Color32[n];var coords=new List<Vector4>();var ts=new int[cnt];
+   for(int j=0;j<n;j++){
+    v[j]=tr.InverseTransformPoint(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    norm[j]=tr.InverseTransformDirection(new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    colors[j]=new Color32(f.ReadByte(),f.ReadByte(),f.ReadByte(),f.ReadByte());
+    coords.Add(new Vector4(f.ReadSingle(),f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+   }
+   for(int j=0;j<cnt;j++)ts[j]=f.ReadInt32();
+   if(f.BaseStream.Position!=f.BaseStream.Length)return "Stream "+num;
+   if(n>65000)m.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   m.vertices=v;
+   if(visual){
+    m.normals=norm;m.colors32=colors;
+   }
+   m.triangles=ts;m.RecalculateBounds();
+   if(check){
+    var actual=old[num];
+    if(!actual||actual.name!=(num==215?"Tidemark":m.name)||AssetDatabase.GetAssetPath(actual)!=asset||!actual.vertices.SequenceEqual(v)||!actual.triangles.SequenceEqual(ts)||!actual.normals.SequenceEqual(m.normals)||!actual.colors32.SequenceEqual(m.colors32))return "Mismatch "+num;
+    foreach(int ch in new[]{0,1,3}){
+     var a=new List<Vector4>();var b=new List<Vector4>();actual.GetUVs(ch,a);m.GetUVs(ch,b);
+     if(!a.SequenceEqual(b))return "UV "+num;
+    }
+   }
+  }
+ }
+ if(!check){
+  foreach(var kv in items)use(kv.Value,next[kv.Key]);
+  Physics.SyncTransforms();
+ }
+
+ {
+var runPhase="@phase@Bath";
+var log=new List<string>();var failures=new List<string>();
+var player=EditorUtility.CreateGameObjectWithHideFlags("Grade probe",HideFlags.HideAndDontSave);
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.24f;
+ Physics.SyncTransforms();
+ using(var stream=new System.IO.BinaryWriter(System.IO.File.Create(outdir+runPhase+".bin"))){
+ foreach(var row in System.IO.File.ReadLines("Tools/Spatway/Output/Lanes.tsv")){
+  var data=row.Split('\t');var points=data[1].Split(' ').Select(q=>q.Split(',')).Select(a=>new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]))).ToArray();
+  foreach(float stature in new[]{1.85f,1.13f})foreach(int side in new[]{1,-1}){
+   var pts=side==1?points:points.Reverse().ToArray();
+   cc.enabled=false;cc.height=stature;cc.center=Vector3.up*(stature*.5f);player.transform.position=pts[0]+Vector3.up*.15f;
+   cc.enabled=true;cc.Move(Vector3.down*.4f);
+   float worst=0,peak=0;var fail="";int count=0;
+   for(int i=1;i<pts.Length&&fail=="";i++){
+    int n=Mathf.CeilToInt(Vector3.Distance(pts[i-1],pts[i])/.048f);
+    for(int j=1;j<=n;j++){
+     var goal=Vector3.Lerp(pts[i-1],pts[i],(float)j/n);
+     var diff=goal-player.transform.position;diff.y=0;
+     if(diff.sqrMagnitude>.049f*.049f)diff=diff.normalized*.049f;
+     cc.Move(diff);cc.Move(Vector3.down*.09f);
+     var p=player.transform.position;
+     var err=goal-p;peak=Mathf.Max(peak,Mathf.Abs(err.y));err.y=0;worst=Mathf.Max(worst,err.magnitude);
+     stream.Write(goal.x);stream.Write(goal.y);stream.Write(goal.z);stream.Write(p.x);stream.Write(p.y);stream.Write(p.z);count++;
+     if(peak>.255f||worst>.32f){fail=goal.ToString("F3")+" got "+p.ToString("F3");break;}
+    }
+   }
+   cc.enabled=false;
+   var record=string.Join("\t",data[0],stature,side,peak,worst,count,fail);
+   log.Add(record);if(fail!="")failures.Add(record);
+  }
+ }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines(outdir+runPhase+".tsv",log);
+ if(log.Count!=264||log.Any(r=>r.Split('\t')[6]!=""))return "Bath route changed";
+}
+ // TEST
+ // SAVE
+ var lines=System.IO.File.ReadAllLines(outdir+"@phase@.tsv");
+ return new{count=lines.Length,failed=lines.Count(l=>l.Split('\t')[6]!=""),done};
+}finally{
+ if(!check&&!done)restore();
+ foreach(var m in next.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
