@@ -25,9 +25,9 @@ def check_bindings():
         print(title, counts[0], 'railway script, asset and compiled program references')
     compressed = re.search(r'serializedProgramCompressedBytes: ([a-f0-9]+)', program.read_text())[1]
     bytecode = gzip.decompress(bytes.fromhex(compressed)).replace(b'\0', b'')
-    for method in (b'GetTrackingData', b'IsUserInVR', b'TeleportTo'):
+    for method in (b'GetTrackingData', b'IsUserInVR', b'TeleportTo', b'ProtectRider'):
         assert method in bytecode, (method, 'missing from saved Udon program')
-    print('Compiled VR tracking, mode and transport calls found')
+    print('Compiled VR tracking, transport and clock correction protection found')
 
 
 def check_motion():

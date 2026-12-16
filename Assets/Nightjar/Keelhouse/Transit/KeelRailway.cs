@@ -72,21 +72,39 @@ namespace Nightjar {
         Sample();
     }
     void Update(){Sample();}
+    // Called only on a discontinuity. Check the OLD deck before moving any
+    // car. 'aboard' alone misses the first frame of boarding and all seats.
+    private bool ProtectRider(){
+        if(!walkOn)return false;
+        for(int b=0;b<benches.Length;b++)if(benches[b].riding)return true;
+        var player=Networking.LocalPlayer;
+        if(!Utilities.IsValid(player))return false;
+        Vector3 feet=player.GetPosition();
+        for(int i=0;i<cars.Length;i++){
+            if((feet-cars[i].position).sqrMagnitude>=21f)continue;
+            Vector3 p=cars[i].InverseTransformPoint(feet);
+            if(Mathf.Abs(p.x)<1.751f&&Mathf.Abs(p.z)<3.105f&&p.y>=-.115f&&p.y<(aboard==i?2.45f:.155f))return true;
+        }
+        return false;
+    }
     private void Sample(){
         float baseTime=(float)(Networking.GetServerTimeInSeconds()%period);
         baseTime=Mathf.Repeat(baseTime+offset,period);
         // Ease small clock corrections. A late join starts on the right track sample.
         float delta=Time.deltaTime;
-        if(!sampled || delta>.45f){phase=baseTime;aboard=-1;}
+        bool seek=!sampled||delta>.45f;
+        // Hold through a stalled frame. On resume take the normal eased path.
+        if(sampled&&seek&&ProtectRider())return;
+        if(seek){phase=baseTime;aboard=-1;}
         else{
             phase=Mathf.Repeat(phase+delta,period);
             float error=Mathf.Repeat(baseTime-phase+period*.5f,period)-period*.5f;
-            if(Mathf.Abs(error)>1.5f&&aboard<0)phase=baseTime;
+            if(Mathf.Abs(error)>1.5f&&aboard<0&&!ProtectRider()){phase=baseTime;seek=true;}
             else phase=Mathf.Repeat(phase+Mathf.Clamp(error*delta*2f,-.08f*delta,.08f*delta),period);
         }
         baseTime=phase;
         var player=Networking.LocalPlayer;
-        bool follow=sampled&&walkOn&&Utilities.IsValid(player)&&delta<=.45f;
+        bool follow=!seek&&walkOn&&Utilities.IsValid(player);
         Vector3 feet=Vector3.zero;
         if(follow)feet=player.GetPosition();
         int nextCar=-1;
