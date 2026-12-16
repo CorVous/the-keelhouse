@@ -1,0 +1,16 @@
+
+ Physics.SyncTransforms();
+ var missed=new List<string>();var blocked=new List<string>();var tally=0;
+ foreach(var a in read("Walk")){
+  var p=V(a,0);tally++;
+  if(!Physics.Raycast(p+up*.32f,-up,out var h,.64f,~0,QueryTriggerInteraction.Ignore)||Mathf.Abs(h.point.y-p.y)>.052f||h.normal.y<.84f){
+   missed.Add(p+" "+(h.collider?h.collider.name+" "+h.point.y:"gap"));
+   continue;
+  }
+  var walls=Physics.OverlapCapsule(p+.44f*up,p+1.73f*up,.29f,~0,QueryTriggerInteraction.Ignore);
+  if(walls.Length>0)blocked.Add(p+" "+string.Join(",",walls.Select(k=>k.name)));
+ }
+ System.IO.File.WriteAllLines(folder+"Audit.txt",missed.Concat(blocked));
+ report.Add(tally+" checks with "+missed.Count+" missed "+blocked.Count+" blocked");
+ report.AddRange(missed.Take(3));report.AddRange(blocked.Take(3));
+
