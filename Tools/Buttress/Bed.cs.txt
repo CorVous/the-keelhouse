@@ -1,0 +1,11 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Buttress/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var grid=new List<string>();
+for(int x=-348;x<=80;x+=4)for(int z=-312;z<=92;z+=4){
+ var cast=Physics.RaycastAll(new Vector3(x,3,z),Vector3.down,190,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.Contains("shelf")||h.collider.name.Contains("Silt")).OrderBy(h=>h.distance).ToArray();
+ foreach(var h in cast)grid.Add(x+"\t"+z+"\t"+h.point.y+"\t"+h.collider.name);
+}
+System.IO.File.WriteAllLines(outdir+"Bed.tsv",grid);return grid.Count;

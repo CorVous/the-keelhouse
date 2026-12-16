@@ -1,0 +1,70 @@
+var levels=new List<string>();var routes=new List<string>();var connected=new List<string>();
+Func<string,Vector3> pos=s=>{var t=s.Split('\t');return new Vector3(float.Parse(t[1]),float.Parse(t[2]),float.Parse(t[3]));};
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Feet.tsv")){
+ var pt=pos(row);
+ float radius=float.Parse(row.Split('\t')[4]);
+ float depth=999;
+ for(int j=0;j<16;j++){
+  var origin=pt+Quaternion.Euler(0,22.5f*j,0)*Vector3.right*radius;
+  var hits=Physics.RaycastAll(new Vector3(origin.x,1,origin.z),Vector3.down,120,-1,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name=="Skein 01 Silt shelf").ToArray();
+  depth=Mathf.Min(depth,hits.Length==0?-100:hits.Max(h=>h.point.y)-pt.y);
+ }
+ levels.Add(row+"\t"+depth);
+}
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Contacts.tsv")){
+ var pt=pos(row);
+ bool ok=Physics.OverlapSphere(pt,.14f,-1,QueryTriggerInteraction.Ignore).Any(h=>h.name.StartsWith(title));
+ if(!ok){
+  var hits=Physics.RaycastAll(pt+Vector3.up*1.2f,Vector3.down,1.41f,-1,QueryTriggerInteraction.Ignore);
+  ok=hits.Any(h=>h.collider.name.StartsWith(title));
+ }
+ connected.Add(row+"\t"+(ok?"ok":"gap"));
+}
+
+var rims=new HashSet<Vector3>(coll.SelectMany(c=>c.sharedMesh.vertices.Where(v=>v.y==-2f)));
+var orig=new HashSet<Vector3>(roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Where(c=>c.name.StartsWith("Bloom White trunks ")).SelectMany(c=>c.sharedMesh.vertices.Where(v=>v.y==-2f)));
+if(orig.Count!=2520||!orig.SetEquals(rims))return "Edge mismatch "+orig.Count+" "+rims.Count;
+foreach(var row in System.IO.File.ReadAllLines(outdir+"Trees.tsv")){
+ var p=pos(row);var path="None";
+ var up=Vector3.up*.62f;float r=float.Parse(row.Split('\t')[4]);
+ foreach(float y in new[]{-11,-14,-17,-9,-18.5f}){
+  var a=new Vector3(p.x,y,p.z);
+  if(Physics.CheckCapsule(a-up,a+up,.35f,-1,QueryTriggerInteraction.Ignore))continue;
+  var good=new List<Vector3>();
+  for(int j=0;j<36;j++){
+   var dir=Quaternion.Euler(0,10*j,0)*Vector3.forward;
+   if(!Physics.CapsuleCast(a-up,a+up,.35f,dir,r*1.38f,-1,QueryTriggerInteraction.Ignore)){
+    foreach(var other in good)if(Vector3.Dot(other,dir)<-.2f){
+     path=(a+other*r*1.38f).ToString("F3")+" via "+a.ToString("F3")+" to "+(a+dir*r*1.38f).ToString("F3");break;
+    }
+    good.Add(dir);
+   }
+   if(path!="None")break;
+  }
+  if(path!="None")break;
+ }
+ routes.Add(row+"\t"+path);
+}
+System.IO.File.WriteAllLines(outdir+stage+"Depth.tsv",levels);
+System.IO.File.WriteAllLines(outdir+stage+"Links.tsv",connected);
+System.IO.File.WriteAllLines(outdir+stage+"Lanes.tsv",routes);
+{
+ var queue=new Queue<Vector3>();var pred=new Dictionary<Vector3,Vector3>();
+ var start=new Vector3(-69,-2,-212);var finish=new Vector3(-74,-11,-220);
+ var up=Vector3.up*.62f;
+ if(Physics.CapsuleCast(start-up,start+up,.35f,Vector3.up,3f,-1,QueryTriggerInteraction.Ignore))return "Surface blocked";
+ if(Physics.CheckCapsule(start-up,start+up,.35f,-1,QueryTriggerInteraction.Ignore))return "Start occupied";
+ queue.Enqueue(start);pred.Add(start,start);
+ while(queue.Count>0&&!pred.ContainsKey(finish)){
+  var a=queue.Dequeue();
+  foreach(var v in new[]{Vector3.right,Vector3.forward,Vector3.down,Vector3.left,Vector3.back,Vector3.up}){
+   var q=a+v;if(q.x< -80||q.x> -62||q.z< -226||q.z> -204||q.y< -13||q.y> -2||pred.ContainsKey(q))continue;
+   if(Physics.CapsuleCast(a-up,a+up,.35f,v,1f,-1,QueryTriggerInteraction.Ignore))continue;
+   pred.Add(q,a);queue.Enqueue(q);
+  }
+ }
+ if(!pred.ContainsKey(finish))return "No channel";
+ var steps=new List<string>();
+ for(var at=finish;at!=start;at=pred[at])steps.Add(at.ToString("F1"));
+ steps.Add(start.ToString("F1"));steps.Reverse();System.IO.File.WriteAllLines(outdir+stage+"Dive.txt",steps);
+}

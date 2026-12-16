@@ -1,0 +1,29 @@
+if(!save||check||ms.Count!=36||!System.IO.File.Exists(outdir+"Final/Throat.jpg"))return "Missing preview";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ var report=System.IO.File.ReadAllLines(outdir+"Save.tsv");
+ if(report.Length!=120||report.Any(s=>s.Split('\t')[6]!=""))return "Walks";
+ if(levels.Count!=405||levels.Any(s=>float.Parse(s.Split('\t')[5])<.35f)||connected.Count!=617||connected.Any(s=>s.EndsWith("gap"))||routes.Count!=84||routes.Any(s=>s.EndsWith("None")))return "Survey";
+ foreach(var ext in new[]{".bin","Depth.tsv","Links.tsv","Lanes.tsv","Dive.txt"}){
+  if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+ext)))return "Compare "+ext;
+ }
+ if(!System.IO.File.ReadAllBytes(outdir+"Save.bin").SequenceEqual(System.IO.File.ReadAllBytes("Tools/Resonance/Output/Saved.bin")))return "Walk regression";
+ clear();coll.Clear();
+ var main=ms[keys[0]];
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(main,asset);
+  foreach(var m in ms.Values.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=ms.Count||ms.Values.Any(m=>!held.Contains(m))||scene.isDirty)return "Asset import";
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Fit the submerged White Forest and its bronze bells");
+ try{
+  attach(true);
+  if(objs.Count!=18||coll.Any(c=>!c||!c.enabled||!c.sharedMesh))throw new Exception("Attachment");
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(group);throw;}
