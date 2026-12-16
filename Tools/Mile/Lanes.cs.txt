@@ -1,0 +1,23 @@
+var track=System.IO.File.ReadAllLines(dir+"../Track.tsv").Select(x=>x.Split('\t')).ToArray();
+var issues=new List<string>();var counts=0;float dist=0;
+foreach(var side in new[]{-1,1}){
+ Vector3 prev=Vector3.zero;
+ for(int l=0;l<track.Length;l++){
+  int k=side==1?l:track.Length-1-l;var row=track[k];
+  var f=V(row,4).normalized;
+  var p=V(row,1)+Vector3.Cross(Vector3.up,f)*(4.13f*side);
+  if(l!=0){
+   float len=Vector3.Distance(prev,p);dist+=len;
+   int n=Mathf.CeilToInt(len/.24f);
+   for(int j=0;j<n;j++){
+    var q=Vector3.Lerp(prev,p,j/(float)n);counts++;
+    if(!Physics.Raycast(q+Vector3.up*.18f,Vector3.down,out var hit,.34f,-1,QueryTriggerInteraction.Ignore)||Mathf.Abs(hit.point.y-q.y)>.06f||hit.normal.y<.94f)issues.Add(side+" "+k+" support "+q);
+    if(Physics.CheckCapsule(q+Vector3.up*.445f,q+Vector3.up*1.98f,.36f,-1,QueryTriggerInteraction.Ignore)){
+     foreach(var c in Physics.OverlapCapsule(q+Vector3.up*.445f,q+Vector3.up*1.98f,.36f,-1,QueryTriggerInteraction.Ignore))issues.Add(side+" "+k+" "+c.name+" "+q);
+    }
+   }
+  }
+  prev=p;
+ }
+}
+report.Add(counts+" points on two paths, "+dist+" m combined, "+issues.Count+" issues");report.AddRange(issues.Take(5));System.IO.File.WriteAllLines(dir+(check?"Saved":"Trial")+"Lanes.txt",report.Concat(issues));

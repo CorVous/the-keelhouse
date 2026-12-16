@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walking Gale · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{background:#10222b;color:#ffedc9;font:16px/1.52 system-ui;margin:0}main{max-width:1330px;margin:auto;padding:22px 3vw}
+h1{font:normal clamp(2.1em,4vw,3.45em) Georgia;margin:12px 0 4px}h2{font:normal 2em Georgia;margin:.2em 0}p{max-width:79ch;color:#c6dcd9;margin:0 0 1em}
+nav,header,footer,.band{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;justify-content:space-between}header,footer{border-bottom:1px solid #3e5a64;padding:12px 0}
+footer{border-top:1px solid #3e5a64;margin-top:2em}a,small{color:#f1bc77}small{letter-spacing:.135em;text-transform:uppercase}
+section{display:grid;grid-template-columns:190px 1fr;gap:28px}button,select{background:#1a3742;color:#fff1d6;padding:.48em .72em;font:inherit;border:1px solid #54747c;border-radius:5px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#f5c47e;color:#162b35}
+#stops{display:grid;gap:.36em;align-content:start}#stops button{display:flex;align-items:center;gap:12px;text-align:left;font-size:.95em;padding:6px 10px;line-height:1.19}svg{width:47px;height:47px;flex-shrink:0}em{font-size:.81em;display:block;opacity:.8;font-style:normal;margin-top:4px}
+figure{margin:12px 0;position:relative}img{display:block;width:100%;height:auto;border-radius:6px}#current{position:absolute;inset:0}input{width:100%;accent-color:#f6ae66;cursor:ew-resize}#views{max-width:100%}#caption{min-height:3em}#go{justify-content:start;margin-bottom:1em}#go button{font-size:.91em}#trip{margin-top:10px}
+@media(max-width:770px){main{padding:13px}section{display:flex;flex-direction:column;gap:14px}#stops{display:flex;overflow-x:auto}#stops button{min-width:109px;padding:5px;gap:4px}svg{width:34px;height:34px}#views{width:100%}article{min-width:0}#caption{min-height:0}}
+</style>
+<main>
+<header><small>Keelhouse &nbsp; / &nbsp; Windward</small><small>Cape to North &nbsp; · &nbsp; 9 stations</small></header>
+<h1>Walking Gale</h1>
+<p>Pick a station by its lantern. Find the same mark in the road and on the sheltered benches. At the archive, look for the little red drum with the wave across it.</p>
+<section><aside id="stops" aria-label="Stations from south to north"></aside><article>
+<div class="band"><h2 id="title"></h2><small id="position"></small></div>
+<p id="caption"></p>
+<nav><button id="prev">←</button><select id="views" aria-label="Photograph"></select><button id="next">→</button><span><button id="old">Before</button> <button id="new">Now</button></span></nav>
+<figure><img id="before" alt="Original promenade" width="896" height="560"><img id="current" alt="Fitted promenade" width="896" height="560"></figure>
+<input id="split" aria-label="Reveal the fitted promenade" type="range" value="100" min="0" max="100">
+<div class="band"><small id="label"></small><a id="open">Full photograph ↗</a></div>
+<p id="trip"></p><nav id="go"></nav>
+</article></section>
+<footer><small>Matched Unity views · 62 pairs</small><a href="Checks.txt">Walking checks and limits</a></footer>
+<p>Distances between markers follow the centre of the road. Allow extra time for the ramps, stops and side trips. The benches are scenery. You can sit on the trolley cushions.</p>
+</main>
+<script>
+const points=@POINTS@,icons=@ICONS@,el=id=>document.getElementById(id),tabs=el('stops'),select=el('views');
+let chosen=0,shot=0;
+function button(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+function blend(x){el('split').value=x;el('current').style.clipPath='inset(0 '+(100-x)+'% 0 0)';el('old').setAttribute('aria-pressed',x==0);el('new').setAttribute('aria-pressed',x==100)}
+function photo(n){
+ const list=points[chosen].photos;shot=(n+list.length)%list.length;select.value=shot;
+ const [key,description]=list[shot],f=encodeURIComponent(key)+'.jpg';
+ el('before').src='Before/'+f;el('current').src='Saved/'+f;el('current').alt=description;
+ el('label').textContent=(shot+1)+' / '+list.length+'  ·  '+description;el('open').href='Saved/'+f;
+}
+function show(i){
+ chosen=i;let p=points[i];el('title').textContent=p.name;el('caption').textContent=p.story;
+ el('position').textContent=p.pos;select.replaceChildren();
+ p.photos.forEach(([id,title],n)=>select.add(new Option(title,n)));photo(0);
+ el('go').replaceChildren();el('trip').textContent='From here on foot';
+ for(let index of [i-1,i+1]){
+  const t=points[index];if(!t)continue;
+  let d=Math.round(Math.abs(t.s-p.s)),direction=index<i?'← ':'→ ';
+  el('go').append(button(direction+t.name+' · '+d+' m',()=>show(index)))
+ }
+ Array.from(tabs.children).forEach(b=>b.setAttribute('aria-pressed',b.dataset.name===p.name));
+}
+points.forEach((p,i)=>{
+ if(!p.word)return;
+ let b=button('',()=>show(i));b.dataset.name=p.name;b.innerHTML=icons[p.name]+'<span>'+p.name+'<em>'+p.word+'</em></span>';tabs.append(b)
+});
+el('old').onclick=()=>blend(0);el('new').onclick=()=>blend(100);el('split').oninput=()=>blend(Number(el('split').value));
+el('prev').onclick=()=>photo(shot-1);el('next').onclick=()=>photo(shot+1);select.onchange=()=>photo(Number(select.value));
+show(points.findIndex(p=>p.name==='Reef'));blend(100);
+</script></html>

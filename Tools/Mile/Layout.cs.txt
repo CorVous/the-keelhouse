@@ -1,0 +1,77 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var dir="Tools/Mile/Output/";
+var district="Gale - leeward promenade";
+var dst="Assets/Nightjar/Keelhouse/Mile";
+var store=scene.GetRootGameObjects().SingleOrDefault(g=>g.name==district);
+bool write=false;
+bool check=false;
+if((store!=null)!=check)return "Unexpected scene";
+var specs=System.IO.File.ReadAllLines(dir+"Specs.tsv").Select(s=>s.Split('\t')).ToArray();
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var src=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/Sound CROWN stair frames.asset");
+if(!mat||!src||src.GetVertexBufferStride(0)!=28||specs.Length!=40)return "Inputs";
+Vector3 V(string[] a,int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+var meshes=new List<Mesh>();
+var made=new List<GameObject>();
+GameObject Make(string name,Transform parent){
+ var g=write?new GameObject(name):EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);
+ if(!write)made.Add(g);
+ g.transform.SetParent(parent,false);return g;
+}
+var report=new List<string>();bool saved=false;
+try{
+ foreach(var row in specs){
+  int nv=int.Parse(row[5]),nt=int.Parse(row[6])*3;
+  var raw=System.IO.File.ReadAllBytes(dir+row[0]+".bin");
+  using(var sha=System.Security.Cryptography.SHA256.Create()){
+   if(raw.Length!=nv*28+nt*2||BitConverter.ToString(sha.ComputeHash(raw)).Replace("-","").ToLowerInvariant()!=row[7])return "Hash "+row[0];
+  }
+  var m=new Mesh{name=row[0]};meshes.Add(m);
+  m.SetVertexBufferParams(nv,src.GetVertexAttributes());m.SetVertexBufferData(raw,0,0,nv*28);
+  m.SetIndexBufferParams(nt,UnityEngine.Rendering.IndexFormat.UInt16);m.SetIndexBufferData(raw,nv*28,0,nt*2);
+  m.subMeshCount=1;m.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,nt,MeshTopology.Triangles));m.RecalculateBounds();
+ }
+ var sites=System.IO.File.ReadAllLines(dir+"Sites.tsv").Select(s=>s.Split('\t')).ToArray();
+ if(!check){
+  store=Make(district,null);
+  for(int i=0;i<sites.Length;i++){
+   var site=sites[i];if(site[0]!=specs[i][0])return "Site "+i;
+   var g=Make(site[0],store.transform);g.transform.SetPositionAndRotation(V(site,5),Quaternion.Euler(0,float.Parse(site[8]),0));
+   var r=new Renderer[2];
+   for(int k=0;k<2;k++){
+    var child=k==0?g:Make("Distant profile",g.transform);
+    child.AddComponent<MeshFilter>().sharedMesh=meshes[i+20*k];var mr=child.AddComponent<MeshRenderer>();
+    mr.sharedMaterial=mat;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    mr.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+    r[k]=mr;
+   }
+   var lod=g.AddComponent<LODGroup>();var b=meshes[i].bounds;
+   lod.size=Mathf.Max(b.size.x,b.size.y,b.size.z);lod.localReferencePoint=b.center;
+   lod.SetLODs(new[]{new LOD(lod.size/(i<10?85f:57f),new[]{r[0]}),new LOD(0,new[]{r[1]})});
+  }
+  foreach(var line in System.IO.File.ReadAllLines(dir+"Solids.tsv")){
+   var a=line.Split('\t');var g=Make(a[1],store.transform.Find(a[0]));g.transform.localPosition=V(a,2);g.AddComponent<BoxCollider>().size=V(a,5);
+  }
+ }
+ Physics.SyncTransforms();
+ var misses=new List<string>();var obstacles=new List<string>();int total=0;
+ foreach(var line in System.IO.File.ReadAllLines(dir+"Walk.tsv")){
+  var a=line.Split('\t');var p=store.transform.Find(a[0]).TransformPoint(V(a,2));total++;
+  if(!Physics.Raycast(p+.28f*Vector3.up,Vector3.down,out var hit,.56f,-1,QueryTriggerInteraction.Ignore)||Mathf.Abs(hit.point.y-p.y)>.055f||hit.normal.y<.92f)
+   misses.Add(a[0]+" "+p+" "+(hit.collider?hit.collider.name+" "+hit.point.y:"void"));
+  foreach(var col in Physics.OverlapCapsule(p+.463f*Vector3.up,p+1.99f*Vector3.up,.346f,-1,QueryTriggerInteraction.Ignore))obstacles.Add(a[0]+" "+p+" "+col.name);
+ }
+ report.Add(total+" samples, "+misses.Count+" missed, "+obstacles.Count+" obstructions");
+ report.AddRange(misses.Take(4));report.AddRange(obstacles.Take(4));
+ System.IO.File.WriteAllLines(dir+(check?"Saved":write?"Install":"Trial")+".txt",report.Concat(misses).Concat(obstacles));
+ // PHASE
+ return new{scene.isDirty,report};
+}finally{
+ if(write&&!saved&&store)UnityEngine.Object.DestroyImmediate(store);
+ foreach(var g in made)if(g)UnityEngine.Object.DestroyImmediate(g);
+ foreach(var m in meshes)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
+
+

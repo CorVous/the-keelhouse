@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var folder="Concepts/Keelhouse/Mile/";
+var pts=new List<string>();var faces=new List<string>();var info=new List<string>();
+foreach(var r in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.name.StartsWith("Gale ")&&r.name.EndsWith("street lantern"))){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;var colors=m.colors32;var p=m.vertices;var ids=m.triangles;
+ var title=r.name.Split(' ')[1];info.Add(title+" "+AssetDatabase.GetAssetPath(m)+" "+p.Length+" "+colors.Length);
+ for(int j=0;j<p.Length;j++){
+  var v=r.transform.TransformPoint(p[j])-r.bounds.center;
+  string color=colors.Length==p.Length?ColorUtility.ToHtmlStringRGBA(colors[j]):"none";
+  pts.Add(title+"\t"+j+"\t"+v.x.ToString("F5")+"\t"+v.y.ToString("F5")+"\t"+v.z.ToString("F5")+"\t"+color);
+ }
+ for(int j=0;j<ids.Length;j+=3)faces.Add(title+"\t"+ids[j]+"\t"+ids[j+1]+"\t"+ids[j+2]);
+}
+System.IO.File.WriteAllLines(folder+"source.tsv",pts);System.IO.File.WriteAllLines(folder+"faces.tsv",faces);
+return new{info,scene.isDirty};

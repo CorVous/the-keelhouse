@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+
+var folder="Concepts/Keelhouse/Mile/";var data=new List<string>();Physics.SyncTransforms();
+foreach(var row in System.IO.File.ReadAllLines(folder+"Track.tsv")){
+ var a=row.Split('\t');int i=int.Parse(a[0]);var p=new Vector3(float.Parse(a[1]),68.5f,float.Parse(a[3]));
+ var f=new Vector3(float.Parse(a[4]),0,float.Parse(a[6])).normalized;
+ var turn=Quaternion.LookRotation(f);var x=turn*Vector3.right;
+ bool Clear(Vector3 center,Vector3 extent)=>!Physics.CheckBox(center+Vector3.up*(.1f+extent.y),extent,turn,-1,QueryTriggerInteraction.Ignore);
+ var s=p+x*10.8f;
+ if(Clear(s,new Vector3(2.82f,2.89f,5.5f)))data.Add(i+"\tseat");
+ if(Clear(p+x*2.57f,new Vector3(1.04f,3.16f,1f)))data.Add(i+"\tmast");
+}
+System.IO.File.WriteAllLines(folder+"free.tsv",data);
+return new{data.Count,scene.isDirty};
