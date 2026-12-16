@@ -1,0 +1,108 @@
+var results=new List<string>();int issues=0,steps=0;
+void Fault(string msg){issues++;if(issues<11)results.Add(msg);}
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var testObj=EditorUtility.CreateGameObjectWithHideFlags("Tide runner",HideFlags.HideAndDontSave);
+try{
+ var test=testObj.AddComponent<Nightjar.KeelCrossing>();
+ test.launches=launchSet;test.bars=barriers;test.shores=locks;test.winches=engines;test.drums=wheels;test.piers=points;
+ var place=test.GetType().GetMethod("Place",flags);
+ var contact=test.GetType().GetMethod("Contact",flags);
+ void Tick(float t){place.Invoke(test,new object[]{t});}
+ int Rider(Vector3 p)=>(int)contact.Invoke(test,new object[]{p});
+ if(!saved){
+  var prev=points[0];float vmax=0,dmin=5000;
+  for(int a=0;a<=1260;a++){
+   Tick(a*.2f);
+   float speed=Vector3.Distance(launchSet[0].position,prev)*5;
+   vmax=Mathf.Max(vmax,speed);
+   dmin=Mathf.Min(dmin,Vector3.Distance(launchSet[0].position,launchSet[1].position));
+   for(int i=0;i<2;i++){
+    for(int j=0;j<2;j++){
+     int k=i*2+j;
+     if(Mathf.Abs(barriers[k].position.y-locks[k].position.y)>.001f)Fault("Gate mismatch "+a);
+     if(locks[k].position.y<.57f&&Vector3.Distance(launchSet[i].position,points[k])>.001f)Fault("Open while away "+a);
+    }
+    if(Rider(launchSet[i].position)!=i||Rider(launchSet[i].position-upAxis*1.17f)!=-1||Rider(launchSet[i].TransformPoint(P(0,0,7.03f)))!=-1)Fault("contact "+a);
+   }
+   prev=launchSet[0].position;
+  }
+  if(vmax>12.1f||dmin<9.49f)Fault("motion");
+  results.Add("Cycle 1261 samples, peak m/s "+vmax+" closest centres "+dmin);
+  Tick(12);
+ }else{
+  var driver=district.GetComponent<Nightjar.KeelCrossing>();
+  var proxy=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+  void Match(string key,Array values){
+   if(!proxy.publicVariables.TryGetVariableValue(key,out object raw)||!((Array)raw).Cast<object>().SequenceEqual(values.Cast<object>()))Fault("program "+key);
+  }
+  Match("launches",launchSet);Match("bars",barriers);Match("shores",locks);Match("winches",engines);Match("drums",wheels);
+  Match("piers",points);Match("seats",benchList.Select(b=>UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(b)).ToArray());
+  var passengers=district.GetComponentsInChildren<Nightjar.KeelPassenger>();
+  if(passengers.Length!=15||passengers.Any(b=>b.GetComponent<Nightjar.KeelTideSeat>().water!=tide||!b.seat||!b.seat.seated||UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(b).interactText!="use"))Fault("use");
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Saved.unity",true))Fault("copy");
+  if(benchList.Count!=12||benchList.Any(b=>!b||!b.seat||!b.exitPoint||b.GetComponent<Nightjar.KeelTideSeat>().water!=tide))Fault("seating");
+ }
+ Physics.SyncTransforms();
+ var shore=roots.Single(r=>r.name=="The strandlines").GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="The tide gate");
+ var line=new List<Vector3>();
+ void AddPath(string label,int panels){
+  var t=district.Find(label);var v=t.GetComponent<MeshCollider>().sharedMesh.vertices;
+  line.Add(t.TransformPoint((v[0]+v[2])*.5f));
+  for(int j=0;j<panels;j++){
+   int k=j*6;line.Add(t.TransformPoint((v[k+3]+v[k+5])*.5f));
+  }
+ }
+ float grade=0,largest=0;
+ void Sample(){
+  foreach(float ofs in new[]{-.35f,0f,.35f}){
+   for(int pass=0;pass<2;pass++){
+    line.Reverse();float prev=0;bool start=true;
+    for(int a=1;a<line.Count;a++){
+     var l=line[a-1];var r=line[a];var side=Vector3.Cross(upAxis,(r-l).normalized)*ofs;
+     int ticks=Mathf.CeilToInt(Vector3.Distance(l,r)*10);
+     for(int j=0;j<ticks;j++){
+      var p=Vector3.Lerp(l,r,(j+.5f)/ticks)+side;
+      steps++;
+      if(!Physics.Raycast(p+upAxis*.36f,Vector3.down,out var hit,.8f,~0,QueryTriggerInteraction.Ignore)){Fault("Gap "+p.ToString("F3"));continue;}
+      var q=hit.point;
+      grade=Mathf.Max(grade,Vector3.Angle(hit.normal,upAxis));
+      if(!start)largest=Mathf.Max(largest,Mathf.Abs(prev-q.y));
+      start=false;prev=q.y;
+      if(Physics.CheckCapsule(q+upAxis*.34f,q+upAxis*1.94f,.26f,~0,QueryTriggerInteraction.Ignore)){
+       Fault("Blocked "+q.ToString("F3")+" "+string.Join(",",Physics.OverlapCapsule(q+upAxis*.34f,q+upAxis*1.94f,.26f,~0,QueryTriggerInteraction.Ignore).Select(c=>c.name)));
+      }
+     }
+    }
+   }
+  }
+  line.Clear();
+ }
+ for(int pass=0;pass<(saved?1:2);pass++){
+  if(!saved){Tick(pass==0?12:138);Physics.SyncTransforms();}
+  line.Add(slip-Vector3.right*1.5f);AddPath("Ferry turn",12);
+  line.Add(first-bearing*4);line.Add(first-bearing*4+sideAxis*(pass==0?-4.75f:4.75f));
+  line.Add(launchSet[pass].position+bearing*5.9f);Sample();
+  line.Add(launchSet[1-pass].position-bearing*5.9f);
+  line.Add(last+bearing*4+sideAxis*(pass==0?4.75f:-4.75f));line.Add(last+bearing*4);
+  AddPath("Shore gantry",27);
+  foreach(var p in new[]{P(0,0,-3),P(4.92f,0,-2),P(4.92f,0,5.37f),P(0,0,5.37f)})line.Add(fieldPos+fieldAngle*p);
+  AddPath("Beach comb",6);
+  if(!shore.Raycast(new Ray(line.Last()+2.45f*fieldDir+upAxis*4,Vector3.down),out var toe,10))Fault("Beach");
+  line.Add(toe.point);Sample();
+ }
+ if(!saved){Tick(12);Physics.SyncTransforms();}
+ if(largest>.077f||grade>26)Fault("Step or slope");
+ results.Add("Walk samples "+steps+" steepest degrees "+grade+" max change m "+largest);
+ int depthChecks=0;
+ for(int i=0;i<2;i++)for(int j=0;j<=530;j++)foreach(float offset in new[]{-3f,0,3f}){
+  var p=Vector3.Lerp(points[2*i],points[2*i+1],j/530f)+sideAxis*offset;
+  var hits=Physics.RaycastAll(p+upAxis*4,Vector3.down,6.4f,~0,QueryTriggerInteraction.Ignore);
+  foreach(var hit in hits)if(hit.transform.root!=district)Fault("Lane "+hit.collider.name+" "+p);
+  depthChecks++;
+ }
+ results.Add("Hull samples "+depthChecks);
+}finally{UnityEngine.Object.DestroyImmediate(testObj);}
+results.Add("Issues "+issues);
+System.IO.File.WriteAllLines(outdir+phase+"-Check.txt",results);
+dirLengths.AddRange(results);
+if(issues!=0)return new{issues,results=results.ToArray()};

@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crossing/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+
+var rs=roots.SelectMany(r=>r.GetComponentsInChildren<Collider>()).Where(c=>c.bounds.Intersects(new Bounds(new Vector3(530,1,3904),new Vector3(78,20,51)))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Slip.tsv",rs.Select(c=>c.name+"\t"+c.bounds.min.ToString("F4")+"\t"+c.bounds.max.ToString("F4")));
+var map=new List<string>();
+for(int i=0;i<212;i++)for(int k=0;k<72;k++){
+ var p=new Vector3(521+k*.25f,9f,3873+i*.225f);
+ if(Physics.Raycast(p,Vector3.down,out var hit,14,~0,QueryTriggerInteraction.Ignore))
+ map.Add(string.Join("\t",p.x,p.z,hit.point.y,hit.collider.name,hit.normal.y));
+}
+System.IO.File.WriteAllLines(outdir+"Grid.tsv",map);
+var coast=roots.Single(t=>t.name=="The strandlines");
+var tide=coast.GetComponentsInChildren<MeshCollider>().Single(c=>c.name=="The tide gate");
+map.Clear();
+for(int x=1160;x<=1670;x+=2)for(int z=4150;z<=4670;z+=2){
+ var p=new Vector3(x,600,z);
+ if(tide.Raycast(new Ray(p,Vector3.down),out var hit,750))map.Add(string.Join("\t",x,z,hit.point.y,hit.normal.y));
+}
+System.IO.File.WriteAllLines(outdir+"Tide.tsv",map);
+var ride=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelPassenger>()).First(p=>p.name=="Seat A");
+var bench=ride.transform;
+var components=ride.GetComponentsInChildren<Component>().Where(m=>m).Select(c=>c.name+" "+c.GetType().Name).ToArray();
+string phase="Before";
+// CAMERA
+return new {scene.isDirty,colliders=rs.Length,components,bench=bench.localPosition.ToString(),axis=bench.forward.ToString(),pos=ride.seat.stationEnterPlayerLocation.localPosition.ToString(),outAt=ride.seat.stationExitPlayerLocation.localPosition.ToString(),seat=ride.seat.seated};

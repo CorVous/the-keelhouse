@@ -1,0 +1,182 @@
+    // Tide hut. All coordinates relative to the top of the landing.
+    var fhPaint=C(0x166167); var fhDeep=C(0x103c43); var fhSea=C(0x3d9189);
+    var fhPatina=C(0x66aba0); var fhCopper=C(0xb36942); var fhIvory=C(0xffe7bc);
+    var fhIron=C(0x273839); var fhWood=C(0x754632); var fhTeak=C(0x9d6041);
+    var fhOrange=C(0xf46729); var fhBrass=C(0xe7ae55);
+    void FBlock(float fx,float fy,float fz,float fw,float fh,float fd,Color32 fc,bool solid=false){
+        var fp=P(fx,fy,fz);
+        var fr=P(fw*.5f,0,0); var fu=P(0,fh*.5f,0); var ff=P(0,0,fd*.5f);
+        Quad(fp-fr-fu-ff,fp-fr+fu-ff,fp+fr+fu-ff,fp+fr-fu-ff,fc);
+        Quad(fp-fr-fu+ff,fp+fr-fu+ff,fp+fr+fu+ff,fp-fr+fu+ff,fc);
+        Quad(fp-fr+fu-ff,fp-fr+fu+ff,fp+fr+fu+ff,fp+fr+fu-ff,fc);
+        Quad(fp-fr-fu-ff,fp+fr-fu-ff,fp+fr-fu+ff,fp-fr-fu+ff,fc);
+        Quad(fp-fr-fu-ff,fp-fr-fu+ff,fp-fr+fu+ff,fp-fr+fu-ff,fc);
+        Quad(fp+fr-fu-ff,fp+fr+fu-ff,fp+fr+fu+ff,fp+fr-fu+ff,fc);
+        if(solid)Box(fp,P(fw,fh,fd));
+    }
+    void FStud(float fx,float fy,float fz,float fr,Color32 fc){
+        Tube(P(fx,fy,fz),P(fx,fy,fz-.022f),fr,fr*.87f,fc,6);
+    }
+
+    // Barrel vault with rolled standing seams. A pair of deep arched ribs
+    // carries the skin on four flanged legs.
+    float FArch(float fx)=>4.16f-.038f*fx*fx;
+    for(int fi=0;fi<16;fi++){
+        float fa=(fi-8)*.6f, fb=fa+.6f;
+        Vector3 FEdge(float fx,float fy,float fz)=>P(fx,FArch(fx)+fy,fz);
+        var fshade=fi%3==1?fhSea:C(0x438d85);
+        Quad(FEdge(fa,0,-1.17f),FEdge(fa,0,4.42f),FEdge(fb,0,4.42f),FEdge(fb,0,-1.17f),fshade);
+        Quad(FEdge(fa,-.066f,-1.17f),FEdge(fb,-.066f,-1.17f),FEdge(fb,-.066f,4.42f),FEdge(fa,-.066f,4.42f),C(0xc5c7ac));
+        Beam(FEdge(fa,.012f,-1.17f),FEdge(fa,.012f,4.42f),.041f,.045f,fhPatina);
+        foreach(float fz in new[]{-1.17f,4.42f}){
+            Beam(FEdge(fa,-.04f,fz),FEdge(fb,-.04f,fz),.13f,.13f,fhDeep);
+            Beam(FEdge(fa,-.025f,fz+(fz<0?-.065f:.065f)),FEdge(fb,-.025f,fz+(fz<0?-.065f:.065f)),.035f,.035f,fhIvory);
+        }
+        foreach(float fz in new[]{-.48f,3.73f}){
+            Beam(FEdge(fa,-.154f,fz),FEdge(fb,-.154f,fz),.202f,.202f,fhPaint);
+            Beam(FEdge(fa,-.252f,fz),FEdge(fb,-.252f,fz),.073f,.073f,fhDeep);
+        }
+        if(fi%2==0)Box(P(fa+.6f,FArch(fa+.6f)-.067f,1.625f),P(1.2f,.16f,5.59f));
+    }
+    foreach(int fs in new[]{-1,1}){
+        float fx=fs*3.94f;
+        FBlock(fs*4.79f,3.26f,1.625f,.156f,.176f,5.71f,fhCopper);
+        FBlock(fs*4.79f,3.35f,1.625f,.177f,.029f,5.72f,fhPatina);
+        FBlock(fx,3.392f,1.625f,.156f,.236f,5.58f,fhDeep);
+        foreach(float fz in new[]{-.48f,3.73f}){
+            FBlock(fx,1.705f,fz,.198f,3.41f,.198f,fhPaint);
+            Box(P(fx,1.71f,fz),P(.26f,3.42f,.26f));
+            FBlock(fx,.034f,fz,.414f,.068f,.414f,fhIron);
+            FBlock(fx,.245f,fz,.265f,.37f,.265f,fhDeep);
+            FBlock(fx,.413f,fz,.287f,.06f,.287f,fhCopper);
+            FBlock(fx,3.106f,fz,.259f,.38f,.259f,fhDeep);
+            FBlock(fx,2.928f,fz,.272f,.05f,.272f,fhPatina);
+            foreach(float fo in new[]{-.153f,.153f})foreach(float fq in new[]{-.153f,.153f})
+                Tube(P(fx+fo,.06f,fz+fq),P(fx+fo,.104f,fz+fq),.029f,.029f,fhCopper,6);
+            Beam(P(fx,2.65f,fz),P(fx-fs*1.43f,3.738f,fz),.129f,.129f,fhPaint);
+            Beam(P(fx,2.58f,fz),P(fx,3.36f,fz+(fz<0?.86f:-.86f)),.119f,.119f,fhPaint);
+            FStud(fx,2.69f,fz-.09f,.046f,fhBrass);
+        }
+    }
+    FBlock(0,3.998f,1.625f,.167f,.203f,5.58f,fhDeep);
+    // Two pendant lights hung from short purlins with bronze guards.
+    foreach(int fs in new[]{-1,1}){
+        float fx=fs*2.4f;
+        FBlock(fx,3.77f,1.625f,.116f,.22f,5.58f,fhDeep);
+        float fz=1.42f;
+        void FLamp(float f1,float f2,float fr1,float fr2,Color32 fc){
+            Tube(P(fx,f1,fz),P(fx,f2,fz),fr1,fr2,fc,12);
+        }
+        FLamp(3.69f,3.23f,.025f,.025f,fhIron);
+        FLamp(3.31f,3.19f,.078f,.078f,fhCopper);
+        FLamp(3.2f,3.05f,.1f,.299f,fhPaint);
+        FLamp(3.052f,3.022f,.302f,.302f,fhIvory);
+        FLamp(3.025f,2.84f,.118f,.092f,new Color32(255,202,88,254));
+        FLamp(2.85f,2.812f,.11f,.083f,fhCopper);
+        for(int fi=0;fi<4;fi++){
+            var fd=P(Mathf.Cos(fi*1.570796f),0,Mathf.Sin(fi*1.570796f));
+            Beam(P(fx,3.03f,fz)+fd*.135f,P(fx,2.836f,fz)+fd*.102f,.014f,.014f,fhIron);
+        }
+    }
+
+    // Slatted lookout seat with a low back, heel rail and cast end arms.
+    for(int fi=0;fi<4;fi++)FBlock(0,.421f,2.89f+.14f*fi,3.12f,.058f,.129f,fi%2==0?fhWood:fhTeak);
+    Box(P(0,.225f,3.1f),P(3.12f,.45f,.55f));
+    for(int fi=0;fi<3;fi++)FBlock(0,.64f+.144f*fi,3.413f+.024f*fi,3.12f,.131f,.076f,fi==2?fhTeak:fhWood);
+    Box(P(0,.725f,3.443f),P(3.12f,.55f,.13f));
+    FBlock(0,.172f,3.234f,2.99f,.067f,.08f,fhDeep);
+    foreach(float fx in new[]{-1.445f,0,1.445f}){
+        FBlock(fx,.35f,3.1f,.092f,.105f,.573f,fhPaint);
+        FBlock(fx,.035f,3.143f,.172f,.07f,.623f,fhDeep);
+        Beam(P(fx,.042f,3.14f),P(fx,.334f,3.27f),.095f,.095f,fhPaint);
+        Beam(P(fx,.042f,3.14f),P(fx,.334f,2.91f),.095f,.095f,fhPaint);
+        Beam(P(fx,.332f,3.32f),P(fx,.974f,3.538f),.082f,.082f,fhPaint);
+        if(fx!=0){
+            FBlock(fx,.562f,2.933f,.065f,.246f,.065f,fhPaint);
+            FBlock(fx,.685f,3.161f,.115f,.065f,.642f,fhTeak);
+        }
+    }
+
+    // The orange hand reads the gate. The brass follower holds its last peak.
+    // Two ink pens below record water and gate travel on one paper roll.
+    FBlock(-2.81f,1.337f,3.65f,1.66f,1.75f,.25f,fhDeep,true);
+    foreach(float fx in new[]{-3.48f,-2.14f}){
+        FBlock(fx,.24f,3.65f,.148f,.48f,.154f,fhPaint,true);
+        FBlock(fx,.044f,3.65f,.246f,.088f,.293f,fhIron);
+    }
+    FBlock(-2.81f,2.231f,3.597f,1.795f,.067f,.446f,fhCopper);
+    FBlock(-2.81f,1.338f,3.51f,1.551f,1.644f,.061f,fhPaint);
+    foreach(float fx in new[]{-3.514f,-2.106f})foreach(float fy in new[]{.613f,2.079f})FStud(fx,fy,3.485f,.033f,fhBrass);
+    Tube(P(-2.81f,1.655f,3.49f),P(-2.81f,1.655f,3.382f),.487f,.469f,fhCopper,36);
+    Tube(P(-2.81f,1.655f,3.388f),P(-2.81f,1.655f,3.367f),.434f,.434f,fhIvory,36);
+    Vector3 FTick(float fa,float fr,float fz)=>P(-2.81f+Mathf.Sin(fa)*fr,1.655f+Mathf.Cos(fa)*fr,fz);
+    for(int fi=-14;fi<=14;fi++){
+        float fa=fi*.152f;
+        Beam(FTick(fa,.403f,3.36f),FTick(fa,fi%4==0?.309f:.355f,3.36f),.019f,.019f,Mathf.Abs(fi)>11?fhOrange:fhDeep);
+    }
+    Beam(FTick(.949f,-.073f,3.333f),FTick(.949f,.368f,3.333f),.033f,.033f,fhBrass);
+    Beam(FTick(-.38f,-.132f,3.302f),FTick(-.38f,.386f,3.302f),.04f,.04f,fhOrange);
+    Tube(P(-2.81f,1.655f,3.376f),P(-2.81f,1.655f,3.265f),.082f,.063f,fhDeep,16);
+    FStud(-2.81f,1.655f,3.268f,.033f,fhBrass);
+    FBlock(-2.81f,.86f,3.421f,1.395f,.514f,.132f,fhIron);
+    FBlock(-2.81f,.86f,3.348f,1.126f,.437f,.022f,fhIvory);
+    foreach(float fx in new[]{-3.388f,-2.232f}){
+        Tube(P(fx,.627f,3.359f),P(fx,1.092f,3.359f),.047f,.047f,fhIvory,10);
+        Tube(P(fx,.593f,3.359f),P(fx,.63f,3.359f),.057f,.057f,fhBrass,10);
+    }
+    for(int fi=0;fi<=12;fi++)FBlock(-3.32f+fi*.085f,.86f,3.335f,.004f,.428f,.005f,C(0xd3b892));
+    foreach(int fs in new[]{-1,1}){
+        Vector3 FInk(int fj)=>P(-3.329f+.025f*fj,.862f+fs*.053f+.112f*Mathf.Sin(fj*.318f+fs*.432f),3.332f-fs*.001f);
+        for(int fi=0;fi<40;fi++)Beam(FInk(fi),FInk(fi+1),.013f,.013f,fs<0?fhPaint:fhOrange);
+        var ftip=FInk(40);
+        var fpivot=P(-2.157f,.861f+fs*.182f,3.328f);
+        FStud(fpivot.x,fpivot.y,3.361f,.037f,fhCopper);
+        Beam(fpivot,ftip,.027f,.027f,fhBrass);
+        FStud(ftip.x,ftip.y,ftip.z+.004f,.021f,fs<0?fhPaint:fhOrange);
+    }
+    FBlock(-2.81f,.551f,3.362f,1.5f,.053f,.35f,fhSea);
+    Box(P(-2.81f,1.34f,3.377f),P(1.39f,1.647f,.25f));
+
+    // Sample bench with a draining rack, measuring strip and sliding caliper.
+    FBlock(2.96f,.877f,1.41f,2.04f,.096f,.904f,fhWood,true);
+    FBlock(2.96f,.781f,1.41f,1.951f,.115f,.809f,fhDeep);
+    foreach(float fx in new[]{2.085f,3.835f})foreach(float fz in new[]{1.083f,1.737f}){
+        FBlock(fx,.369f,fz,.107f,.738f,.107f,fhPaint,true);
+        FBlock(fx,.04f,fz,.173f,.08f,.174f,fhIron);
+    }
+    for(int fi=0;fi<4;fi++)FBlock(2.96f,.265f,1.21f+fi*.132f,1.828f,.05f,.119f,fhTeak);
+    foreach(float fx in new[]{2.085f,3.835f})FBlock(fx,.218f,1.41f,.094f,.059f,.702f,fhPaint);
+    Box(P(2.96f,.265f,1.41f),P(1.83f,.05f,.52f));
+    FBlock(2.69f,.946f,1.407f,1.316f,.044f,.743f,fhDeep);
+    for(int fi=0;fi<=4;fi++)FBlock(2.043f+fi*.323f,.998f,1.407f,.022f,.072f,.749f,fhSea);
+    for(int fi=0;fi<=2;fi++)FBlock(2.69f,.997f,1.046f+fi*.361f,1.31f,.071f,.021f,fhPatina);
+    // Fluted scallops sorted from a small juvenile to a large sunburst.
+    void FShell(float fx,float fz,float fy,float fr,float fa,Color32 fc,Color32 frib){
+        Vector3 FValve(float ft,float fs,float fh){
+            return P(fx+fr*(fs*Mathf.Sin(ft+fa)-.54f*Mathf.Sin(fa)),fy+fh*fr,
+                     fz+fr*(fs*Mathf.Cos(ft+fa)-.54f*Mathf.Cos(fa)));
+        }
+        var fhinge=FValve(0,0,.018f);
+        for(int fi=0;fi<20;fi++){
+            float ft=(fi-10)*.104f;
+            var fmid=FValve(ft,.59f,fi%2==0?.21f:.27f);
+            var fnext=FValve(ft+.104f,.59f,fi%2==0?.27f:.21f);
+            var fedge=FValve(ft,fi%2==0?.977f:1,.02f);
+            var fend=FValve(ft+.104f,fi%2==0?1:.977f,.02f);
+            Tri(fhinge,fmid,fnext,fi%2==0?fc:frib);
+            Quad(fmid,fedge,fend,fnext,fi%2==0?fc:frib);
+            Tri(fhinge,fend,fedge,frib);
+            if(fi==0)Tri(fhinge,fedge,fmid,fc);
+            if(fi==19)Tri(fhinge,fnext,fend,fc);
+        }
+        Beam(FValve(-1.57f,.18f,.03f),FValve(1.57f,.18f,.03f),fr*.077f,fr*.079f,frib);
+    }
+    for(int fi=0;fi<7;fi++)FShell(2.205f+.323f*(fi%4),1.226f+.361f*(fi/4),.965f,.092f+fi*.011f,fi*.67f,
+            fi%3==0?C(0xe49368):fhIvory,fi%3==0?C(0xac5034):C(0xd3aa84));
+    FBlock(3.663f,.933f,1.402f,.514f,.018f,.75f,fhPatina);
+    FBlock(3.629f,.953f,1.193f,.424f,.026f,.041f,fhIron);
+    for(int fi=0;fi<16;fi++)FBlock(3.44f+.025f*fi,.967f,1.188f,.006f,.004f,fi%4==0?.03f:.014f,fhIvory);
+    foreach(float fx in new[]{3.46f,3.79f})FBlock(fx,.968f,1.304f,.026f,.048f,.258f,fhBrass);
+    FBlock(3.79f,.977f,1.193f,.081f,.048f,.076f,fhOrange);
+    FShell(3.625f,1.412f,.939f,.178f,0,fhOrange,fhIvory);
+    Box(P(2.97f,.976f,1.407f),P(1.87f,.101f,.747f));

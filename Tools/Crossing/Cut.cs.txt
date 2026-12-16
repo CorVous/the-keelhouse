@@ -1,0 +1,17 @@
+foreach(var mf in all.Where(o=>o==startRail||((o.name=="Horizon detail"||o.name=="Gossamer long view")&&o.GetComponent<Renderer>()&&o.GetComponent<Renderer>().bounds.Intersects(new Bounds(slip,Vector3.one))))){
+ var mesh=mf.sharedMesh;var v=mesh.vertices.Select(p=>mf.transform.TransformPoint(p)).ToArray();var tri=mesh.triangles;
+ var remain=new List<int>();
+ for(int k=0;k<tri.Length;k+=3){
+  var pa=v[tri[k]];var pb=v[tri[k+1]];var pc=v[tri[k+2]];
+  var mid=(pa+pb+pc)/3f;
+  if(mid.x>531.27f&&mid.x<531.99f&&mid.y>2.45f&&mid.y<3.95f&&mid.z>3887.33f&&mid.z<3889.99f)continue;
+  remain.Add(tri[k]);remain.Add(tri[k+1]);remain.Add(tri[k+2]);
+ }
+ if(remain.Count==tri.Length)continue;
+ if(saved||mesh.subMeshCount!=1)return "Rail check "+mf.name;
+ var revised=UnityEngine.Object.Instantiate(mesh);
+ revised.name="Ferry opening "+mf.name;
+ revised.triangles=remain.ToArray();pieces.Add(revised);cuts.Add(mf);oldRail.Add(mesh);
+ dirLengths.Add(mf.name+" opened");cutCount.Add((tri.Length-remain.Count)/3);
+ mf.sharedMesh=revised;
+}

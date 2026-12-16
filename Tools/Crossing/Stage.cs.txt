@@ -1,0 +1,60 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crossing/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+
+string phase="@PHASE@";bool save=phase=="Save",saved=phase=="Saved";
+string rootTitle="The tide gate crossing",assetBase="Assets/Nightjar/Keelhouse/Transit/";
+var shader=Shader.Find("Nightjar/Chain ferry");
+if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader))return "Shader unavailable";
+if(saved!=roots.Any(t=>t.name==rootTitle))return "Scene state";
+var source=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Select(r=>r.sharedMaterial).First(t=>t&&t.name=="Silt and fired copper");
+var paint=saved?AssetDatabase.LoadAssetAtPath<Material>(assetBase+"Rope walk.mat"):new Material(shader);
+if(!saved){
+ paint.name="Rope walk";paint.SetTexture("_Metal",source.GetTexture("_Bronze"));paint.SetTexture("_Oak",source.GetTexture("_MainTex"));
+}
+var eye=Quaternion.identity;
+// GEOMETRY
+// DOCK
+var slip=P(531.64f,2.42f,3888.6625f);
+var first=P(560,.572f,3911);var last=P(1450,.572f,4488);
+var bearing=(last-first).normalized;var yaw=Quaternion.LookRotation(bearing);var sideAxis=yaw*Vector3.right;
+var fieldPos=P(1489,3.6f,4556);
+var fieldDir=P(.32f,0,.947418f).normalized;var fieldAngle=Quaternion.LookRotation(fieldDir);
+var oldRail=new List<Mesh>();var cuts=new List<MeshFilter>();var cutCount=new List<int>();
+var all=roots.SelectMany(r=>r.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var startRail=all.Single(o=>o.name=="Wash North slip wood");
+var district=saved?roots.Single(o=>o.name==rootTitle).transform:Child(null,rootTitle,Vector3.zero,eye);
+bool keep=false;
+var launchSet=new Transform[2];var barriers=new Transform[4];var locks=new Transform[4];var engines=new AudioSource[2];var wheels=new Transform[2];var points=new Vector3[4];
+var tide=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var benchList=new List<Nightjar.KeelPassenger>();
+var dirLengths=new List<string>();
+try{
+// CUT
+if(!saved){
+ // BUILD
+}else{
+ var ctrl=district.GetComponent<Nightjar.KeelCrossing>();
+ if(!ctrl||!ctrl.enabled)return "Driver";
+ launchSet=ctrl.launches;barriers=ctrl.bars;locks=ctrl.shores;engines=ctrl.winches;wheels=ctrl.drums;points=ctrl.piers;
+ benchList.AddRange(ctrl.seats);
+}
+Physics.SyncTransforms();
+// CHECK
+// CAMERA
+// INSTALL
+System.IO.File.WriteAllLines(outdir+phase+"-Layout.tsv",dirLengths);
+return new{keep,scene.isDirty,n=live.Count,pieces=pieces.Count,cuts=cutCount.ToArray(),stats=dirLengths.Take(8).ToArray()};
+}finally{
+ if(!saved&&!keep){
+  for(int k=0;k<cuts.Count;k++)cuts[k].sharedMesh=oldRail[k];
+  if(district)UnityEngine.Object.DestroyImmediate(district.gameObject);
+  foreach(var o in live)if(o)UnityEngine.Object.DestroyImmediate(o);
+  foreach(var m in pieces)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+  if(!AssetDatabase.Contains(paint))UnityEngine.Object.DestroyImmediate(paint);
+ }
+}

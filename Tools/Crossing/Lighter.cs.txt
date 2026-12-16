@@ -1,0 +1,214 @@
+// The two ends have identical working gear. Mirror only the fittings,
+// so the deck and the shell overhead keep continuous seams amidships.
+var enamel = C(0x197078);
+var rim = C(0x319090);
+var dark = C(0x133e49);
+var iron = C(0x202f38);
+var gold = C(0xe6af58);
+var bronze = C(0x986139);
+var bone = C(0xffedca);
+var red = C(0xe45632);
+var warm = new Color32(255,207,115,254);
+float CS(float a) => (float)System.Math.Cos(a);
+float SN(float a) => (float)System.Math.Sin(a);
+void Block(float x,float y,float z,float w,float h,float l,Color32 tint)
+{
+    Vector3 Corner(int i,float v) => P(x+(i==0||i==3 ? -.5f:.5f)*w,y+v*h,z+(i<2 ? -.5f:.5f)*l);
+    Vector3 Lo(int i) => Corner(i,-.5f);
+    Vector3 Hi(int i) => Corner(i,.5f);
+    Quad(Lo(0),Lo(1),Lo(2),Lo(3),tint);
+    Quad(Hi(3),Hi(2),Hi(1),Hi(0),tint);
+    for(int i=0;i<4;i++) Quad(Lo(i),Hi(i),Hi((i+1)%4),Lo((i+1)%4),tint);
+}
+// Raked ends, flared topsides, oxide bottom and projecting strakes
+float[] run={-7,-6.7f,-6.28f,-5.8f,5.8f,6.28f,6.7f,7};
+float[] breadth={2.26f,2.65f,2.98f,3.12f,3.12f,2.98f,2.65f,2.26f};
+float[] drop={.012f,.125f,.135f,.225f,.235f,.345f,.41f,.76f,.79f,.88f,.92f,1.08f,1.22f,1.62f,1.92f,2.02f};
+float[] flare={0,0,.14f,.14f,0,0,0,-.045f,.075f,.075f,-.06f,-.09f,-.13f,-.47f,-1.24f,-2.02f};
+int[] band={0x175661,0x916343,0x26313a,0x172d38,0x237884,0xf2d99a,0x1a626f,0x143e4a,0x25343c,0x132f39,0x15515b,0xa3452f,0x812f29,0x592727,0x40262a};
+Vector3 Chine(int i,int j,int s) => P(s*(breadth[i]+flare[j]),-drop[j],run[i]*(1-.14f*System.Math.Max(0f,drop[j]-.44f)));
+for(int j=0;j<15;j++)
+{
+    for(int i=0;i<7;i++)
+    {
+        Quad(Chine(i+1,j,1),Chine(i+1,j+1,1),Chine(i,j+1,1),Chine(i,j,1),C(band[j]));
+        Quad(Chine(i,j,-1),Chine(i,j+1,-1),Chine(i+1,j+1,-1),Chine(i+1,j,-1),C(band[j]));
+    }
+    foreach(int k in new[]{0,7})
+    {
+        int s=k==0 ? -1:1;
+        Quad(Chine(k,j,-s),Chine(k,j+1,-s),Chine(k,j+1,s),Chine(k,j,s),C(band[j]));
+    }
+}
+for(int i=0;i<7;i++)
+{
+    Quad(Chine(i,15,-1),Chine(i,15,1),Chine(i+1,15,1),Chine(i+1,15,-1),iron);
+    Quad(Chine(i,0,1),Chine(i,0,-1),Chine(i+1,0,-1),Chine(i+1,0,1),iron);
+}
+Block(0,-2.06f,0,.26f,.12f,10.8f,iron);
+int[] timber={0xa67351,0xbb885d,0xb07b52,0xaf7954,0xbc8a62,0xa77450,0xb78056};
+for(int i=0;i<7;i++)
+{
+    int count=(int)System.Math.Ceiling((run[i+1]-run[i])/.254f);
+    for(int j=0;j<count;j++)
+    {
+        Vector3 Board(int side,float t) => P(side*(breadth[i]+(breadth[i+1]-breadth[i])*t),0,run[i]+(run[i+1]-run[i])*t);
+        float a=(j+.016f)/count,b=(j+.984f)/count;
+        Quad(Board(-1,a),Board(-1,b),Board(1,b),Board(1,a),C(timber[(i+j*3)%7]));
+    }
+}
+foreach(int s in new[]{-1,1})
+{
+    Block(s*1.465f,.003f,0,.04f,.004f,13.94f,bone);
+    Block(s*1.408f,.003f,0,.016f,.004f,13.94f,gold);
+    Block(0,.004f,s*6.858f,3.04f,.01f,.216f,iron);
+    for(int n=-1;n<=1;n+=2) Block(0,.011f,s*6.858f+n*.085f,3.02f,.005f,.024f,gold);
+    // Laminated mahogany seats, cast brackets, bright head rail
+    for(int n=0;n<5;n++)
+        Block(s*(2.21f+n*.12f),.425f,0,.111f,.06f,2.4f,C(n%2==0?0xcb8150:0xb66338));
+    for(int n=0;n<4;n++)
+        Block(s*(2.707f+n*.025f),.592f+n*.135f,0,.056f,.116f,2.4f,C(n==3?0xdc9356:0xb4623b));
+    foreach(int t in new[]{-1,1})
+    {
+        float z=t*.96f;
+        Block(s*2.455f,.35f,z,.58f,.08f,.096f,dark);
+        Block(s*2.48f,.165f,z,.184f,.33f,.11f,enamel);
+        Block(s*2.48f,.038f,z,.45f,.07f,.18f,dark);
+        Beam(P(s*2.714f,.33f,z),P(s*2.85f,1.05f,z),.064f,.065f,dark);
+        for(int n=0;n<4;n++)
+            Tube(P(s*2.73f,.592f+n*.135f,z),P(s*(2.671f+n*.025f),.592f+n*.135f,z),.014f,.014f,gold,6);
+    }
+    // Two rails with a capped bulwark, turning in to meet the rising gate
+    float[] rx={1.6f,2.2f,2.72f,3.04f,3.04f,3.04f,3.04f,3.04f,3.04f,3.04f,3.04f,2.72f,2.2f,1.6f};
+    float[] rz={-6.86f,-6.86f,-6.32f,-5.76f,-3.63f,-2.15f,-.72f,.72f,2.15f,3.63f,5.76f,6.32f,6.86f,6.86f};
+    Vector3 Rail(int i,float y) => P(s*rx[i],y,rz[i]);
+    for(int i=0;i<rx.Length;i++)
+    {
+        bool gate=i==0||i==rx.Length-1;
+        Tube(Rail(i,0),Rail(i,1.09f),gate ? .078f : .052f,gate ? .078f : .04f,dark);
+        Tube(Rail(i,.98f),Rail(i,1.045f),.069f,.069f,gold);
+        if(gate) Tube(Rail(i,1.091f),Rail(i,1.16f),.074f,.052f,warm);
+        if(i==0) continue;
+        Beam(Rail(i-1,.096f),Rail(i,.096f),.105f,.2f,enamel);
+        if(i==4||i==10)
+        {
+            Vector3 Crown(float dz) => P(s*3.04f,1.306f,(i==4?-4.72f:4.72f)+dz);
+            Tube(Rail(i-1,1.065f),Crown(-.61f),.046f,.046f,gold);
+            Tube(Crown(-.61f),Crown(.61f),.046f,.046f,gold);
+            Tube(Crown(.61f),Rail(i,1.065f),.046f,.046f,gold);
+        }
+        else
+        {
+            Tube(Rail(i-1,.55f),Rail(i,.55f),.026f,.026f,rim,6);
+            Tube(Rail(i-1,1.065f),Rail(i,1.065f),.046f,.046f,gold);
+        }
+    }
+    foreach(int t in new[]{-1,1})
+    {
+        // Bronze fairlead rollers at the return of the cable
+        float x=s*2.68f,z=t*4.72f;
+        Block(x,.105f,z,.77f,.21f,1.865f,dark);
+        Block(x,.229f,z,.73f,.04f,1.81f,gold);
+        Block(x,.347f,z,.624f,.21f,1.68f,enamel);
+        Tube(P(x-.34f,.31f,t*5.53f),P(x+.34f,.31f,t*5.53f),.104f,.104f,bronze,12);
+        // Vaulted chain case and inspection rings on each cheek
+        Vector3 Hood(int side,int n)
+        {
+            float a=n*3.14159265f/16;
+            return P(x+side*.31f,.433f+.79f*SN(a),z+.79f*CS(a));
+        }
+        for(int i=0;i<16;i++)
+        {
+            Quad(Hood(-1,i),Hood(-1,i+1),Hood(1,i+1),Hood(1,i),i==7||i==8?gold:rim);
+            foreach(int f in new[]{-1,1}) Tri(P(x+f*.31f,.433f,z),Hood(f,i),Hood(f,i+1),enamel);
+        }
+        foreach(int f in new[]{-1,1})
+        {
+            Vector3 Shaft(float d) => P(x+f*d,.646f,z);
+            Tube(Shaft(.304f),Shaft(.338f),.487f,.466f,dark,20);
+            Tube(Shaft(.334f),Shaft(.358f),.426f,.414f,gold,20);
+            Tube(Shaft(.355f),Shaft(.369f),.356f,.35f,iron,20);
+            for(int i=0;i<6;i++)
+            {
+                float a=i*1.04719755f;
+                Beam(Shaft(.38f),P(x+f*.38f,.646f+.37f*SN(a),z+.37f*CS(a)),.062f,.052f,bronze);
+            }
+            Tube(Shaft(.35f),Shaft(.424f),.157f,.142f,red,12);
+            Tube(Shaft(.42f),Shaft(.45f),.084f,.071f,gold,6);
+        }
+        // Paired upright rollers on a low cast shoe
+        Block(s*2.33f,.066f,t*6.014f,.62f,.13f,.35f,dark);
+        for(int i=-1;i<=1;i+=2)
+        {
+            Vector3 Pin(float h) => P(s*2.33f+i*.18f,h,t*6.014f);
+            Tube(Pin(.13f),Pin(.39f),.092f,.092f,bronze);
+            Tube(Pin(.39f),Pin(.443f),.124f,.116f,gold);
+        }
+        // Canopy columns with flared capitals and curved knees
+        Vector3 Mast(float h) => P(s*2.54f,h,t*2.15f);
+        Tube(Mast(0),Mast(.22f),.127f,.094f,dark);
+        Tube(Mast(.22f),Mast(2.8f),.079f,.061f,enamel);
+        Tube(Mast(.222f),Mast(.29f),.099f,.098f,gold);
+        Tube(Mast(2.69f),Mast(2.79f),.09f,.118f,gold);
+        Tube(Mast(2.79f),Mast(3.103f),.115f,.153f,dark);
+        Vector3 Knee(int i)
+        {
+            float a=i*.26179939f;
+            return P(s*(1.79f+.75f*CS(a)),2.34f+.83f*SN(a),t*2.15f);
+        }
+        for(int i=0;i<6;i++) Tube(Knee(i),Knee(i+1),.038f,.038f,gold,6);
+    }
+    // A banded cork life ring lashed to each outer rail
+    Vector3 Cork(int i,int j)
+    {
+        float a=i*.26179939f,b=j*.78539816f;
+        float r=.368f+.079f*CS(b);
+        return P(s*(3.165f+.079f*SN(b)),.634f+r*SN(a),r*CS(a));
+    }
+    for(int i=0;i<24;i++)
+    for(int j=0;j<8;j++)
+        Quad(Cork(i,j),Cork(i+1,j),Cork(i+1,j+1),Cork(i,j+1),((i+1)%6)<2?bone:red);
+    for(int i=-1;i<=1;i+=2)
+        Tube(P(s*3.04f,1.065f,i*.18f),P(s*3.184f,.918f,i*.18f),.022f,.022f,bronze,5);
+}
+// Rolled shell. The transverse corrugations continue into a shallow
+// scallop along the eaves and the corners turn gently inwards.
+Vector3 Shell(int i,int j,float dy)
+{
+    float u=(i-8)/8f,v=(j-10)/10f;
+    float edge=u*u*v*v;
+    float h=3.63f-.50f*u*u-.114f*v*v+(j%2==0?.036f:0f);
+    return P(2.92f*u*(1-.104f*edge*edge),h+dy,3.36f*v*(1-.082f*edge*edge));
+}
+void Lip(int i,int j,int k,int l)
+{
+    void Edge(float a,float b,Color32 tint) =>
+        Quad(Shell(i,j,a),Shell(k,l,a),Shell(k,l,b),Shell(i,j,b),tint);
+    Edge(0,-.045f,gold);
+    Edge(-.045f,-.113f,enamel);
+    Edge(-.113f,-.137f,dark);
+}
+for(int i=0;i<16;i++)
+{
+    for(int j=0;j<20;j++)
+    {
+        Quad(Shell(i,j,0),Shell(i,j+1,0),Shell(i+1,j+1,0),Shell(i+1,j,0),j%2==0?bone:C(0xf0dcb5));
+        Quad(Shell(i,j,-.137f),Shell(i+1,j,-.137f),Shell(i+1,j+1,-.137f),Shell(i,j+1,-.137f),C(0xe1c299));
+        if(i==0) Lip(0,j,0,j+1);
+        if(i==15) Lip(16,j+1,16,j);
+    }
+    Lip(i+1,0,i,0);
+    Lip(i,20,i+1,20);
+    for(int j=2;j<20;j+=4)
+        Beam(Shell(i,j,-.16f),Shell(i+1,j,-.16f),.097f,.088f,enamel);
+}
+// Two warm opal pendants, each in a spun-brass shade
+foreach(int t in new[]{-1,1})
+{
+    Vector3 Pendant(float h) => P(0,h,t*1.344f);
+    Tube(Pendant(3.2f),Pendant(3.469f),.058f,.05f,dark);
+    Tube(Pendant(3.125f),Pendant(3.258f),.326f,.088f,bronze,16);
+    Tube(Pendant(3.101f),Pendant(3.129f),.328f,.328f,gold,16);
+    Tube(Pendant(2.947f),Pendant(3.107f),.126f,.196f,warm,12);
+    Tube(Pendant(2.906f),Pendant(2.95f),.079f,.128f,gold,12);
+}

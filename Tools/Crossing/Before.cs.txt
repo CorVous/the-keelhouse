@@ -1,0 +1,42 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crossing/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(scene.isDirty)return "Unsaved";
+string phase="Before";
+System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Crossing/Hero.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Daywatch",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+var slip=new Vector3(531.64f,2.42f,3888.6625f);
+int span=0;
+foreach(var mf in roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).Where(o=>o.name=="Gossamer long view"&&o.GetComponent<Renderer>().bounds.Intersects(new Bounds(slip,Vector3.one*4)))){
+ var m=mf.sharedMesh;var v=m.vertices.Select(p=>mf.transform.TransformPoint(p)).ToArray();var tr=m.triangles;
+ for(int k=0;k<tr.Length;k+=3){
+  var b=new Bounds(v[tr[k]],Vector3.zero);b.Encapsulate(v[tr[k+1]]);b.Encapsulate(v[tr[k+2]]);
+  if(b.Intersects(new Bounds(slip+Vector3.up*.67f,new Vector3(.26f,1.09f,2.35f))))span++;
+ }
+}
+return new{span,modes=System.Enum.GetNames(typeof(VRC.SDK3.Components.VRCStation.Mobility)),scene.isDirty};

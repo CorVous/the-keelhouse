@@ -1,0 +1,118 @@
+var plank=C(0xa46a44);var tread=C(0xc58c5d);var girder=C(0x214452);var verd=C(0x216b72);var brass=C(0xe5ac52);var rust=C(0xbf5133);
+var glow=new Color32(255,218,142,254);
+void Post(Vector3 p,bool lit){
+ Tube(p,p+upAxis*1.13f,.079f,.06f,girder);
+ Tube(p+upAxis*1.13f,p+upAxis*1.19f,.083f,.083f,brass);
+ if(lit){
+  Tube(p+upAxis*1.19f,p+upAxis*1.45f,.073f,.116f,glow);
+  Tube(p+upAxis*1.45f,p+upAxis*1.53f,.156f,.05f,verd);
+ }
+}
+void Rail(Vector3 a,Vector3 b,bool light=false){
+ var post=Child(part,"Rail",(a+b)*.5f+upAxis*.555f,Quaternion.LookRotation(b-a));
+ post.gameObject.AddComponent<BoxCollider>().size=P(.105f,1.11f,(b-a).magnitude);
+ Post(a,light);Beam(a+upAxis*1.07f,b+upAxis*1.07f,.083f,.072f,brass);
+ Beam(a+upAxis*.55f,b+upAxis*.55f,.04f,.042f,verd);
+ Beam(a+upAxis*.094f,b+upAxis*.094f,.088f,.154f,girder);
+}
+void PierPost(Vector3 p,float depth){
+ var hits=Physics.RaycastAll(part.TransformPoint(p)+upAxis*.03f,Vector3.down,160f,~0,QueryTriggerInteraction.Ignore);
+ var depths=hits.Where(hit=>hit.distance>.38f&&hit.collider is MeshCollider&&hit.transform.root!=part.root).Select(hit=>hit.distance).ToArray();
+ if(depths.Length>0)depth=depths.Min()+.48f;
+ else if(part.name=="West lip")depth=100;
+ Tube(p-upAxis*depth,p-upAxis*.105f,.39f,.294f,girder,10);
+ Tube(p-upAxis*.76f,p-upAxis*.29f,.37f,.369f,rust,10);
+ Tube(p-upAxis*.3f,p-upAxis*.22f,.422f,.422f,brass,10);
+}
+void Deck(float half,float z0,float z1){
+ int n=Mathf.CeilToInt((z1-z0)/.29f);
+ for(int i=0;i<n;i++){
+  float a=Mathf.Lerp(z0,z1,i/(float)n),b=Mathf.Lerp(z0,z1,(i+1)/(float)n);
+  Plinth(P(0,-.076f,(a+b)*.5f),P(half*2,.152f,b-a-.006f),i%5==0?tread:i%3==0?C(0xb87b51):plank);
+ }
+ Box(P(0,-.12f,(z0+z1)*.5f),P(half*2,.24f,z1-z0));
+ Plinth(P(0,-.222f,(z0+z1)*.5f),P(half*2,.131f,z1-z0),girder);
+ foreach(float z in new[]{z0+.68f,z1-.68f}){
+  Beam(P(-half,-.441f,z),P(half,-.441f,z),.44f,.321f,verd);
+  foreach(int side in new[]{-1,1})foreach(float x in new[]{.26f,.86f}){
+   var p=P(side*half*x,0,z);PierPost(p,11);
+   Beam(p-upAxis*2f,p+P(-side*1.14f,-.45f,0),.16f,.16f,verd);
+  }
+ }
+}
+void Terminal(int side){
+ Deck(9.2f,-8,0);
+ foreach(int s in new[]{-1,1}){
+  for(int h=0;h<4;h++)Rail(P(s*9.1f,0,-8+2*h),P(s*9.1f,0,-6+2*h),h==2);
+  Rail(P(s*9.1f,0,-.09f),P(s*6.31f,0,-.09f),true);
+  Rail(P(s*3.19f,0,-.09f),P(s*.046f,0,-.09f),true);
+  Rail(P(s*9.08f,0,-7.87f),P(s*5.5f,0,-7.87f));
+  Rail(P(s*5.5f,0,-7.87f),P(s*1.82f,0,-7.87f),true);
+  Post(P(s*1.82f,0,-7.87f),false);Post(P(s*6.31f,0,-.09f),false);
+  for(int j=0;j<2;j++){
+   float x=s*(j==0?2.66f:6.87f);
+   Plinth(P(x,.46f,-.5f),P(.74f,.92f,.88f),verd);
+   Plinth(P(x,.918f,-.5f),P(.82f,.074f,.94f),brass);
+   Tube(P(x-.39f,.46f,-.5f),P(x+.39f,.46f,-.5f),.351f,.351f,girder,12);
+   Tube(P(x-.413f,.46f,-.5f),P(x+.413f,.46f,-.5f),.138f,.138f,rust,10);
+   Box(P(x,.48f,-.5f),P(.82f,.96f,.92f));
+  }
+  var basePt=P(s*8.5f,0,-1.9f);
+  Tube(basePt,basePt+upAxis*4.2f,.145f,.094f,girder);
+  for(int i=0;i<4;i++){
+   Tube(basePt+upAxis*(4.2f+i*.47f),basePt+upAxis*(4.67f+i*.47f),.136f,.136f,i%2==0?rust:C(0xffeac5));
+  }
+  Tube(basePt+upAxis*6.08f,basePt+upAxis*6.63f,.25f,.25f,glow);
+  Tube(basePt+upAxis*6.63f,basePt+upAxis*6.84f,.358f,.046f,verd);
+  Box(basePt+upAxis*1.7f,P(.28f,3.4f,.28f));
+ }
+ Beam(P(-8.5f,4.17f,-1.9f),P(8.5f,4.17f,-1.9f),.217f,.314f,verd);
+ for(int i=0;i<2;i++){
+  int s=i==0?1:-1;
+  var loc=P(s*4.75f,3.63f,-1.9f);
+  Tube(loc-Vector3.forward*.07f,loc+Vector3.forward*.07f,.629f,.629f,s*side>0?rust:verd,24);
+  foreach(int d in new[]{-1,1}){
+   for(int j=0;j<(s*side>0?2:1);j++){
+    var mid=loc+P(0,j*.334f-(s*side>0?.17f:0),d*.083f);
+    Beam(mid-Vector3.right*.31f,mid+Vector3.right*.31f,.026f,.126f,C(0xffedc7));
+   }
+  }
+ }
+}
+void Bridge(Vector3 a,Vector3 b,Vector3 start,Vector3 finish,float w0,float w1,int n,float bed,bool railsAtEnd=true){
+ float span=Vector3.Distance(a,b);
+ var m=a+start*(.32f*span);var r=b-finish*(.32f*span);
+ Vector3 Eval(float t){
+  float f=1-t;return a*(f*f*f)+3*m*(f*f*t)+3*r*(f*t*t)+b*(t*t*t);
+ }
+ var l=Vector3.zero;var h=Vector3.zero;
+ for(int i=0;i<=n;i++){
+  float u=i/(float)n;
+  var p=Eval(u);
+  var dx=Vector3.Cross(upAxis,i==0?start:i==n?finish:Eval(u+.001f)-Eval(u-.001f)).normalized;
+  var side=dx*Mathf.SmoothStep(w0,w1,u);
+  var lo=p-side;var hi=p+side;
+  if(i>0){
+   solid=true;Quad(l,h,hi,lo,girder);solid=false;
+   var down=upAxis*.18f;
+   Quad(l-down,lo-down,hi-down,h-down,girder);
+   Quad(l,lo,lo-down,l-down,verd);Quad(hi,h,h-down,hi-down,verd);
+   int ct=Mathf.CeilToInt(((lo+hi)-(l+h)).magnitude/.572f);
+   for(int z=0;z<ct;z++){
+    float t0=(z+.014f)/ct,t1=(z+.986f)/ct;
+    var dz=upAxis*.009f;
+    Quad(Vector3.Lerp(l,lo,t0)+dz,Vector3.Lerp(h,hi,t0)+dz,Vector3.Lerp(h,hi,t1)+dz,Vector3.Lerp(l,lo,t1)+dz,z%4==0?tread:z%3==0?C(0xb47a4d):plank);
+   }
+   if(railsAtEnd||i<n-1){
+    Rail(l,lo,i%4==1);Rail(h,hi,i%4==1);
+    if(i==n||(!railsAtEnd&&i==n-2)){Post(lo,false);Post(hi,false);}
+   }
+   foreach(int s in new[]{-1,1})Beam((s<0?l:h)-upAxis*.27f,(s<0?lo:hi)-upAxis*.27f,.155f,.23f,verd);
+  }
+  if(i%3==1&&i<n-1){
+   Beam(lo-upAxis*.534f,hi-upAxis*.534f,.35f,.31f,rust);
+   foreach(int s in new[]{-1,1})PierPost(p+side*.73f*s,bed);
+  }
+  l=lo;h=hi;
+ }
+}

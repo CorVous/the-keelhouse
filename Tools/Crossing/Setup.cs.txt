@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crossing/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+
+string programPath="Assets/Nightjar/Keelhouse/Transit/KeelCrossing";
+AssetDatabase.ImportAsset("Assets/Nightjar/Keelhouse/Transit/Crossing.shader",ImportAssetOptions.ForceSynchronousImport);
+var shader=Shader.Find("Nightjar/Chain ferry");
+if(!shader||ShaderUtil.ShaderHasError(shader))return "shader failed";
+var script=AssetDatabase.LoadAssetAtPath<MonoScript>(programPath+".cs");
+if(!script||script.GetClass()==null)return "No class";
+var program=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(programPath+".asset");
+if(!program){
+ program=ScriptableObject.CreateInstance<UdonSharp.UdonSharpProgramAsset>();
+ program.sourceCsScript=script;
+ AssetDatabase.CreateAsset(program,programPath+".asset");
+}
+if(program.sourceCsScript!=script)return "Unexpected program";
+var so=new SerializedObject(program);
+var binary=so.FindProperty("serializedUdonProgramAsset").objectReferenceValue;
+if(!binary||so.FindProperty("scriptID").longValue==0){
+ UdonSharp.UdonSharpProgramAsset.CompileAllCsPrograms(true);
+ return new {compiling=true,scene.isDirty};
+}
+EditorUtility.SetDirty(program);EditorUtility.SetDirty(binary);AssetDatabase.SaveAssetIfDirty(program);AssetDatabase.SaveAssetIfDirty(binary);
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Live.unity",true))return "Copy failed";
+return new{scene.isDirty,same=System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")),bytes=new System.IO.FileInfo(AssetDatabase.GetAssetPath(binary)).Length,program=AssetDatabase.GetAssetPath(binary),err=so.FindProperty("assemblyError").stringValue};
