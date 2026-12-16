@@ -246,14 +246,16 @@ def gate():
   ring(V(2.23,.84,z+s*1.405),Z,Y,.36)
  batch('Lettersea gates')
 posts=set()
-begin()
-crossing()
-descent_end=descent()
-dock(descent_end)
-gate()
-from loft import furnish
-furnish(sys.modules[__name__])
-for name,data in [('Specs',models),('Contacts',contacts),('Walk',walks)]:
- with (out/(name+'.tsv')).open('w',newline='')as f:csv.writer(f,delimiter='\t',lineterminator='\n').writerows(data)
-print(sum(row[6]for row in models),'triangles,',len(contacts),'colliders and',len(walks),'probes')
+def export_walk():
+ for name,data in [('Specs',models),('Contacts',contacts),('Walk',walks)]:
+  with (out/(name+'.tsv')).open('w',newline='')as f:csv.writer(f,delimiter='\t',lineterminator='\n').writerows(data)
+ print(sum(row[6]for row in models),'triangles,',len(contacts),'colliders and',len(walks),'probes')
+if __name__=='__main__':
+ begin()
+ crossing()
+ dock(descent())
+ gate()
+ from loft import furnish
+ furnish(sys.modules[__name__])
+ export_walk()
 

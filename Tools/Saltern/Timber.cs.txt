@@ -1,0 +1,30 @@
+Func<Mesh,Material,Material> finish=(mesh,metal)=>{
+ if(!mesh.name.EndsWith("Split stair and grading floor"))return metal;
+ var oak=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Outer Works/Salt oak 0.mat");
+ if(!oak||oak.shader!=metal.shader)throw new Exception("Salt oak shader");
+ var verts=mesh.vertices;var normals=mesh.normals;var coords=new List<Vector4>();var rows=new HashSet<int>();
+ for(int i=0;i<verts.Length;i++){
+  var v=verts[i];var q=Vector4.zero;
+  if(normals[i].y>.999f){
+   if(Mathf.Abs(v.y)<.0001f && v.x<=18.0001f){
+    q=new Vector4(v.x,10f+v.z*4f,18,41);
+   }else if(Mathf.Abs(v.y)<.0001f && v.x>18.0001f){
+    q=new Vector4(v.z,100f+(v.x-18f)*10f/3f,3,41);
+   }else if(Mathf.Abs(v.y-4.28f)<.0001f){
+    q=new Vector4(v.z-14.5f,120f+(v.x-.5f)*54f/17f,4,41);
+   }else if(v.z>4.47f&&v.z<14.51f&&v.y>.05f&&v.y<4.25f){
+    int k=Mathf.RoundToInt(v.y*26/4.28f-.5f);
+    float side=v.x<9?1:14;
+    if(Mathf.Abs((k+.5f)*4.28f/26-v.y)<.0001f){
+     float across=Mathf.Clamp((v.z-4.48f)*26/10.02f-k,.002f,.998f);
+     q=new Vector4(v.x-side,(side<5?200:240)+k+across,3,41);
+    }
+   }
+  }
+  if(q.w>40)rows.Add(Mathf.FloorToInt(q.y));
+  coords.Add(q);
+ }
+ if(rows.Count!=190)throw new Exception("Plank count "+rows.Count);
+ mesh.SetUVs(3,coords);
+ return oak;
+};

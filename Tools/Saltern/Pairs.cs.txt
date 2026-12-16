@@ -1,0 +1,10 @@
+
+ foreach(var distant in made.Where(g=>g.name.StartsWith("Offshore "))){
+  var near=made.Single(g=>g.name==distant.name.Substring(9));
+  distant.transform.SetParent(near.transform,true);
+  var a=near.GetComponent<MeshRenderer>();var b=distant.GetComponent<MeshRenderer>();
+  if(a.sharedMaterial!=b.sharedMaterial)throw new Exception("Materials "+near.name);
+  var g=near.AddComponent<LODGroup>();
+  g.SetLODs(new[]{new LOD(.112f,new Renderer[]{a}),new LOD(0,new Renderer[]{b})});
+  g.RecalculateBounds();
+ }

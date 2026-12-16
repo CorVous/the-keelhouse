@@ -1,0 +1,119 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var district="Salt Harp - The six grades";
+if(scene.GetRootGameObjects().Any(g=>g.name==district))return "Already fitted";
+var folder="Tools/Saltern/Output/";
+var dst="Assets/Nightjar/Keelhouse/Saltern";
+Func<string,string[][]> read=p=>System.IO.File.ReadAllLines(folder+p+".tsv").Select(x=>x.Split('\t')).ToArray();
+Func<string[],int,Vector3> V=(r,i)=>new Vector3(float.Parse(r[i]),float.Parse(r[i+1]),float.Parse(r[i+2]));
+var specs=read("Specs");var rails=read("Contacts");
+if(specs.Length!=20||rails.Length!=67||read("Walk").Length!=1233)return "Missing data";
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var source=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Nightjar/Keelhouse/Outer Works/Sound CROWN stair frames.asset");
+if(!mat||!source||source.GetVertexBufferStride(0)!=28)return "Material or vertex layout";
+Func<Mesh,Material,Material> finish=(mesh,metal)=>{
+ if(!mesh.name.EndsWith("Split stair and grading floor"))return metal;
+ var oak=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Outer Works/Salt oak 0.mat");
+ if(!oak||oak.shader!=metal.shader)throw new Exception("Salt oak shader");
+ var verts=mesh.vertices;var normals=mesh.normals;var coords=new List<Vector4>();var rows=new HashSet<int>();
+ for(int i=0;i<verts.Length;i++){
+  var v=verts[i];var q=Vector4.zero;
+  if(normals[i].y>.999f){
+   if(Mathf.Abs(v.y)<.0001f && v.x<=18.0001f){
+    q=new Vector4(v.x,10f+v.z*4f,18,41);
+   }else if(Mathf.Abs(v.y)<.0001f && v.x>18.0001f){
+    q=new Vector4(v.z,100f+(v.x-18f)*10f/3f,3,41);
+   }else if(Mathf.Abs(v.y-4.28f)<.0001f){
+    q=new Vector4(v.z-14.5f,120f+(v.x-.5f)*54f/17f,4,41);
+   }else if(v.z>4.47f&&v.z<14.51f&&v.y>.05f&&v.y<4.25f){
+    int k=Mathf.RoundToInt(v.y*26/4.28f-.5f);
+    float side=v.x<9?1:14;
+    if(Mathf.Abs((k+.5f)*4.28f/26-v.y)<.0001f){
+     float across=Mathf.Clamp((v.z-4.48f)*26/10.02f-k,.002f,.998f);
+     q=new Vector4(v.x-side,(side<5?200:240)+k+across,3,41);
+    }
+   }
+  }
+  if(q.w>40)rows.Add(Mathf.FloorToInt(q.y));
+  coords.Add(q);
+ }
+ if(rows.Count!=190)throw new Exception("Plank count "+rows.Count);
+ mesh.SetUVs(3,coords);
+ return oak;
+};
+var surfaces=new List<Material>();var made=new List<GameObject>();
+var stock=new List<Mesh>();var report=new List<string>();
+var up=Vector3.up;
+try{
+ foreach(var a in specs){
+  var name=a[0];var nv=int.Parse(a[5]);var nt=int.Parse(a[6])*3;
+  if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[a-zA-Z ]+$")||nv<=0||nv>=65536||nt<=0)return "Name or counts "+name;
+  var path=dst+"/"+name+".asset";
+  if(System.IO.File.Exists(path)||AssetDatabase.LoadMainAssetAtPath(path))return "Occupied "+path;
+  var raw=System.IO.File.ReadAllBytes(folder+name+".bin");
+  using(var sha=System.Security.Cryptography.SHA256.Create()){
+   if(raw.Length!=nv*28+nt*2||BitConverter.ToString(sha.ComputeHash(raw)).Replace("-","").ToLowerInvariant()!=a[7])return "Buffer "+name;
+  }
+  var m=new Mesh{name=name};stock.Add(m);
+  m.SetVertexBufferParams(nv,source.GetVertexAttributes());m.SetVertexBufferData(raw,0,0,nv*28);
+  m.SetIndexBufferParams(nt,UnityEngine.Rendering.IndexFormat.UInt16);m.SetIndexBufferData(raw,nv*28,0,nt*2);
+  m.subMeshCount=1;m.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,nt,MeshTopology.Triangles));m.RecalculateBounds();surfaces.Add(finish(m,mat));
+  if(m.vertexCount!=nv||m.GetIndexCount(0)!=nt||!(m.bounds.size.magnitude<120f))return "Bounds or counts "+name;
+ }
+ if(!AssetDatabase.IsValidFolder(dst))AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Saltern");
+ if(!AssetDatabase.IsValidFolder(dst))return "Folder";
+ for(int i=0;i<stock.Count;i++){
+  var path=dst+"/"+stock[i].name+".asset";
+  AssetDatabase.CreateAsset(stock[i],path);AssetDatabase.SaveAssetIfDirty(stock[i]);
+  if(AssetDatabase.LoadAssetAtPath<Mesh>(path)!=stock[i])throw new Exception(path);
+ }
+ if(scene.isDirty)return "Scene changed";
+ var root=new GameObject(district);
+ try{
+  for(int i=0;i<stock.Count;i++){
+   var m=stock[i];var g=new GameObject(m.name);
+   g.transform.SetParent(root.transform,false);g.transform.position=V(specs[i],2);
+   g.AddComponent<MeshFilter>().sharedMesh=m;
+   var r=g.AddComponent<MeshRenderer>();r.sharedMaterial=surfaces[i];made.Add(g);
+   r.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;r.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+  }
+
+ foreach(var distant in made.Where(g=>g.name.StartsWith("Offshore "))){
+  var near=made.Single(g=>g.name==distant.name.Substring(9));
+  distant.transform.SetParent(near.transform,true);
+  var a=near.GetComponent<MeshRenderer>();var b=distant.GetComponent<MeshRenderer>();
+  if(a.sharedMaterial!=b.sharedMaterial)throw new Exception("Materials "+near.name);
+  var g=near.AddComponent<LODGroup>();
+  g.SetLODs(new[]{new LOD(.112f,new Renderer[]{a}),new LOD(0,new Renderer[]{b})});
+  g.RecalculateBounds();
+ }
+  var supports=new GameObject("Walk and fixtures");supports.transform.SetParent(root.transform,false);
+  int id=0;
+  foreach(var a in rails){
+   var g=new GameObject("Saltern "+(++id)+" "+a[0]);g.transform.SetParent(supports.transform,false);
+   g.transform.SetPositionAndRotation(V(a,1),Quaternion.Euler(float.Parse(a[7]),0,0));
+   g.AddComponent<BoxCollider>().size=V(a,4);
+  }
+
+ Physics.SyncTransforms();
+ var missed=new List<string>();var blocked=new List<string>();var tally=0;
+ foreach(var a in read("Walk")){
+  var p=V(a,0);tally++;
+  if(!Physics.Raycast(p+up*.32f,-up,out var h,.64f,~0,QueryTriggerInteraction.Ignore)||Mathf.Abs(h.point.y-p.y)>.052f||h.normal.y<.84f){
+   missed.Add(p+" "+(h.collider?h.collider.name+" "+h.point.y:"gap"));
+   continue;
+  }
+  var walls=Physics.OverlapCapsule(p+.44f*up,p+1.73f*up,.29f,~0,QueryTriggerInteraction.Ignore);
+  if(walls.Length>0)blocked.Add(p+" "+string.Join(",",walls.Select(k=>k.name)));
+ }
+ System.IO.File.WriteAllLines(folder+"Audit.txt",missed.Concat(blocked));
+ report.Add(tally+" checks with "+missed.Count+" missed "+blocked.Count+" blocked");
+ report.AddRange(missed.Take(3));report.AddRange(blocked.Take(3));
+
+  if(blocked.Count+missed.Count!=0)throw new Exception(report[0]);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ }catch{UnityEngine.Object.DestroyImmediate(root);throw;}
+ return new{scene.path,scene.isDirty,meshes=stock.Count,contacts=rails.Length,report};
+}finally{foreach(var m in stock)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);}
+
