@@ -111,7 +111,7 @@ def roof():
   return p+V(.039+1.844*a,8.46+.11*sin(a*6)-.15*a+t*(.282-.194*a),.24*sin(a*7))
  for j in range(14):
   pts=[pennant(j,1),pennant(j+1,1),pennant(j+1,-1),pennant(j,-1)]
-  face(pale if j in (2,3,10) else clay,*pts);face(pale if j in (2,3,10) else brick,*reversed(pts))
+  face(pale if j in (2,3,10) else clay,*pts)
  # A pair of rear flue cowls counterbalance the forward lamp.
  for j in range(2):
   p=V(3.42-j*.55,4.001,-11.1)
@@ -282,7 +282,7 @@ def pier():
    d=X if abs(vec(rot)[1])>.1 else Z
    h=vec(scale)[2]*.5
    top=label.endswith('Handrail')
-   rod(o-d*h,o+d*h,.061 if top else .037,teak if top else iron,8)
+   rod(o-d*(h-.007),o+d*(h-.007),.061 if top else .037,teak if top else iron,8)
    if top:
     for s in sides:disc(o+d*s*(h-.149),d,.067,.118,brass,8)
   if label=='Pier':
