@@ -1,0 +1,19 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Resonance/Output/";System.IO.Directory.CreateDirectory(outdir);
+bool check=@check@,save=@save@;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Resonance.asset";
+var loaded=roots.SelectMany(g=>g.GetComponentsInChildren<Component>()).ToArray();
+var table=System.IO.File.ReadAllLines("Tools/Resonance/Selection.tsv").ToDictionary(s=>int.Parse(s.Split('\t')[0]));
+var required=new[]{216,217,218,212,112,117,116,118};
+Func<int,Component> fetch=id=>{
+ var row=table[id].Split('\t');
+ return loaded.Single(c=>{
+  if(c==null||c.name!=row[2]||c.transform.parent?.name!=row[3])return false;
+  var m=row[1]=="V"?(c as MeshFilter)?.sharedMesh:(c as MeshCollider)?.sharedMesh;
+  if(check)return m!=null&&m.name==(id==216?"Resonance":"Resonance "+id)&&AssetDatabase.GetAssetPath(m)==asset;
+  return m!=null&&m.name==row[4]&&AssetDatabase.GetAssetPath(m)==row[5]&&m.vertexCount==int.Parse(row[6]);
+ });
+};
+var items=required.ToDictionary(i=>i,i=>fetch(i));

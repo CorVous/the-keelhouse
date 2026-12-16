@@ -1,0 +1,49 @@
+if(check||!save||next.Count!=8||!System.IO.File.Exists(outdir+"Final/Rain.jpg"))return "Profile or photographs missing";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ var report=System.IO.File.ReadAllLines(outdir+"Save.tsv");
+ if(report.Length!=120||report.Any(s=>s.Split('\t')[6]!=""))return "Blocked route";
+ // The controller can settle at slightly different heights in repeated probes.
+ // Require the identical path and sample count, sub-2 mm positional variance,
+ // and a maximum 6 mm change in rise on every walk.
+ var baseline=System.IO.File.ReadAllLines(outdir+"Final.tsv");
+ using(var trial=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Save.bin")))
+ using(var prior=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Final.bin"))){
+  for(int walk=0;walk<120;walk++){
+   var row=report[walk].Split('\t');var match=baseline[walk].Split('\t');
+   if(!row.Take(3).SequenceEqual(match.Take(3))||row[5]!=match[5])return "Route changed";
+   float y=0,rise=0;
+   for(int k=0;k<int.Parse(row[5]);k++){
+    for(int field=0;field<6;field++){
+     float p=trial.ReadSingle(),q=prior.ReadSingle();
+     if(float.IsNaN(p)||float.IsInfinity(p)||(field<3?p!=q:Mathf.Abs(p-q)>.002f))return "Trajectory changed";
+     if(field==4){
+      float step=p-y;
+      if(k>=2&&Mathf.Abs(step-rise)>.006f)return "Vertical spike";
+      rise=step;y=p;
+     }
+    }
+   }
+  }
+  if(trial.BaseStream.Length!=trial.BaseStream.Position||prior.BaseStream.Length!=prior.BaseStream.Position)return "Sample count";
+ }
+
+ restore();
+ var keep=required.Select(id=>next[id]).ToArray();
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(keep[0],asset);
+  foreach(var m in keep.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(keep[0]);AssetDatabase.SaveAssetIfDirty(keep[0]);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=keep.Length||keep.Any(m=>!held.Contains(m)))return "Asset import";
+ Undo.IncrementCurrentGroup();int undoGroup=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Fit the rain seat approach and ease the White Forest slopes");
+ try{
+  Undo.RecordObjects(items.Values.Cast<UnityEngine.Object>().ToArray(),"Fit landing");
+  foreach(var kv in items){use(kv.Value,next[kv.Key]);EditorUtility.SetDirty(kv.Value);}
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undoGroup);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(undoGroup);throw;}
