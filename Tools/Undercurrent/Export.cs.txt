@@ -1,0 +1,42 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Undercurrent/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var batch=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(c=>c.sharedMesh&&(c.name=="Skein 01 Silt shelf"||c.name=="Fen 03 Rain stage"||c.name.StartsWith("Buttress - ")||c.name.StartsWith("Holdfast - ")||c.transform.parent!=null&&(c.transform.parent.name.StartsWith("Buttress - ")||c.transform.parent.name.StartsWith("Holdfast - ")))).ToArray();
+var floor=batch.Single(c=>c.name=="Skein 01 Silt shelf");
+var targets=batch.Select(c=>c.GetComponent<MeshRenderer>()).ToArray();
+var stone="Assets/Nightjar/Keelhouse/Skein/";
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var rows=batch.Select(c=>string.Join("\t",c.name,c.transform.parent.name,AssetDatabase.GetAssetPath(c.sharedMesh),AssetDatabase.GetAssetPath(c.GetComponent<Renderer>().sharedMaterial),c.sharedMesh.vertexCount,c.transform.localToWorldMatrix==Matrix4x4.identity)).ToArray();
+System.IO.File.WriteAllLines(outdir+"Selection.tsv",rows);
+using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Shelf.raw"))){
+ var m=floor.sharedMesh;var ns=m.triangles;var cols=m.colors32;
+ w.Write(m.vertexCount);w.Write(ns.Length);
+ foreach(var v0 in m.vertices){var v=floor.transform.TransformPoint(v0);w.Write(v.x);w.Write(v.y);w.Write(v.z);}
+ foreach(int i in ns)w.Write(i);
+ foreach(var c in cols){w.Write(c.r);w.Write(c.g);w.Write(c.b);w.Write(c.a);}
+}
+var phase="Before";System.IO.Directory.CreateDirectory(outdir+phase);
+var views=System.IO.File.ReadAllLines("Tools/Undercurrent/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Undercurrent",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+phase+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+ }
+}finally{
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}return new{n=batch.Length,materials=targets.GroupBy(c=>c.sharedMaterial.name).Select(g=>g.Key+" "+g.Count()).ToArray(),floor=floor.GetComponent<MeshCollider>().sharedMesh==floor.sharedMesh};

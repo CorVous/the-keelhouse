@@ -1,0 +1,14 @@
+if(check||!save||!System.IO.File.Exists(outdir+"Final/Cross.jpg")||scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene or preview changed";
+ assign(oldBank,oldMetal);
+ AssetDatabase.CreateAsset(field,texPath);AssetDatabase.CreateAsset(sand,sandPath);AssetDatabase.CreateAsset(metal,metalPath);
+ if(!AssetDatabase.Contains(sand)||!AssetDatabase.Contains(metal)||!AssetDatabase.Contains(field))return "Asset creation";
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Settle the forest and White Beds on the silt shelf");
+ try{
+ var edit=pieces.Append(bed).ToArray();
+ Undo.RecordObjects(edit.Cast<UnityEngine.Object>().ToArray(),"Apply submerged finishes");
+ assign(sand,metal);foreach(var r in edit)EditorUtility.SetDirty(r);
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Scene save failed");
+ done=true;
+ }catch{Undo.RevertAllDownToGroup(group);throw;}

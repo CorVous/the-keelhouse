@@ -1,0 +1,58 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Undercurrent/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var batch=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(c=>c.sharedMesh&&(c.name=="Skein 01 Silt shelf"||c.name=="Fen 03 Rain stage"||c.name.StartsWith("Buttress - ")||c.name.StartsWith("Holdfast - ")||c.transform.parent!=null&&(c.transform.parent.name.StartsWith("Buttress - ")||c.transform.parent.name.StartsWith("Holdfast - ")))).ToArray();
+var floor=batch.Single(c=>c.name=="Skein 01 Silt shelf");
+var targets=batch.Select(c=>c.GetComponent<MeshRenderer>()).ToArray();
+var stone="Assets/Nightjar/Keelhouse/Skein/";
+
+string phaseName="@phase@";
+bool check=phaseName=="Saved",save=phaseName=="Save";
+var path=stone+"Undercurrent.shader";
+AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(path);
+if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader))return shader?string.Join("\n",ShaderUtil.GetShaderMessages(shader).Select(q=>q.message)):"Missing";
+var oldBank=AssetDatabase.LoadAssetAtPath<Material>(stone+"Submerged banks.mat");
+var oldMetal=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Swifts/Structure/Foundry bronze 0.mat");
+var deck=targets.Single(c=>c.name=="Fen 03 Rain stage");
+var bed=floor.GetComponent<MeshRenderer>();
+var pieces=targets.Where(c=>c!=deck&&c!=bed).ToArray();
+if(pieces.Length!=54||!SystemInfo.SupportsTextureFormat(TextureFormat.RG16)||!oldBank||!oldMetal)return "Unexpected components or RG16";
+var texPath=stone+"Toe field.asset";
+var sandPath=stone+"Bed channels.mat";
+var metalPath=stone+"Drowned supports.mat";
+var raw=System.IO.File.ReadAllBytes(outdir+"Shelf.rg");
+var field=check?AssetDatabase.LoadAssetAtPath<Texture2D>(texPath):new Texture2D(1024,768,TextureFormat.RG16,true,true){name="Toe field",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=1};
+var sand=check?AssetDatabase.LoadAssetAtPath<Material>(sandPath):new Material(shader){name="Bed channels"};
+var metal=check?AssetDatabase.LoadAssetAtPath<Material>(metalPath):new Material(shader){name="Drowned supports"};
+if(!check&&(bed.sharedMaterial!=oldBank||pieces.Any(c=>c.sharedMaterial!=oldMetal)||new[]{texPath,sandPath,metalPath}.Any(q=>System.IO.File.Exists(q))))return "Changed material or already installed";
+if(check&&(bed.sharedMaterial!=sand||pieces.Any(c=>c.sharedMaterial!=metal)||!field||!sand||!metal))return "References";
+bool done=false;
+Action<Material,Material> assign=(a,b)=>{bed.sharedMaterial=a;foreach(var r in pieces)r.sharedMaterial=b;};
+try{
+ if(!check){
+  field.LoadRawTextureData(raw.Concat(new byte[field.GetRawTextureData().Length-raw.Length]).ToArray());field.Apply(true,false);
+  foreach(var mat in new[]{metal,sand}){
+   mat.SetTexture("_Ground",field);
+   mat.SetTexture("_Stone",oldBank.GetTexture("_Stone"));
+   mat.SetTexture("_Salt",oldBank.GetTexture("_Salt"));
+   mat.SetTexture("_Grain",oldMetal.GetTexture("_MainTex"));
+  }
+  sand.SetFloat("_Silt",1);sand.EnableKeyword("_SILT");
+  assign(sand,metal);
+ }
+ if(field.isDataSRGB||field.format!=TextureFormat.RG16||!field.GetRawTextureData().Take(raw.Length).SequenceEqual(raw)||!sand.IsKeywordEnabled("_SILT")||metal.IsKeywordEnabled("_SILT"))return "Texture or variant";
+ foreach(var m in new[]{sand,metal})if(m.shader!=shader||m.GetTexture("_Ground")!=field||m.GetTexture("_Salt")!=oldBank.GetTexture("_Salt")||m.GetTexture("_Stone")!=oldBank.GetTexture("_Stone")||m.GetTexture("_Grain")!=oldMetal.GetTexture("_MainTex"))return "Invalid maps";
+ foreach(var lod in pieces.Select(c=>c.GetComponent<LODGroup>()).Where(l=>l)){
+  if(lod.GetLODs().Length!=2||lod.GetLODs().SelectMany(l=>l.renderers).Any(r=>r.sharedMaterial!=metal))return "LOD";
+ }
+ // CAMERA
+ if(ShaderUtil.ShaderHasError(shader))return string.Join("\n",ShaderUtil.GetShaderMessages(shader).Select(q=>q.message));
+ // SAVE
+ return new{done,check,phaseName,groups=pieces.Count(c=>c.GetComponent<LODGroup>()),messages=ShaderUtil.GetShaderMessages(shader).Select(q=>q.message).Take(4).ToArray()};
+}finally{
+ if(!check&&!done)assign(oldBank,oldMetal);
+ foreach(var v in new UnityEngine.Object[]{field,sand,metal})if(v&&!AssetDatabase.Contains(v))UnityEngine.Object.DestroyImmediate(v);
+}

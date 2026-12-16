@@ -1,0 +1,5 @@
+# Undercurrent
+
+Run from Nightjar with Python 3 and Unity 2022.3.22. To reproduce use an isolated copy at 20d47e7c with Undercurrent.shader and these tools. Only Keelhouse should be open. Export.cs.txt records the original renderer selection, world mesh and matched views. Feet.tsv collects the toe data from Holdfast and Buttress and the two piers at the rain seat. Run field.py to rasterize the two-channel contact and depth field. All other textures come from existing finishes.
+
+The editor blocks use the project's Roslyn runner. In Layout.cs.txt replace @phase@ with Final, Save or Saved. Insert Camera.cs.txt for // CAMERA in Final and Saved with the same phase substitution. Only Save inserts Save.cs.txt at // SAVE. Never install twice. The original control scene must match byte for byte. The saved readback checks the material paths, texture bytes, variants and both detail levels. Run scene.py to verify the 55 material references. Pack with pack.py and verify controls with node Tools/Undercurrent/test.cjs. No colliders, scripts or water surfaces change.
