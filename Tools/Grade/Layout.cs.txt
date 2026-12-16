@@ -1,0 +1,62 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Grade/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+bool save=@save@,check=@check@;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Grade.asset";
+if(check!=System.IO.File.Exists(asset))return "Unexpected installation";
+var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).ToArray();
+var cols=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).ToArray();
+Mesh Read(Component c)=>c is MeshCollider?((MeshCollider)c).sharedMesh:((MeshFilter)c).sharedMesh;
+void Assign(Component c,Mesh m){
+ if(c is MeshCollider)((MeshCollider)c).sharedMesh=m;
+ else ((MeshFilter)c).sharedMesh=m;
+}
+bool done=false;
+var old=new Dictionary<Component,Mesh>();var edits=new Dictionary<Component,Mesh>();
+try{
+ var root=roots.Single(g=>g.name=="First Soil - Western beds");
+ var inv=System.IO.File.ReadAllLines("Tools/Grade/Inventory.tsv").Concat(System.IO.File.ReadLines("Tools/Grade/Extra.tsv")).Select(q=>q.Split('\t')).ToDictionary(a=>a[0]);
+ foreach(var line in System.IO.File.ReadLines(outdir+"Fitted.tsv")){
+  var r=line.Split('\t');var id=r[0];
+  var node=root.GetComponentsInChildren<MeshFilter>().Single(x=>x.name==id);
+  foreach(int k in new[]{1,2}){
+   if(r[k]=="0")continue;
+   Component c=k==1?(Component)node:node.GetComponent<MeshCollider>();
+   var src=Read(c);var name=id+(k==1?" timber":" footing");
+   if(c.transform.localToWorldMatrix!=Matrix4x4.identity)return "Moved";
+   if(!check&&(src.name!=inv[id][4]||src.vertexCount!=int.Parse(inv[id][5])||src.triangles.Length!=int.Parse(inv[id][6])))return "Original "+id;
+   old.Add(c,src);
+   using(var f=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+name+".fit"))){
+    int n=f.ReadInt32(),l=f.ReadInt32();
+    if(l!=int.Parse(r[k])*3)return "Bad count";
+    var v=new Vector3[n];var ns=new Vector3[n];var col=new Color32[n];var uv=new List<Vector4>();var tri=new int[l];
+    for(int i=0;i<n;i++){
+     v[i]=new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle());
+     ns[i]=new Vector3(f.ReadSingle(),f.ReadSingle(),f.ReadSingle());
+     col[i]=new Color32(f.ReadByte(),f.ReadByte(),f.ReadByte(),f.ReadByte());
+     uv.Add(new Vector4(f.ReadSingle(),f.ReadSingle(),f.ReadSingle(),f.ReadSingle()));
+    }
+    for(int i=0;i<l;i++)tri[i]=f.ReadInt32();
+    if(check){
+     var channel=new List<Vector4>();src.GetUVs(3,channel);
+     if(src.name!=name||AssetDatabase.GetAssetPath(src)!=asset||!v.SequenceEqual(src.vertices)||!tri.SequenceEqual(src.triangles)||k==1&&(!ns.SequenceEqual(src.normals)||!col.SequenceEqual(src.colors32)||!uv.SequenceEqual(channel)))return "Mismatch "+name;
+     edits.Add(c,src);
+    }else{
+     var m=new Mesh{name=name};edits.Add(c,m);m.vertices=v;
+     if(k==1){m.normals=ns;m.colors32=col;m.SetUVs(3,uv);}
+     m.triangles=tri;m.RecalculateBounds();Assign(c,m);
+    }
+   }
+  }
+ }
+ Physics.SyncTransforms();
+ // CHECKS
+ // ACTION
+ return new{count=edits.Count,total=edits.Values.Distinct().Count(),scene.isDirty};
+}finally{
+ if(!check&&!done)foreach(var kv in old)if(kv.Value!=Read(kv.Key))Assign(kv.Key,kv.Value);
+ foreach(var mesh in edits.Values.Distinct())if(mesh&&!AssetDatabase.Contains(mesh))UnityEngine.Object.DestroyImmediate(mesh);
+ Physics.SyncTransforms();
+}

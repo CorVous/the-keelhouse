@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Grade/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var root=roots.Single(g=>g.name=="First Soil - Western beds");
+var catalog=new List<string>();
+foreach(var c in root.GetComponentsInChildren<MeshCollider>()){
+ if(!c.name.EndsWith(" quay")&&!c.name.Contains(" to ")&&!c.name.StartsWith("Striped return "))continue;
+ var filter=c.GetComponent<MeshFilter>();var m=filter.sharedMesh;
+ var v=m.vertices;var ns=m.normals;var t=m.triangles;var colors=m.colors32;var uv=new List<Vector4>();m.GetUVs(0,uv);int channel=0;for(int slot=1;slot<=7&&uv.Count==0;slot++){m.GetUVs(slot,uv);channel=slot;}
+ catalog.Add(string.Join("\t",c.name,c.transform.parent.name,c.sharedMesh.name,c.sharedMesh==m,m.name,v.Length,t.Length,ns.Length,uv.Count,channel,colors.Length,c.transform.localToWorldMatrix==Matrix4x4.identity,c.GetComponent<Renderer>().sharedMaterial.name,c.GetComponentInParent<LODGroup>()!=null));
+ if(uv.Count==0)uv.AddRange(Enumerable.Repeat(Vector4.zero,v.Length));
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(outdir+c.name+".mesh"))){
+ f.Write(v.Length);f.Write(t.Length);
+ for(int i=0;i<v.Length;i++){
+  f.Write(v[i].x);f.Write(v[i].y);f.Write(v[i].z);
+  f.Write(ns[i].x);f.Write(ns[i].y);f.Write(ns[i].z);
+  f.Write(colors[i].r);f.Write(colors[i].g);f.Write(colors[i].b);f.Write(colors[i].a);
+  f.Write(uv[i].x);f.Write(uv[i].y);f.Write(uv[i].z);f.Write(uv[i].w);
+ }
+ foreach(int a in t)f.Write(a);
+ }
+}
+System.IO.File.WriteAllLines("Tools/Grade/Inventory.tsv",catalog);
+return new{catalog.Count,first=catalog.First(),last=catalog.Last(),scene.isDirty};

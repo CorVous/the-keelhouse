@@ -16,7 +16,7 @@ Make concepts, block out the whole structure, then walk it and inspect it visual
 
 Give the world a melody people can carry with them. Let local instruments, rhythms and moods change it from place to place. Give each performance a physical source and leave room for conversation and quiet. Let everyday machinery run on its own schedule. Make moving parts ease into motion, let people walk aboard and make seats optional.
 
-**Build the landing with the path.** Cut the boards to a shared edge and support it. Make the walking surface continuous across the whole width. Keep the detail in the visible planks and use smooth collision beneath them. Measure the center and both sides of each incline in both directions, including the approach and departure.
+**Build the landing with the path.** Cut the boards to a shared edge and support it. Make the walking surface continuous across the whole width. Keep the detail in the visible planks and use smooth collision beneath them. Measure the center and both sides of each incline in both directions, including the approach and departure. Run a moving character controller over the same lines at two heights. Check for sudden changes in vertical motion even when every test walk reaches the end. Verify comfort in a headset.
 
 ## For the Keelhouse
 

@@ -1,0 +1,23 @@
+if(!save||check||edits.Count!=71||!System.IO.File.Exists(outdir+"Final/Quiet.jpg"))return "Check coverage";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ var steps=System.IO.File.ReadAllLines(outdir+"Save.tsv");
+ if(steps.Length!=812||steps.Any(s=>s.Split('\t')[6]!=""))return "Walk failed";
+ if(!System.IO.File.ReadAllBytes(outdir+"Save.bin").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final.bin")))return "Check motion";
+ foreach(var pair in old)Assign(pair.Key,pair.Value);
+ var keep=edits.Values.Distinct().ToArray();
+ if(keep.Length!=71||keep.Select(m=>m.name).Distinct().Count()!=71)return "Unexpected meshes";
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(keep[0],asset);
+  foreach(var m in keep.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(keep[0]);AssetDatabase.SaveAssetIfDirty(keep[0]);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=keep.Length||keep.Any(m=>!held.Contains(m)))return "Asset import";
+ Undo.IncrementCurrentGroup();int undoGroup=Undo.GetCurrentGroup();
+ Undo.RecordObjects(edits.Keys.Cast<UnityEngine.Object>().ToArray(),"Fit First Soil quay boards");
+ foreach(var pair in edits){Assign(pair.Key,pair.Value);EditorUtility.SetDirty(pair.Key);}
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undoGroup);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ done=true;
