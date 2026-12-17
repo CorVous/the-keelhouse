@@ -10,7 +10,7 @@ foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true)))
  var slots=r.sharedMaterials;
  for(int i=0;i<slots.Length;i++){
   var m=slots[i];
-  if(!m||m.shader.name!="Mochie/Water")continue;
+  if(!m||(m.shader.name!="Mochie/Water"&&m.shader.name!="Mochie/Water (Keelhouse pools)"))continue;
   if(!m.HasProperty("_ReflTint")||!m.HasProperty("_SnellsWindowBrightness"))return "Missing parameter "+m.name;
   patches.Add(r);mats.Add(m);indices.Add(i);
  }

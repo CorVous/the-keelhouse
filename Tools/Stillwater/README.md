@@ -23,3 +23,7 @@ In Unity 2022.3.22f1 on a laptop RTX 3060, 12 fixed cameras gave a median paired
 ## Source record
 
 The one-time editor tools in Tools/Stillwater operate on the working project at the water checkpoint 9ce5c07b. Inventory.cs.txt and select_renderers.py filter custom shader paths and exclude prefabs, property blocks, unsupported includes and probe readers. Use Prepare.cs.txt with SAVED false before installation. Watch.cs.txt compares the two lighting states. Save.cs.txt requires the pre-change scene snapshot and writes an undo record. With SAVED true, repeat Watch and run Paired with FOLDER Combined and PAIRS 24, then Wide. Run verify.py to summarize the test data. scene.py audits the changed records against the snapshot and Git. Only the two probe flags may change in those records. Local editor snapshots and camera passes stay outside Assets.
+
+## Water and clock compatibility
+
+Bindings.cs.txt checks the actual Daywatch component, including inactive references. The 57 renderer slots match, with 42 shared pools and 15 original desktop references. 56 materials are active. All eight light chambers and 25,371 active probes remain. Daywatch/Sweep and Bluewater/Plates support both names. Historical one-time generators and the pinned Departure package report refer to the older shader-only checkpoint. Use Bindings and the two exact desktop names for new release checks.
