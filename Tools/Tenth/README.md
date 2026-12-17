@@ -62,3 +62,11 @@ Turns.cs.txt sweeps from −9° to +9° in ten renders. Of the same 18 views, 13
 Axial.cs.txt is a paired temporary shader experiment on 9275ee9a. Copy the optimized KeelSurface.cginc to Output/Finish.hlsl.txt before replaying on that snapshot. The variant skips the fine layer beyond its existing fade endpoint and skips projections with zero weight. Derivatives are taken before the branches so neighbouring pixels retain consistent texture filtering. The original projection follows the vehicle in motion.
 
 Run paired.py for AxialTimes.tsv. In this test 15 of 18 difficult turning views passed by median and ten passed all seven blocks, up from 14 and eight respectively. The median across views changed from 9.71 to 9.67 ms. At this scale timings fluctuate, so use the per-view results with caution. Only two pixels across 111 stationary image pairs exceeded 12 codes on any channel, neither by more than 48. The installed shaders compiled without warnings in D3D11.
+
+## Turning through the full route
+
+Run Sweep.cs.txt on 57916bfa followed by python -B Tools/Tenth/turning.py from Nightjar. This uses the installed shaders, the 1,370 simulated batch members and the authored clustering grid. The camera moves in two-degree increments within each block. The warm-up block and screen captures are excluded. All 6,771 grid requests succeeded. SweepTimes.tsv records the results. The interactive gallery in Concepts/Keelhouse/Turning pairs each centre view with its four ten-render averages. The median across 111 view medians was 6.50 ms. Eight medians missed budget and 19 views had at least one block above 10 ms. The highest block average was 12.49 ms at ReverseCrest.
+
+Reverted experiments used temporary editor objects only. A further 459 distant meshes reduced geometry but increased CPU cost at Harp and Lark. A single shared water grab changed 54,955 pixels by more than 12 codes at Backwash. A combined cluster and range loop and reordered opaque queues failed to improve the worst views consistently. Use the same editor setup for comparisons. No VRChat build or headset timing is represented in these numbers.
+
+A separate experiment adjusted 2,276 existing static transitions. It changed 47,361 pixels above 12 channel values at Ivory. Bank improved, but the Harp and Lark results got worse and the controls were noisy. Those threshold changes were discarded.

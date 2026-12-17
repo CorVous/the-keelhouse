@@ -1,0 +1,85 @@
+"""Package the turning test without loading any external resources."""
+from pathlib import Path
+from collections import defaultdict
+import json, shutil, zipfile
+from statistics import median
+from sweep import summary
+root=Path('Tools/Tenth')
+out=root/'Output'
+dest=Path('Concepts/Keelhouse/Turning')
+dest.mkdir(exist_ok=True)
+summary('SweepTimes.tsv','Sweep.tsv',111)
+views={k:rest for line in (root/'Traverse.tsv').read_text().splitlines() for k,*rest in [line.split('\t')]}
+blocks=defaultdict(list)
+for line in (out/'Sweep.tsv').read_text().splitlines():
+ k,mode,j,n,sub,ms=line.split()
+ if int(j)>=0:blocks[k].append(float(ms))
+assert views.keys()==blocks.keys()
+rows=[]
+for key,times in blocks.items():
+ a=views[key]
+ pos=list(map(float,a[:6]))
+ rows.append(dict(name=key,line=a[7] if len(a)>7 else '',pos=pos,mid=median(times),peak=max(times),times=times))
+rows.sort(key=lambda r:-r['mid'])
+print('Median across views',median(r['mid'] for r in rows))
+print('Rail medians above target',sum(r['mid']>10 and r['name'].startswith('Rail')for r in rows))
+files=[]
+for r in rows:
+ p=out/'Sweeps'/(r['name']+'.jpg')
+ assert p.stat().st_size>1024 and p.read_bytes()[:2]==b'\xff\xd8'
+ files.append(p)
+files.extend([root/'SweepTimes.tsv',root/'Traverse.tsv',out/'Sweep.tsv'])
+for p in files:shutil.copyfile(p,dest/p.name)
+page="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keelhouse · Turning test</title>
+<style>
+*{box-sizing:border-box}body{background:#0c2024;color:#faf4dd;font:16px/1.5 system-ui;margin:auto;padding:2.4vw;max-width:1430px}
+h1,h2,p{margin:0 0 .6rem}h1{font:500 clamp(2.1rem,4vw,4rem) Georgia}
+h2{font:500 1.7rem Georgia}a,small{color:#b0d8d4}p{color:#bed2ce;max-width:90ch}
+header{letter-spacing:.17em;font-size:12px;color:#f3b87d}section{display:grid;grid-template-columns:minmax(244px,25%) 1fr;gap:2vw;margin:24px 0}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer;padding:.48rem .7rem;background:#153237}
+select,.item{width:100%}#list{overflow:auto;max-height:75vh}
+.item{display:flex;justify-content:space-between;background:transparent;text-align:left;font-variant-numeric:tabular-nums;border-bottom:1px solid #213b40}
+.item:hover,.item[aria-pressed=true]{background:#245056}b{font-weight:550}b.ok{color:#81ddbf}b.mixed{color:#f9d38b}b.slow{color:#ff926d}img{display:block;width:100%;aspect-ratio:16/9;margin:12px 0}
+aside{font-size:.9rem;color:#b0d1d0}#readings{display:flex;flex-wrap:wrap;gap:1em;margin:.5em 0}
+#readings b{padding:.2em .55em;background:#152e30}footer{border-top:1px solid #395455;padding:1rem 0}
+@media(max-width:760px){section{display:flex;flex-direction:column-reverse}#list{max-height:35vh}}
+</style><header>KEELHOUSE　 /　 PERFORMANCE STUDY</header><h1>Turning through the world</h1>
+<p id="score"></p><small>10 ms target　·　1920 × 1080　·　4× MSAA　·　RTX 3060 Laptop　·　Unity editor</small>
+<section><div><select id="filter" aria-label="Choose views"><option value="all">All views by median</option><option value="slow">Median over 10 ms</option><option value="mixed">Occasional overruns</option><option value="rail">Trolley routes</option><option value="peak">Slowest blocks first</option></select><div id="list"></div></div>
+<main><h2 id="title"></h2><aside id="location"></aside><img id="shot" alt=""><div id="readings"></div>
+<p>Each value averages ten renders while the camera turns from −9° to +9°. The image shows the centre of the turn.</p>
+<aside><b class="slow">Over budget</b>　<b class="mixed">Median passes, some blocks over</b>　<b class="ok">All four blocks pass</b></aside></main></section>
+<footer><p>These are mono camera measurements with simulated static batching and the world’s clustered lighting. Client scripts, avatar rendering and stereo headset load are outside the test. A passing average can include individual frames over budget.</p>
+<a href="SweepTimes.tsv">Summary</a>　<a href="Sweep.tsv">Raw blocks</a>　<a href="Traverse.tsv">Camera coordinates</a></footer>
+<script>
+const rows=DATA,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2)+' ms';
+const state=r=>r.mid>10?'slow':r.peak>10?'mixed':'ok';
+el('score').textContent=rows.filter(r=>r.mid<=10).length+' of '+rows.length+' views passed by median. '+rows.filter(r=>r.peak<=10).length+' passed all four blocks.';
+function show(r){
+ el('title').textContent=r.name+'  ·  '+fmt(r.mid)+' median';
+ el('location').textContent=(r.line?r.line+' line  /  ':'')+'XYZ  '+r.pos.slice(0,3).map(x=>x.toFixed(1)).join('   /   ')+' metres';
+ el('shot').src=r.name+'.jpg';el('shot').alt='Keelhouse from '+r.name;
+ el('readings').innerHTML=r.times.map(t=>'<b class="'+(t<=10?'ok':'slow')+'">'+fmt(t)+'</b>').join('');
+ for(const b of el('list').children)b.setAttribute('aria-pressed',b.value===r.name);
+}
+function render(){
+ const f=el('filter').value, list=el('list');
+ const visible=rows.filter(r=>f==='all'||f==='peak'||state(r)===f||(f==='rail'&&r.name.startsWith('Rail')));
+ if(f==='peak')visible.sort((a,b)=>b.peak-a.peak);
+ list.replaceChildren();
+ for(const r of visible){
+  const b=document.createElement('button');b.className='item';b.value=r.name;
+  b.innerHTML=r.name+'<b class="'+state(r)+'">'+fmt(f==='peak'?r.peak:r.mid)+'</b>';
+  b.onclick=()=>show(r);list.append(b);
+ }
+ list.scrollTop=0;
+ if(visible.length)show(visible[0]);else list.textContent='No matches';
+}
+el('filter').onchange=render;render();
+</script></html>"""
+(dest/'Index.html').write_text(page.replace('DATA',json.dumps(rows)),encoding='utf8')
+with zipfile.ZipFile(dest/'Turning.zip','w',zipfile.ZIP_STORED)as z:
+ for p in [dest/'Index.html',*files]:z.write(p,p.name)
+with zipfile.ZipFile(dest/'Turning.zip')as z:
+ assert len(z.namelist())==115 and z.testzip() is None
