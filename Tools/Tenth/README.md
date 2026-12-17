@@ -189,3 +189,24 @@ KeelArrival.cs is an editor-only scene processor for Keelhouse. It runs before U
 Arrival.cs.txt compares two initial states over 500 renders per direction, with a 30-degree turn to either side and an 80-degree vertical field of view. It uses the descriptor spawn at (0, 0.08, -7) and a 1.62 m camera height. Run arrival.py for ArrivalTimes.tsv. The test counts frames ending with pending controller work, excluding the last update that finishes the scan. The two arms settled on the same 362 distant meshes with no final pixels differing by more than 12 channel levels. The four headings alternate which arm runs first. This uses the editor render loop and the C# version of the controller. Actual client startup, Udon execution, shader warmup and stereo are outside its scope.
 
 The original state needed 362 frames ending with work pending. The prepared state needed 44. Forward-facing blocks during the first 100 renders averaged 13.94 ms and 10.18 ms respectively. Across 500 renders the averages were 10.94 and 10.06 ms. Other directions showed smaller changes. ArrivalCheck.cs.txt compares the compiled build processor to the settled renderer flags, restores the scene and tests multiple spawns. In this scene 9,408 original renderers start in their distant representation. The test with a second spawn reduced the prepared count to 299. Confirm arrival, fast travel and stereo transitions in the client.
+
+## Windows arrival export at 304b7f0d
+
+BuildArrival.cs.txt and CheckArrival.cs.txt are the local SDK request and post-export checks. The input was the working scene snapshotted at Tools/Tenth/Output/Finial/Arrival.unity, including existing local edits. The SDK reordered the descriptor's DynamicMaterials during export. There were no other changes to the source scene from the build. No upload was performed.
+
+The Windows export completed on 2026-12-17 in 36 minutes 49 seconds with zero errors and 24 warnings. Six were editor bridge timeouts, seven were light volume shader warnings and eleven were Nightjar shader warnings. The local bundle Keelhouse-304b7f0d.vrcw is 600,348,186 bytes. Its SHA-256 is b03f8ab0c152bfd6df3312dc74159c05391ff02cf737de433549c3d55b10ac89.
+
+For an independent check, save the bundle in Library/NightjarReview. Use the following PowerShell commands from Nightjar with Unity 2022.3.22f1's Data/Tools on PATH. The extraction is temporary and requires roughly 3.5 GB. The Python check uses the scene snapshot and Output/ArrivalPreset.txt from Arrival.cs.txt.
+
+```powershell
+Push-Location Library/NightjarReview
+WebExtract.exe Keelhouse-304b7f0d.vrcw
+Set-Location Keelhouse-304b7f0d.vrcw_data
+binary2text.exe BuildPlayer-Keelhouse ArrivalDump.txt -largebinaryhashonly
+Pop-Location
+python -B Tools/Tenth/arrival_bundle.py
+```
+
+The SDK wrote the distant references first. The check follows the exported Udon array indices and verifies the group offsets, distance thresholds and each paired renderer state. All 14,184 initial flags matched. The scene starts with 362 distant renderers and 4,243 detailed renderers enabled in these groups. All 14,133 names available inline matched too. The other 51 references are stripped prefab records. These checks verify the packaged configuration. Frame times above were measured separately in the editor.
+
+The forward spawn direction remains over budget, with only 20 of 50 ten-render blocks within 10 ms and a 10.337 ms 95th percentile. Include the actual spawn alongside the older Start viewpoint in future trials. The two views have different sightlines.
