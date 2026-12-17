@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Soundmark/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+
+var logs=new List<string>();
+var cols=roots.SelectMany(r=>r.GetComponentsInChildren<MeshCollider>()).Where(c=>new[]{"11  Walking network","Meridian traffic deck","Bellows feeder wind deck","Expansion bays and twin air lines","Approach masonry"}.Contains(c.name)).ToList();
+foreach(var c in cols){
+ var m=c.sharedMesh;
+ logs.Add(c.name+" "+m.name+" "+m.vertexCount+" "+m.isReadable+" "+AssetDatabase.GetAssetPath(m));
+ if(!m.isReadable)continue;
+ var p=m.vertices;var t=m.triangles;
+ for(int j=0;j<t.Length;j+=3){
+  Vector3 At(int k)=>c.transform.TransformPoint(p[t[j+k]]);
+  var a=At(0);var b=At(1);var d=At(2);
+  var e=new Bounds(a,Vector3.zero);e.Encapsulate(b);e.Encapsulate(d);
+  if(e.SqrDistance(new Vector3(190,107.88f,1745))>.9f&&e.SqrDistance(new Vector3(91,40.1f,894.72f))>.65f)continue;
+  logs.Add(c.name+" "+j+" "+a.ToString("F3")+" "+b.ToString("F3")+" "+d.ToString("F3"));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Wall.txt",logs);return logs.Count;

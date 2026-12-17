@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Soundmark/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+
+var logs=new List<string>();
+foreach(var q in new[]{new Vector3(190,107.88f,1745),new Vector3(91,40,894.2f)}){
+ foreach(var c in Physics.OverlapBox(q+Vector3.up*1, new Vector3(1,.74f,3),Quaternion.identity,~0,QueryTriggerInteraction.Ignore))logs.Add(c.name+" "+GlobalObjectId.GetGlobalObjectIdSlow(c).targetObjectId);
+ for(int j=-12;j<=12;j++){
+  var p=q+Vector3.forward*.25f*j; string s=p.z+" ";
+  foreach(var a in new[]{.25f,.56f,1f,1.5f})foreach(var h in Physics.RaycastAll(p+Vector3.up*a-Vector3.right*1.5f,Vector3.right,3,~0,QueryTriggerInteraction.Ignore))s+=a+" "+h.collider.name+" "+h.point.x+" / ";
+  logs.Add(s);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Edge.txt",logs);return logs.Count;

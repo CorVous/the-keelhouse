@@ -1,0 +1,57 @@
+var tracks=new List<string>();
+var lines=System.IO.File.ReadAllLines("Tools/Soundmark/Routes.tsv").Select(x=>x.Split('\t')).GroupBy(a=>a[1]);
+{
+ var pathList=new List<(string label,Vector3[] pts,float side)>();
+ foreach(var line in lines){
+  Vector3 Q(string[] row,int n)=>new Vector3(float.Parse(row[n]),float.Parse(row[n+1]),float.Parse(row[n+2]));
+  var pts=line.Select(r=>Q(r,3)).Concat(new[]{Q(line.Last(),6)}).ToArray();
+  foreach(float s in new[]{-.52f,0f,.52f}){
+   pathList.Add((line.Key,pts.Select((p,k)=>{var d=pts[Math.Min(pts.Length-1,k+1)]-pts[Math.Max(0,k-1)];var side=Vector3.Cross(Vector3.up,d).normalized*s;
+    if(line.Key=="Gauge")side.y=side.z*.1266f*Mathf.Clamp01((p.x-185.29f)/4.8f);
+    return p+side;}).ToArray(),s));
+  }
+ }
+ foreach(int mode in new[]{0,1}){
+ var actor=EditorUtility.CreateGameObjectWithHideFlags("Towpath test",HideFlags.HideAndDontSave);
+ var guards=new List<GameObject>();
+ try{
+  if(mode==1){
+   foreach(var f in overlay){
+    var temp=EditorUtility.CreateGameObjectWithHideFlags("Visible",HideFlags.HideAndDontSave);guards.Add(temp);
+    temp.transform.SetPositionAndRotation(f.transform.position,f.transform.rotation);temp.transform.localScale=f.transform.lossyScale;
+    temp.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;
+   }
+  }
+
+  var cc=actor.AddComponent<CharacterController>();cc.enabled=false;cc.minMoveDistance=0;cc.radius=.308f;cc.skinWidth=.024f;cc.slopeLimit=45;cc.stepOffset=.19f;
+  Physics.SyncTransforms();
+  foreach(var route in pathList){
+   foreach(var dir in new[]{1,-1})foreach(float h in new[]{1.05f,1.85f,2.35f}){
+    var path=new List<Vector3>();var legs=route.pts;
+    for(int j=1;j<legs.Length;j++){
+     var a=legs[j-1];var b=legs[j];var t=b-a;
+     int count=Mathf.CeilToInt(t.magnitude/.039f);
+     for(int k=0;k<count;k++)path.Add(Vector3.Lerp(a,b,k/(float)count));
+    }
+    path.Add(legs.Last());if(dir<0)path.Reverse();
+    cc.height=h;cc.center=Vector3.up*(h*.5f);
+    actor.transform.position=path[0]+Vector3.up*.04f;cc.enabled=true;
+    cc.Move(Vector3.down*.18f);var high=path[0];float dev=0,jump=0,rise=0;var worst=path[0];var priorPosition=actor.transform.position;
+    foreach(var v in path){
+     var delta=v-actor.transform.position;delta.y=0;
+     cc.Move(Vector3.ClampMagnitude(delta,.05f));cc.Move(Vector3.down*.083f);
+     var p=actor.transform.position;var error=p-v;
+     var e=error.y;error.y=0;
+     if(error.magnitude>dev){dev=error.magnitude;worst=p;}
+     if(Mathf.Abs(e)>jump){jump=Mathf.Abs(e);high=p;}
+     rise=Mathf.Max(rise,Mathf.Abs(p.y-priorPosition.y));
+     priorPosition=p;
+    }
+    cc.enabled=false;
+    tracks.Add(string.Join("\t",mode,route.label,dir,route.side,h,path.Count,dev,jump,rise,worst.ToString("F3"),high.ToString("F3"),dev<.12f&&jump<.14f&&rise<.065f?"ok":"review"));
+   }
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(actor);foreach(var g in guards)UnityEngine.Object.DestroyImmediate(g);}
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",tracks);
