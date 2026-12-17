@@ -1,0 +1,58 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var paths=new[]{"Transit/KeelCounterlift","Transit/KeelRailway","Landfall/KeelDaywatch"}.Select(x=>"Assets/Nightjar/Keelhouse/"+x).ToArray();
+if(EditorUtility.scriptCompilationFailed)return "C# compile failure";
+var roots=scene.GetRootGameObjects();
+var lifts=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelCounterlift>()).ToArray();
+int examined=0,saved=0;
+foreach(var lift in lifts){
+ float travel=lift.travel,dwell=lift.dwell,height=lift.height,phase=lift.phase,part=travel+dwell;
+ int last=-1;Vector4 then=Vector4.zero;
+ for(int n=0;n<(int)(4*part*100)+30;n++){
+  float t=Mathf.Repeat(n*.01f+phase,4*part);
+  int leg=Mathf.Min((int)(t/part),3);
+  float local=t-part*leg;
+  int floor=leg==3?1:leg;
+  int state=local<1.51f||local>dwell-1.65f?0:(floor!=1&&local<2.51f?2:1);
+  int key=leg*3+state;
+  float dir=leg<2?1:-1;
+  float a=Mathf.Min(9f,travel*.45f);
+  float seconds=Mathf.Max(0,local-dwell);
+  float dist=seconds-.5f*a;
+  if(seconds<a)dist=.5f*seconds*seconds/a;
+  if(seconds>travel-a)dist=travel-a-.5f*(travel-seconds)*(travel-seconds)/a;
+  float rise=height*.5f*(floor+dir*dist/(travel-a));
+  float speed=Mathf.Clamp01(Mathf.Min(seconds,travel-seconds)/a);
+  float open=Mathf.SmoothStep(0,1,Mathf.Min(local,dwell-local)/1.46f);
+  float heading=dir>0?0f:180f;
+  if(floor!=1&&local<1.32f)heading=Mathf.SmoothStep(180f-heading,heading,local/1.32f);
+  var now=new Vector4(rise,speed,open,heading);
+  if(state!=0&&key==last){
+   if(!then.Equals(now)||open!=1f||speed!=0f)return "Unexpected motion "+lift.name;
+   saved++;
+  }
+  then=now;last=key;examined++;
+ }
+}
+var watch=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+var pole=new Vector3(-.302268f,.9135455f,.272164f).normalized;
+float fade(float a,float b,float x){float u=Mathf.Clamp01((x-a)/(b-a));return u*u*(3f-2f*u);}
+int original=0,changed=0;
+float priorDay=-1f,priorRose=-1f,at=0f;
+Color priorShift=Color.black;float priorBrightness=-1f;
+for(int n=0;n<=40000;n++){
+ float ts=n*.18f;
+ var arc=Quaternion.AngleAxis((ts/7200f)*360f,pole);
+ float alt=(arc*new Vector3(.6302226f,.5299193f,-.5674549f)).y;
+ float day=fade(-.135f,.265f,alt),rose=fade(-.144f,.014f,alt)*(1f-fade(.015f,.33f,alt));
+ if(ts<at&&Mathf.Abs(day-priorDay)<.005f)continue;
+ at=ts+1.35f;original++;
+ Color shift=Color.Lerp(new Color(.27f,.376f,.522f),Color.white,day);
+ shift+=new Color(.093f,-.045f,-.106f,0f)*rose;
+ float bright=Mathf.Lerp(.56f,1f,day);
+ if(priorDay==day&&priorRose==rose){
+  if(!priorShift.Equals(shift)||bright!=priorBrightness)return "Palette mismatch";
+ }else changed++;
+ priorShift=shift;priorBrightness=bright;priorDay=day;priorRose=rose;
+}
+return new{scene.isDirty,lifts=lifts.Length,examined,saved,original,changed,slots=watch.pools.Length,volumes=watch.chambers.Length};

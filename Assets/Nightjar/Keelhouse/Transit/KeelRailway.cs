@@ -26,6 +26,12 @@ namespace Nightjar {
     private Vector3 lastDestination;
     private KeelPassenger[] benches;
     private int[] segment;
+    private Vector3[] railStep;
+    private Vector3[] railEntry;
+    private Vector3[] railExit;
+    private float[] lastSpeed;
+    private float[] lastOpen;
+    private int[] restingAt;
     private Vector3[] rear;
     private Vector3[] nose;
     private Vector3[] turnHeading;
@@ -48,6 +54,12 @@ namespace Nightjar {
     }
     void Start(){
         segment=new int[cars.Length];
+        railStep=new Vector3[cars.Length];
+        railEntry=new Vector3[cars.Length];
+        railExit=new Vector3[cars.Length];
+        lastSpeed=new float[cars.Length];
+        lastOpen=new float[cars.Length];
+        restingAt=new int[cars.Length];
         rear=new Vector3[cars.Length];
         nose=new Vector3[cars.Length];
         if(stopCount==3){
@@ -119,6 +131,12 @@ namespace Nightjar {
                 leg[i]=k;
             }
             float local=t-clock[k];bool last=(k==stopCount-1||k==2*stopCount-1);
+            // Only a fully open, stationary car can repeat its previous pose.
+            // Always sample a nearby passenger, including the first step aboard.
+            if(walkOn&&local>=1.25f&&local<14.5f){
+                if(!seek&&restingAt[i]==k+1&&aboard!=i&&(!follow||(feet-cars[i].position).sqrMagnitude>=21f))continue;
+                restingAt[i]=k+1;
+            }else restingAt[i]=0;
             float duration=clock[k+1]-clock[k]-16f;
             float u=Mathf.Clamp01((local-16f)/duration);
             float a=Mathf.Min(.49f,10f/duration);
@@ -151,13 +169,22 @@ namespace Nightjar {
             float f=index-(j-from);
             // Hermite segments have a common velocity at the join. Evaluate
             // the displacement close to zero even on the outermost railway.
-            Vector3 step=route[j+1]-route[j];
-            Vector3 entry=j==from?step:(route[j+1]-route[j-1])*.5f;
-            Vector3 exit=j==end-1?step:(route[j+2]-route[j])*.5f;
-            if(practice&&last){
-                if(j==from)entry=Vector3.forward*((k==stopCount-1?1f:-1f)*step.magnitude);
-                if(j==end-1)exit=Vector3.forward*((k==stopCount-1?-1f:1f)*step.magnitude);
+            // Endpoints and tangents only change as the bogie crosses a joint.
+            // Reuse the previous nose bearing only within the same leg.
+            if(segment[i]!=j){
+                Vector3 span=route[j+1]-route[j];
+                railStep[i]=span;
+                railEntry[i]=j==from?span:(route[j+1]-route[j-1])*.5f;
+                railExit[i]=j==end-1?span:(route[j+2]-route[j])*.5f;
+                if(practice&&last){
+                    if(j==from)railEntry[i]=Vector3.forward*((k==stopCount-1?1f:-1f)*span.magnitude);
+                    if(j==end-1)railExit[i]=Vector3.forward*((k==stopCount-1?-1f:1f)*span.magnitude);
+                }
+                rear[i]=j>from&&segment[i]==j-1?nose[i]:Heading(j,from,end,practice,last,k);
+                nose[i]=Heading(j+1,from,end,practice,last,k);
+                segment[i]=j;
             }
+            Vector3 step=railStep[i],entry=railEntry[i],exit=railExit[i];
             Vector3 curve=step*(f*f*(3f-2f*f))+(entry*(1f-f)-exit*f)*(f*(1f-f));
             // Use cubic B-spline weights on open track. The two corrections
             // vanish on straight platform rails. Return loops use interpolation
@@ -167,13 +194,6 @@ namespace Nightjar {
                 curve=curve+((step-entry)*(g*g*(1f+2f*f))+(exit-step)*(f*f*(1f+2f*g)))*(1f/3f);
             }
             Vector3 position=route[j]+curve;
-            // A bogie reads the rail over a span. Cache the end headings until
-            // this car enters the next segment, including across a late join.
-            if(segment[i]!=j){
-                segment[i]=j;
-                rear[i]=Heading(j,from,end,practice,last,k);
-                nose[i]=Heading(j+1,from,end,practice,last,k);
-            }
             Vector3 facing=Vector3.Lerp(rear[i],nose[i],f);
             if(practice&&last&&duration>10f){
                 // Round the changes of angular speed as the bogie enters and
@@ -228,10 +248,15 @@ namespace Nightjar {
                 passengers[i*2].Platform(state==1,last,state!=0);
                 passengers[i*2+1].Platform(state==1,last,state!=0);
             }
-            motor[i].volume=.21f*speed;
-            motor[i].pitch=.64f+.65f*speed;
-            if(local<17f||gates[i].localPosition.z>0)
+            if(seek||lastSpeed[i]!=speed){
+                lastSpeed[i]=speed;
+                motor[i].volume=.21f*speed;
+                motor[i].pitch=.64f+.65f*speed;
+            }
+            if(seek||lastOpen[i]!=open){
+                lastOpen[i]=open;
                 gates[i].localPosition=new Vector3(0,0,2.26f*open);
+            }
         }
         aboard=nextCar;sampled=true;
         // Each station has an analogue hand for the next inbound car in each direction.

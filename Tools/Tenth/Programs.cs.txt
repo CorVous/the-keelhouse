@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var paths=new[]{"Transit/KeelCounterlift","Transit/KeelRailway","Landfall/KeelDaywatch"}.Select(x=>"Assets/Nightjar/Keelhouse/"+x).ToArray();
+if(EditorUtility.scriptCompilationFailed)return "C# compile failure";
+var programs=new List<string>();
+foreach(var path in paths){
+ var ms=AssetDatabase.LoadAssetAtPath<MonoScript>(path+".cs");
+ var pa=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(path+".asset");
+ if(!pa||pa.sourceCsScript!=ms||ms.GetClass()==null)return "Source mismatch "+path;
+ pa.UpdateProgram();var prog=pa.GetRealProgram(); if(prog==null)return "No bytecode "+path;
+ var symbols=prog.SymbolTable.GetSymbols().ToArray();
+ var names=symbols.Where(y=>y.Contains("lastRose")||y.Contains("railEntry")||y.Contains("restingAt")||y.Contains("lastOpen")||y.Contains("lastSpeed")).ToArray();
+ if(!pa.SerializedProgramAsset.RetrieveProgram().ByteCode.SequenceEqual(prog.ByteCode))return "Stored program mismatch "+path;
+ if(ms.name=="KeelRailway"&&!names.Contains("restingAt"))return "Old car code";
+ if(ms.name=="KeelDaywatch"&&!names.Contains("lastRose"))return "Old clock code";
+ programs.Add(string.Join("\t",ms.name,prog.ByteCode.Length,string.Join(",",names)));
+}
+return new{programs,scene.isDirty,EditorApplication.isCompiling};

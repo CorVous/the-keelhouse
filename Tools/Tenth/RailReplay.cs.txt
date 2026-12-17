@@ -1,0 +1,51 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var lines=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelRailway>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).OrderBy(r=>r.name).ToArray();
+var logs=new List<string>();
+foreach(var railway in lines){
+ var clock=railway.clock;var route=railway.route;var starts=railway.starts;
+ int stopCount=railway.stopCount;float period=railway.period,offset=railway.offset;
+ int count=railway.cars.Length;
+ var cars=new Transform[count];
+ var pointers=new Quaternion[railway.pointers.Length];
+ var doors=new float[count];var volume=new float[count];var pitch=new float[count];
+ int volumeWrites=0,pitchWrites=0,doorWrites=0,chords=0,writes=0,moves=0;
+ double now=0;
+ float dt=.025f;
+ bool protect=false,occupied=false;
+ Vector3 probe=Vector3.zero;
+ $FIELDS
+ $MATH
+ $SAMPLE
+ var holder=EditorUtility.CreateGameObjectWithHideFlags("Rail test",HideFlags.HideAndDontSave);
+ try{
+  for(int id=0;id<count;id++){
+   cars[id]=EditorUtility.CreateGameObjectWithHideFlags("Test car",HideFlags.HideAndDontSave).transform;
+   cars[id].SetParent(holder.transform,false);
+  }
+  $INIT
+  int frames=(int)(period*40)+1200;
+  ulong hash=1469598103934665603UL;
+  void push(float v){unchecked{hash=(hash^(uint)v.GetHashCode())*1099511628211UL;}}
+  for(int frame=0;frame<frames;frame++){
+   int tail=frames-frame;
+   dt=tail<=1000&&tail%31==0?.52f:.025f;
+   protect=tail<=1000&&tail%3==0;
+   now+=dt;
+   if(tail<1000&&tail%49==0)now-=1.4*period;
+   occupied=frame%331<11;
+   probe=frame%219<144?cars[0].position+new Vector3(.15f,frame%219==92?.55f:0,.2f):new Vector3(0,3000,0);
+   Sample();
+   for(int id=0;id<count;id++){
+    var p=cars[id].position;var q=cars[id].rotation;
+    push(p.x);push(p.y);push(p.z);push(q.x);push(q.y);push(q.z);push(q.w);
+    push(volume[id]);push(pitch[id]);push(doors[id]);
+   }
+   foreach(var hand in pointers){push(hand.z);push(hand.w);}
+   push(aboard);push(probe.x);push(probe.y);push(probe.z);
+  }
+  logs.Add(string.Join("\t",railway.name,frames,count,period,hash.ToString("X"),moves,writes,chords,volumeWrites,pitchWrites,doorWrites));
+ }finally{UnityEngine.Object.DestroyImmediate(holder);}
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/Rail$RUN.tsv",logs);
+return new{scene.isDirty,logs};

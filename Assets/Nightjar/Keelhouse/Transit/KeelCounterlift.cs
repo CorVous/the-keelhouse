@@ -31,6 +31,11 @@ namespace Nightjar {
         int leg=Mathf.Min((int)(t/part),3);
         float local=t-part*leg;
         int floor=leg==3?1:leg;
+        int state=local<1.51f||local>dwell-1.65f?0:(floor!=1&&local<2.51f?2:1);
+        int key=leg*3+state;
+        // Both cars, doors and direction signs have settled during boarding.
+        // The leg and boarding state still change on a terminal or a time jump.
+        if(state!=0&&key==last)return;
         float dir=leg<2?1:-1;
         float a=Mathf.Min(9f,travel*.45f);
         float seconds=Mathf.Max(0,local-dwell);
@@ -40,8 +45,6 @@ namespace Nightjar {
         float rise=height*.5f*(floor+dir*dist/(travel-a));
         float speed=Mathf.Clamp01(Mathf.Min(seconds,travel-seconds)/a);
         float open=Mathf.SmoothStep(0,1,Mathf.Min(local,dwell-local)/1.46f);
-        int state=local<1.51f||local>dwell-1.65f?0:(floor!=1&&local<2.51f?2:1);
-        int key=leg*3+state;
         // Turn the two-sided signs at the middle stop when the cars reverse at the ends.
         float heading=dir>0?0f:180f;
         if(floor!=1&&local<1.32f)heading=Mathf.SmoothStep(180f-heading,heading,local/1.32f);

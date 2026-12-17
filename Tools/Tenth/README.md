@@ -70,3 +70,15 @@ Run Sweep.cs.txt on 57916bfa followed by python -B Tools/Tenth/turning.py from N
 Reverted experiments used temporary editor objects only. A further 459 distant meshes reduced geometry but increased CPU cost at Harp and Lark. A single shared water grab changed 54,955 pixels by more than 12 codes at Backwash. A combined cluster and range loop and reordered opaque queues failed to improve the worst views consistently. Use the same editor setup for comparisons. No VRChat build or headset timing is represented in these numbers.
 
 A separate experiment adjusted 2,276 existing static transitions. It changed 47,361 pixels above 12 channel values at Ivory. Bank improved, but the Harp and Lark results got worse and the controls were noisy. Those threshold changes were discarded.
+
+## Runtime controllers
+
+The camera-only tests exclude Udon. The controller tests below measure redundant operations and compare motion and palette values. They cannot establish headset frame times. The scene inventory found 32 moving cars on three railway controllers, 13 paired lifts and 57 Daywatch slots. No changes were made to the scene or route data in this pass.
+
+Use Behaviour.cs.txt to check the active inventory. From Nightjar run python -B Tools/Tenth/rail_replay.py Before then run the generated Output/Replay.cs.txt in the editor. Repeat with After and run rail_checks.py. Before extracts the sampling code at ae92ad54. After uses the working source. Each run steps all three real schedules at 40 Hz including additional discontinuities and stationary intervals. The replay uses temporary transforms and synthetic feet and seating inputs. It records the requested movement instead of teleporting a player. Audio and gates are measured at the requested values, with zero starting gate offsets verified against the scene. No actual VR tracking, station callbacks or network sync are exercised.
+
+The 110,800 replay frames yielded matching checksums per line for cars, rotation, gate travel, motor values, station hands and rider movement. RailChecks.tsv records the totals. Car transform writes dropped from 1,220,800 to 990,269, heading chord evaluations from 1,072,730 to 539,578, each motor parameter from 1,220,800 to 340,209, and gate writes from 315,647 to 48,499.
+
+ClockReplay.cs.txt checks every lift at 10 ms intervals over a complete cycle plus 30 samples, and samples the palette every 180 ms for a two-hour day. All 56,383 skipped lift evaluations out of 256,790 had identical rise, speed, open fraction and heading. The palette was identical at the 2,984 omitted evaluations out of 5,001. This eliminates 170,088 repeated water property block updates in that cycle. Daylight transitions still update all slots together. The sky, moon positions, clock and lighting directions keep updating.
+
+After Unity reloads and UdonSharp compiles, Programs.cs.txt checks the linked bytecode. For this pass the counterlift, railway and sky programs had 5,764, 24,124 and 8,644 bytecode bytes respectively. Test boarding during dwell, moving cars in VR, the practice return bends, shadows through dusk and all water transitions in a future client run.

@@ -1,0 +1,10 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var list=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<UdonSharp.UdonSharpBehaviour>(true)).Where(x=>x&&x.enabled&&x.gameObject.activeInHierarchy).ToArray();
+var rows=new List<string>();
+foreach(var c in list){
+ var fields=c.GetType().GetFields(System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public).Where(f=>f.FieldType.IsArray).Select(f=>f.Name+"="+((Array)f.GetValue(c))?.Length);
+ rows.Add(string.Join("\t",c.GetType().Name,c.name,string.Join(",",fields)));
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/Behaviour.tsv",rows);
+return new{scene.isDirty,count=list.Length,counts=list.GroupBy(x=>x.GetType().Name).Select(g=>g.Key+" "+g.Count()).ToArray()};

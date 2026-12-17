@@ -28,7 +28,7 @@ namespace Nightjar
         private Color[] glass;
         private float[] windows;
         private int sunId, moonId, skyId, timeId, keyId, seaId, rustId, iceId;
-        private float next, paletteAt, lastDay = -1f;
+        private float next, paletteAt, lastDay = -1f, lastRose = -1f;
         private bool ready;
 
         private void Bind()
@@ -74,9 +74,9 @@ namespace Nightjar
         private void SetSkyTime(double seconds)
         {
             float turn = Phase(seconds, 7200d);
-            SetWatch(turn);
             Vector3 pole = new Vector3(-.302268f,.9135455f,.272164f).normalized;
             Quaternion sky = Quaternion.AngleAxis(turn * 360f, pole);
+            SetWatch(turn,sky);
             // Alignment above the cape on 16 December 2026 at 01:00 UTC.
             // Two inclined circular tracks take 11 and 31 local days.
             double offset = seconds - 1797382800d;
@@ -106,12 +106,10 @@ namespace Nightjar
             return u*u*(3f-2f*u);
         }
 
-        private void SetWatch(float turn)
+        private void SetWatch(float turn, Quaternion arc)
         {
             // Polar latitude. One revolution takes two hours. Both bodies
             // share the same axis, so the moon keeps its phase across midnight.
-            Vector3 pole = new Vector3(-.302268f,.9135455f,.272164f).normalized;
-            Quaternion arc = Quaternion.AngleAxis(turn*360f, pole);
             Vector3 sun = arc * new Vector3(.6302226f,.5299193f,-.5674549f);
             Vector3 moon = arc * new Vector3(-.862f,.347f,.369f).normalized;
             float alt = sun.y;
@@ -140,7 +138,11 @@ namespace Nightjar
             // The single shared palette updates far more slowly than the sun.
             if (Time.time < paletteAt && Mathf.Abs(day-lastDay)<.005f) return;
             paletteAt=Time.time+1.35f;
+            // During full day and full night the sky keeps turning, but the
+            // material and fog palette is constant. Keep its original cadence.
+            if (day==lastDay && rose==lastRose) return;
             lastDay=day;
+            lastRose=rose;
             Color shift = Color.Lerp(new Color(.27f,.376f,.522f), Color.white, day);
             shift += new Color(.093f,-.045f,-.106f,0f)*rose;
             RenderSettings.ambientSkyColor=clearSky*shift;
@@ -151,11 +153,12 @@ namespace Nightjar
             mist.MarkFogSettingsDirty();
             for(int j=0;j<chambers.Length;j++)
                 chambers[j].SetIntensity(Mathf.Lerp(.225f,1f,day));
+            float brightness=Mathf.Lerp(.56f,1f,day);
             for(int i=0;i<sources.Length;i++)
             {
                 pools[i].GetPropertyBlock(adjusted,slots[i]);
                 adjusted.SetColor("_ReflTint",glass[i]*shift);
-                adjusted.SetFloat("_SnellsWindowBrightness",windows[i]*Mathf.Lerp(.56f,1f,day));
+                adjusted.SetFloat("_SnellsWindowBrightness",windows[i]*brightness);
                 pools[i].SetPropertyBlock(adjusted,slots[i]);
             }
         }
@@ -194,7 +197,7 @@ namespace Nightjar
                 if(saved[i].isEmpty) pools[i].SetPropertyBlock(null,slots[i]);
                 else pools[i].SetPropertyBlock(saved[i],slots[i]);
             }
-            ready=false;next=0f;paletteAt=0f;lastDay=-1f;
+            ready=false;next=0f;paletteAt=0f;lastDay=-1f;lastRose=-1f;
         }
     }
 }
