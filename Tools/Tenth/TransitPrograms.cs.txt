@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+if(EditorUtility.scriptCompilationFailed)return "C# compile failure";
+var programs=new List<string>();
+foreach(string name in new[]{"KeelRailway","KeelCrossing"}){
+ var path="Assets/Nightjar/Keelhouse/Transit/"+name;
+ var ms=AssetDatabase.LoadAssetAtPath<MonoScript>(path+".cs");
+ var pa=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(path+".asset");
+ if(!pa||pa.sourceCsScript!=ms||ms.GetClass()==null)return "Source mismatch "+path;
+ pa.UpdateProgram();var prog=pa.GetRealProgram();if(prog==null)return "No bytecode "+path;
+ var symbols=prog.SymbolTable.GetSymbols().ToArray();
+ var required=name=="KeelRailway"?new[]{"legDuration","legRamp","bearings","bearingReady"}:new[]{"placed","lastOpening","lastBack","lastAlong","lastSpeed"};
+ foreach(var field in required)if(!symbols.Contains(field))return "Outdated "+name+" "+field;
+ if(!pa.SerializedProgramAsset.RetrieveProgram().ByteCode.SequenceEqual(prog.ByteCode))return "Stored program mismatch "+path;
+ programs.Add(string.Join("\t",name,prog.ByteCode.Length,AssetDatabase.GetAssetPath(pa.SerializedProgramAsset)));
+}
+return new{programs,scene.isDirty,EditorApplication.isCompiling,change=Undo.GetCurrentGroupName()};

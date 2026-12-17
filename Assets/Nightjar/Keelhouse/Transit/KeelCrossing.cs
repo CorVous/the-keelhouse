@@ -17,6 +17,11 @@ namespace Nightjar
         public KeelPassenger[] seats;
         private float clock;
         private bool sampled;
+        private bool placed;
+        private bool lastBack;
+        private float lastAlong;
+        private float lastOpening;
+        private float lastSpeed;
         private int riding = -1;
         private float passage = 102f;
         private float alongside = 24f;
@@ -72,20 +77,40 @@ namespace Nightjar
             float start=back ? 0f : opening;
             float end=back ? opening : 0f;
             float speed=Mathf.SmoothStep(0,1,Mathf.Min(t,passage-t)/14f);
+            // The hulls rest while the gates move. The winches hold a
+            // constant pitch in cruise. Keep those writes independent.
+            bool move=!placed||back!=lastBack||along!=lastAlong;
+            bool gates=!placed||back!=lastBack||opening!=lastOpening;
+            bool sound=!placed||speed!=lastSpeed;
+            if(!move&&!gates&&!sound)return;
             for (int i=0;i<2;i++)
             {
                 int j=2*i;
-                float fraction=back ? 1f-along : along;
-                if (i==1) fraction=1f-fraction;
-                launches[i].position=Vector3.Lerp(piers[j],piers[j+1],fraction);
-                SetBar(bars[j],i==0?start:end);
-                SetBar(bars[j+1],i==0?end:start);
-                SetBar(shores[j],i==0?start:end);
-                SetBar(shores[j+1],i==0?end:start);
-                drums[i].localRotation=Quaternion.AngleAxis(360f*turns*fraction,Vector3.right);
-                winches[i].volume=.17f*speed;
-                winches[i].pitch=.42f+.48f*speed;
+                if(move)
+                {
+                    float fraction=back ? 1f-along : along;
+                    if (i==1) fraction=1f-fraction;
+                    launches[i].position=Vector3.Lerp(piers[j],piers[j+1],fraction);
+                    drums[i].localRotation=Quaternion.AngleAxis(360f*turns*fraction,Vector3.right);
+                }
+                if(gates)
+                {
+                    SetBar(bars[j],i==0?start:end);
+                    SetBar(bars[j+1],i==0?end:start);
+                    SetBar(shores[j],i==0?start:end);
+                    SetBar(shores[j+1],i==0?end:start);
+                }
+                if(sound)
+                {
+                    winches[i].volume=.17f*speed;
+                    winches[i].pitch=.42f+.48f*speed;
+                }
             }
+            placed=true;
+            lastBack=back;
+            lastAlong=along;
+            lastOpening=opening;
+            lastSpeed=speed;
         }
 
         private int Contact(Vector3 feet)
@@ -109,19 +134,31 @@ namespace Nightjar
             float cycle=2f*leg;
             float target=Mathf.Repeat((float)(Networking.GetServerTimeInSeconds()%(double)cycle),cycle);
             Vector3 feet=p.GetPosition();
-            bool seated=false;
-            for(int i=0;i<seats.Length;i++)if(seats[i].riding)seated=true;
-            int contact=sampled&&!seated ? Contact(feet) : -1;
-            float dt=Time.deltaTime;
-            bool protectedDeck=seated||contact>=0;
+            int contact=-1;
             if(!sampled)clock=target;
             else
             {
+                float dt=Time.deltaTime;
+                float advanced=Mathf.Repeat(clock+dt,cycle);
+                float diff=Mathf.Repeat(target-advanced+leg,cycle)-leg;
+                bool seek=Mathf.Abs(diff)>1.5f||dt>.45f;
+                contact=Contact(feet);
+                // A seat only affects carrying or a clock discontinuity.
+                // Always check it before either, including while seated
+                // above the normal deck contact band.
+                bool seated=false;
+                if(contact>=0||seek)
+                {
+                    for(int i=0;i<seats.Length;i++)
+                    {
+                        if(seats[i].riding){seated=true;break;}
+                    }
+                    if(seated)contact=-1;
+                }
+                bool protectedDeck=seated||contact>=0;
                 if(dt>.45f&&protectedDeck)return;
-                clock=Mathf.Repeat(clock+dt,cycle);
-                float diff=Mathf.Repeat(target-clock+leg,cycle)-leg;
-                if(!protectedDeck&&(Mathf.Abs(diff)>1.5f||dt>.45f)) clock=target;
-                else clock=Mathf.Repeat(clock+Mathf.Clamp(diff*2f,-.08f,.08f)*dt,cycle);
+                if(!protectedDeck&&seek)clock=target;
+                else clock=Mathf.Repeat(advanced+Mathf.Clamp(diff*2f,-.08f,.08f)*dt,cycle);
             }
             sampled=true;
             riding=contact;

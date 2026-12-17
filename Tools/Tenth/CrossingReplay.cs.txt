@@ -1,0 +1,56 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var line=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelCrossing>()).Single();
+int undo=Undo.GetCurrentGroup();
+var logs=new List<string>();
+foreach(bool practice in new[]{false,true})foreach(bool board in new[]{false,true}){
+ var holder=EditorUtility.CreateGameObjectWithHideFlags("Crossing check",HideFlags.HideAndDontSave);
+ try{
+  Transform[] make(Transform[] src){
+   return src.Select(t=>{
+    var go=EditorUtility.CreateGameObjectWithHideFlags("Test part",HideFlags.HideAndDontSave);
+    var tr=go.transform;tr.SetParent(holder.transform,false);
+    tr.SetPositionAndRotation(t.position,t.rotation);tr.localScale=t.lossyScale;
+    return tr;
+   }).ToArray();
+  }
+  var launches=make(line.launches);var bars=make(line.bars);var shores=make(line.shores);var drums=make(line.drums);
+  var piers=line.piers.ToArray();int seatCount=line.seats.Length;
+  if(practice)for(int i=0;i<4;i+=2)piers[i+1]=piers[i]+(piers[i+1]-piers[i]).normalized*116f;
+  int seatReads=0,reads=0,soundWrites=0,moves=0,riderMoves=0,occupied=-1;
+  bool CheckSeat(int i){seatReads++;return i==occupied;}
+  var volume=new float[2];var pitch=new float[2];
+  Vector3 probe=Vector3.zero;
+  double now=0;float elapsed=.01f;
+  $SAMPLE
+            riderMoves++;
+            probe+=delta;
+        }
+  Start();
+  int frames=(int)(2*(passage+alongside)*100)+2500;
+  ulong hash=1469598103934665603UL;
+  void push(float v){unchecked{hash=(hash^(uint)v.GetHashCode())*1099511628211UL;}}
+  void vec(Vector3 a){push(a.x);push(a.y);push(a.z);}
+  for(int frame=0;frame<frames;frame++){
+   int tail=frames-frame;
+   elapsed=tail<2500&&tail%23==0?.51f:.01f;
+   now+=elapsed;
+   if(tail<2500&&tail%71==0)now-=88.75;
+   if(tail<2500&&tail%53==0)now+=3.14;
+   occupied=board&&frame%197<64?frame%seatCount:-1;
+   int id=(frame/357)%2;
+   probe=board&&frame%357<310?launches[id].TransformPoint(new Vector3(.15f,frame%197<32?.75f:.03f,1.2f)):new Vector3(0,3000,0);
+   Update();
+   push(clock);push(riding);vec(probe);
+   for(int i=0;i<2;i++){
+    vec(launches[i].position);
+    var q=drums[i].localRotation;push(q.x);push(q.y);push(q.z);push(q.w);
+    push(volume[i]);push(pitch[i]);
+   }
+   for(int i=0;i<4;i++){vec(bars[i].localPosition);vec(shores[i].localPosition);}
+  }
+  logs.Add(string.Join("\t",practice,board,frames,hash.ToString("X"),riderMoves,seatReads,reads,soundWrites,moves));
+ }finally{UnityEngine.Object.DestroyImmediate(holder);}
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/Crossing$RUN.tsv",logs);
+return new{scene.isDirty,undo,after=Undo.GetCurrentGroup(),logs};

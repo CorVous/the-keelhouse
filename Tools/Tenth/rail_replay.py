@@ -3,8 +3,9 @@ import sys,subprocess,re
 target=Path('Assets/Nightjar/Keelhouse/Transit/KeelRailway.cs')
 root=Path('Tools/Tenth')
 kind=sys.argv[1]
-assert kind in ('Before','After')
-src=subprocess.check_output(['git','show','ae92ad54:'+target.as_posix()]).decode().replace('\r','') if kind=='Before' else target.read_text()
+assert kind in ('Before','After','Base','Shared')
+revision = {'Before': 'ae92ad54', 'After': '8bddeebf', 'Base': '2b08c123'}.get(kind)
+src = subprocess.check_output(['git','show',revision+':'+target.as_posix()]).decode().replace('\r','') if revision else target.read_text()
 def block(a,b):return src[src.index(a):src.index(b,src.index(a))]
 fields=block('private int[] leg;','private Vector3 Chord').replace('private ','')
 fields=re.sub(r'^\s*KeelPassenger\[\].*;','',fields,flags=re.M)
@@ -27,4 +28,7 @@ body=body.replace('car.SetPositionAndRotation(position,rotation);','{writes++;ca
 assert 'Networking.' not in body and 'TeleportTo' not in body
 functions=functions.replace('int span=Mathf.Min','chords++;int span=Mathf.Min')
 script=(root/'RailReplay.cs.txt').read_text().replace('$FIELDS',fields).replace('$MATH',functions).replace('$INIT',init).replace('$SAMPLE',body).replace('$RUN',kind)
+if kind in ('Base', 'Shared'):
+    # Only disposable transforms and local arrays are modified in the replay.
+    script = script.replace('||scene.isDirty', '')
 (root/'Output/Replay.cs.txt').write_text(script,newline='\n')

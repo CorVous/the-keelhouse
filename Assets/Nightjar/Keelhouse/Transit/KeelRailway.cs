@@ -35,6 +35,10 @@ namespace Nightjar {
     private Vector3[] rear;
     private Vector3[] nose;
     private Vector3[] turnHeading;
+    private Vector3[] bearings;
+    private bool[] bearingReady;
+    private float[] legDuration;
+    private float[] legRamp;
     private Vector3 Chord(int j,int first,int end,int radius){
         int span=Mathf.Min(radius,Mathf.Min(j-first,end-j));
         return (route[j+span]-route[j-span]).normalized;
@@ -52,6 +56,16 @@ namespace Nightjar {
         float w=Mathf.Clamp01((Mathf.Min(j-first,end-j)-4)*.2f);
         return Vector3.Lerp(Vector3.forward*(k<stopCount?1f:-1f),bearing,w*w*(3f-2f*w));
     }
+    // All cars share the same fixed route. Compute a point's bearing only
+    // when reached, avoiding a full track scan on join. Shared endpoints
+    // have the same axial heading from either adjacent leg.
+    private Vector3 Bearing(int j,int first,int end,bool practice,bool terminal,int k){
+        if(!bearingReady[j]){
+            bearings[j]=Heading(j,first,end,practice,terminal,k);
+            bearingReady[j]=true;
+        }
+        return bearings[j];
+    }
     void Start(){
         segment=new int[cars.Length];
         railStep=new Vector3[cars.Length];
@@ -62,6 +76,15 @@ namespace Nightjar {
         restingAt=new int[cars.Length];
         rear=new Vector3[cars.Length];
         nose=new Vector3[cars.Length];
+        bearings=new Vector3[route.Length];
+        bearingReady=new bool[route.Length];
+        legDuration=new float[clock.Length-1];
+        legRamp=new float[clock.Length-1];
+        for(int k=0;k<legDuration.Length;k++){
+            float duration=clock[k+1]-clock[k]-16f;
+            legDuration[k]=duration;
+            legRamp[k]=Mathf.Min(.49f,10f/duration);
+        }
         if(stopCount==3){
             turnHeading=new Vector3[route.Length];
             for(int k=2;k<6;k+=3){
@@ -137,14 +160,10 @@ namespace Nightjar {
                 if(!seek&&restingAt[i]==k+1&&aboard!=i&&(!follow||(feet-cars[i].position).sqrMagnitude>=21f))continue;
                 restingAt[i]=k+1;
             }else restingAt[i]=0;
-            float duration=clock[k+1]-clock[k]-16f;
+            float duration=legDuration[k];
             float u=Mathf.Clamp01((local-16f)/duration);
-            float a=Mathf.Min(.49f,10f/duration);
-            float d=(u-.5f*a)/(1-a);
-            if(u<a)d=u*u/(2*a*(1-a));
-            else if(u>1-a)d=1-(1-u)*(1-u)/(2*a*(1-a));
             int from=starts[k];int end=starts[k+1];
-            float speed=Mathf.Clamp01(Mathf.Min(u,1-u)/a);
+            float d,speed;
             // The long returns have twelve metres of straight rail on each side
             // of a six metre radius bend. Coast through that bend, with the
             // faster part of the run on the two straights. Integrate the same
@@ -163,6 +182,12 @@ namespace Nightjar {
                 if(s>=lead)distance=.5f+(s-.5f)*cruise;
                 d=u<=.5f?distance:1f-distance;
                 speed=Mathf.Clamp01(rate/(practice?cruise:1.64f));
+            }else{
+                float a=legRamp[k];
+                if(u<a)d=u*u/(2*a*(1-a));
+                else if(u>1-a)d=1-(1-u)*(1-u)/(2*a*(1-a));
+                else d=(u-.5f*a)/(1-a);
+                speed=Mathf.Clamp01(Mathf.Min(u,1-u)/a);
             }
             float index=(end-from)*d;
             int j=Mathf.Min(end-1,from+(int)index);
@@ -180,8 +205,8 @@ namespace Nightjar {
                     if(j==from)railEntry[i]=Vector3.forward*((k==stopCount-1?1f:-1f)*span.magnitude);
                     if(j==end-1)railExit[i]=Vector3.forward*((k==stopCount-1?-1f:1f)*span.magnitude);
                 }
-                rear[i]=j>from&&segment[i]==j-1?nose[i]:Heading(j,from,end,practice,last,k);
-                nose[i]=Heading(j+1,from,end,practice,last,k);
+                rear[i]=j>from&&segment[i]==j-1?nose[i]:Bearing(j,from,end,practice,last,k);
+                nose[i]=Bearing(j+1,from,end,practice,last,k);
                 segment[i]=j;
             }
             Vector3 step=railStep[i],entry=railEntry[i],exit=railExit[i];
