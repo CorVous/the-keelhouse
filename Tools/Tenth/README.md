@@ -210,3 +210,13 @@ python -B Tools/Tenth/arrival_bundle.py
 The SDK wrote the distant references first. The check follows the exported Udon array indices and verifies the group offsets, distance thresholds and each paired renderer state. All 14,184 initial flags matched. The scene starts with 362 distant renderers and 4,243 detailed renderers enabled in these groups. All 14,133 names available inline matched too. The other 51 references are stripped prefab records. These checks verify the packaged configuration. Frame times above were measured separately in the editor.
 
 The forward spawn direction remains over budget, with only 20 of 50 ten-render blocks within 10 ms and a 10.337 ms 95th percentile. Include the actual spawn alongside the older Start viewpoint in future trials. The two views have different sightlines.
+
+## Forward spawn isolation
+
+Run Landing.cs.txt in the editor and python -B Tools/Tenth/landing.py. This settles the distance controller at the actual landing, then temporarily suppresses each group for a paired comparison. Bounds distance is measured to the closest point. The three headings are -24, 0 and 24 degrees relative to the spawn. The second pass reverses the order of the two treatments. The Full row controls for measurement scatter. Each comparison includes both shader and geometry effects, including changes to what is visible behind an object. Do not sum overlapping rows.
+
+Of the groups by shader, Outer Works showed the largest median difference at 2.121 ms. The 25 to 140 m range differed by 2.450 ms. Water differed by 0.435 ms. The renderer count alone was a weak predictor of impact. Catchment accounted for 2,553 renderer bounds in the forward frustum, including LODs, with a median difference of 0.149 ms.
+
+Run Foundations.cs.txt followed by python -B Tools/Tenth/landing.py --works to compare temporary shader variants on the same Outer Works geometry. All 1,958 material bindings were restored, the scene stayed clean and clustering succeeded on all 1,498 camera renders. The control recompiles the original shader with a different name. Each arm has twelve comparisons including both orders. Positive values indicate faster test renders.
+
+The flat fragment shader saved 1.406 ms at the median compared to -0.001 ms for the control. Backface culling on all surfaces saved 0.611 ms, suppressing projected finish saved 0.396 ms and disabling noise saved 0.121 ms. These deliberately change the image and none were kept. A future test should restrict backface culling to verified closed solids with consistent outward winding. Exclude sheets, interiors and any mesh where the back faces can be seen. Continue to measure moving views and compare images before retaining any change.
