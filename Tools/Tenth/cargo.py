@@ -26,9 +26,9 @@ def compare(tag):
 
 trials=['Caster','Bias','Cargo','Hold','Stow','Port']
 
-def assemble(tag):
+def assemble(tag, names=trials):
     """Reuse the same Ship scene preparation, controller and finally block."""
-    assert tag in trials
+    assert tag in names
     ship=(root/'Ship.cs.txt').read_text()
     setup=ship[:ship.index("var original=new")]
     survey=ship[ship.index("try{\n foreach(var g in gs)"):ship.index(" var errors=new List<string>();")]
@@ -39,9 +39,9 @@ def assemble(tag):
     (root/'Output').mkdir(exist_ok=True)
     (root/'Output'/(tag+'.cs.txt')).write_text(script,newline='\n')
 
-def movement():
+def movement(tag='Port'):
     routes=defaultdict(dict)
-    for k,run,arm,b,sub,ms,logic,work,d in rows('Port'):
+    for k,run,arm,b,sub,ms,logic,work,d in rows(tag):
         key=(int(run),int(b),arm)
         assert key not in routes[k]
         routes[k][key]=(float(ms),work,d)
@@ -65,7 +65,7 @@ def movement():
         add(k,moves)
         full.extend(moves)
     add('All',full)
-    save('PortTimes',table)
+    save(tag+'Times',table)
 
 def save(name,table):
     s=''.join('\t'.join(str(round(x,4)) if isinstance(x,float) else str(x) for x in r)+'\n' for r in table)

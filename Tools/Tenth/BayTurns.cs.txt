@@ -1,0 +1,31 @@
+ // Test binary serialization of generated mesh data independently of SDK packaging.
+ var batch=splits.Select(r=>r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+ var scratch="Tools/Tenth/Output/BaySections.bin";
+ UnityEditorInternal.InternalEditorUtility.SaveToSerializedFileAndForget(batch,scratch,false);
+ var restored=UnityEditorInternal.InternalEditorUtility.LoadSerializedFileAndForget(scratch);
+ try{
+  if(restored.Length!=batch.Length)return "Round trip count";
+  var lookup=restored.Cast<Mesh>().ToDictionary(x=>x.name);
+  foreach(var m in batch){
+   var c=lookup[m.name];
+   if(c.vertexCount!=m.vertexCount||!c.triangles.SequenceEqual(m.triangles)||!c.GetVertexAttributes().SequenceEqual(m.GetVertexAttributes())||c.bounds!=m.bounds||c.GetSubMesh(0).bounds!=m.bounds)return "Round trip "+m.name;
+   using(var left=Mesh.AcquireReadOnlyMeshData(m))
+   using(var right=Mesh.AcquireReadOnlyMeshData(c)){
+    if(!left[0].GetVertexData<byte>(0).ToArray().SequenceEqual(right[0].GetVertexData<byte>(0).ToArray()))return "Buffer "+m.name;
+   }
+  }
+ }finally{
+  foreach(var item in restored)if(item&&!EditorUtility.IsPersistent(item)&&!batch.Contains(item as Mesh))UnityEngine.Object.DestroyImmediate(item);
+ }
+ views=views.Concat(new[]{new[]{"Pier","0","1.7","-2.5","0","1.7","21","80"},new[]{"Arrival","0","1.7","-7","0","1.7","21","80"},new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"PierTurn","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ for(int run=0;run<2;run++){
+  foreach(var v in views.OrderBy(v=>rng.Next())){
+   aim(v,shot);ready=false;set(host.transform.position,v[0]);
+   foreach(var k in ((Array.IndexOf(views,v)+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+    mode(k);
+    bench(v[0],k,run,10);
+   }
+   if(results.Count%40==0)System.IO.File.WriteAllLines(outdir+"BayTurns.tsv",results);
+  }
+  System.IO.File.WriteAllLines(outdir+"BayTurns.tsv",results);
+ }

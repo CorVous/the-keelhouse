@@ -1,0 +1,153 @@
+var sources=new List<MeshRenderer>();var splits=new List<MeshRenderer>();
+// SHIP_SURVEY
+
+        // Split along the widest spread of triangle centers. Keep source triangle
+        // order in each part, including across seams with duplicated vertices.
+        List<Mesh> Divide(Mesh m, int limit)
+        {
+            var v = m.vertices;
+            var tri = m.triangles;
+            var count = tri.Length / 3;
+            var centers = new Vector3[count];
+            for (int i = 0; i < count; i++)
+                centers[i] = (v[tri[i*3]] + v[tri[i*3+1]] + v[tri[i*3+2]]) / 3f;
+            var groups = new List<int[]>();
+            void Split(int[] ids)
+            {
+                var box = new Bounds(centers[ids[0]], Vector3.zero);
+                foreach (int id in ids) box.Encapsulate(centers[id]);
+                var span = box.size;
+                int axis = span.z > span.x ? 2 : 0;
+                if (span.y > span[axis]) axis = 1;
+                if (ids.Length <= limit || span[axis] < 180f)
+                {
+                    groups.Add(ids);
+                    return;
+                }
+                var cuts = ids.Select(i => centers[i][axis]).ToArray();
+                Array.Sort(cuts);
+                float cut = cuts[cuts.Length / 2];
+                var left = new List<int>();
+                var right = new List<int>();
+                foreach (int id in ids)
+                    (centers[id][axis] < cut ? left : right).Add(id);
+                if (Math.Min(left.Count, right.Count) < ids.Length / 8)
+                {
+                    groups.Add(ids);
+                    return;
+                }
+                Split(left.ToArray());
+                Split(right.ToArray());
+            }
+            Split(Enumerable.Range(0, count).ToArray());
+            var result = new List<Mesh>();
+            if (groups.Count < 2) return result;
+            var desc = m.GetVertexAttributes();
+            int stride = m.GetVertexBufferStride(0);
+            byte[] src = new byte[v.Length * stride];
+            using (var data = Mesh.AcquireReadOnlyMeshData(m))
+                data[0].GetVertexData<byte>(0).CopyTo(src);
+
+            var lookup = new int[v.Length];
+            foreach (var ids in groups)
+            {
+                int n = 0;
+                Array.Clear(lookup, 0, lookup.Length);
+                foreach (var id in ids)
+                    for (int k = id*3; k < id*3+3; k++) lookup[tri[k]] = 1;
+                for (int i = 0; i < lookup.Length; i++) if (lookup[i] != 0) lookup[i] = ++n;
+                byte[] raw = new byte[stride * n];
+                for (int i = 0; i < lookup.Length; i++)
+                    if (lookup[i] != 0) Buffer.BlockCopy(src, i*stride, raw, (lookup[i]-1)*stride, stride);
+                var ix = new int[ids.Length * 3];
+                int index = 0;
+                foreach (var id in ids)
+                    for (int k = id*3; k < id*3+3; k++) ix[index++] = lookup[tri[k]]-1;
+                var part = new Mesh { name = m.name + " " + (result.Count+1), indexFormat =
+                    n >= 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                part.SetVertexBufferParams(n, desc);
+                part.SetVertexBufferData(raw, 0, 0, raw.Length);
+                part.SetTriangles(ix, 0, false);
+                var bounds = new Bounds(v[tri[ids[0]*3]],Vector3.zero);
+                foreach (int id in ids)
+                    for (int k = id*3; k < id*3+3; k++) bounds.Encapsulate(v[tri[k]]);
+                part.bounds = bounds;
+                part.UploadMeshData(false);
+                result.Add(part);
+            }
+            return result;
+        }
+ var roots=scene.GetRootGameObjects();
+ var protectedRenderers=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers).ToHashSet();
+ protectedRenderers.UnionWith(driver.details);protectedRenderers.UnionWith(driver.distant);
+ var wanted=new[]{"Chalk","Piers","Raised coast","Caissons","Shell sands","Promenade","Bed channels","Limestone"};
+ var inventory=new List<string>();
+ foreach(var r in renderers){
+  if(protectedRenderers.Contains(r)||r.forceRenderingOff||!r.sharedMaterial||!wanted.Contains(r.sharedMaterial.name)||r.bounds.size.magnitude<150||r.sharedMaterial.renderQueue!=2000)continue;
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  if(!m.isReadable||m.vertexCount<2500||m.subMeshCount!=1||m.vertexBufferCount!=1||r.HasPropertyBlock()||r.additionalVertexStreams||r.isPartOfStaticBatch||r.sharedMaterials.Length!=1||r.lightmapIndex!=-1||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.GetComponentsInParent<MonoBehaviour>(true).Length>0||r.lightProbeUsage!=UnityEngine.Rendering.LightProbeUsage.Off||r.reflectionProbeUsage!=UnityEngine.Rendering.ReflectionProbeUsage.Off)continue;
+  var parts=Divide(m,6500);
+  if(parts.Count==0)continue;
+  sources.Add(r);
+  foreach(var part in parts){
+   meshes.Add(part);
+   var go=new GameObject(part.name){hideFlags=HideFlags.HideAndDontSave,layer=r.gameObject.layer};
+   go.transform.SetParent(root.transform,false);
+   go.AddComponent<MeshFilter>().sharedMesh=part;
+   var copy=go.AddComponent<MeshRenderer>();copy.sharedMaterial=r.sharedMaterial;copy.shadowCastingMode=r.shadowCastingMode;copy.receiveShadows=r.receiveShadows;
+   copy.lightProbeUsage=r.lightProbeUsage;copy.reflectionProbeUsage=r.reflectionProbeUsage;
+   copy.forceRenderingOff=true;
+   copy.localBounds=part.bounds;
+   splits.Add(copy);
+  }
+  if(parts.Sum(x=>(int)x.GetIndexCount(0))!=(int)m.GetIndexCount(0))return "Lost triangles";
+  inventory.Add(string.Join("\t",r.name,r.sharedMaterial.name,parts.Count,m.vertexCount,parts.Sum(x=>x.vertexCount),m.GetIndexCount(0)/3));
+ }
+ System.IO.File.WriteAllLines(outdir+"RibList.tsv",inventory);
+ System.IO.File.WriteAllLines(outdir+"RibBounds.tsv",splits.Select(r=>string.Join("\t",r.name,r.bounds,r.localBounds,r.transform.position,r.GetComponent<MeshFilter>().sharedMesh.bounds)));
+ void mode(string k){
+  foreach(var r in sources)r.forceRenderingOff=k=="Variant";
+  foreach(var r in splits)r.forceRenderingOff=k=="Authored";
+ }
+ string[] modes={"Variant","Authored"};
+ var errors=new List<string>();
+ var counts=new List<string>();
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ var paths=new[]{"Right","Harp","WatchSea","Rail2_1","Pier"};
+ foreach(var a in views){
+  aim(a,shot);ready=false;set(host.transform.position,a[0]);
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  foreach(var group in new[]{sources,splits}){
+   var visible=group.Where(r=>GeometryUtility.TestPlanesAABB(planes,r.bounds)).ToArray();
+   counts.Add(string.Join("\t",a[0],group==sources?"Authored":"Variant",visible.Length,visible.Sum(r=>(int)r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3)));
+  }
+  Color32[] snap(string k){
+   mode(k);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var key="Variant";
+  {
+    var y=snap(key);int peak=0,n12=0,n48=0;
+    for(int i=0;i<x.Length;i++){
+     var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+     if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+    }
+    errors.Add(string.Join("\t",a[0],key,peak,n12,n48,built,reverted));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"RibPixels.tsv",errors);
+ System.IO.File.WriteAllLines(outdir+"RibViews.tsv",counts);
+ for(int run=0;run<2;run++)foreach(var key in run==0?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int i=-1;i<6;i++)foreach(var k in ((i+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+   mode(k);
+   if(i<0){for(int j=0;j<5;j++)cam.Render();sync();continue;}
+   bench(key,k,6*run+i,12);
+  }
+  System.IO.File.WriteAllLines(outdir+"Rib.tsv",results);
+ }
+}finally{
+ foreach(var r in sources)r.forceRenderingOff=false;
+// SHIP_CLEANUP
+return new{scene.isDirty,sources=sources.Count,splits=splits.Count,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};

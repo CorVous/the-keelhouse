@@ -1,0 +1,20 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var roots=scene.GetRootGameObjects();
+var collision=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Select(c=>c.sharedMesh).ToHashSet();
+var list=new List<string>();
+var owned=new HashSet<Renderer>(roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers));
+var ctrl=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+owned.UnionWith(ctrl.details);owned.UnionWith(ctrl.distant);
+foreach(var r in roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.enabled&&!owned.Contains(r))){
+ if(!r.TryGetComponent(out MeshFilter f)||!f.sharedMesh||!r.sharedMaterial)continue;
+ var m=f.sharedMesh;
+ var b=r.bounds;
+ if(b.size.magnitude<150||m.vertexCount<2500||!m.isReadable)continue;
+ var mat=r.sharedMaterial;
+ list.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId,r.name,m.vertexCount,m.GetIndexCount(0)/3,mat.name,
+  r.transform.localToWorldMatrix==Matrix4x4.identity,r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.reflectionProbeUsage,r.gameObject.layer,GameObjectUtility.GetStaticEditorFlags(r.gameObject),
+  mat.renderQueue,r.HasPropertyBlock(),collision.Contains(m),r.lightmapIndex,r.additionalVertexStreams!=null,m.subMeshCount,r.sharedMaterials.Length,m.vertexBufferCount,m.GetVertexBufferStride(0),
+  b.size.ToString("F0"),r.GetComponentsInParent<MonoBehaviour>(true).Length,AssetDatabase.GetAssetPath(m),mat.shader.name));
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/Span.tsv",list);
+return new{scene.isDirty,list.Count};
