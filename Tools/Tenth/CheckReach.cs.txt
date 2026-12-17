@@ -1,0 +1,63 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ for(int i=0;i<n;i++)cam.Render();
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+var stage="@STAGE@";
+var path=outdir+stage+"/";System.IO.Directory.CreateDirectory(path);
+var root=scene.GetRootGameObjects();
+var inventory=root.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy).ToArray();
+var directory="Assets/Nightjar/Keelhouse/Longview/";
+var merged=renderers.Where(r=>AssetDatabase.GetAssetPath(r.GetComponent<MeshFilter>().sharedMesh).StartsWith(directory)).ToHashSet();
+if(merged.Count!=1077)return "Bad mesh count "+merged.Count;
+var covered=new HashSet<Renderer>();
+var referenced=inventory.SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers).Where(r=>r).GroupBy(r=>r).ToDictionary(e=>e.Key,e=>e.Count());
+foreach(var g in inventory){
+ var l=g.GetLODs();
+ if(l.Length>0&&l.Last().renderers.Any(r=>r&&r is MeshRenderer mr&&merged.Contains(mr))){
+  if(l.Last().screenRelativeTransitionHeight!=0||l.Any(z=>z.renderers.Any(r=>!r||!r.enabled||referenced[r]!=1||!r.gameObject.activeInHierarchy)))return "Missing or repeated detail "+g.name;
+  if(!covered.Add(l.Last().renderers.Single()))return "Duplicate distant level";
+ }
+}
+if(covered.Count!=1077)return "Group count "+covered.Count;
+if(merged.Any(r=>r.sharedMaterials.Any(m=>!m||ShaderUtil.ShaderHasError(m.shader))))return "Shader problem";
+var rand=new System.Random(78);
+try{
+ for(int j=-1;j<6;j++){
+  foreach(var a in views.OrderBy(v=>rand.Next())){
+   aim(a,shot);bench(a[0],stage,j,10);
+   if(j==0){
+    RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+    System.IO.File.WriteAllBytes(path+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,95));
+   }
+  }
+  System.IO.File.WriteAllLines(path+"Route.tsv",results);
+ }
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,results.Count,QualitySettings.lodBias,SystemInfo.graphicsDeviceName};

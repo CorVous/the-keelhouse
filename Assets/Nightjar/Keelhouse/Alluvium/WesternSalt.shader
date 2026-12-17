@@ -17,7 +17,7 @@ Shader "Nightjar/Western Salt"{
  #include "Assets/Nightjar/Daywatch.cginc"
    #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
- #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
+ #include "Assets/Nightjar/KeelLocal.cginc"
  #pragma target 4.5
  #pragma vertex vert
  #pragma fragment frag
@@ -95,7 +95,7 @@ Shader "Nightjar/Western Salt"{
     else{spec=.092;color*=.74+wear;}
     float3 light=lerp(float3(.12,.19,.224),float3(.51,.649,.744),sky)*(.58+.42*sun);
     light+=float3(1.27,1,.642)*(sun*lambert+transmission);
-    if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
+    if(d<42)light+=YardLocal(min(.66,KeelLocalL0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     float under=saturate((-p.y-.59)*.76);
     rgb=lerp(rgb,float3(.023,.092,.085),under*.82);

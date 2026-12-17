@@ -14,7 +14,7 @@ Shader "Nightjar/Fleece" {
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
- #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
+ #include "Assets/Nightjar/KeelLocal.cginc"
  #pragma target 4.5
  #pragma vertex vert
  #pragma fragment frag
@@ -67,7 +67,7 @@ Shader "Nightjar/Fleece" {
     }
     float3 light=lerp(float3(.17,.218,.253),float3(.57,.676,.79),sky)*(.73+.27*sun);
     light+=float3(1.36,1.07,.76)*(sun*lambert);
-    if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
+    if(d<42)light+=YardLocal(min(.66,KeelLocalL0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     if(k==8){

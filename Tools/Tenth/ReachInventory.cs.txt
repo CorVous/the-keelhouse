@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/Now/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var all=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToArray();
+var order=renderers.Select((r,i)=>(r,i)).ToDictionary(b=>(Renderer)b.r,b=>b.i);
+var table=new List<string>();var stock=new List<string>();
+foreach(var g in all){
+ var a=g.GetLODs();
+ if(a.Length<2||!g.gameObject.activeInHierarchy||!g.enabled||g.fadeMode!=LODFadeMode.None||PrefabUtility.IsPartOfPrefabInstance(g)||a.Last().screenRelativeTransitionHeight!=0||a.Any(l=>l.renderers.Length==0||l.renderers.Any(r=>!r||!order.ContainsKey(r))))continue;
+ var c=g.transform.TransformPoint(g.localReferencePoint);
+ float w=g.size*Mathf.Max(Mathf.Abs(g.transform.lossyScale.x),Mathf.Abs(g.transform.lossyScale.y),Mathf.Abs(g.transform.lossyScale.z));
+ table.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId,g.name,c.x,c.y,c.z,w,g.transform.root.name,string.Join("|",a.Select(l=>l.screenRelativeTransitionHeight+"="+string.Join(",",l.renderers.Select(r=>order[r]))))));
+}
+var mid=renderers.SelectMany(r=>r.sharedMaterials).Where(m=>m).Distinct().ToDictionary(m=>m,m=>AssetDatabase.GetAssetPath(m));
+foreach(var r in renderers){
+ var mat=r.sharedMaterial;var m=r.GetComponent<MeshFilter>().sharedMesh;var t=r.transform;
+ var c=r.bounds.center;var v=r.bounds.extents;
+ stock.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId,r.name,t.root.name,m.name,m.vertexCount,m.GetIndexCount(0)/3,mat?mid[mat]:"-",mat?mat.shader.name:"-",r.gameObject.layer,r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.reflectionProbeUsage,r.HasPropertyBlock(),mat?mat.renderQueue:-1,r.sharedMaterials.Length,m.subMeshCount,PrefabUtility.IsPartOfPrefabInstance(r),m.isReadable,c.x,c.y,c.z,v.x,v.y,v.z,t.localToWorldMatrix==Matrix4x4.identity,t.position.ToString("F3"),string.Join(",",r.GetComponents<Component>().Where(w=>w).Select(w=>w.GetType().Name)),t.childCount,m.GetVertexBufferStride(0),t.GetComponentsInParent<Component>(true).Any(a=>a&&(a is Animator||a is Animation||a is MonoBehaviour)),m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color),m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal),t.localToWorldMatrix.determinant,GameObjectUtility.GetStaticEditorFlags(r.gameObject),r.forceRenderingOff));
+}
+System.IO.File.WriteAllLines(outdir+"Groups.tsv",table);
+System.IO.File.WriteAllLines(outdir+"Models.tsv",stock);
+return new{table.Count,items=stock.Count,scene.isDirty};

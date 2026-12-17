@@ -1,0 +1,52 @@
+var folder="Assets/Nightjar/Keelhouse/Longview";
+if(tests.Count!=1077||!System.IO.File.ReadAllLines(dir+"LeanCost.tsv").SequenceEqual(notes))return "Trial changed";
+if(scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(dir+"Before.unity")))return "Recheck authorized scene";
+if(System.IO.Directory.Exists(folder)||AssetDatabase.IsValidFolder(folder))return "Existing folder";
+var refs=tests.SelectMany(t=>t.levels.SelectMany(l=>l.renderers)).ToArray();
+if(refs.Distinct().Count()!=refs.Length||refs.Any(r=>!r||!r.gameObject.activeInHierarchy||r.GetComponentsInParent<Component>(true).Any(a=>a&&(a is MonoBehaviour||a is Animator||a is Animation))))return "Shared, inactive or moving";
+var oldSet=new HashSet<Renderer>(all.Values.Where(g=>g.enabled&&!mods.ContainsKey(g)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers));
+if(refs.Any(r=>oldSet.Contains(r)))return "Already in another group";
+if(meshes.Any(m=>m.GetIndexCount(0)<24||m.vertexCount==0||m.vertexCount>=65535||m.vertices.Any(v=>float.IsNaN(v.sqrMagnitude)||float.IsInfinity(v.sqrMagnitude))))return "Invalid geometry";
+var files=new List<string>();Mesh first=null;int n=0;
+AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Longview");
+AssetDatabase.StartAssetEditing();
+try{
+ foreach(var mesh in meshes){
+  if(!first||n+mesh.vertexCount>110000){
+   if(first)AssetDatabase.SaveAssetIfDirty(first);
+   files.Add(folder+"/Reach "+files.Count.ToString("00")+".asset");n=0;
+   AssetDatabase.CreateAsset(mesh,files.Last());first=mesh;
+  }else AssetDatabase.AddObjectToAsset(mesh,files.Last());
+  n+=mesh.vertexCount;EditorUtility.SetDirty(mesh);
+ }
+ if(first)AssetDatabase.SaveAssetIfDirty(first);
+}finally{AssetDatabase.StopAssetEditing();}
+var held=files.SelectMany(path=>AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>()).ToDictionary(m=>m.name);
+if(held.Count!=meshes.Count||meshes.Any(m=>!m||!held.ContainsKey(m.name)||held[m.name]!=m))return "Recheck meshes";
+if(scene.isDirty)return "Editor changed";
+Undo.IncrementCurrentGroup();
+Undo.RegisterCompleteObjectUndo(mods.Keys.Cast<UnityEngine.Object>().ToArray(),"Add distant levels");
+shelf.name="Keelhouse - Long views";
+foreach(var t in shelf.GetComponentsInChildren<Transform>(true)){
+ t.gameObject.hideFlags=HideFlags.None;
+ foreach(var c in t.GetComponents<Component>())c.hideFlags=HideFlags.None;
+}
+Undo.RegisterCreatedObjectUndo(shelf,"Add distant levels");
+apply(true);
+foreach(var g in mods.Keys)EditorUtility.SetDirty(g);
+foreach(var t in tests){
+ var l=t.g.GetLODs();
+ if(l.Length!=t.levels.Length||l.Last().screenRelativeTransitionHeight!=0||l.Last().renderers.Single()!=t.mr||!t.mr.enabled||!t.g.enabled||t.g.size!=t.size)throw new Exception("Unexpected group "+t.mr.name);
+ for(int i=0;i<l.Length;i++)if(!l[i].renderers.SequenceEqual(t.levels[i].renderers))throw new Exception("Unexpected links");
+}
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+saved=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+if(!saved)throw new Exception("Unable to save");
+return new{scene.isDirty,meshes=meshes.Count,files=files.Count,originals=mods.Count,refs=refs.Length};
+}finally{
+ if(!saved){
+  apply(false);UnityEngine.Object.DestroyImmediate(shelf);
+  foreach(var m in meshes)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);
+ }
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}

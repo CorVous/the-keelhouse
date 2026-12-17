@@ -20,7 +20,7 @@ Shader "Nightjar/Catchment" {
  #include "Assets/Nightjar/Daywatch.cginc"
    #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
- #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
+ #include "Assets/Nightjar/KeelLocal.cginc"
  sampler2D _MainTex,_Field,_Feet;
  float _Kind;
  float4 _Map;
@@ -88,7 +88,7 @@ Shader "Nightjar/Catchment" {
        }
        c=base*(.43+.37*r+.43*rim)+float3(.27,.54,.71)*(flake+.39*rim)*(.9-.58*shade);
     }
-    if(dist<35)c+=YardLocal(min(1.6,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35));
+    if(dist<35)c+=YardLocal(min(1.6,KeelLocalL0(f.pos,n*.025,n,2))*(base+.1)*saturate(1-dist/35));
     c=c/(1+.44*c);
     if(f.c.a<.12)c=YardLocal(f.c.rgb*3.18);
     float mist=.0021+.0017*(1-smoothstep(22,89,p.y));

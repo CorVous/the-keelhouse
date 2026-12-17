@@ -15,7 +15,7 @@ Shader "Nightjar/White Forest"{
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
- #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
+ #include "Assets/Nightjar/KeelLocal.cginc"
  sampler2D _Growth;
  struct I {float4 p:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0;float4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct O {float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 uv:TEXCOORD2;float4 c:COLOR;UNITY_VERTEX_OUTPUT_STEREO};
@@ -66,7 +66,7 @@ Shader "Nightjar/White Forest"{
       rgb=lerp(rgb,dot(rgb,float3(.25,.65,.1)).xxx,.24);rgb*=light*light*(1-.38*root);
     float patina=1-smoothstep(-.4,2.8,p.y+.52*cloud.a);
     rgb*=lerp(float3(1,1,1),float3(.42,.84,.76),patina);
-    if(d<65)rgb+=YardLocal(min(LightVolumeAdditiveSH_L0(p,n*.025,n,2),3)*(.21+rgb)*saturate(1-d/65));
+    if(d<65)rgb+=YardLocal(min(KeelLocalL0(p,n*.025,n,2),3)*(.21+rgb)*saturate(1-d/65));
     // Use the same wavelength-dependent water column as the silt shelf.
     // Only the submerged part of a ray contributes to absorption.
     float dz=-.608-p.y;

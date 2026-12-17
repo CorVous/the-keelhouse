@@ -1,0 +1,30 @@
+var rng=new System.Random(918);var errors=new List<string>();
+ foreach(var a in views){
+   aim(a,shot);
+   Color32[] snap(bool on){
+    apply(on);cam.Render();cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+    System.IO.File.WriteAllBytes(dir+(on?"Lean":"Base")+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+    return pic.GetPixels32();
+   }
+   var x=snap(false);var y=snap(true);int changed12=0,changed48=0;long total=0;
+   for(int k=0;k<x.Length;k++){
+    var c=x[k];var b=y[k];int peak=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+    if(peak>12)changed12++;if(peak>48)changed48++;total+=peak;
+   }
+   errors.Add(string.Join("\t",a[0],changed12,changed48,total));
+   System.IO.File.WriteAllLines(dir+"LeanPixels.tsv",errors);
+ }
+ for(int pass=-1;pass<4;pass++)foreach(string k in new[]{"Orig","Far"}.OrderBy(s=>rng.Next())){
+  apply(k=="Far");
+  foreach(var a in views.OrderBy(v=>rng.Next())){
+   aim(a,shot);bench(a[0],k,pass,10);
+
+  }
+  System.IO.File.WriteAllLines(dir+"LeanTime.tsv",results);
+ }
+}finally{
+ apply(false);UnityEngine.Object.DestroyImmediate(shelf);
+ foreach(var m in meshes)UnityEngine.Object.DestroyImmediate(m);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,tests.Count,changed,QualitySettings.lodBias};

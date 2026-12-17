@@ -1,0 +1,136 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ for(int i=0;i<n;i++)cam.Render();
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+
+var dir=outdir+"Now/";
+var plan=System.IO.File.ReadAllLines(dir+"Distant.tsv").Select(l=>l.Split('\t')).ToArray();
+var stock=System.IO.File.ReadAllLines(dir+"Models.tsv").Select(l=>l.Split('\t')[0]).ToArray();
+var order=renderers.ToDictionary(r=>GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId.ToString());
+var all=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+var mods=new Dictionary<LODGroup,(LOD[] levels,Vector3 center,float size)>();
+var tests=new List<(LODGroup g,LOD[] levels,Vector3 c,float size,MeshRenderer mr)>();
+var meshes=new List<Mesh>();var notes=new List<string>();
+var shelf=EditorUtility.CreateGameObjectWithHideFlags("Cost shelf",HideFlags.HideAndDontSave);
+bool saved=false;bool changed=false;
+void apply(bool enable){
+ if(changed==enable)return;
+ changed=enable;
+ var clear=new LOD[0];
+ if(!enable)foreach(var t in tests)t.g.SetLODs(clear);
+ foreach(var p in mods){
+  p.Key.SetLODs(enable?clear:p.Value.levels);
+  p.Key.localReferencePoint=p.Value.center;p.Key.size=p.Value.size;
+  p.Key.enabled=!enable;
+ }
+ foreach(var t in tests){
+  t.g.SetLODs(enable?t.levels:clear);t.g.localReferencePoint=t.c;t.g.size=t.size;t.g.enabled=enable;t.mr.enabled=enable;
+ }
+}
+int reduce(Mesh mesh,float step,CombineInstance[] src){
+ var verts=mesh.vertices;var raw=mesh.triangles;var count=0;
+ var cells=new Dictionary<Vector3Int,int>();
+ var ids=new int[verts.Length];var used=new List<int>();
+ var sum=new Vector3[verts.Length];var weight=new int[verts.Length];
+ var mapped=new int[verts.Length];int offset=0;
+ foreach(var ci in src){
+  int end=offset+(int)ci.mesh.GetIndexCount(0);
+  cells.Clear();
+  for(int k=offset;k<end;k++){
+   int i=raw[k];if(ids[i]!=0)continue;
+   var cell=Vector3Int.RoundToInt(verts[i]/step);
+   if(!cells.TryGetValue(cell,out int prev)){prev=i;cells.Add(cell,i);}
+   ids[i]=prev+1;sum[prev]+=verts[i];weight[prev]++;
+  }
+  var seen=new HashSet<(int,int,int)>();int start=count;
+  for(int k=offset;k<end;k+=3){
+   int a=ids[raw[k]]-1,b=ids[raw[k+1]]-1,c=ids[raw[k+2]]-1;
+   if(a==b||b==c||c==a)continue;
+   var key=(a<b&&a<c)?(a,b,c):b<c?(b,c,a):(c,a,b);
+   if(!seen.Add(key))continue;
+   raw[count++]=a;raw[count++]=b;raw[count++]=c;
+  }
+  if(count-start<9)return -1;
+  offset=end;
+ }
+ if(offset!=raw.Length)throw new Exception("Unexpected index order");
+ for(int k=0;k<count;k++){
+  int idx=raw[k];if(mapped[idx]==0){used.Add(idx);mapped[idx]=used.Count;}
+  raw[k]=mapped[idx]-1;
+ }
+ var dst=used.Select(i=>sum[i]/weight[i]).ToArray();
+ var colors=mesh.colors32;var normals=mesh.normals;
+ if(colors.Length!=verts.Length||normals.Length!=verts.Length)return -1;
+ var uv=new List<Vector4>[8];int[] fmt=new int[8];
+ for(int channel=0;channel<8;channel++){
+  var attribute=UnityEngine.Rendering.VertexAttribute.TexCoord0+channel;
+  if(!mesh.HasVertexAttribute(attribute))continue;
+  uv[channel]=new List<Vector4>();mesh.GetUVs(channel,uv[channel]);fmt[channel]=mesh.GetVertexAttributeDimension(attribute);
+ }
+ mesh.Clear(false);mesh.vertices=dst;
+ mesh.colors32=used.Select(i=>colors[i]).ToArray();mesh.normals=used.Select(i=>normals[i]).ToArray();
+ for(int u=0;u<8;u++)if(uv[u]!=null){
+  if(fmt[u]==2)mesh.SetUVs(u,used.Select(i=>(Vector2)uv[u][i]).ToList());
+  else if(fmt[u]==3)mesh.SetUVs(u,used.Select(i=>(Vector3)uv[u][i]).ToList());
+  else if(fmt[u]==4)mesh.SetUVs(u,used.Select(i=>uv[u][i]).ToList());
+  else return -1;
+ }
+ mesh.SetTriangles(raw,0,count,0,true);
+ return count/3;
+}
+try{
+ for(int j=0;j<plan.Length;j++){
+   var row=plan[j];var center=new Vector3(float.Parse(row[0]),float.Parse(row[1]),float.Parse(row[2]));var d=row[3].Split(',').Select(float.Parse).ToArray();
+   var gs=row[4].Split(',').Where(id=>id!="-").Select(id=>all[id]).ToArray();
+   var parts=row[5].Split(',').Select(i=>order[stock[int.Parse(i)]]).ToArray();
+   var mr=parts[0];
+   if(parts.Any(r=>r.sharedMaterial!=mr.sharedMaterial||r.HasPropertyBlock()||r.shadowCastingMode!=mr.shadowCastingMode||r.gameObject.layer!=mr.gameObject.layer||r.GetComponentsInParent<Component>(true).Any(a=>a&&(a is MonoBehaviour||a is Animator||a is Animation))))return "Mismatch "+j;
+   var levels=new List<LOD>();float span=Mathf.Min(d[0]*.85f,80);
+   foreach(var g in gs){
+    var l=g.GetLODs();
+    if(!g.enabled||l.Length!=d.Length||l.Last().screenRelativeTransitionHeight!=0||l.Last().renderers.Single()!=parts[Array.IndexOf(gs,g)])return "Changed "+j;
+   }
+   var source=parts.Select(r=>new CombineInstance{mesh=r.GetComponent<MeshFilter>().sharedMesh,transform=Matrix4x4.Translate(-center)*r.transform.localToWorldMatrix}).ToArray();
+   var m=new Mesh{name="Long view "+j};
+   m.CombineMeshes(source,true,true,false);var orig=m.GetIndexCount(0)/3;int total=m.vertexCount;
+   int left=reduce(m,Mathf.Min(1.3f,d.Last()*.00114f),source);
+   if(left<8||left>orig*.65&&parts.Length<3||left>orig*.93&&parts.Length<5){UnityEngine.Object.DestroyImmediate(m);continue;}
+   meshes.Add(m);
+   foreach(var g in gs)mods.Add(g,(g.GetLODs(),g.localReferencePoint,g.size));
+   for(int t=0;t<d.Length;t++)levels.Add(new LOD(span/d[t],gs.Length==0?parts.Cast<Renderer>().ToArray():gs.SelectMany(g=>mods[g].levels[t].renderers).ToArray()));
+   var o=new GameObject(m.name){hideFlags=HideFlags.HideAndDontSave,layer=mr.gameObject.layer};
+   o.transform.SetParent(shelf.transform,false);o.transform.position=center;
+   var group=o.AddComponent<LODGroup>();group.enabled=false;
+   o.AddComponent<MeshFilter>().sharedMesh=m;
+   var proxy=o.AddComponent<MeshRenderer>();proxy.enabled=false;proxy.sharedMaterial=mr.sharedMaterial;
+   proxy.shadowCastingMode=mr.shadowCastingMode;proxy.receiveShadows=mr.receiveShadows;proxy.reflectionProbeUsage=mr.reflectionProbeUsage;proxy.lightProbeUsage=mr.lightProbeUsage;
+   levels.Add(new LOD(0,new Renderer[]{proxy}));
+   tests.Add((group,levels.ToArray(),Vector3.zero,span,proxy));
+   notes.Add(string.Join("\t",j,parts.Length,total,orig,left,m.vertexCount,mr.sharedMaterial.name));
+ }
+ System.IO.File.WriteAllLines(dir+"@LOG@.tsv",notes);

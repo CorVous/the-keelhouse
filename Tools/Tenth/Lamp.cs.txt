@@ -1,0 +1,81 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ for(int i=0;i<n;i++)cam.Render();
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+var approved=new HashSet<string>(System.IO.File.ReadAllLines("Tools/Stillwater/Shaders.tsv").Select(r=>r.Split('\t')[0]));
+var list=renderers.Where(r=>r.sharedMaterials.Length==1&&r.sharedMaterial&&approved.Contains(AssetDatabase.GetAssetPath(r.sharedMaterial.shader))&&r.sharedMaterial.renderQueue<=2500).Select(r=>(r,mat:r.sharedMaterial)).ToArray();
+var mats=list.Select(x=>x.mat).Distinct().ToArray();
+var shaders=mats.Select(m=>m.shader).Distinct().Where(s=>new[]{"Nightjar/Outer Works","Nightjar/Last Mat","Nightjar/Fleece","Nightjar/White Forest","Nightjar/Western Salt","Nightjar/Catchment"}.Contains(s.name)).ToArray();
+var variants=new Dictionary<(string,Shader),Shader>();
+var alt=new Dictionary<(string,Material),Material>();
+var rand=new System.Random(792);
+var probes=new[]{"Mask","Full"};
+try{
+ foreach(var s in shaders)foreach(string variant in probes.Take(1)){
+  string src=System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(s)).Replace("Shader \""+s.name+"\"","Shader \"Hidden/Check "+variant+s.name+"\"").Replace("#include \"DeckGrain.cginc\"","#include \"Assets/Nightjar/DeckGrain.cginc\"");
+  if(variant=="Always"||variant=="Both")src=src.Replace("\"ForwardBase\"","\"Always\"");
+  if(variant=="Flat"||variant=="Both")src=src.Replace("#include \"Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc\"","#define LightVolumeAdditiveSH_L0(a,b,c,d) float3(0.0,0.0,0.0)");
+  if(!src.Contains("LightVolumeAdditiveSH_L0("))continue;
+  src=src.Replace("LightVolumeAdditiveSH_L0(","KeelLocalL0(").Replace("#include \"Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc\"","#include \"Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc\"\n"+System.IO.File.ReadAllText("Tools/Tenth/Mask.hlsl.txt")+"\n");
+  var shader=ShaderUtil.CreateShaderAsset(src,false);
+  variants[(variant,s)]=shader;
+  if(!shader||ShaderUtil.ShaderHasError(shader))return new{variant,s.name,error=ShaderUtil.GetShaderMessages(shader).Select(e=>e.message).Take(3).ToArray()};
+  foreach(var m in mats.Where(m=>m.shader==s)){
+   var t=new Material(m){hideFlags=HideFlags.HideAndDontSave};t.shader=shader;t.shaderKeywords=m.shaderKeywords;t.renderQueue=m.renderQueue;alt[(variant,m)]=t;
+  }
+ }
+ var comparison=new List<string>();
+ foreach(var a in views){
+  aim(a,shot);
+  Color32[] capture(string mode){
+   foreach(var b in list)if(alt.TryGetValue(("Mask",b.mat),out var t))b.r.sharedMaterial=mode=="Mask"?t:b.mat;
+   cam.Render();cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);return pic.GetPixels32();
+  }
+  var left=capture("Full");var right=capture("Mask");int peak=0,over=0;
+  for(int i=0;i<left.Length;i++){var x=left[i];var y=right[i];int err=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.g-y.g),Math.Abs(x.b-y.b)));peak=Math.Max(peak,err);if(err>12)over++;}
+  comparison.Add(string.Join("\t",a[0],peak,over));
+  foreach(var b in list)if(b.r.sharedMaterial!=b.mat)b.r.sharedMaterial=b.mat;
+  System.IO.File.WriteAllLines(outdir+"LampPixels.tsv",comparison);
+ }
+ foreach(var a in views.Where(a=>new[]{"Harp","Lark","Reef","Arc","Bank","Homes","Start","Rain","Nursery","Canal","Bottom","West"}.Contains(a[0]))){
+  aim(a,shot);
+  for(int j=-1;j<5;j++)foreach(string k in probes.OrderBy(z=>rand.Next())){
+   foreach(var b in list)if(alt.TryGetValue((k,b.mat),out var temp))b.r.sharedMaterial=temp;
+   bench(a[0],k,j,9);
+   foreach(var b in list)if(b.r.sharedMaterial!=b.mat)b.r.sharedMaterial=b.mat;
+  }
+  System.IO.File.WriteAllLines(outdir+"Lamp.tsv",results);
+ }
+ if(variants.Values.Any(s=>ShaderUtil.ShaderHasError(s)))return "Shader error";
+}finally{
+ foreach(var b in list)if(b.r.sharedMaterial!=b.mat)b.r.sharedMaterial=b.mat;
+ foreach(var m in alt.Values)UnityEngine.Object.DestroyImmediate(m);
+ foreach(var s in variants.Values)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,results.Count,QualitySettings.lodBias,SystemInfo.graphicsDeviceName};
