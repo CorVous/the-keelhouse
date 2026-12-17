@@ -2,7 +2,7 @@
 
 The old floodplain contributed a second visible surface beneath the open sea. The nursery and sling pool each added another. Their bespoke Mochie materials and original elevations stay in place. Five faces of the sea were cut around both pools. A continuous 6 cm vertical rim joins the water levels. The redundant floodplain renderer stays disabled for reversibility. Its object has no collider.
 
-The tide surface lookup already prefers the higher face. It is independent of rendered geometry and requires no reserialization. Dive with a forward stroke and downward gaze. Aim horizontally to keep your depth, aim up to rise or press Jump once to return. The small water index in Trials selects the 6 m cap. The main limit is 21 m. An exit ramp hands movement back to walking near the surface. The controller uses velocity and preserves the existing gravity and station handling.
+The tide surface lookup already prefers the higher face. It is independent of rendered geometry and requires no reserialization. Dive with a forward stroke and downward gaze. Aim horizontally to keep your depth, aim up to rise or press Jump once to return. The small water index in Trials selects the 6 m cap. The original main limit was 21 m. SoundingLine now allows up to 96 m where there is sufficient clearance, with respawn below the shelf at Y = -106. An exit ramp hands movement back to walking near the surface. The controller uses velocity and preserves the existing gravity and station handling.
 
 ## Checks at this revision
 

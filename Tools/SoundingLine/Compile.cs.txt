@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/SoundingLine/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var wash=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelWash>()).Single();
+var desc=roots.SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var floor=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(g=>g.name=="Skein 01 Silt shelf");
+if(wash.sea!=tide ||!floor.enabled)return "Bindings";
+
+if(EditorUtility.scriptCompilationFailed)return "Compile failure";
+if(tide.WaterLevel(new Vector3(513.5f,-86,3855))< -1||tide.WaterLevel(new Vector3(530,-63,3219f))< -1||tide.WaterLevel(new Vector3(530,-7,3211.5f))> -100)return "Levels";
+UdonSharp.UdonSharpProgramAsset.CompileAllCsPrograms(true);
+return new{scene.isDirty,EditorApplication.isCompiling,desc.RespawnHeightY};

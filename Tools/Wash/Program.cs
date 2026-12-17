@@ -42,6 +42,12 @@ foreach(int hz in new[]{30,60,90,120}){
   }
   Listen(530,-7,3211.5f,3*hz);
   Check(a.swell.volume<.001&&a.swellFilter.cutoffFrequency>17000,"Dry trench");
+  foreach(var q in new[]{(530f,-63f,3211.5f),(513.5f,-35.3f,3855f),(513.5f,-91f,3855f),(222f,-25f,345f)}){
+   Listen(q.Item1,q.Item2,q.Item3,hz*2);
+   Check(a.swellFilter.cutoffFrequency<350&&a.swell.volume>.23,"Deep channel");
+  }
+  Listen(222,-10,345,2*hz);
+  Check(a.swell.volume<.001&&a.swellFilter.cutoffFrequency>17000,"Dry pressure gallery");
   Listen(530,27,0,hz*2);Check(a.chamber.volume>a.draft.volume,"Vault");
   Listen(530,985,0,hz*2);Check(a.draft.volume>a.chamber.volume&&a.swell.volume<.001,"Roof");
  }

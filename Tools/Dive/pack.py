@@ -39,7 +39,7 @@ the editor and compare only the geometry work before the sea was updated.
 Try swimming down between the Exchange piers. Move forward and look
 down about 30 degrees. Stop and look around, then swim level. Swim up
 or press Jump once to return. Move onto the red and ivory striped ramp.
-The depth limit is 21 m in open water or 6 m in Trials. Solid surfaces
+SoundingLine allows 96 m in open water or 6 m in Trials. Solid surfaces
 can stop you sooner. Looking down without moving does not initiate a dive.
 
 The legacy floodplain renderer was disabled across 201,894 square metres.

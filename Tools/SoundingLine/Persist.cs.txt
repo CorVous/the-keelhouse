@@ -1,0 +1,23 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/SoundingLine/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var wash=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelWash>()).Single();
+var desc=roots.SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var floor=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(g=>g.name=="Skein 01 Silt shelf");
+if(wash.sea!=tide ||!floor.enabled)return "Bindings";
+var written=new List<string>();
+foreach(string key in new[]{"KeelTide","KeelWash"}){
+ string src="Assets/Nightjar/Keelhouse/Tide/"+key+".asset";
+ var path="Assets/SerializedUdonPrograms/"+AssetDatabase.AssetPathToGUID(src)+".asset";
+ var asset=AssetDatabase.LoadMainAssetAtPath(path);
+ var program=AssetDatabase.LoadMainAssetAtPath(src);
+ if(!asset||!program)return "Binding";
+ foreach(var a in new[]{asset,program}){
+  written.Add(a.name+" "+EditorUtility.IsDirty(a));
+  AssetDatabase.SaveAssetIfDirty(a);
+ }
+}
+return new{written,scene.isDirty};

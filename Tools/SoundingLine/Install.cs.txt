@@ -1,0 +1,68 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/SoundingLine/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var wash=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelWash>()).Single();
+var desc=roots.SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var floor=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(g=>g.name=="Skein 01 Silt shelf");
+if(wash.sea!=tide ||!floor.enabled)return "Bindings";
+
+var phase="@PHASE@";
+if(EditorUtility.scriptCompilationFailed||tide.WaterLevel(new Vector3(530,-63,3219))!=-.608f)return "Check compiled code";
+foreach(var script in new string[]{"KeelWash","KeelTide"}){
+ var src=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Tide/"+script+".asset");
+ var proxy=script=="KeelWash"?(UdonSharp.UdonSharpBehaviour)wash:tide;
+ var backing=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(proxy);
+ if(!src||!backing||backing.programSource!=src||!backing.enabled)return "Missing "+script;
+}
+var tracks=System.IO.File.ReadAllLines(outdir+"Track.tsv");
+var blocked=new List<string>();
+int seg=0,passes=0;
+var prev=Vector3.zero;
+int last=-1;
+var seen=new HashSet<int>();
+var samples=new List<string>();
+foreach(var row in tracks){
+ var a=row.Split('\t');
+ var k=int.Parse(a[0]);var eye=float.Parse(a[2]);
+ var p=new Vector3(float.Parse(a[3]),float.Parse(a[4]),float.Parse(a[5]));
+ float r=.35f;
+ var lo=Vector3.up*r;var hi=Vector3.up*(Mathf.Max(1.94f,eye+.20f)-r);
+ if(last!=k){
+  seen.Add(k);last=k;
+  if(Physics.CheckCapsule(p+lo,p+hi,r,-1,QueryTriggerInteraction.Ignore))blocked.Add(row+"\toccupied");
+ }else{
+  var d=p-prev;
+  if(d.sqrMagnitude>1e-9f){
+   RaycastHit hit;
+   if(Physics.CapsuleCast(prev+lo,prev+hi,r,d.normalized,out hit,d.magnitude,-1,QueryTriggerInteraction.Ignore))blocked.Add(row+"\t"+hit.collider.name+" "+hit.point.ToString("F2"));
+   seg++;
+  }
+ }
+ if(tide.WaterLevel(p)!=-.608f)blocked.Add(row+"\tdry");
+ prev=p;
+}
+for(int j=0;j<9;j++){
+ var a=new Vector3(470+j*15,-62,3194);
+ RaycastHit h;
+ if(Physics.CapsuleCast(a+Vector3.up*.35f,a+Vector3.up*1.59f,.35f,Vector3.forward,out h,40,-1,QueryTriggerInteraction.Ignore))samples.Add(a.x+" "+h.collider.name);
+ else passes++;
+}
+System.IO.File.WriteAllLines(outdir+phase+"Blocked.tsv",blocked);
+System.IO.File.WriteAllLines(outdir+phase+"Dock.txt",samples);
+var checks=new{phase,count=seen.Count,seg,miss=blocked.Count,first=blocked.Take(2).ToArray(),passes,desc.RespawnHeightY,scene.isDirty};
+System.IO.File.WriteAllText(outdir+phase+"Report.tsv",string.Join("\t",phase,seen.Count,seg,blocked.Count,passes,desc.RespawnHeightY));
+if(phase=="Save"){
+ if(seen.Count!=20||blocked.Count!=0||seg<20000||passes!=9)return checks;
+ if(desc.RespawnHeightY!=-26||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ if(!System.IO.File.Exists(outdir+"Programs.ok"))return "Verify programs";
+ Undo.RecordObject(desc,"Set Keelhouse respawn below the shelf");
+ desc.RespawnHeightY=-106f;
+ EditorUtility.SetDirty(desc);
+ Undo.FlushUndoRecordObjects();
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+}
+return new{checks,after=desc.RespawnHeightY,dirty=scene.isDirty};

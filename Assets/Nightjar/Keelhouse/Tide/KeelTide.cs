@@ -52,6 +52,15 @@ namespace Nightjar {
         float floor=-12f+Mathf.Max(0f,Mathf.Max((274f-p.z)*(11.5f/44f),(p.z-470f)*(14f/58f)));
         return p.y>=floor-.55f && p.y<floor+4.39f;
     }
+    // The dry trench removes the surface from the index, but the channel
+    // below its foundation is still connected to the sea on both sides.
+    public float WaterLevel(Vector3 p){
+        if(InDryGallery(p))return -999f;
+        float plane=Surface(p.x,p.z);
+        // The viewing window bows out to Z 3219.6 in the centre.
+        if(plane<-100f && p.y< -10f && p.x>=466f && p.x<=594f && p.z>=3206f && p.z<=3220f)return -.608f;
+        return plane;
+    }
     public override void InputMoveHorizontal(float value,UdonInputEventArgs args){across=value;}
     public override void InputMoveVertical(float value,UdonInputEventArgs args){along=value;}
     public override void InputJump(bool value,UdonInputEventArgs args){if(value&&swimming)hop=true;}
@@ -71,8 +80,8 @@ namespace Nightjar {
             if(swimming)Release();return;
         }
         Vector3 feet=p.GetPosition();
-        if(feet.y>-.56f||feet.y< -25.9f||InDryGallery(feet)){if(swimming)Release();return;}
-        level=Surface(feet.x,feet.z);
+        if(feet.y>-.56f||feet.y< -105.9f){if(swimming)Release();return;}
+        level=WaterLevel(feet);
         float depth=level-feet.y;
         if(depth<.18f){if(swimming)Release();return;}
         var head=p.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
@@ -127,10 +136,10 @@ namespace Nightjar {
             heldDepth=Mathf.Max(target,depth);
         }
         if(submerged){
-            // The small Trials basin sits above a shallower respawn plane.
-            // Keep a safety margin in both it and the full Sound.
+            // Shelf bottom -93.11, main respawn -106. The small Trials
+            // basin retains its original -9 respawn and shorter dive.
             Vector4 pool=boundsXZ[0];
-            float limit=Mathf.Min(pool.z-pool.x,pool.w-pool.y)<100f?6f:21f;
+            float limit=Mathf.Min(pool.z-pool.x,pool.w-pool.y)<100f?6f:96f;
             heldDepth=Mathf.Clamp(heldDepth-vertical*2.25f*dt,target,limit);
             // Resist winding up a large command against the bed or a roof.
             heldDepth=Mathf.Clamp(heldDepth,depth-.52f,depth+.52f);

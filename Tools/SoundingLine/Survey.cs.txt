@@ -1,0 +1,26 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/SoundingLine/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var wash=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelWash>()).Single();
+var desc=roots.SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var floor=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(g=>g.name=="Skein 01 Silt shelf");
+if(wash.sea!=tide ||!floor.enabled)return "Bindings";
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Tide.bin"))){
+ w.Write(tide.face.Length);w.Write(tide.cornerA.Length);
+ for(int j=0;j<tide.face.Length;j++){
+ var a=tide.boundsXZ[j];w.Write(a.x);w.Write(a.y);w.Write(a.z);w.Write(a.w);w.Write(tide.face[j]);w.Write(tide.nextNode[j]);
+ }
+ foreach(var t in new[]{tide.cornerA,tide.cornerB,tide.cornerC})foreach(var q in t){w.Write(q.x);w.Write(q.y);w.Write(q.z);}
+}
+var at=new List<string>();
+foreach(var p in new[]{new Vector3(513.5f,20,3855),new Vector3(513.5f,20,3896),new Vector3(530,20,3861),new Vector3(519,20,3908),new Vector3(530,20,3944),new Vector3(500,20,3584)}){
+ var hits=Physics.RaycastAll(p,Vector3.down,142,-1,QueryTriggerInteraction.Ignore);
+ at.Add(p.ToString()+" "+tide.Surface(p.x,p.z)+" "+string.Join(" / ",hits.OrderBy(h=>h.distance).Select(h=>h.collider.name+" "+h.point.y)));
+}
+System.IO.File.WriteAllLines(outdir+"Stacks.txt",at);
+return new{desc.RespawnHeightY,bed=floor.bounds.ToString(),n=tide.face.Length,levels=tide.cornerA.GroupBy(p=>p.y).Select(g=>new{g.Key,n=g.Count()}).Take(9).ToArray(),start=at[1],hub=at[0],scene.isDirty};

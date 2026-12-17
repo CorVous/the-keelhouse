@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The sounding line · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ececdb;background:#082029;font:16px/1.55 system-ui}main{width:min(1110px,94vw);margin:auto;padding:24px 0}header,.bar,.actions,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}header,footer{color:#add4c9;letter-spacing:.12em;border-bottom:1px solid #427578;font-size:12px;padding-bottom:12px}footer{border:0;border-top:1px solid #427578;padding:18px 0;letter-spacing:.02em;font-size:14px}h1{font:normal clamp(38px,6vw,60px) Georgia,serif;margin:15px 0 6px;color:#ffe6b5}h2{font:normal 26px Georgia,serif;margin:10px 0 0}p{margin:.4em 0 1em}button,a{font:inherit;color:inherit}button{background:#103640;padding:7px 15px;cursor:pointer;border:1px solid #477778;border-radius:3px}button:hover,button:focus-visible,button[aria-pressed=true]{background:#efc17d;color:#0c2730}button:disabled{opacity:.35}.actions{justify-content:flex-start}figure{margin:12px 0 4px;position:relative}img{width:100%;display:block;aspect-ratio:16/9;height:auto}figcaption{position:absolute;bottom:8px;left:8px;background:#04191ed9;padding:5px 10px;color:#ffdfa7}svg{width:100%;display:block;overflow:visible}text,figcaption,output{font:14px ui-monospace,monospace}output{color:#ffdfa7}#rail{background:#0c2b35;padding:18px 18px 7px;margin:8px 0 16px}#controls{margin-left:42px;margin-right:2px}input{margin:0;cursor:pointer;width:100%;accent-color:#efc17d}small{color:#9bcaca}.note{max-width:82ch}@media(max-width:640px){button{font-size:14px;padding:7px 10px}#rail{padding:10px}#controls{margin-left:4%}figcaption{font-size:11px}text{font-size:23px}}
+</style>
+<main>
+<header><span>KEELHOUSE &nbsp; / &nbsp; SALT HARP</span><span>DIVING LOG &nbsp; 01</span></header>
+<h1>The sounding line</h1>
+<p class="note">Start beside the north slip. A line of timber posts leads to the grading house, where sixteen pipes return brine to the sea. Dive through the middle to find the feet of the piers.</p>
+<div class="bar"><div class="actions" id="light"><button data-mode="High">High sun</button><button data-mode="Sunset">Sunset</button><button data-mode="Night">Midnight</button></div>
+<div class="actions"><button id="back" aria-label="Previous view">←</button><output id="counter"></output><button id="next" aria-label="Next view">→</button></div></div>
+<figure><img id="shot" width="1280" height="720" alt=""><figcaption id="info"></figcaption></figure>
+<h2 id="name"></h2><p id="desc" aria-live="polite"></p>
+<div id="rail"><svg viewBox="0 0 1000 148" role="img" aria-label="Eye depth over a two-minute dive. The lowest point is about 88 metres.">
+@lines@
+<path d="@plot@" stroke="#78d4cc" stroke-width="3" fill="none"/>
+<g id="stops"></g><line id="mark" y1="5" y2="139" stroke="#efc17d" stroke-width="2"/><circle id="spot" r="7" fill="#ffdfaa"/>
+</svg><div id="controls"><input type="range" id="seek" aria-label="Choose a camera along the dive" min="0" max="122.2" step=".1" value="0"></div>
+<div class="bar"><small>Start at the surface</small><small>Eye depth over time · 2 min 02 s</small></div></div>
+<p class="note">Move the slider to the nearest of twelve Unity views. Camera positions follow a simulated swimmer with a 1.75 m eye height. Each view looks toward a landmark. The line traces the swimmer’s eyes below sea level.</p>
+<p class="note">To descend, look down as you swim forward. Level your gaze to hold depth. Follow the shafts back up, swim north beyond the roof and press Jump once in open water.</p>
+<footer><span>Editor captures and simulated input · VR testing pending</span><a href="Notes.txt">Test notes</a><a href="Times.tsv">All 20 runs</a></footer>
+</main><script>
+const stops=@stops@, $=id=>document.getElementById(id);
+let index=0,mode='High';
+const x=t=>42+956*t/122.2, y=d=>10+1.4*d;
+$('stops').innerHTML=stops.map(([s,t,d])=>'<circle r="4" fill="#c4ece6" cx="'+x(t)+'" cy="'+y(d)+'"/>').join('');
+function render(i){
+ index=Math.max(0,Math.min(i,stops.length-1));
+ const [key,t,d,name,note]=stops[index];
+ $('counter').textContent=(index+1)+' / '+stops.length;
+ $('shot').src=mode+'/'+key+'.jpg';$('shot').alt=name+' · '+mode;
+ $('name').textContent=name;$('desc').textContent=note;
+ $('info').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'    /    '+(d>0?d.toFixed(1)+' m below sea level':'Surface');
+ $('seek').value=t;$('back').disabled=index===0;$('next').disabled=index===stops.length-1;
+ $('spot').setAttribute('cx',x(t));$('spot').setAttribute('cy',y(d));
+ for(let k of ['x1','x2'])$('mark').setAttribute(k,x(t));
+ for(const b of $('light').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+}
+for(const b of $('light').children)b.onclick=()=>{mode=b.dataset.mode;render(index)};
+$('back').onclick=()=>render(index-1);$('next').onclick=()=>render(index+1);
+$('seek').oninput=e=>{let t=+e.target.value;render(stops.reduce((a,s,i)=>Math.abs(t-s[1])<Math.abs(t-stops[a][1])?i:a,0))};
+document.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();render(index+(e.key==='ArrowLeft'?-1:1))}};
+render(0);
+</script></html>

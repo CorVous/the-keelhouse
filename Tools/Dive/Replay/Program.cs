@@ -38,8 +38,8 @@ foreach(bool small in new[]{false,true}){
  Check(MathF.Abs(Depth()-rest)<.015f,"level cruise");
  Go(1,0,0);Check(MathF.Abs(Depth()-rest)<.015f,"hold");
  Go(1.4f,40);Check(Depth()<rest-1.3f,"rise");
- Go(12,-89);Check(MathF.Abs(Depth()-(small?6:21))<.11f,"lower limit");
- w.InputJump(true,default);Go(10,-89);
+ Go(small?12:48,-89);Check(MathF.Abs(Depth()-(small?6:96))<.11f,"lower limit");
+ w.InputJump(true,default);Go(small?10:46,-89);
  Check(MathF.Abs(Depth()-target)<.11f&&w.swimming,"return");
  Go(.5f,0,0);
  w.InputJump(true,default);tick();Check(!w.swimming&&p.vel.y>3.9f,"surface exit");
@@ -54,3 +54,4 @@ foreach(bool small in new[]{false,true}){
  cases++;
 }
 Console.WriteLine($"{cases} swim replays passed, 5 rates, 4 heights, 2 basins");
+if(args.Length==2 && args[0]=="--route")Route.Run(args[1]);

@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/SoundingLine/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var tide=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var wash=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelWash>()).Single();
+var desc=roots.SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var floor=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Single(g=>g.name=="Skein 01 Silt shelf");
+if(wash.sea!=tide ||!floor.enabled)return "Bindings";
+
+var cs=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&c.bounds.min.y<=-20&&c.bounds.max.y>=-108&&(c.isTrigger||c.bounds.size.x>500)).Select(c=>c.name+" "+c.bounds+" "+c.isTrigger).ToArray();
+System.IO.File.WriteAllLines(outdir+"Shapes.txt",cs);
+var a=new List<string>();
+foreach(int z in new[]{3170,3200,3211,3240,3260,3861,3896,3908}){
+ for(int x=450;x<=610;x+=10){
+ var p=new Vector3(x,20,z);
+ var hits=Physics.RaycastAll(p,Vector3.down,150,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).ToArray();
+ a.Add(string.Join("\t",x,z,tide.Surface(x,z),string.Join("|",hits.Take(8).Select(h=>h.collider.name+" "+h.point.y))));
+ }}
+System.IO.File.WriteAllLines(outdir+"Dock.tsv",a);
+return new{triggers=cs.Count(s=>s.EndsWith("True")),n=cs.Length,sample=cs.Take(3).ToArray(),min=wash.swell.minDistance,max=wash.swell.maxDistance};
