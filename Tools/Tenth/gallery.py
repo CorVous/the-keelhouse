@@ -19,6 +19,7 @@ for k in sorted(after,key=lambda k:stat.median(after[k]),reverse=True):
  rows.append(row)
  for target,src in [('Earlier',out/('Second/A'+k+'.jpg')),('Current',out/('Profile/'+k+'.jpg'))]:
   shutil.copyfile(src,p/(target+k+'.jpg'))
+shutil.copyfile(base/'BuildModel.tsv',p/'BuildModel.tsv')
 table='View\tEarlierMs\tCurrentMs\tWorstBlockMs\tUnderOrAt10Of6\n'+''.join('\t'.join(map(str,r))+'\n'for r in rows)
 (p/'Route.tsv').write_text(table,encoding='utf8',newline='\n')
 shutil.copyfile(p/'Route.tsv',base/'Comparison.tsv')
@@ -38,6 +39,7 @@ html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewpor
 <label>Current <input aria-label="Reveal current view" id="split" type="range" min="0" max="100" value="50"> Earlier</label>
 <p>Pick a view and drag the slider. Check the planting at Rain, the suspended gardens at Fleece and the distant outline at Harp. The earlier image predates both geometry passes. Water and foliage can vary between captures.</p>
 <p>Unity editor camera on an RTX 3060 Laptop GPU at 1920 × 1080, 4× MSAA and an 18 km far plane. One small readback at the end of each ten-render block waits for the graphics card. Earlier results use four blocks and current results use six from a separate run. The slowest block is an average, so individual frames may take longer. These tests exclude headset stereo, avatars and gameplay.</p>
+<p>The current column measures the editor before build-time batching. A <a href="BuildModel.tsv">separate batching simulation</a> used copies of 1,370 fixed renderers. Salt Harp measured 10.85 ms and Lark 9.23 ms in that run. Actual client timings remain unverified.</p>
 <p><a href="Route.tsv">Results</a> &nbsp; <a href="EarlyBlocks.tsv">Earlier samples</a> &nbsp; <a href="CurrentBlocks.tsv">Current samples</a></p>
 </article><aside id="list"><div class="labels"><span>View</span><span>Earlier</span><span>Current</span><span>Slowest</span></div></aside></main>
 <script>
@@ -58,5 +60,5 @@ with zipfile.ZipFile(p/'Frame budget.zip','w',compression=zipfile.ZIP_DEFLATED) 
  for f in sorted(p.iterdir()):
   if f.suffix in ('.html','.tsv','.jpg'):archive.write(f,f.name)
 with zipfile.ZipFile(p/'Frame budget.zip') as archive:
- assert len(archive.namelist())==54 and archive.testzip() is None
+ assert len(archive.namelist())==55 and archive.testzip() is None
 print('Zip bytes',(p/'Frame budget.zip').stat().st_size)

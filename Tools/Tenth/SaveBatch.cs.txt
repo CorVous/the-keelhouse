@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var lines=System.IO.File.ReadAllLines(outdir+"JoinedList.tsv").Select(t=>t.Split('\t')).ToArray();
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Sight/Before.unity")))return "Scene changed";
+var singles=renderers.GroupBy(r=>r.GetComponent<MeshFilter>().sharedMesh).Where(g=>g.Count()==1).Select(g=>g.Key).ToHashSet();
+var active=renderers.Where(r=>r.sharedMaterials.Length==1&&r.sharedMaterial&&r.sharedMaterial.renderQueue==2000).ToDictionary(r=>GlobalObjectId.GetGlobalObjectIdSlow(r.gameObject).targetObjectId.ToString());
+var last=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).SelectMany(g=>g.GetLODs().Last().renderers).ToHashSet();
+var ok=new List<GameObject>();int total=0;
+foreach(var row in lines){
+ if(!active.TryGetValue(row[0],out var r)||r.name!=row[3]||r.sharedMaterial.name!=row[1]||row[2]!="True"||!last.Contains(r)||r.forceRenderingOff||r.HasPropertyBlock()||!singles.Contains(r.GetComponent<MeshFilter>().sharedMesh)||r.isPartOfStaticBatch||r.GetComponentsInParent<Component>(true).Any(c=>c is Animator||c is Animation||c is MonoBehaviour)||PrefabUtility.IsPartOfPrefabInstance(r)||GameObjectUtility.GetStaticEditorFlags(r.gameObject)!=0)return "Mismatch "+row[0];
+ total+=r.GetComponent<MeshFilter>().sharedMesh.vertexCount;ok.Add(r.gameObject);
+}
+if(ok.Count!=1370||ok.Distinct().Count()!=1370||total>1450000)return new{ok.Count,total};
+Undo.IncrementCurrentGroup();
+Undo.RegisterCompleteObjectUndo(ok.Cast<UnityEngine.Object>().ToArray(),"Batch fixed distant surfaces on build");
+foreach(var part in ok)GameObjectUtility.SetStaticEditorFlags(part,StaticEditorFlags.BatchingStatic);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+var save=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+return new{save,scene.isDirty,total,ok.Count,flag=(int)StaticEditorFlags.BatchingStatic};
