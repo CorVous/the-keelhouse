@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy or modified "+scene.path;
+var roots=scene.GetRootGameObjects();
+var fog=roots.SelectMany(o=>o.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var lamps=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.PointLightVolumeInstance>()).ToArray();
+var sh=Shader.Find("Hidden/VRCLV/PointLightShadowRuntimeBlur");var fs=Shader.Find("RED_SIM/VRCLV Volumetric Fog Froxel Resolve");
+var dir="Tools/Reflections/Output/";
+System.IO.Directory.CreateDirectory(dir);
+var active=roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>()).Where(r=>r.enabled&&r.sharedMaterials.Any(m=>m&&m.shader==fs)).Select(r=>r.name+" "+r.bounds.center.ToString()+" "+r.bounds.size.ToString()).ToArray();
+var ms=roots.SelectMany(o=>o.GetComponentsInChildren<Transform>()).Where(t=>t.name.IndexOf("Mirror",StringComparison.OrdinalIgnoreCase)>=0).Select(t=>t.name).Distinct().ToArray();
+var infos=lamps.GroupBy(l=>new{l.Shadows,l.AutoUpdateShadowMap,texture=l.ShadowMapTexture!=null,l.RuntimeShadowSphericalBlur,l.RuntimeShadowBlurSamplePreset}).Select(q=>new{q.Key,count=q.Count()});
+var stats=new{unity=Application.unityVersion,gpu=SystemInfo.graphicsDeviceType.ToString(),lampGroups=infos,geometry=active,mirrors=ms.Take(12).ToArray(),fog.VRChatMirror,targets=fog.Mirrors?.Length,fog.enabled,cloud=fog.FroxelTexture?.name,blur=sh&&sh.isSupported,resolve=fs&&fs.isSupported};
+System.IO.File.WriteAllText(dir+"Scene.json",Newtonsoft.Json.JsonConvert.SerializeObject(stats,Newtonsoft.Json.Formatting.Indented));
+return stats;

@@ -46,7 +46,19 @@ async function verify(){
  const images=new Set();
  for(const m of [c.high,c.night]){m.onclick();for(let i=0;i<19;i++){for(const k of [c.before,c.after]){assert.ok(fs.existsSync(dir+'/Rain/'+k.src));images.add(k.src)}c.next.onclick()}}
  assert.equal(images.size,76);
+ ;[c,run]=open('/Fog');
+ const frames=new Set();
+ assert.equal(c.sites.children.length,5);
+ for(const site of c.sites.children){
+  site.onclick();
+  for(const btn of [c.Left,c.Right,c.Reflect]){
+   btn.onclick();c.off.onclick();c.on.onclick();c.slide.value=60;c.slide.oninput();
+   assert.equal(c.now.style.clipPath,'inset(0 40% 0 0)');
+   for(const k of [c.old,c.now]){assert.ok(fs.existsSync(dir+'/Fog/'+k.src));frames.add(k.src)}
+  }
+ }
+ assert.equal(frames.size,30);
  ;[c,run]=open('','',true);run("panels[0].buttons[1].onclick()");assert.match(c.save.textContent,/Save notes/);c.export.onclick();assert.match(await blob.text(),/Revisit/);
- console.log('Passed 566 route directions, all guide links to the atlas, 8 sky views, 76 Rain views, local notes, text export and storage-denied fallback.');
+ console.log('Passed 566 route directions, all guide links to the atlas, 8 sky views, 76 Rain views, 30 fog frames, local notes, text export and storage-denied fallback.');
 }
 verify().catch(e=>{console.error(e);process.exitCode=1});

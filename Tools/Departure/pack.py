@@ -17,6 +17,9 @@ def copy(src,rel):
 def write(path,s):
  (dest/path).write_text(s,encoding='utf8')
 data=atlas(root,dest/'Atlas')
+sys.path.insert(0,str(base.parent))
+from Reflections.verify import write_gallery
+write_gallery(dest/'Fog')
 for sub,folder in [('Ferry Trials','Ferry'),('By the bend','Rain'),('Three moons','Sky')]:
  with zipfile.ZipFile(root/sub/(sub+'.zip'))as z:
   assert z.testzip()is None
@@ -77,7 +80,7 @@ else:
  assert 'Active light probe count 25371' in report and 'RED_SIM managers 1' in report
  water=(out/'Water.tsv').read_text(encoding='utf-8-sig').splitlines()
  assert len(water)==56 and all(row.split('\t')[1]=='Mochie/Water' for row in water)
- info+=['','What to check in VR','The build log has six Unity bridge timeouts, three RED_SIM mirror and fog ray warnings and four point shadow filter warnings. Compare views in each eye and in a mirror. Look for missing fog, hard edges or shadow flicker near lamps.',
+ info+=['','What to check in VR','The build log has six Unity bridge timeouts, three RED_SIM mirror and fog ray warnings and four point shadow filter warnings. Compare the views in each eye. See Fog/Index.html for the reflected view test. The additional mirror volume and runtime point light shadows were disabled in the scene.',
  'The SDK reported both new gravel meshes. Unity reopened a single Keelhouse scene in the world bundle. The editor scene retained 25,371 active probes, one RED_SIM manager and 56 full desktop Mochie/Water materials.']
  vrcw=Path(next(t for t in report.splitlines()if t.endswith('.vrcw')))
  digest=hashlib.sha256()
@@ -104,11 +107,13 @@ for k,group,title,desc,url,link,idx in stops:
 assert len(stops)==len(set(r[0]for r in stops))==10
 assert len(list((dest/'Sky').glob('*.jpg')))==8
 if not preview:
- archive=dest/'First crossing.zip'
+ archive=dest/'First crossing.pending'
  with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED)as z:
   for f in sorted(dest.rglob('*')):
-   if f.is_file()and f.suffix in ['.html','.txt','.md','.jpg','.tsv']:z.write(f,f.relative_to(dest))
+   if f.is_file()and f.suffix in ['.html','.txt','.md','.jpg','.png','.tsv']:z.write(f,f.relative_to(dest))
  with zipfile.ZipFile(archive)as z:
   assert z.testzip()is None and all(z.read(f)==(dest/f).read_bytes() for f in z.namelist())
+  assert sum(f.endswith('.png') for f in z.namelist())==30
   print(len(z.namelist()),'verified files',archive.stat().st_size,'bytes')
+ archive.replace(dest/'First crossing.zip')
 print('Kit prepared',size,'MB build')

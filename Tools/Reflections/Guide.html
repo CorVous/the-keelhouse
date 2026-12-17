@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog and reflections · The Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{background:#10292c;color:#fff1d4;width:min(1080px,94%);margin:auto;padding:18px 0 36px;font:16px/1.5 system-ui}h1{font:normal clamp(38px,6vw,60px) Georgia;margin:12px 0 8px}nav,header,footer{display:flex;flex-wrap:wrap;gap:7px;align-items:center}header,footer{justify-content:space-between}header{border-top:4px solid #eea368;padding-top:14px}footer{border-top:1px solid #659993;padding-top:12px}a{color:#ffd5a1}small{letter-spacing:.12em;color:#a5d4c8}p{color:#d2e6df;max-width:84ch}button{background:#193d40;border:1px solid #679b98;color:inherit;font:inherit;padding:5px 13px;cursor:pointer;border-radius:4px}button[aria-pressed=true]{background:#afe3d6;color:#10292c}button:focus-visible{outline:3px solid orange}figure{margin:14px 0 6px;position:relative;width:100%}img{display:block;width:100%;height:auto}#now,#line{position:absolute;left:0;top:0}#line{height:100%;width:2px;background:#ffc987}input{width:100%;accent-color:#eea368}#stats{color:#c6eee3}nav{margin-bottom:10px}#off{margin-left:auto}@media(max-width:680px){#off{margin-left:0}button{padding:5px 9px}}
+</style>
+<header><a href="../Index.html">← Test walks</a><small>KEELHOUSE &nbsp; / &nbsp; UNITY · D3D11</small></header>
+<h1>Fog and reflections</h1>
+<p>Drag the divider to reveal the fog layer. At the slings, follow the light from the blue lens onto the underside of the shell. At Rain Comb, look along the far bank.</p>
+<nav id="sites" aria-label="Camera location"></nav>
+<nav aria-label="View and effect"><button id="Left">Left</button><button id="Right">Right</button><button id="Reflect">Reflected</button><button id="off">Fog off</button><button id="on">Fog on</button></nav>
+<figure><img id="old" alt="View without volumetric fog" width="1200" height="900"><img id="now" alt="View with the fog renderer enabled" width="1200" height="900"><span id="line"></span></figure>
+<input type="range" id="slide" aria-label="Reveal fog" value="100">
+<p id="stats" aria-live="polite"></p>
+<p>Left and right are separate camera renders 64 mm apart. The reflected camera reverses the view matrix. Keelhouse has no active world mirror and the separate mirror fog volume is disabled. The reflection test should show almost no change when the fog renderer is switched on.</p>
+<p>These comparisons measure average RGB changes in the editor. They cannot rule out local differences in a headset or predict the behaviour of a personal mirror.</p>
+<footer><a href="Notes.md">Method and limits</a><a href="Delta.tsv">Pixel measurements</a><a href="Views.tsv">Camera positions</a></footer>
+<script>
+const rows=@data@,names=['Hanging shells','White Forest','Seed','Rain Comb','Salt Harp'],types=['Left','Right','Reflect'],get=k=>document.getElementById(k);
+let i=0,j=0;
+function reveal(v){
+ get('slide').value=v;get('now').style.clipPath='inset(0 '+(100-v)+'% 0 0)';get('line').style.left=v+'%';
+ get('off').setAttribute('aria-pressed',String(v===0));get('on').setAttribute('aria-pressed',String(v===100));
+}
+function draw(){
+ const key=rows[i][0]+'-'+types[j];
+ get('old').src=key+'-Off.png';get('now').src=key+'-On.png';
+ types.forEach((k,n)=>get(k).setAttribute('aria-pressed',String(n===j)));
+ Array.from(get('sites').children).forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+ get('stats').textContent=names[i]+' · '+types[j]+' · Mean change of '+rows[i][j+1].toFixed(5)+' on a 0–255 scale';
+}
+names.forEach((label,n)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{i=n;draw()};get('sites').appendChild(b)});
+types.forEach((k,n)=>get(k).onclick=()=>{j=n;draw()});
+get('slide').oninput=()=>reveal(+get('slide').value);
+get('off').onclick=()=>reveal(0);get('on').onclick=()=>reveal(100);
+draw();reveal(100);
+</script></html>

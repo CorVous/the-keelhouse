@@ -1,0 +1,57 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy or modified "+scene.path;
+var roots=scene.GetRootGameObjects();
+var fog=roots.SelectMany(o=>o.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var lamps=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.PointLightVolumeInstance>()).ToArray();
+var sh=Shader.Find("Hidden/VRCLV/PointLightShadowRuntimeBlur");var fs=Shader.Find("RED_SIM/VRCLV Volumetric Fog Froxel Resolve");
+var dir="Tools/Reflections/Output/";
+System.IO.Directory.CreateDirectory(dir);
+var shot=Resources.Load<RenderTexture>("ThumbnailCapture");
+if(!shot||shot.width!=1200||shot.height!=900||Camera.allCameras.Any(c=>c.targetTexture==shot))return "Thumbnail busy";
+var rr=roots.SelectMany(g=>g.GetComponentsInChildren<Renderer>()).Single(r=>r.enabled&&r.sharedMaterials.Any(m=>m&&m.shader==fs));if(rr.forceRenderingOff)return "Hidden";
+var before=RenderTexture.active;var prior=GL.invertCulling;bool created=shot.IsCreated();
+var backup=created?RenderTexture.GetTemporary(shot.descriptor):null;
+if(created)Graphics.CopyTexture(shot,backup);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Resolve test",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.stereoTargetEye=StereoTargetEyeMask.None;
+cam.cameraType=CameraType.Game;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.05f;cam.farClipPlane=18000;cam.allowHDR=true;cam.useOcclusionCulling=false;
+cam.depthTextureMode=DepthTextureMode.Depth;cam.targetTexture=shot;cam.aspect=4f/3f;
+var tex=new Texture2D(shot.width,shot.height,TextureFormat.RGB24,false);
+var states=new List<string>();
+var scenes=System.IO.File.ReadAllLines("Tools/Reflections/Views.tsv").Where(x=>x.Length>2).Select(x=>x.Split('\t')).Take(@n@).ToArray();
+var mirrors=roots.SelectMany(o=>o.GetComponentsInChildren<VRC.SDKBase.VRC_MirrorReflection>()).Where(r=>r.enabled).Select(r=>r.name).ToArray();
+var snap=new List<string>();
+Camera.CameraCallback inspect=(c)=>{
+ if(c!=cam)return;
+ var v=fog.RenderMaterial.GetVector("_VRCLVFogFroxelCameraRight");
+ var w=fog.RenderMaterial.GetVector("_VRCLVFogFroxelCameraUp");
+ var y=fog.RenderMaterial.GetVector("_VRCLVFogFroxelCameraForward");
+ snap.Add(string.Join("\t",cam.worldToCameraMatrix.determinant,new Vector3(v.w,w.w,y.w).ToString("F3"),cam.transform.position.ToString("F3"),fog.RenderMaterial.GetFloat("_VRCLVFogMirrorFroxelActive")));
+};
+Camera.onPreRender+=inspect;
+try{
+ foreach(var a in scenes){
+  Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  host.transform.position=V(1);host.transform.LookAt(V(4));cam.fieldOfView=float.Parse(a[7]);
+  foreach(string pass in new[]{"Left","Right","Reflect"}){
+   var mirror=pass=="Reflect";var point=V(1)+host.transform.right*(pass=="Left"?-.032f:pass=="Right"?.032f:0f);
+   host.transform.position=point;cam.ResetWorldToCameraMatrix();GL.invertCulling=prior;
+   if(mirror){cam.worldToCameraMatrix=Matrix4x4.Scale(new Vector3(-1,1,1))*cam.worldToCameraMatrix;GL.invertCulling=!prior;}
+   foreach(var on in new[]{false,true}){
+    var key=a[0]+"-"+pass+"-"+(on?"On":"Off");rr.forceRenderingOff=!on;
+    snap.Clear();cam.Render();
+    RenderTexture.active=shot;
+    tex.ReadPixels(new Rect(0,0,shot.width,shot.height),0,0,false);tex.Apply();
+    System.IO.File.WriteAllBytes(dir+key+".png",ImageConversion.EncodeToPNG(tex));
+    states.Add(key+"\t"+string.Join(" | ",snap));
+   }
+  }
+ }
+}finally{
+ Camera.onPreRender-=inspect;GL.invertCulling=prior;rr.forceRenderingOff=false;cam.targetTexture=null;
+ RenderTexture.active=before;
+ if(created){Graphics.CopyTexture(backup,shot);RenderTexture.ReleaseTemporary(backup);}else shot.Release();
+ UnityEngine.Object.DestroyImmediate(tex);UnityEngine.Object.DestroyImmediate(host);
+}
+System.IO.File.WriteAllLines(dir+"Views.tsv",states);
+return new{scene.isDirty,mirrors,count=states.Count,first=states.First(),last=states.Last()};
