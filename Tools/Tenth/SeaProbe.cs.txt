@@ -1,0 +1,92 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Traverse.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var activeUndo=Undo.GetCurrentGroup();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ var start=host.transform.rotation;
+ for(int i=0;i<n;i++){
+  host.transform.rotation=Quaternion.AngleAxis((i-(n-1)*.5f)*2f,Vector3.up)*start;
+  cam.Render();
+ }
+ host.transform.rotation=start;
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+
+var mgr=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>(true)).Single(r=>r.enabled&&r.gameObject.activeInHierarchy);
+var flag=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+var cluster=(Action<Camera>)Delegate.CreateDelegate(typeof(Action<Camera>),mgr,mgr.GetType().GetMethod("UpdateClusteringFromCamera",flag));
+var release=(Action)Delegate.CreateDelegate(typeof(Action),mgr,mgr.GetType().GetMethod("ReleaseClusteringPreview",flag));
+float den=mgr.FroxelDensity;int slices=mgr.FroxelSlices;bool useGrid=true;int built=0,reverted=0;var lightPrior=Shader.GetGlobalFloat("_UdonClusteringEnabled");
+Camera.CameraCallback activate=(source)=>{
+ if(source!=cam||!useGrid)return;
+ cluster(source);
+ if(Shader.GetGlobalFloat("_UdonClusteringEnabled")>.5f)built++;else reverted++;
+};
+
+var seas=renderers.Where(r=>r.sharedMaterial&&r.sharedMaterial.shader.name=="Mochie/Water (Keelhouse sea)").ToArray();
+var proxies=new List<GameObject>();var clones=new List<Material>();
+bool temporary=false; Camera.onPreCull+=activate;
+try{
+ foreach(var r in seas){
+  if(r.forceRenderingOff||r.HasPropertyBlock()||r.sharedMaterials.Any(m=>!m||m.shader.name!=r.sharedMaterial.shader.name||m.renderQueue!=2000))throw new Exception("Check ocean first");
+  var go=EditorUtility.CreateGameObjectWithHideFlags("Render test",HideFlags.HideAndDontSave);
+  proxies.Add(go);
+  go.layer=r.gameObject.layer;go.transform.position=r.transform.position;go.transform.rotation=r.transform.rotation;go.transform.localScale=r.transform.lossyScale;
+  if(go.transform.localToWorldMatrix!=r.transform.localToWorldMatrix)throw new Exception("Scale mismatch");
+  go.AddComponent<MeshFilter>().sharedMesh=r.GetComponent<MeshFilter>().sharedMesh;
+  var copy=go.AddComponent<MeshRenderer>();
+  copy.sharedMaterials=r.sharedMaterials.Select(m=>{
+   var trialMat=new Material(m){hideFlags=HideFlags.HideAndDontSave};clones.Add(trialMat);return trialMat;
+  }).ToArray();copy.lightProbeUsage=r.lightProbeUsage;copy.reflectionProbeUsage=r.reflectionProbeUsage;copy.receiveShadows=r.receiveShadows;copy.shadowCastingMode=r.shadowCastingMode;
+ }
+ if(seas.Length==0)throw new Exception("Missing sea");
+ temporary=true;foreach(var r in seas)r.forceRenderingOff=true;
+ void switchQ(string k){
+  foreach(var m in clones)m.renderQueue=k=="Early"?1900:k=="Late"?2490:2000;
+ }
+ var modes=new[]{"Authored","Late","Early"};
+
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ var paths=new[]{"Right","Harp","WatchSea","Rail2_1","Pier"};
+ for(int run=0;run<2;run++)foreach(var key in run==0?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);
+  for(int i=-1;i<4;i++)foreach(var k in ((i+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+   switchQ(k);
+   if(i<0){for(int j=0;j<5;j++)cam.Render();sync();continue;}
+   bench(key,k,6*run+i,12);
+  }
+  System.IO.File.WriteAllLines(outdir+"SeaProbe.tsv",results);
+ }
+
+}finally{
+ if(temporary)foreach(var r in seas)r.forceRenderingOff=false;
+ foreach(var go in proxies)UnityEngine.Object.DestroyImmediate(go);
+ foreach(var m in clones)UnityEngine.Object.DestroyImmediate(m);
+ Camera.onPreCull-=activate;
+ if(lightPrior<.5f)release();
+ else if(SceneView.lastActiveSceneView&&SceneView.lastActiveSceneView.camera)cluster(SceneView.lastActiveSceneView.camera);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,activeUndo,after=Undo.GetCurrentGroup(),built,reverted,mgr.Clustering,seas=seas.Length,materials=clones.Count,results=results.Count};
