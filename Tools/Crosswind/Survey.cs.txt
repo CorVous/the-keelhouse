@@ -1,0 +1,10 @@
+var views=System.IO.File.ReadAllLines("Tools/Crosswind/Views.tsv").Select(x=>x.Split('\t')).Select(s=>new Vector3(float.Parse(s[4]),float.Parse(s[5]),float.Parse(s[6]))).ToArray();
+var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&q.TryGetComponent(out MeshRenderer r)&&views.Any(p=>r.bounds.SqrDistance(p)<49)&&r.bounds.size.magnitude<950).ToDictionary(q=>GlobalObjectId.GetGlobalObjectIdSlow(q).targetObjectId.ToString());
+var lines=new List<string>();
+foreach(var kv in filters){
+ var q=kv.Value;var m=q.sharedMesh;var r=q.GetComponent<MeshRenderer>();var l=q.GetComponentInParent<LODGroup>();
+ lines.Add(string.Join("\t",kv.Key,q.name,m.name,r.bounds.center.ToString("F2"),r.bounds.size.ToString("F2"),l?l.name:"-",m.vertexCount,q.transform.localToWorldMatrix==Matrix4x4.identity,string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+"/"+a.dimension)),AssetDatabase.GetAssetPath(m),string.Join(",",q.GetComponents<Component>().Select(a=>a?a.GetType().Name:"?")),q.transform.position.ToString("F2"),string.Join(",",r.sharedMaterials.Select(a=>a?a.name:"?"))));
+}
+System.IO.File.WriteAllLines(outdir+"Filters.tsv",lines);
+var hits=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger&&views.Any(p=>c.bounds.SqrDistance(p)<36)).Select(c=>string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(c).targetObjectId,c.name,c.GetType().Name,c.bounds.center.ToString("F2"),c.bounds.size.ToString("F2"))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Collision.tsv",hits);

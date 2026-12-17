@@ -1,0 +1,123 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crosswind/Output/";System.IO.Directory.CreateDirectory(outdir);
+var phase="@phase@";bool saved=phase=="Saved",old=phase=="Old";
+if(scene.isDirty&&!saved)return "pending";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Crosswind.asset";
+if(!saved&&System.IO.File.Exists(asset))return "Asset exists";
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.name=="The fork"||q.name=="The fork at distance").OrderBy(q=>q.name.Length).ToArray();
+if(fs.Length!=2||fs[0].transform.position!=new Vector3(1472,25.035f,774)||fs.Any(f=>f.transform.localToWorldMatrix!=fs[0].transform.localToWorldMatrix))return "Moved";
+var col=fs[0].GetComponent<MeshCollider>();
+var before=new[]{fs[0].sharedMesh,fs[1].sharedMesh,col.sharedMesh};
+var extras=new[]{"Leaf roof","Leaf roof at distance","Head 1","Head 1 at distance"}.Select(name=>roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Single(q=>q.name==name&&q.transform.position.x>1469&&q.transform.position.x<1475&&q.transform.position.z>765&&q.transform.position.z<781)).ToArray();
+var roofCol=extras[0].GetComponent<MeshCollider>();var source=before.Concat(extras.Select(f=>f.sharedMesh)).Concat(new[]{roofCol.sharedMesh}).ToArray();
+var ids=new[]{2020340104,2020350093,2020340124,2020350113};
+for(int i=0;i<4;i++)if((long)GlobalObjectId.GetGlobalObjectIdSlow(extras[i]).targetObjectId!=ids[i])return "Moved extras";
+var mods=new Mesh[8];
+var nv=new[]{6604,3296,130};var nt=new[]{3132,1594,156};
+bool done=false;
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lightList=manager.PointLightVolumeInstances.ToArray();
+if(lightList.Length!=(saved?72:69))return "Registry count "+lightList.Length;
+
+Action<Mesh[]> fit=meshes=>{
+ fs[0].sharedMesh=meshes[0];fs[1].sharedMesh=meshes[1];
+ roofCol.sharedMesh=meshes[7];col.sharedMesh=meshes[2];for(int j=3;j<7;j++)extras[j-3].sharedMesh=meshes[j];Physics.SyncTransforms();
+};
+try{
+ for(int j=0;j<3;j++){
+  var src=before[j];
+  if(!saved&&(src.vertexCount!=nv[j]||src.triangles.Length!=nt[j]*3))return "Check source";
+  var v=src.vertices.Take(nv[j]).ToList();var n=src.normals.Take(nv[j]).ToList();var c=src.colors32.Take(nv[j]).ToList();var t=src.triangles.Take(nt[j]*3).ToList();
+  using(var stream=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+j+".dat"))){
+   int count=stream.ReadInt32(),ni=stream.ReadInt32();
+   for(int k=0;k<count;k++){
+    v.Add(new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle()));
+    n.Add(new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle()));
+    c.Add(new Color32(stream.ReadByte(),stream.ReadByte(),stream.ReadByte(),stream.ReadByte()));
+   }
+   for(int k=0;k<ni;k++)t.Add(nv[j]+stream.ReadInt32());
+   if(stream.BaseStream.Position!=stream.BaseStream.Length)return "Extension";
+  }
+  if(saved){
+   if(AssetDatabase.GetAssetPath(src)!=asset||!v.SequenceEqual(src.vertices)||!t.SequenceEqual(src.triangles)||j<2&&(!n.SequenceEqual(src.normals)||!c.SequenceEqual(src.colors32)))return "mismatch "+j;
+  }else{
+   var m=new Mesh{name=new[]{"Crosswind","Register at distance","Gauge rack guard"}[j]};mods[j]=m;
+   m.SetVertices(v);
+   if(j<2){if(n.Count!=v.Count||c.Count!=v.Count)return "Attributes";m.SetNormals(n);m.SetColors(c);}
+   m.SetTriangles(t,0);m.RecalculateBounds();
+  }
+ }
+  for(int j=3;j<8;j++){
+   var f=extras[j==7?0:j-3];var mesh=source[j];
+   var key=outdir+"Source"+j+".txt";
+   if(!saved){
+    if(!System.IO.File.Exists(key))System.IO.File.WriteAllText(key,GlobalObjectId.GetGlobalObjectIdSlow(mesh).ToString());
+   }else{
+    if(!GlobalObjectId.TryParse(System.IO.File.ReadAllText(key),out var objId))return "invalid asset key";
+    mesh=GlobalObjectId.GlobalObjectIdentifierToObjectSlow(objId) as Mesh;
+   }
+   if(mesh.vertexCount!=new[]{3778,2406,9931,3123,140}[j-3])return "source changed";
+   var v=mesh.vertices.ToList();var n=mesh.normals.ToList();var c=mesh.colors32.ToList();var t=mesh.triangles.ToList();
+   if(j==3||j==4)for(int k=0;k<c.Count;k++)if(c[k].Equals(new Color32(255,236,183,255)))c[k]=new Color32(255,236,183,0);
+   if(j<5||j==7){
+    for(int k=0;k<v.Count;k++)if(v[k].y>1.97f)v[k]+=Vector3.up*.43f;
+   }else{
+    foreach(int curbStart in j==5?new[]{480,504}:new[]{384}){
+     int start=v.Count;
+     var tr=t.Where(k=>k>=curbStart&&k<curbStart+24).Select(k=>start+k-curbStart).ToArray();
+     if(tr.Length!=36)throw new Exception("Head curb topology");
+     t.AddRange(tr);
+     var length=new Vector3(.019287f,-7.5f,33.69995f);
+     for(int k=curbStart;k<curbStart+24;k++){
+      float z=f.transform.TransformPoint(v[k]).z;
+      if(z>799){
+       v.Add(v[k]);v[k]+=length*((783.435f-z)/length.z);
+      }else if(z<769)v.Add(v[k]+length*((786.265f-z)/length.z));
+      else throw new Exception("Curb");
+      n.Add(n[k]);c.Add(c[k]);
+     }
+    }
+   }
+   if(saved){
+    var s=source[j];
+    if(AssetDatabase.GetAssetPath(s)!=asset||!v.SequenceEqual(s.vertices)||!t.SequenceEqual(s.triangles)||!n.SequenceEqual(s.normals)||!c.SequenceEqual(s.colors32))return "saved mismatch "+j;
+   }else{
+    var m=new Mesh{name=new[]{"Eave braces","Eave braces far","Bridge curb","Bridge curb far","Leaf roof collision"}[j-3]};mods[j]=m;
+    m.SetVertices(v);if(n.Count==v.Count)m.SetNormals(n);if(c.Count==v.Count)m.SetColors(c);m.SetTriangles(t,0);m.RecalculateBounds();
+   }
+ }
+if(!saved&&!old)fit(mods);
+ var points=new List<Vector3>();
+ foreach(var q in new[]{extras[0],fs[0]}){
+  var bulbs=q.sharedMesh.vertices.Zip(q.sharedMesh.colors32,(v,c)=>(v,c)).Where(k=>k.c.a==0&&k.c.r==255).Select(k=>q.transform.TransformPoint(k.v));
+  foreach(var bulb in bulbs.GroupBy(v=>Mathf.RoundToInt(v.z)).OrderBy(g=>g.Key)){
+   var lampBox=new Bounds(bulb.First(),Vector3.zero);
+   foreach(var v in bulb)lampBox.Encapsulate(v);
+   points.Add(lampBox.center);
+  }
+ }
+ if(!old&&points.Count!=3)return "Lamp count "+points.Count;
+ if(saved){var registered=manager.PointLightVolumeInstances;
+if(registered.Length!=72||registered.Distinct().Count()!=72||registered.Any(l=>!l||!l.IsActive||!l.isActiveAndEnabled||l.LightType!=0||l.LightVolumeManager!=manager||Vector3.Distance(l.transform.position,l.Position)>.001f||l.Intensity<=0))throw new Exception("inactive or mismatched registry");
+var output=new List<string>();
+foreach(var p in points){
+ var l=registered.Single(c=>(c.Position-p).sqrMagnitude<.0001f);
+ int id=points.IndexOf(p);
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l);
+ if(!u||!u.enabled||!u.programSource)throw new Exception("unbound "+l.name);
+ output.Add(string.Join("\t",l.name,l.RegistryOrder,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.SquaredRange));
+}
+System.IO.File.WriteAllLines(outdir+phase+"Point.tsv",output);
+
+
+  }
+ // WALK
+ // VIEW
+ // SAVE
+ return new{phase,scene.isDirty,done,walks=tracks.Count,bad=tracks.Count(k=>k.EndsWith("review"))};
+}finally{
+ if(!saved&&!old&&!done)fit(source);
+ foreach(var m in mods)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

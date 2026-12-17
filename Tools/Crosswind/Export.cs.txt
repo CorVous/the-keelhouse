@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crosswind/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var logs=new List<string>();
+foreach(var f in roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&q.TryGetComponent(out MeshRenderer r)&&r.bounds.SqrDistance(new Vector3(1472,25,775))<196&&r.bounds.size.magnitude<350)){
+ var id=GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId;
+ var col=f.GetComponent<MeshCollider>();
+ foreach(var m in new[]{f.sharedMesh,col?col.sharedMesh:null}){
+  if(!m)continue;
+  var key=m==f.sharedMesh?id.ToString():"c"+id;
+  var v=m.vertices;var c=m.colors32;var t=m.triangles;
+  logs.Add(string.Join("\t",key,f.name,m.name,v.Length,t.Length/3,f.transform.localToWorldMatrix.ToString("F5").Replace("\n"," "),col?GlobalObjectId.GetGlobalObjectIdSlow(col).targetObjectId:0,AssetDatabase.GetAssetPath(m)));
+  using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+   b.Write(v.Length);b.Write(t.Length);
+   for(int i=0;i<v.Length;i++){var p=f.transform.TransformPoint(v[i]);b.Write(p.x);b.Write(p.y);b.Write(p.z);if(c.Length>i){b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}else b.Write(0);}
+   foreach(int j in t)b.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Source.tsv",logs);
+var floor=new List<string>();
+for(int k=0;k<=72;k++)for(int l=0;l<=128;l++){
+ float x=1461+k*.25f,z=760+l*.25f;
+ var all=Physics.RaycastAll(new Vector3(x,32,z),Vector3.down,17,~0,QueryTriggerInteraction.Ignore).OrderByDescending(t=>t.point.y);
+ foreach(var h in all)floor.Add(string.Join("\t",x,z,h.point.y,h.collider.name,h.normal.y));
+}
+System.IO.File.WriteAllLines(outdir+"Ground.tsv",floor);
+return new{logs.Count,n=floor.Count};

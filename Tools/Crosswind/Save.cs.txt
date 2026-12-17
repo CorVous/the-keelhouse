@@ -1,0 +1,55 @@
+if(phase!="Save"||saved||old||tracks.Count!=108||tracks.Any(t=>!t.EndsWith("ok"))||mods.Length!=8||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Preflight";
+foreach(var ext in new[]{"Walk.tsv"})if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Preview"+ext)))return "Compare "+ext;
+fit(source);if(scene.isDirty)return "pending";
+var main=mods[0];
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(main,asset);
+ foreach(var m in mods.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+ foreach(var m in mods)EditorUtility.SetDirty(m);
+ AssetDatabase.SaveAssetIfDirty(main);
+}finally{AssetDatabase.StopAssetEditing();}
+var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(held.Length!=8||mods.Any(m=>!held.Contains(m))||scene.isDirty)return "Asset import";
+Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Fit the rain station and open the lower bridge");
+try{
+ foreach(var f in fs.Concat(extras))Undo.RecordObject(f,"Fit station");
+ Undo.RecordObject(col,"Guard");Undo.RecordObject(roofCol,"Raise roof");
+ fit(mods);
+ void SyncLight(UdonSharp.UdonSharpBehaviour b){
+   UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(b);
+   EditorUtility.SetDirty(b);
+   var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(b);
+   if(!u||!u.programSource)throw new Exception("Light binding");
+   EditorUtility.SetDirty(u);
+  }
+  Undo.RegisterCompleteObjectUndo(manager,"Rain gauges");
+  Undo.RegisterCompleteObjectUndo(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(manager),"Rain gauges");
+  var pool=lightList.ToList();
+  for(int j=0;j<points.Count;j++){
+   var lightObject=new GameObject("Register lamp - "+new[]{"Uphill","Downhill","Glass"}[j]);Undo.RegisterCreatedObjectUndo(lightObject,"Register lamp");lightObject.transform.SetParent(fs[0].transform,false);
+   lightObject.transform.position=points[j];
+   var l=UdonSharpEditor.UdonSharpUndo.AddComponent<VRCLightVolumes.PointLightVolumeInstance>(lightObject);
+   l.LightVolumeManager=manager;l.RegistryOrder=pool.Count;l.SetParametric();l.SetPointLight();l.SetLightSourceSize(.12f);
+   l.SetColorAndIntensity(new Color(1,.71f,.37f),j==2?1.65f:3.35f);
+   l.UpdateTransform();SyncLight(l);pool.Add(l);
+  }
+  manager.PointLightVolumeInstances=pool.ToArray();SyncLight(manager);
+  var registered=manager.PointLightVolumeInstances;
+if(registered.Length!=72||registered.Distinct().Count()!=72||registered.Any(l=>!l||!l.IsActive||!l.isActiveAndEnabled||l.LightType!=0||l.LightVolumeManager!=manager||Vector3.Distance(l.transform.position,l.Position)>.001f||l.Intensity<=0))throw new Exception("inactive or mismatched registry");
+var output=new List<string>();
+foreach(var p in points){
+ var l=registered.Single(c=>(c.Position-p).sqrMagnitude<.0001f);
+ int id=points.IndexOf(p);
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l);
+ if(!u||!u.enabled||!u.programSource)throw new Exception("unbound "+l.name);
+ output.Add(string.Join("\t",l.name,l.RegistryOrder,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.SquaredRange));
+}
+System.IO.File.WriteAllLines(outdir+phase+"Point.tsv",output);
+
+
+
+ Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");done=true;
+}catch{Undo.RevertAllDownToGroup(group);throw;}

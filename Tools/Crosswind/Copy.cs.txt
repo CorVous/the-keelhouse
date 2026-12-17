@@ -1,0 +1,9 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crosswind/Output/";System.IO.Directory.CreateDirectory(outdir);
+var dirt=roots.SelectMany(r=>r.GetComponentsInChildren<Component>(true)).Where(x=>x&&EditorUtility.IsDirty(x)).Select(x=>x.name+" "+x.GetType().Name).ToArray();
+System.IO.File.Copy(scene.path,outdir+"Installed.unity");
+var dest=outdir+"Editor.unity";if(System.IO.File.Exists(dest))return "Copy exists";
+var ok=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,dest,true);
+return new{ok,scene.path,scene.isDirty,dirt};

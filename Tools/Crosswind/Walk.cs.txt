@@ -1,0 +1,52 @@
+var tracks=new List<string>();
+{
+ var pathList=new List<(string label,Vector3[] pts,float side)>();
+ Vector3 P(float x,float y,float z)=>new Vector3(1472+x,y,768+z);
+ Vector3 road(float x,float z)=>P(x,25-z*(z<0?.3125f:7.5f/33.69995f),z);
+ foreach(var x in new[]{1.48f,2.58f,3.8f})pathList.Add(("Main",new[]{road(x,-5),road(x,0),road(x,21)},x));
+ foreach(var x in new[]{-.031f,.146f,.315f})pathList.Add(("Station",new[]{road(x,-3.5f),road(x,-.177f),P(x,25.035f,.05f),P(x,25.035f,8.27f),P(-1.8f,25.035f,8.27f)},x));
+ foreach(var z in new[]{16.58f,16.85f,17.13f})pathList.Add(("Bridge",new[]{road(2.2f,12),road(2.2f,z),road(-.48f,z),P(-1.23f,21.25f,z),P(-4,21.25f,z)},z));
+ foreach(int mode in new[]{0,1}){
+ var actor=EditorUtility.CreateGameObjectWithHideFlags("Fork test",HideFlags.HideAndDontSave);
+ var guards=new List<GameObject>();
+ try{
+  if(mode==1){
+   foreach(var f in roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&new[]{"The fork","Keeper table","Leaf roof","Rivetwork - The rain register","East service gallery frames","Head 1"}.Contains(q.name))){
+    var temp=EditorUtility.CreateGameObjectWithHideFlags("Visible",HideFlags.HideAndDontSave);guards.Add(temp);
+    temp.transform.SetPositionAndRotation(f.transform.position,f.transform.rotation);temp.transform.localScale=f.transform.lossyScale;
+    temp.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;
+   }
+  }
+  if(mode==1&&guards.Count!=6)throw new Exception("Check visible sources "+guards.Count);
+  var cc=actor.AddComponent<CharacterController>();cc.enabled=false;cc.minMoveDistance=0;cc.radius=.308f;cc.skinWidth=.024f;cc.slopeLimit=45;cc.stepOffset=.19f;
+  Physics.SyncTransforms();
+  foreach(var route in pathList){
+   foreach(var dir in new[]{1,-1})foreach(float h in new[]{1.05f,1.85f,2.35f}){
+    var path=new List<Vector3>();var legs=route.pts;
+    for(int j=1;j<legs.Length;j++){
+     var a=legs[j-1];var b=legs[j];var t=b-a;
+     int count=Mathf.CeilToInt(t.magnitude/.039f);
+     for(int k=0;k<count;k++)path.Add(Vector3.Lerp(a,b,k/(float)count));
+    }
+    path.Add(legs.Last());if(dir<0)path.Reverse();
+    cc.height=h;cc.center=Vector3.up*(h*.5f);
+    actor.transform.position=path[0]+Vector3.up*.04f;cc.enabled=true;
+    cc.Move(Vector3.down*.18f);float dev=0,jump=0,rise=0;var worst=path[0];var priorPosition=actor.transform.position;
+    foreach(var v in path){
+     var delta=v-actor.transform.position;delta.y=0;
+     cc.Move(Vector3.ClampMagnitude(delta,.05f));cc.Move(Vector3.down*.083f);
+     var p=actor.transform.position;var error=p-v;
+     var e=error.y;error.y=0;
+     if(error.magnitude>dev){dev=error.magnitude;worst=p;}
+     jump=Mathf.Max(jump,Mathf.Abs(e));
+     rise=Mathf.Max(rise,Mathf.Abs(p.y-priorPosition.y));
+     priorPosition=p;
+    }
+    cc.enabled=false;
+    tracks.Add(string.Join("\t",mode,route.label,dir,route.side,h,path.Count,dev,jump,rise,worst.ToString("F3"),dev<.12f&&jump<.14f&&rise<.065f?"ok":"review"));
+   }
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(actor);foreach(var g in guards)UnityEngine.Object.DestroyImmediate(g);}
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",tracks);

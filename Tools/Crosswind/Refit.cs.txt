@@ -1,0 +1,66 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Crosswind/Output/";System.IO.Directory.CreateDirectory(outdir);
+var phase="Fit";bool saved=true,old=phase=="Old";
+if(scene.isDirty&&!saved)return "pending";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Crosswind.asset";
+if(!saved&&System.IO.File.Exists(asset))return "Asset exists";
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.name=="The fork"||q.name=="The fork at distance").OrderBy(q=>q.name.Length).ToArray();
+if(fs.Length!=2||fs[0].transform.position!=new Vector3(1472,25.035f,774)||fs.Any(f=>f.transform.localToWorldMatrix!=fs[0].transform.localToWorldMatrix))return "Moved";
+var col=fs[0].GetComponent<MeshCollider>();
+var before=new[]{fs[0].sharedMesh,fs[1].sharedMesh,col.sharedMesh};
+var extras=new[]{"Leaf roof","Leaf roof at distance","Head 1","Head 1 at distance"}.Select(name=>roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Single(q=>q.name==name&&q.transform.position.x>1469&&q.transform.position.x<1475&&q.transform.position.z>765&&q.transform.position.z<781)).ToArray();
+var roofCol=extras[0].GetComponent<MeshCollider>();var source=before.Concat(extras.Select(f=>f.sharedMesh)).Concat(new[]{roofCol.sharedMesh}).ToArray();
+var ids=new[]{2020340104,2020350093,2020340124,2020350113};
+for(int i=0;i<4;i++)if((long)GlobalObjectId.GetGlobalObjectIdSlow(extras[i]).targetObjectId!=ids[i])return "Moved extras";
+var mods=new Mesh[8];
+var nv=new[]{6604,3296,130};var nt=new[]{3132,1594,156};
+bool done=false;
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lightList=manager.PointLightVolumeInstances.ToArray();
+if(lightList.Length!=(saved?72:69))return "Registry count "+lightList.Length;
+
+Action<Mesh[]> fit=meshes=>{
+ fs[0].sharedMesh=meshes[0];fs[1].sharedMesh=meshes[1];
+ roofCol.sharedMesh=meshes[7];col.sharedMesh=meshes[2];for(int j=3;j<7;j++)extras[j-3].sharedMesh=meshes[j];Physics.SyncTransforms();
+};
+try{
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Installed.unity")))return "Scene changed";
+var reviewed=outdir+"Editor.unity";
+var probe=outdir+"Probe"+Guid.NewGuid().ToString("N")+".unity";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,probe,true)||!System.IO.File.ReadAllBytes(probe).SequenceEqual(System.IO.File.ReadAllBytes(reviewed)))return "Other edits";
+for(int j=0;j<2;j++){
+ var s=source[j];var v=s.vertices;var n=s.normals;
+ using(var stream=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+j+".dat"))){
+  if(stream.ReadInt32()+nv[j]!=v.Length||stream.ReadInt32()+nt[j]*3!=s.triangles.Length)return "Topology";
+  int changed=0;
+  for(int k=nv[j];k<v.Length;k++){
+   var a=new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle());
+   var b=new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle());
+   stream.ReadInt32();
+   if(!a.Equals(v[k])){
+    if(Mathf.Abs(a.y-v[k].y)>.00001f||Mathf.Abs(a.z-v[k].z)>.00001f||Mathf.Abs(a.z-4.7f)>.18f||Mathf.Abs(v[k].x-1.062f)>.31f||Mathf.Abs(a.y+.545f)>.24f)return "Unexpected lamp vertex "+a;
+    changed++;
+   }
+   v[k]=a;n[k]=b;
+  }
+  if(changed<80||changed>400)return "Check changes "+changed;
+ }
+ mods[j]=UnityEngine.Object.Instantiate(s);
+ mods[j].vertices=v;mods[j].normals=n;mods[j].RecalculateBounds();
+}
+fs[0].sharedMesh=mods[0];fs[1].sharedMesh=mods[1];
+try{
+ // WALK
+ if(tracks.Count!=108||tracks.Any(x=>!x.EndsWith("ok"))||tracks.Any(x=>float.Parse(x.Split('\t')[6])>.055))return "Review";
+}finally{fs[0].sharedMesh=source[0];fs[1].sharedMesh=source[1];}
+for(int j=0;j<2;j++){
+ var s=source[j];Undo.RegisterCompleteObjectUndo(s,"Fit lamp hood");
+ s.vertices=mods[j].vertices;s.normals=mods[j].normals;s.RecalculateBounds();EditorUtility.SetDirty(s);
+}
+AssetDatabase.SaveAssetIfDirty(source[0]);
+return UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);}finally{
+ if(!saved&&!old&&!done)fit(source);
+ foreach(var m in mods)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
