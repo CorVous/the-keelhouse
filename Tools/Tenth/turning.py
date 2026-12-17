@@ -1,17 +1,21 @@
 """Package the turning test without loading any external resources."""
 from pathlib import Path
 from collections import defaultdict
-import json, shutil, zipfile
+import sys, json, shutil, zipfile
 from statistics import median
 from sweep import summary
 root=Path('Tools/Tenth')
 out=root/'Output'
-dest=Path('Concepts/Keelhouse/Turning')
+refit='--refit' in sys.argv
+stage='Refit' if refit else 'Turning'
+timing='RefitTimings.tsv' if refit else 'Sweep.tsv'
+table='RefitTimes.tsv' if refit else 'SweepTimes.tsv'
+dest=Path('Concepts/Keelhouse')/stage
 dest.mkdir(exist_ok=True)
-summary('SweepTimes.tsv','Sweep.tsv',111)
+summary(table,timing,111)
 views={k:rest for line in (root/'Traverse.tsv').read_text().splitlines() for k,*rest in [line.split('\t')]}
 blocks=defaultdict(list)
-for line in (out/'Sweep.tsv').read_text().splitlines():
+for line in (out/timing).read_text().splitlines():
  k,mode,j,n,sub,ms=line.split()
  if int(j)>=0:blocks[k].append(float(ms))
 assert views.keys()==blocks.keys()
@@ -25,10 +29,10 @@ print('Median across views',median(r['mid'] for r in rows))
 print('Rail medians above target',sum(r['mid']>10 and r['name'].startswith('Rail')for r in rows))
 files=[]
 for r in rows:
- p=out/'Sweeps'/(r['name']+'.jpg')
+ p=out/('Refit' if refit else 'Sweeps')/(r['name']+'.jpg')
  assert p.stat().st_size>1024 and p.read_bytes()[:2]==b'\xff\xd8'
  files.append(p)
-files.extend([root/'SweepTimes.tsv',root/'Traverse.tsv',out/'Sweep.tsv'])
+files.extend([root/table,root/'Traverse.tsv',out/timing])
 for p in files:shutil.copyfile(p,dest/p.name)
 page="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keelhouse · Turning test</title>
@@ -78,8 +82,8 @@ function render(){
 }
 el('filter').onchange=render;render();
 </script></html>"""
-(dest/'Index.html').write_text(page.replace('DATA',json.dumps(rows)),encoding='utf8')
-with zipfile.ZipFile(dest/'Turning.zip','w',zipfile.ZIP_STORED)as z:
+(dest/'Index.html').write_text(page.replace('SweepTimes.tsv',table).replace('Sweep.tsv',timing).replace('DATA',json.dumps(rows)),encoding='utf8')
+with zipfile.ZipFile(dest/(stage+'.zip'),'w',zipfile.ZIP_STORED)as z:
  for p in [dest/'Index.html',*files]:z.write(p,p.name)
-with zipfile.ZipFile(dest/'Turning.zip')as z:
+with zipfile.ZipFile(dest/(stage+'.zip'))as z:
  assert len(z.namelist())==115 and z.testzip() is None

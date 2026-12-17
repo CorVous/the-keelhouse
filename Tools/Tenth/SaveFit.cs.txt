@@ -1,0 +1,124 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var gs=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+int reduce(Mesh mesh,float step,CombineInstance[] src){
+ var verts=mesh.vertices;var raw=mesh.triangles;var count=0;
+ var cells=new Dictionary<Vector3Int,int>();
+ var ids=new int[verts.Length];var used=new List<int>();
+ var sum=new Vector3[verts.Length];var weight=new int[verts.Length];
+ var mapped=new int[verts.Length];int offset=0;
+ foreach(var ci in src){
+  int end=offset+(int)ci.mesh.GetIndexCount(0);
+  cells.Clear();
+  for(int k=offset;k<end;k++){
+   int i=raw[k];if(ids[i]!=0)continue;
+   var cell=Vector3Int.RoundToInt(verts[i]/step);
+   if(!cells.TryGetValue(cell,out int prev)){prev=i;cells.Add(cell,i);}
+   ids[i]=prev+1;sum[prev]+=verts[i];weight[prev]++;
+  }
+  var seen=new HashSet<(int,int,int)>();int start=count;
+  for(int k=offset;k<end;k+=3){
+   int a=ids[raw[k]]-1,b=ids[raw[k+1]]-1,c=ids[raw[k+2]]-1;
+   if(a==b||b==c||c==a)continue;
+   var key=(a<b&&a<c)?(a,b,c):b<c?(b,c,a):(c,a,b);
+   if(!seen.Add(key))continue;
+   raw[count++]=a;raw[count++]=b;raw[count++]=c;
+  }
+  if(count-start<9)return -1;
+  offset=end;
+ }
+ if(offset!=raw.Length)throw new Exception("Unexpected index order");
+ for(int k=0;k<count;k++){
+  int idx=raw[k];if(mapped[idx]==0){used.Add(idx);mapped[idx]=used.Count;}
+  raw[k]=mapped[idx]-1;
+ }
+ var dst=used.Select(i=>sum[i]/weight[i]).ToArray();
+ var colors=mesh.colors32;var normals=mesh.normals;
+ if(colors.Length!=verts.Length||normals.Length!=verts.Length)return -1;
+ var uv=new List<Vector4>[8];int[] fmt=new int[8];
+ for(int channel=0;channel<8;channel++){
+  var attribute=UnityEngine.Rendering.VertexAttribute.TexCoord0+channel;
+  if(!mesh.HasVertexAttribute(attribute))continue;
+  uv[channel]=new List<Vector4>();mesh.GetUVs(channel,uv[channel]);fmt[channel]=mesh.GetVertexAttributeDimension(attribute);
+ }
+ mesh.Clear(false);mesh.vertices=dst;
+ mesh.colors32=used.Select(i=>colors[i]).ToArray();mesh.normals=used.Select(i=>normals[i]).ToArray();
+ for(int u=0;u<8;u++)if(uv[u]!=null){
+  if(fmt[u]==2)mesh.SetUVs(u,used.Select(i=>(Vector2)uv[u][i]).ToList());
+  else if(fmt[u]==3)mesh.SetUVs(u,used.Select(i=>(Vector3)uv[u][i]).ToList());
+  else if(fmt[u]==4)mesh.SetUVs(u,used.Select(i=>uv[u][i]).ToList());
+  else return -1;
+ }
+ mesh.SetTriangles(raw,0,count,0,true);
+ return count/3;
+}
+
+var allowed="Assets/Nightjar/Keelhouse/Longview/";
+var saved=new List<string>();var meshes=new HashSet<Mesh>();
+var oldNew=new Dictionary<Mesh,Mesh>();
+var roots=scene.GetRootGameObjects();
+var sources=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).GroupBy(f=>f.sharedMesh).ToDictionary(x=>x.Key,x=>x.Count());
+var colliderMeshes=roots.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>(true)).Where(f=>f.sharedMesh).Select(f=>f.sharedMesh).ToHashSet();
+var ids=new List<string>();
+try{
+ foreach(var g in gs){
+  var l=g.GetLODs();
+  if(!g.name.StartsWith("Long view ")||g.transform.root.name!="Keelhouse - Long views"||l.Last().renderers.Length!=1||l.Last().screenRelativeTransitionHeight!=0)continue;
+  var old=l.Last().renderers[0] as MeshRenderer;
+  if(!old||old.gameObject!=g.gameObject||old.transform.localScale!=Vector3.one||!old.sharedMaterial)return "Recheck "+g.name;
+  bool landmark=new[]{"The Needle","Tidal ivory","Gantry","Granite","Keel","mossy_rock","Indigo"}.Contains(old.sharedMaterial?old.sharedMaterial.name:"");
+  bool distant=!landmark&&g.name.StartsWith("Long view ")&&g.transform.root.name=="Keelhouse - Long views";
+  if(!distant)continue;
+  var m=old.GetComponent<MeshFilter>().sharedMesh;
+  var replaced=m;
+  if(distant&&m.GetIndexCount(0)>300){
+   var prev=l[l.Length-2];
+   var src=prev.renderers.Select(r=>new CombineInstance{mesh=r.GetComponent<MeshFilter>().sharedMesh,transform=old.transform.worldToLocalMatrix*r.localToWorldMatrix}).ToArray();
+   if(src.Sum(t=>t.mesh.vertexCount)<=64500&&src.All(z=>z.mesh.isReadable&&z.mesh.subMeshCount==1)){
+    var next=new Mesh{name=m.name};meshes.Add(next);
+    next.CombineMeshes(src,true,true,false);
+    float step=Mathf.Min(3.4f,g.size/prev.screenRelativeTransitionHeight*.00265f);
+    int rem=reduce(next,step,src);
+    if(rem>=16&&rem<m.GetIndexCount(0)/3*.81f){
+     next.Optimize();
+     replaced=next;
+     if(sources[m]!=1||colliderMeshes.Contains(m)||!AssetDatabase.GetAssetPath(m).StartsWith(allowed)||EditorUtility.IsDirty(m))return "Unexpected mesh use "+m.name;
+     if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m,out string guid,out long id))return "Bad mesh ID";
+     oldNew.Add(m,next);
+     ids.Add(string.Join("\t",g.name,AssetDatabase.GetAssetPath(m),id,guid,m.name));
+     saved.Add(string.Join("\t",g.name,m.GetIndexCount(0)/3,rem,m.vertexCount,next.vertexCount,step,old.sharedMaterial.name));
+    }
+   }
+  }
+
+ }
+ if(!saved.OrderBy(x=>x).SequenceEqual(System.IO.File.ReadAllLines(outdir+"ReachFitMeshes.tsv").OrderBy(x=>x)))return "Trial differs";
+ var files=oldNew.Keys.Select(m=>AssetDatabase.GetAssetPath(m)).Distinct().ToArray();
+ foreach(var f in files){
+   if(AssetDatabase.LoadAllAssetsAtPath(f).Any(x=>EditorUtility.IsDirty(x)))return "Pending asset edits "+f;
+   if(!System.IO.File.ReadAllBytes(f).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"ReachBackup/"+System.IO.Path.GetFileName(f))))return "File changed "+f;
+ }
+ if(scene.isDirty)return "Scene changed";
+ System.IO.File.WriteAllLines(outdir+"ReachIDs.tsv",ids);
+ if(oldNew.Count!=681||files.Length!=10)return "Unexpected number of changes";
+ foreach(var p in oldNew){
+  if(p.Key.name!=p.Value.name||p.Key.subMeshCount!=1||p.Value.subMeshCount!=1||p.Key.GetTopology(0)!=p.Value.GetTopology(0))return "Shape changed "+p.Key.name;
+ }
+ Undo.IncrementCurrentGroup();
+ Undo.RegisterCompleteObjectUndo(oldNew.Keys.Cast<UnityEngine.Object>().ToArray(),"Optimize far Keelhouse meshes");
+ foreach(var p in oldNew){
+  EditorUtility.CopySerialized(p.Value,p.Key);
+  EditorUtility.SetDirty(p.Key);
+ }
+ foreach(var p in oldNew)if(p.Key.vertexCount!=p.Value.vertexCount||!p.Key.triangles.SequenceEqual(p.Value.triangles)||p.Key.name!=p.Value.name)throw new Exception("Mesh copy failed "+p.Key.name);
+ foreach(var file in files){
+  var main=AssetDatabase.LoadMainAssetAtPath(file);EditorUtility.SetDirty(main);
+  AssetDatabase.SaveAssetIfDirty(main);
+ }
+ foreach(var p in oldNew)if(!p.Key||EditorUtility.IsDirty(p.Key)||!EditorUtility.IsPersistent(p.Key))return "Check stored mesh";
+ return new{scene.isDirty,files=files.Length,meshes=oldNew.Count};
+}finally{
+ foreach(var m in meshes)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);
+}
