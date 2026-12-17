@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isCompiling||EditorApplication.isPlayingOrWillChangePlaymode||EditorUtility.scriptCompilationFailed||BuildPipeline.isBuildingPlayer)return "Busy or compile failed";
+string prefix="Assets/Nightjar/Keelhouse/Quarters/KeelDistance";
+var script=AssetDatabase.LoadAssetAtPath<MonoScript>(prefix+".cs");
+if(!script||script.GetClass()!=typeof(Nightjar.KeelDistance))return "No class";
+var pa=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(prefix+".asset");
+if(!pa){
+ if(System.IO.File.Exists(prefix+".asset"))return "Unknown file";
+ pa=ScriptableObject.CreateInstance<UdonSharp.UdonSharpProgramAsset>();pa.sourceCsScript=script;
+ AssetDatabase.CreateAsset(pa,prefix+".asset");EditorUtility.SetDirty(pa);AssetDatabase.SaveAssetIfDirty(pa);
+}
+if(pa.sourceCsScript!=script)return "Mismatched program";
+UdonSharp.UdonSharpProgramAsset.CompileAllCsPrograms(true);
+return new{scene.isDirty,script=script.name,EditorApplication.isCompiling};

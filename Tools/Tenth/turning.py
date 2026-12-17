@@ -7,9 +7,11 @@ from sweep import summary
 root=Path('Tools/Tenth')
 out=root/'Output'
 refit='--refit' in sys.argv
-stage='Refit' if refit else 'Turning'
-timing='RefitTimings.tsv' if refit else 'Sweep.tsv'
-table='RefitTimes.tsv' if refit else 'SweepTimes.tsv'
+passage='--passage' in sys.argv
+assert not (refit and passage)
+stage='Passageway' if passage else 'Refit' if refit else 'Turning'
+timing=(stage+'Timings.tsv') if refit or passage else 'Sweep.tsv'
+table=(stage+'Times.tsv') if refit or passage else 'SweepTimes.tsv'
 dest=Path('Concepts/Keelhouse')/stage
 dest.mkdir(exist_ok=True)
 summary(table,timing,111)
@@ -29,7 +31,7 @@ print('Median across views',median(r['mid'] for r in rows))
 print('Rail medians above target',sum(r['mid']>10 and r['name'].startswith('Rail')for r in rows))
 files=[]
 for r in rows:
- p=out/('Refit' if refit else 'Sweeps')/(r['name']+'.jpg')
+ p=out/(stage if refit or passage else 'Sweeps')/(r['name']+'.jpg')
  assert p.stat().st_size>1024 and p.read_bytes()[:2]==b'\xff\xd8'
  files.append(p)
 files.extend([root/table,root/'Traverse.tsv',out/timing])
@@ -41,6 +43,16 @@ if refit and sight.is_file():
    n,t,submit,_=counts[r['name']]
    r.update(renderers=int(n),triangles=int(t),submit=float(submit))
   files.append(sight)
+if passage:
+ history={v[0]:float(v[2]) for v in [line.split() for line in (root/'RefitTimes.tsv').read_text().splitlines()[1:]]}
+ routes={v[0]:v for v in [line.split() for line in (root/'CruiseTimes.tsv').read_text().splitlines()[1:]]}
+ second={v[0]:v for v in [line.split() for line in (root/'ReturnTripTimes.tsv').read_text().splitlines()[1:]]}
+ assert routes.keys()==second.keys()
+ for r in rows:
+  k=r['name']
+  r['previous']=history[k]
+  if k in routes:r['cruise']=[float(t)for t in routes[k][1:5]+second[k][1:5]]
+ files.extend([root/'RefitTimes.tsv',root/'CruiseTimes.tsv',out/'Cruise.tsv',root/'ReturnTripTimes.tsv',out/'ReturnTrip.tsv'])
 for p in files:shutil.copyfile(p,dest/p.name)
 page="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keelhouse · Turning test</title>
@@ -72,6 +84,7 @@ function show(r){
  el('title').textContent=r.name+'  ·  '+fmt(r.mid)+' median';
  el('location').textContent=(r.line?r.line+' line  /  ':'')+'XYZ  '+r.pos.slice(0,3).map(x=>x.toFixed(1)).join('   /   ')+' metres';
  el('cost').textContent=r.renderers?'Centre view · '+r.renderers.toLocaleString()+' renderers · '+r.triangles.toLocaleString()+' triangles · '+fmt(r.submit)+' median submission time including stalls':'';
+ if(r.previous)el('cost').textContent='Previous sweep median '+fmt(r.previous)+(r.cruise?' · Moving medians '+fmt(r.cruise[0])+' / '+fmt(r.cruise[4])+' · '+(r.cruise[3]+r.cruise[7])+' of 120 moving blocks within budget':'');
  el('shot').src=r.name+'.jpg';el('shot').alt='Keelhouse from '+r.name;
  el('readings').innerHTML=r.times.map(t=>'<b class="'+(t<=10?'ok':'slow')+'">'+fmt(t)+'</b>').join('');
  for(const b of el('list').children)b.setAttribute('aria-pressed',b.value===r.name);
@@ -91,10 +104,14 @@ function render(){
 }
 el('filter').onchange=render;render();
 </script></html>"""
+if passage:
+ page=page.replace('</footer>','　<a href="RefitTimes.tsv">Previous sweep</a>　<a href="CruiseTimes.tsv">Moving tests</a>　<a href="Cruise.tsv">Moving blocks</a>　<a href="ReturnTripTimes.tsv">Reverse test order</a>　<a href="ReturnTrip.tsv">Second run blocks</a></footer>')
+ page=page.replace('Each value averages', 'The turning test starts after the distance changes settle. Each value averages')
+ page=page.replace('These are mono','Two moving tests each cover 600 frames along each of 12 short paths with local distance checks in C#. These are mono')
 if sight in files:
  page=page.replace('</footer>','　<a href="Sightlines.tsv">Renderer counts</a></footer>')
 (dest/'Index.html').write_text(page.replace('SweepTimes.tsv',table).replace('Sweep.tsv',timing).replace('DATA',json.dumps(rows)),encoding='utf8')
 with zipfile.ZipFile(dest/(stage+'.zip'),'w',zipfile.ZIP_STORED)as z:
  for p in [dest/'Index.html',*files]:z.write(p,p.name)
 with zipfile.ZipFile(dest/(stage+'.zip'))as z:
- assert len(z.namelist())==115+int(sight in files) and z.testzip() is None
+ assert len(z.namelist())==115+int(sight in files)+5*int(passage) and z.testzip() is None

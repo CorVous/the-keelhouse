@@ -1,0 +1,233 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Traverse.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var gs=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+
+var pairs=new Dictionary<MeshRenderer,MeshRenderer>();
+var meshes=new HashSet<Mesh>();
+int reduce(Mesh mesh,float step,CombineInstance[] src){
+ var verts=mesh.vertices;var raw=mesh.triangles;var count=0;
+ var cells=new Dictionary<Vector3Int,int>();
+ var ids=new int[verts.Length];var used=new List<int>();
+ var sum=new Vector3[verts.Length];var weight=new int[verts.Length];
+ var mapped=new int[verts.Length];int offset=0;
+ foreach(var ci in src){
+  int end=offset+(int)ci.mesh.GetIndexCount(0);
+  cells.Clear();
+  for(int k=offset;k<end;k++){
+   int i=raw[k];if(ids[i]!=0)continue;
+   var cell=Vector3Int.RoundToInt(verts[i]/step);
+   if(!cells.TryGetValue(cell,out int prev)){prev=i;cells.Add(cell,i);}
+   ids[i]=prev+1;sum[prev]+=verts[i];weight[prev]++;
+  }
+  var seen=new HashSet<(int,int,int)>();int start=count;
+  for(int k=offset;k<end;k+=3){
+   int a=ids[raw[k]]-1,b=ids[raw[k+1]]-1,c=ids[raw[k+2]]-1;
+   if(a==b||b==c||c==a)continue;
+   var key=(a<b&&a<c)?(a,b,c):b<c?(b,c,a):(c,a,b);
+   if(!seen.Add(key))continue;
+   raw[count++]=a;raw[count++]=b;raw[count++]=c;
+  }
+  if(count-start<9)return -1;
+  offset=end;
+ }
+ if(offset!=raw.Length)throw new Exception("Unexpected index order");
+ for(int k=0;k<count;k++){
+  int idx=raw[k];if(mapped[idx]==0){used.Add(idx);mapped[idx]=used.Count;}
+  raw[k]=mapped[idx]-1;
+ }
+ var dst=used.Select(i=>sum[i]/weight[i]).ToArray();
+ var colors=mesh.colors32;var normals=mesh.normals;
+ if(colors.Length!=verts.Length||normals.Length!=verts.Length)return -1;
+ var uv=new List<Vector4>[8];int[] fmt=new int[8];
+ for(int channel=0;channel<8;channel++){
+  var attribute=UnityEngine.Rendering.VertexAttribute.TexCoord0+channel;
+  if(!mesh.HasVertexAttribute(attribute))continue;
+  uv[channel]=new List<Vector4>();mesh.GetUVs(channel,uv[channel]);fmt[channel]=mesh.GetVertexAttributeDimension(attribute);
+ }
+ mesh.Clear(false);mesh.vertices=dst;
+ mesh.colors32=used.Select(i=>colors[i]).ToArray();mesh.normals=used.Select(i=>normals[i]).ToArray();
+ for(int u=0;u<8;u++)if(uv[u]!=null){
+  if(fmt[u]==2)mesh.SetUVs(u,used.Select(i=>(Vector2)uv[u][i]).ToList());
+  else if(fmt[u]==3)mesh.SetUVs(u,used.Select(i=>(Vector3)uv[u][i]).ToList());
+  else if(fmt[u]==4)mesh.SetUVs(u,used.Select(i=>uv[u][i]).ToList());
+  else return -1;
+ }
+ mesh.SetTriangles(raw,0,count,0,true);
+ return count/3;
+}
+
+var second=EditorUtility.CreateGameObjectWithHideFlags("Profile",HideFlags.HideAndDontSave);
+var keep=new List<(Vector3 c,float radius,Renderer[] parts,MeshRenderer copy)>();
+var saved=new List<string>();var errors=new List<string>();
+
+try{
+ var candidates=new List<(MeshRenderer r,Renderer[] parts,float distance,Mesh m,Vector3 center,int id)>();
+ var skip=new HashSet<Renderer>(gs.SelectMany(g=>g.GetLODs()).SelectMany(p=>p.renderers));
+ var lookup=new Dictionary<Renderer,LODGroup>();
+ foreach(var g in gs){
+  var l=g.GetLODs();
+  if(l.Last().renderers.Length!=1||l.Last().screenRelativeTransitionHeight!=0||g.fadeMode!=LODFadeMode.None)continue;
+  var rr=l.Last().renderers[0]; if(!rr)continue;
+  lookup.Add(rr,g);
+ }
+ var excluded=System.IO.File.ReadAllLines(outdir+"Study/Reserved.tsv").ToHashSet();
+ var reserved=new HashSet<Renderer>();
+ foreach(var candidate in renderers){
+  if(excluded.Contains(GlobalObjectId.GetGlobalObjectIdSlow(candidate.GetComponent<MeshFilter>()).targetObjectId.ToString()))
+   reserved.Add(pairs.TryGetValue(candidate,out var bg)?bg:candidate);
+ }
+ int ix=-1;
+ foreach(var src in renderers){
+  ix++;var rr=pairs.TryGetValue(src,out var cp)?cp:src;
+  bool known=lookup.TryGetValue(rr,out var g);
+  if(!known && skip.Contains(rr))continue;
+  if(src.HasPropertyBlock()||rr.forceRenderingOff||src.sharedMaterials.Length!=1||!src.sharedMaterial||src.sharedMaterial.renderQueue!=2000||src.transform.localToWorldMatrix.determinant<=0||src.GetComponentsInParent<Component>(true).Any(c=>c is Animator||c is Animation||c is MonoBehaviour)||PrefabUtility.IsPartOfPrefabInstance(src))continue;
+  var mat=src.sharedMaterial;
+  if(!mat.shader.name.StartsWith("Nightjar/")||(mat.HasProperty("_Vehicle")&&mat.GetFloat("_Vehicle")>.5f))continue;
+  var m=src.GetComponent<MeshFilter>().sharedMesh;
+  if(!m.isReadable||m.subMeshCount!=1||m.vertexCount>125000||src.bounds.size.magnitude>1250)continue;
+  float d=0;var parts=new Renderer[]{rr};
+  if(known){
+   var l=g.GetLODs();parts=l.SelectMany(a=>a.renderers).Distinct().ToArray();
+   var s=g.transform.lossyScale;
+   d=Vector3.Distance(src.bounds.center,g.transform.TransformPoint(g.localReferencePoint))+1.7f*g.size*Mathf.Max(Mathf.Abs(s.x),Mathf.Abs(s.y),Mathf.Abs(s.z))/l[l.Length-2].screenRelativeTransitionHeight;
+   if(d>2600||parts.Any(r=>!r||!r.enabled||r.forceRenderingOff||!r.gameObject.activeInHierarchy))continue;
+  }
+  if(parts.Length>48||parts.Any(p=>reserved.Contains(p)||p.HasPropertyBlock()||p.GetComponentsInParent<Component>(true).Any(z=>z is MonoBehaviour||z is Animator||z is Animation)))continue;
+  candidates.Add((src,parts,Mathf.Max(910+src.bounds.extents.magnitude,d),m,src.bounds.center,ix));
+ }
+ foreach(var bucket in candidates.GroupBy(v=>(v.r.sharedMaterial,v.r.gameObject.layer,v.r.shadowCastingMode,v.r.receiveShadows,v.r.reflectionProbeUsage,v.r.lightProbeUsage,band:(int)(v.distance/710)))){
+  var todo=bucket.OrderBy(v=>v.center.z).ToList();
+  while(todo.Count>0){
+   var head=todo[0];
+   var members=todo.Where(s=>(s.center-head.center).sqrMagnitude<580*580).OrderBy(s=>(s.center-head.center).sqrMagnitude).Take(34).ToList();
+   int count=0;
+   members=members.Where(t=>{if(count+t.parts.Length>48)return false;count+=t.parts.Length;return true;}).ToList();
+   foreach(var t in members)todo.Remove(t);
+   int nt=members.Sum(t=>(int)t.m.GetIndexCount(0)/3);
+   if(members.Count<2&&nt<6000)continue;
+   var bounds=head.r.bounds;foreach(var t in members)bounds.Encapsulate(t.r.bounds);
+   var center=bounds.center;
+   float radius=members.Max(t=>t.distance+Vector3.Distance(t.center,center));
+   var pieces=new List<CombineInstance>();
+   foreach(var t in members){
+    var x=Matrix4x4.Translate(-center)*t.r.transform.localToWorldMatrix;
+    var target=t.m;
+    float step=Mathf.Min(4.5f,Mathf.Max(.65f,(radius-Vector3.Distance(center,t.center)-t.r.bounds.extents.magnitude)*.0021f))/Mathf.Max(x.MultiplyVector(Vector3.right).magnitude,x.MultiplyVector(Vector3.up).magnitude,x.MultiplyVector(Vector3.forward).magnitude);
+    if(t.m.GetIndexCount(0)>270){
+     var test=UnityEngine.Object.Instantiate(t.m);
+     try{
+      int k=reduce(test,step,new[]{new CombineInstance{mesh=t.m}});
+      if(k>=Math.Max(12,t.m.GetIndexCount(0)*.009f)&&k<t.m.GetIndexCount(0)*.28f){target=test;meshes.Add(test);}
+     }finally{if(target!=test)UnityEngine.Object.DestroyImmediate(test);}
+    }
+    pieces.Add(new CombineInstance{mesh=target,transform=x});
+   }
+   if(members.Count==1&&pieces[0].mesh==head.m)continue;
+   var go=new GameObject(head.r.name){hideFlags=HideFlags.HideAndDontSave,layer=head.r.gameObject.layer};
+   go.transform.SetParent(second.transform,false);go.transform.position=center;
+   var mesh=new Mesh();meshes.Add(mesh);
+   if(pieces.Sum(t=>t.mesh.vertexCount)>64000)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   mesh.CombineMeshes(pieces.ToArray(),true,true,false);
+   if(mesh.GetIndexCount(0)!=pieces.Sum(t=>(long)t.mesh.GetIndexCount(0)))return "Lost geometry";
+   go.AddComponent<MeshFilter>().sharedMesh=mesh;
+   var copy=go.AddComponent<MeshRenderer>();var r=head.r;
+   copy.sharedMaterial=r.sharedMaterial;copy.lightProbeUsage=r.lightProbeUsage;copy.reflectionProbeUsage=r.reflectionProbeUsage;copy.receiveShadows=r.receiveShadows;copy.shadowCastingMode=r.shadowCastingMode;copy.forceRenderingOff=true;
+   var links=members.SelectMany(t=>t.parts).ToArray();
+   keep.Add((center,radius,links,copy));
+   saved.Add(string.Join("\t",members.Count,nt,mesh.GetIndexCount(0)/3,members.Sum(t=>t.m.vertexCount),mesh.vertexCount,radius,r.sharedMaterial.name,center.x,center.y,center.z,links.Length,string.Join(",",members.Select(t=>t.id))));
+  }
+ }
+ if(keep.SelectMany(t=>t.parts).GroupBy(t=>t).Any(g=>g.Count()>1))return "Shared renderers";
+
+ if(keep.Count!=533||keep.Sum(t=>t.parts.Length)!=13651||keep.Any(t=>t.parts.Length>48))return "Wrong counts "+keep.Count;
+ var tested=System.IO.File.ReadAllLines(outdir+"QuartersMeshes.tsv");
+ if(!saved.SequenceEqual(tested))return new{msg="Trial changed",samples=saved.Where((row,i)=>row!=tested[i]).Take(2).ToArray()};
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Study/Before.unity")))return "Scene changed";
+ if(scene.isDirty||scene.GetRootGameObjects().Any(g=>g.name=="Keelhouse - Quarters"))return "Dirty or installed";
+ int seq=0;
+ foreach(var t in keep){
+  var m=t.copy.GetComponent<MeshFilter>().sharedMesh;
+  if(t.parts.Any(r=>!r||!r.enabled||!r.gameObject.activeInHierarchy||r.forceRenderingOff))return "A source is disabled";
+  if(m.vertexCount==0||m.subMeshCount!=1||m.GetIndexCount(0)==0||!m.bounds.center.Equals(m.bounds.center))return "Empty mesh";
+  m.name="Quarter "+seq.ToString("000");seq++;
+ }
+ var program=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Quarters/KeelDistance.asset");
+ if(!program||program.sourceCsScript.GetClass()!=typeof(Nightjar.KeelDistance))return "Missing script";
+ program.UpdateProgram();var code=program.GetRealProgram();
+ if(code==null||!code.SymbolTable.GetSymbols().Contains("enterSquared")||!program.SerializedProgramAsset.RetrieveProgram().ByteCode.SequenceEqual(code.ByteCode))return "Need compiled switcher";
+
+ AssetDatabase.SaveAssetIfDirty(program.SerializedProgramAsset);
+ AssetDatabase.SaveAssetIfDirty(program);
+ if(!System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(program)).Contains("guid: "+AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(program.SerializedProgramAsset))))return "Bytecode asset link not saved";
+
+ var assetFolder="Assets/Nightjar/Keelhouse/Quarters";
+ if(System.IO.Directory.GetFiles(assetFolder,"Range *.asset").Length!=0)return "Geometry assets exist";
+ var files=new List<string>();
+ AssetDatabase.StartAssetEditing();
+ try{
+  Mesh first=null;int total=0;
+  foreach(var t in keep){
+   var m=t.copy.GetComponent<MeshFilter>().sharedMesh;
+   if(!first||total+m.vertexCount>155000){
+    if(first)AssetDatabase.SaveAssetIfDirty(first);
+    string path=assetFolder+"/Range "+files.Count.ToString("00")+".asset";
+    files.Add(path);AssetDatabase.CreateAsset(m,path);first=m;total=0;
+   }else AssetDatabase.AddObjectToAsset(m,files.Last());
+   total+=m.vertexCount;EditorUtility.SetDirty(m);
+  }
+  if(first)AssetDatabase.SaveAssetIfDirty(first);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=files.SelectMany(path=>AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>()).ToDictionary(m=>m.name);
+ if(held.Count!=keep.Count||keep.Any(t=>!held.ContainsKey(t.copy.GetComponent<MeshFilter>().sharedMesh.name)))return "Persistence failure";
+ if(scene.isDirty)return "Editor changed";
+ var live=new GameObject("Keelhouse - Quarters");
+ bool stored=false;
+ try{
+  var offsets=new List<int>();var srcList=new List<Renderer>();var farList=new List<Renderer>();
+  foreach(var t in keep){
+   var to=t.copy;var m=held[to.GetComponent<MeshFilter>().sharedMesh.name];
+   var child=new GameObject(m.name+" - "+to.sharedMaterial.name){layer=to.gameObject.layer};
+   child.transform.SetParent(live.transform,false);child.transform.position=t.c;
+   child.AddComponent<MeshFilter>().sharedMesh=m;
+   var r=child.AddComponent<MeshRenderer>();r.enabled=false;r.sharedMaterial=to.sharedMaterial;
+   r.lightProbeUsage=to.lightProbeUsage;r.reflectionProbeUsage=to.reflectionProbeUsage;r.receiveShadows=to.receiveShadows;r.shadowCastingMode=to.shadowCastingMode;
+   offsets.Add(srcList.Count);srcList.AddRange(t.parts);farList.Add(r);
+  }
+  offsets.Add(srcList.Count);
+  var driver=UdonSharpEditor.UdonSharpUndo.AddComponent<Nightjar.KeelDistance>(live);
+  driver.starts=offsets.ToArray();driver.centers=keep.Select(t=>t.c).ToArray();
+  driver.enterSquared=keep.Select(t=>t.radius*t.radius).ToArray();
+  driver.leaveSquared=keep.Select(t=>(t.radius+64f)*(t.radius+64f)).ToArray();
+  driver.details=srcList.ToArray();driver.distant=farList.ToArray();
+  UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(driver);
+  var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+  if(!u||u.programSource!=program||!u.enabled)return "Program binding";
+  u.interactText="use";EditorUtility.SetDirty(u);EditorUtility.SetDirty(driver);
+  void check(string key,Array expected){
+   if(!u.publicVariables.TryGetVariableValue(key,out object raw)||!((Array)raw).Cast<object>().SequenceEqual(expected.Cast<object>()))throw new Exception("Serialization "+key);
+  }
+  check("details",driver.details);check("starts",driver.starts);check("centers",driver.centers);
+  check("enterSquared",driver.enterSquared);check("leaveSquared",driver.leaveSquared);check("distant",driver.distant);
+  if(driver.distant.Any(r=>!r||r.enabled||!EditorUtility.IsPersistent(r.GetComponent<MeshFilter>().sharedMesh))||driver.details.Any(r=>!r||!r.enabled))return "Bad default";
+  var bindings=driver.details.Select(r=>GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId.ToString()).ToArray();
+  if(bindings.Contains("0")||bindings.Distinct().Count()!=bindings.Length)return "Unstable source links";
+  System.IO.File.WriteAllLines(outdir+"Study/Details.tsv",bindings);
+  if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Study/Before.unity")))return "Scene changed externally";
+  Undo.RegisterCreatedObjectUndo(live,"Install long distance groups");
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  stored=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+  if(!stored)throw new Exception("Scene save failed");
+  return new{stored,scene.isDirty,files=files.Count,groups=farList.Count,parts=driver.details.Length};
+ }finally{
+  if(!stored&&live)UnityEngine.Object.DestroyImmediate(live);
+ }
+
+}finally{
+ UnityEngine.Object.DestroyImmediate(second);
+ foreach(var m in meshes)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);
+}
