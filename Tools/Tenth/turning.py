@@ -33,6 +33,14 @@ for r in rows:
  assert p.stat().st_size>1024 and p.read_bytes()[:2]==b'\xff\xd8'
  files.append(p)
 files.extend([root/table,root/'Traverse.tsv',out/timing])
+sight=root/'Sightlines.tsv'
+if refit and sight.is_file():
+ counts={k:cols for v in sight.read_text().splitlines()[1:] for k,*cols in [v.split('\t')]}
+ if all(r['name'] in counts and abs(r['mid']-float(counts[r['name']][3]))<.000051 for r in rows):
+  for r in rows:
+   n,t,submit,_=counts[r['name']]
+   r.update(renderers=int(n),triangles=int(t),submit=float(submit))
+  files.append(sight)
 for p in files:shutil.copyfile(p,dest/p.name)
 page="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keelhouse · Turning test</title>
@@ -51,7 +59,7 @@ aside{font-size:.9rem;color:#b0d1d0}#readings{display:flex;flex-wrap:wrap;gap:1e
 </style><header>KEELHOUSE　 /　 PERFORMANCE STUDY</header><h1>Turning through the world</h1>
 <p id="score"></p><small>10 ms target　·　1920 × 1080　·　4× MSAA　·　RTX 3060 Laptop　·　Unity editor</small>
 <section><div><select id="filter" aria-label="Choose views"><option value="all">All views by median</option><option value="slow">Median over 10 ms</option><option value="mixed">Occasional overruns</option><option value="rail">Trolley routes</option><option value="peak">Slowest blocks first</option></select><div id="list"></div></div>
-<main><h2 id="title"></h2><aside id="location"></aside><img id="shot" alt=""><div id="readings"></div>
+<main><h2 id="title"></h2><aside id="location"></aside><img id="shot" alt=""><div id="readings"></div><aside id="cost"></aside>
 <p>Each value averages ten renders while the camera turns from −9° to +9°. The image shows the centre of the turn.</p>
 <aside><b class="slow">Over budget</b>　<b class="mixed">Median passes, some blocks over</b>　<b class="ok">All four blocks pass</b></aside></main></section>
 <footer><p>These are mono camera measurements with simulated static batching and the world’s clustered lighting. Client scripts, avatar rendering and stereo headset load are outside the test. A passing average can include individual frames over budget.</p>
@@ -63,6 +71,7 @@ el('score').textContent=rows.filter(r=>r.mid<=10).length+' of '+rows.length+' vi
 function show(r){
  el('title').textContent=r.name+'  ·  '+fmt(r.mid)+' median';
  el('location').textContent=(r.line?r.line+' line  /  ':'')+'XYZ  '+r.pos.slice(0,3).map(x=>x.toFixed(1)).join('   /   ')+' metres';
+ el('cost').textContent=r.renderers?'Centre view · '+r.renderers.toLocaleString()+' renderers · '+r.triangles.toLocaleString()+' triangles · '+fmt(r.submit)+' median submission time including stalls':'';
  el('shot').src=r.name+'.jpg';el('shot').alt='Keelhouse from '+r.name;
  el('readings').innerHTML=r.times.map(t=>'<b class="'+(t<=10?'ok':'slow')+'">'+fmt(t)+'</b>').join('');
  for(const b of el('list').children)b.setAttribute('aria-pressed',b.value===r.name);
@@ -82,8 +91,10 @@ function render(){
 }
 el('filter').onchange=render;render();
 </script></html>"""
+if sight in files:
+ page=page.replace('</footer>','　<a href="Sightlines.tsv">Renderer counts</a></footer>')
 (dest/'Index.html').write_text(page.replace('SweepTimes.tsv',table).replace('Sweep.tsv',timing).replace('DATA',json.dumps(rows)),encoding='utf8')
 with zipfile.ZipFile(dest/(stage+'.zip'),'w',zipfile.ZIP_STORED)as z:
  for p in [dest/'Index.html',*files]:z.write(p,p.name)
 with zipfile.ZipFile(dest/(stage+'.zip'))as z:
- assert len(z.namelist())==115 and z.testzip() is None
+ assert len(z.namelist())==115+int(sight in files) and z.testzip() is None

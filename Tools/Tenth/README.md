@@ -90,3 +90,18 @@ Input 8bddeebf. The 681 revised models occupy only the last detail level. Their 
 For historical reproduction use a clean copy of the input with the original working scene. Run ReachFit.cs.txt and compare Output/ReachFitMeshes.tsv with ReachFitMeshes.tsv before continuing. Use fit_backup.py before SaveFit.cs.txt. SaveFit verifies the inputs, one-use meshes and collider exclusions before updating the ten assets. Run fit_check.py to verify serialized mesh identity, counts and the SHA-256 of each source. The editor steps write their raw results to Output. Run measure('ReachFit',5,21) from paired.py for the timing table. Never reapply the save step to the optimized files.
 
 The test improved 65 of 105 paired ten-render blocks. The median paired difference was -0.077 ms. Across 111 image pairs 81,719 pixels changed above 12 codes per channel and 9,645 above 48. Check the second railway line at samples 7 and 8 in stereo. Run Refit.cs.txt on the saved assets and python -B Tools/Tenth/turning.py --refit to regenerate the gallery. The simulated static batch membership matched JoinedList.tsv, all 6,771 cluster requests succeeded, and the scene remained clean. 103 of 111 medians and 91 of 111 sets of four block averages passed. The median across views was 6.33 ms. The improvement is small compared with the variation between runs. This test still misses the 10 ms goal.
+
+## Sightline costs at 3f8019d1
+
+Run Sightlines.cs.txt with the source scene and then sightlines.py after the Refit run. Repackage with turning.py --refit. The replacement shader stamps individual renderer IDs at the centre of each turn. These counts describe selected geometry, including occluded triangles. The actual draw count depends on batching and the passes in each shader. The submission times come from the regular turning blocks and include any stalls. Across 111 views the renderer count correlated with median submission time (0.988) and triangle count with median total time (0.962). These are associations, not isolated GPU timings.
+
+GeometryTrials.tsv compares four rejected experiments, each with five paired blocks of ten turns at 23 viewpoints. The raw controls and single-use scripts are in the local Output directory. geometry_trials.py summarizes the paired blocks. All temporary remappings were restored. The 111 image checks per experiment use the maximum absolute difference in an RGB channel above 12 codes out of 255.
+
+| Trial | Change tested | Faster blocks out of 115 | Median paired change | Changed pixels across 111 pairs |
+|---|---|---|---|---|
+| Solid | Batch another 442 fixed meshes | 26 | +0.3463 ms | 249 |
+| Union | Join 1,095 distant pieces in 390 neighbourhood groups | 81 | -0.0817 ms | 198,100 |
+| Tight | Limit grouping to 277 groups and retain more near detail | 60 | -0.0184 ms | 132,152 |
+| Span | Add a longer range to 87 heavy pieces | 69 | -0.0506 ms | 15,750 |
+
+Solid regressed several views. Union changed the appearance at Rain and Rail2_1. Tight and Span had small gains relative to the timing variation with mixed results at Harp and West. All four used the same simulated static batching on the input. A new build could batch the changed objects differently.
