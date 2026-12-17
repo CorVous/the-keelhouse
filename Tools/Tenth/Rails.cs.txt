@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var lines=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelRailway>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).OrderBy(r=>r.name).ToArray();
+var table=new List<string>();
+for(int j=0;j<lines.Length;j++){
+ var line=lines[j];var route=line.route;
+ if(route==null||line.starts==null||line.starts.Length!=line.stopCount*2+1)return "Line "+j;
+ for(int k=0;k<line.stopCount*2;k++){
+  if(k%line.stopCount==line.stopCount-1)continue;
+  int start=line.starts[k],end=line.starts[k+1];int i=start+Mathf.RoundToInt((end-start)*.71f);
+  if(i>=end||i<=start)continue;
+  var p=route[i]+Vector3.up*1.62f;
+  var dir=(route[i+1]-route[i-1]).normalized;
+  var side=Vector3.Cross(Vector3.up,dir).normalized;
+  var inward=new Vector3(530-p.x,0,-p.z*.1f);
+  if(Vector3.Dot(inward,side)<0)side=-side;
+  var target=p+((k<line.stopCount)?dir:(side+.23f*dir).normalized)*30-Vector3.up*1.4f;
+  table.Add(string.Join("\t","Rail"+j+"_"+k,p.x,p.y,p.z,target.x,target.y,target.z,76,line.name));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Rail.tsv",table);
+return new{scene.isDirty,table.Count,lines=lines.Select(r=>new{r.name,r.stopCount,count=r.route.Length}).ToArray()};
