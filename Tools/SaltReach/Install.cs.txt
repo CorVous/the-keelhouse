@@ -1,0 +1,32 @@
+if(r.transform.childCount!=0||r.GetComponent<LODGroup>()||r.GetComponents<Component>().Length!=3)return "Different source";
+bool EqualsFile(string x,string y){
+ using(var digest=System.Security.Cryptography.SHA256.Create()){
+ using(var f=System.IO.File.OpenRead(x))
+ using(var g=System.IO.File.OpenRead(y))
+ return digest.ComputeHash(f).SequenceEqual(digest.ComputeHash(g));
+ }
+}
+if(!EqualsFile(scene.path,output+"Initial.unity")||!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,output+"Preflight.unity",true)||!EqualsFile(output+"Editor.unity",output+"Preflight.unity"))return "New scene edits";
+if(!System.IO.File.Exists(file)){
+ AssetDatabase.CreateAsset(far,file);
+ AssetDatabase.SaveAssetIfDirty(far);
+}
+var saved=AssetDatabase.LoadAssetAtPath<Mesh>(file);
+if(!Match(saved))return "Imported mesh";
+var child=new GameObject(label, typeof(MeshFilter),typeof(MeshRenderer));
+LODGroup group=null;
+bool installed=false;
+try{
+ child.transform.SetParent(r.transform,false);child.layer=r.gameObject.layer;
+ child.GetComponent<MeshFilter>().sharedMesh=saved;
+ var alt=child.GetComponent<MeshRenderer>();EditorUtility.CopySerialized(r,alt);
+ group=r.gameObject.AddComponent<LODGroup>();
+ group.SetLODs(new[]{new LOD(cut,new Renderer[]{r}),new LOD(0,new Renderer[]{alt})});
+ group.localReferencePoint=mesh.bounds.center;group.size=mesh.bounds.size.x;
+ if(!Ready(group))return "Validation failed";
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,output+"Candidate.unity",true))return "Candidate failed";
+ installed=true;
+}finally{
+ if(!installed){if(group)UnityEngine.Object.DestroyImmediate(group);UnityEngine.Object.DestroyImmediate(child);}
+}

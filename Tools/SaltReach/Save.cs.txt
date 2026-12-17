@@ -1,0 +1,40 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or wrong scene";
+var output="Tools/SaltReach/Output/";
+var r=GameObject.Find("Splice The long splice").GetComponent<MeshRenderer>();
+var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+const float cut=.29f;
+const string label="Splice - distant strands";
+const string file="Assets/Nightjar/Keelhouse/Outer Works/Splice - distant strands.asset";
+if(r.gameObject.scene!=scene||!r.enabled||r.forceRenderingOff||!mesh||mesh.GetIndexCount(0)!=200448||mesh.vertexCount!=134352||r.HasPropertyBlock()||r.sharedMaterials.Length!=1||(r.transform.lossyScale-Vector3.one).sqrMagnitude>.00001f)return "Source changed";
+var center=r.transform.TransformPoint(new Vector3(834,576.054f,-2527.774f));
+var vertices=new Vector3[2520];var normals=new Vector3[2520];var colors=new Color32[2520];var indices=new int[2700];
+using(var bin=new System.IO.BinaryReader(System.IO.File.OpenRead(output+"Strands.bin"))){
+ Vector3 Triplet()=>new Vector3(bin.ReadSingle(),bin.ReadSingle(),bin.ReadSingle());
+ for(int i=0;i<vertices.Length;i++){
+    vertices[i]=Triplet();normals[i]=Triplet();colors[i]=new Color32(bin.ReadByte(),bin.ReadByte(),bin.ReadByte(),bin.ReadByte());
+ }
+ for(int i=0;i<indices.Length;i++)indices[i]=bin.ReadInt32();
+ if(bin.BaseStream.Position!=bin.BaseStream.Length)return "Length";
+}
+bool Match(Mesh m)=>m&&m.vertices.SequenceEqual(vertices)&&m.normals.SequenceEqual(normals)&&m.colors32.SequenceEqual(colors)&&m.triangles.SequenceEqual(indices)&&m.bounds==mesh.bounds;
+bool Ready(LODGroup lod){
+ if(!lod||!lod.enabled||lod.lodCount!=2)return false;
+ var levels=lod.GetLODs();
+ if(levels[0].renderers.Single()!=r||levels[0].screenRelativeTransitionHeight!=cut||levels[1].screenRelativeTransitionHeight!=0)return false;
+ var next=levels[1].renderers.Single();
+ return next&&next.enabled&&next.sharedMaterial==r.sharedMaterial&&next.transform.parent==r.transform&&next.gameObject.layer==r.gameObject.layer&&next.transform.localPosition==Vector3.zero&&next.transform.localRotation==Quaternion.identity&&next.transform.localScale==Vector3.one&&!next.GetComponent<Collider>()&&Match(next.GetComponent<MeshFilter>().sharedMesh);
+}
+var existing=r.GetComponent<LODGroup>();
+bool EqualsFile(string x,string y){
+ using(var digest=System.Security.Cryptography.SHA256.Create()){
+ using(var f=System.IO.File.OpenRead(x))
+ using(var g=System.IO.File.OpenRead(y))
+ return digest.ComputeHash(f).SequenceEqual(digest.ComputeHash(g));
+ }
+}
+if(!System.IO.File.Exists(output+"Candidate.unity")||!existing||!Ready(existing))return "No valid pair";
+if(!EqualsFile(scene.path,output+"Initial.unity"))return "Disk changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,output+"End.unity",true)||!EqualsFile(output+"Candidate.unity",output+"End.unity"))return "Other edits";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))return "Save failed";
+return new{saved=EqualsFile(scene.path,output+"Candidate.unity"),scene.isDirty,valid=Ready(existing)};
