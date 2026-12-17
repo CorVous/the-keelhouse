@@ -1,0 +1,21 @@
+if(!log.SequenceEqual(System.IO.File.ReadAllLines(directory+"CutGroups.tsv"))||edits.Count!=2484)return "Changed since test";
+ if(scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(directory+"Before.unity")))return "Recheck file";
+ Undo.IncrementCurrentGroup();
+ Undo.RegisterCompleteObjectUndo(edits.Select(t=>(UnityEngine.Object)t.g).ToArray(),"Adjust static profile ranges");
+ apply(true);
+ foreach(var t in edits){
+  var l=t.g.GetLODs();
+  if(t.g.localReferencePoint!=t.center||t.g.size!=t.size||l.Length!=t.orig.Length||l.Last().screenRelativeTransitionHeight!=0)throw new Exception("Changed group "+t.id);
+  for(int j=0;j<l.Length;j++){
+   if(!l[j].renderers.SequenceEqual(t.orig[j].renderers)||l[j].screenRelativeTransitionHeight!=t.tuned[j].screenRelativeTransitionHeight)throw new Exception("Changed references "+t.id);
+  }
+  EditorUtility.SetDirty(t.g);
+ }
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ save=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+ if(!save)throw new Exception("Could not save levels");
+}finally{
+ if(!save)apply(false);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,save,edits.Count};

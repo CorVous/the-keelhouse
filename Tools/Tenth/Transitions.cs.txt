@@ -1,0 +1,72 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ for(int i=0;i<n;i++)cam.Render();
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+
+var directory=outdir+"TideCost/";
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.fadeMode==LODFadeMode.None&&g.lodCount>=2&&!PrefabUtility.IsPartOfPrefabInstance(g)).ToArray();
+var edits=new List<(LODGroup g,LOD[] orig,LOD[] tuned,Vector3 center,float size,string id)>();
+var log=new List<string>();
+bool save=false;
+bool changed=false;
+void apply(bool on){
+ if(changed==on)return;
+ changed=on;
+ foreach(var t in edits){
+  t.g.SetLODs(on?t.tuned:t.orig);
+  t.g.size=t.size;t.g.localReferencePoint=t.center;
+ }
+}
+try{
+ foreach(var g in groups){
+  var l=g.GetLODs();if(l.Last().screenRelativeTransitionHeight!=0||l.Any(k=>k.renderers.Length==0||k.renderers.Any(r=>!r||!(r is MeshRenderer)||!r.enabled||!r.gameObject.activeInHierarchy||!r.sharedMaterial||r.sharedMaterial.renderQueue>2500||!r.sharedMaterial.shader.name.StartsWith("Nightjar/"))))continue;
+  var all=l.SelectMany(k=>k.renderers).ToArray();
+  if(all.Any(r=>r.GetComponentsInParent<Component>(true).Any(a=>a&&(a is MonoBehaviour||a is Animator||a is Animation))))continue;
+  var p=g.transform.TransformPoint(g.localReferencePoint);var sc=g.transform.lossyScale;
+  float size=g.size*Mathf.Max(Mathf.Abs(sc.x),Mathf.Abs(sc.y),Mathf.Abs(sc.z));
+  var span=all.Max(r=>Vector3.Distance(p,r.bounds.center)+r.bounds.extents.magnitude);
+  bool shelf=g.name.StartsWith("Long view ");
+  if(span>1480||size<1)continue;
+  var t=l.ToArray();bool diff=false;
+  for(int j=0;j<l.Length-1;j++){
+   var prev=l[j];var next=l[j+1];if(prev.screenRelativeTransitionHeight<=0)continue;
+   long tris(LOD level){return level.renderers.Sum(r=>(long)r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3);}
+   if(tris(prev)-tris(next)<250)continue;
+   float cut=size/prev.screenRelativeTransitionHeight;
+   bool last=shelf&&j==l.Length-2;
+   float target=Mathf.Max(cut*(last?.83f:.62f),span+(last?390:52));
+   target=Mathf.Max(target,size*1.12f);
+   if(j>0)target=Mathf.Max(target,size/t[j-1].screenRelativeTransitionHeight*1.1f);
+   if(target>=cut*.98f)continue;
+   t[j].screenRelativeTransitionHeight=size/target;diff=true;
+  }
+  if(!diff)continue;
+  string id=GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString();
+  edits.Add((g,l,t,g.localReferencePoint,g.size,id));
+  log.Add(string.Join("\t",id,g.name,span,string.Join(",",l.Select(z=>z.screenRelativeTransitionHeight)),string.Join(",",t.Select(z=>z.screenRelativeTransitionHeight))));
+ }

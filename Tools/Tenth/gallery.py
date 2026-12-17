@@ -11,18 +11,18 @@ def collect(path,mode):
   if kind==mode and int(block)>=0:table.setdefault(cam,[]).append(float(ms))
  return table
 before=collect(out/'Second/Times.tsv','Original')
-after=collect(out/'Tide/Route.tsv','Tide')
+after=collect(out/'Profile/Route.tsv','Profile')
 assert before.keys()==after.keys() and len(after)==25 and all(len(v)==6 for v in after.values())
 rows=[]
 for k in sorted(after,key=lambda k:stat.median(after[k]),reverse=True):
  row=[k,round(stat.median(before[k]),3),round(stat.median(after[k]),3),round(max(after[k]),3),sum(x<=10 for x in after[k])]
  rows.append(row)
- for target,src in [('Earlier',out/('Second/A'+k+'.jpg')),('Current',out/('Tide/'+k+'.jpg'))]:
+ for target,src in [('Earlier',out/('Second/A'+k+'.jpg')),('Current',out/('Profile/'+k+'.jpg'))]:
   shutil.copyfile(src,p/(target+k+'.jpg'))
 table='View\tEarlierMs\tCurrentMs\tWorstBlockMs\tUnderOrAt10Of6\n'+''.join('\t'.join(map(str,r))+'\n'for r in rows)
 (p/'Route.tsv').write_text(table,encoding='utf8',newline='\n')
 shutil.copyfile(p/'Route.tsv',base/'Comparison.tsv')
-for src,dst in [('Second/Times.tsv','EarlyBlocks.tsv'),('Tide/Route.tsv','CurrentBlocks.tsv')]:
+for src,dst in [('Second/Times.tsv','EarlyBlocks.tsv'),('Profile/Route.tsv','CurrentBlocks.tsv')]:
  shutil.copyfile(out/src,p/dst)
 m=sum(r[2]<=10 for r in rows)
 stable=sum(r[4]==6 for r in rows)

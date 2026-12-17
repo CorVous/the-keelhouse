@@ -1,0 +1,29 @@
+System.IO.File.WriteAllLines(directory+"@RUN@Groups.tsv",log);
+ var errors=new List<string>();var rand=new System.Random(736);
+ for(int j=-1;j<4;j++)foreach(var k in new[]{"Baseline","Trial"}.OrderBy(q=>rand.Next())){
+  apply(k=="Trial");
+  foreach(var a in views.OrderBy(z=>rand.Next())){
+   aim(a,shot);bench(a[0],k,j,10);
+   if(j==0){
+    RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+    System.IO.File.WriteAllBytes(directory+"@RUN@"+k+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+   }
+  }
+  System.IO.File.WriteAllLines(directory+"@RUN@Time.tsv",results);
+ }
+ foreach(var a in views){
+  aim(a,shot);
+  Color32[] snap(bool on){apply(on);cam.Render();cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);return pic.GetPixels32();}
+  var x=snap(false);var y=snap(true);int peak=0,n12=0,n48=0;long sum=0;
+  for(int i=0;i<x.Length;i++){
+   var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+   if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);sum+=d;
+  }
+  errors.Add(string.Join("\t",a[0],peak,n12,n48,sum));
+ }
+ System.IO.File.WriteAllLines(directory+"@RUN@Pixels.tsv",errors);
+}finally{
+ if(!save)apply(false);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,edits.Count,results=results.Count};
