@@ -1,0 +1,28 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Apron/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var gate=roots.Single(g=>g.name=="The high and low gates");
+var table=new List<string>();var mats=new List<string>();
+var region=new Bounds(new Vector3(530,-39,3323),new Vector3(1030,119,210));
+foreach(var c in roots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Where(c=>c.bounds.Intersects(region)&&!c.isTrigger&&c.enabled)){
+ var mc=c as MeshCollider;
+ var id=GlobalObjectId.GetGlobalObjectIdSlow(c).targetObjectId.ToString();
+ table.Add(string.Join("\t",id,c.name,c.transform.root.name,c.bounds.center.ToString("F3"),c.bounds.size.ToString("F3"),c.gameObject.layer,mc?mc.sharedMesh.name:"-"));
+ if(!mc||!mc.sharedMesh||!mc.sharedMesh.isReadable)continue;
+ var m=mc.sharedMesh;
+ if(mc.name.Contains("Silt shelf")||mc.name.Contains("Shoal bed")||mc.name.Contains("Gauging stairs")||mc.name.Contains("Sea fan 1")||mc.bounds.size.x>650){
+  using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+id+".bin"))){
+   var v=m.vertices;var q=m.triangles;w.Write(v.Length);w.Write(q.Length);
+   foreach(var s in v){var p=mc.transform.TransformPoint(s);w.Write(p.x);w.Write(p.y);w.Write(p.z);}foreach(int j in q)w.Write(j);
+  }
+ }
+}
+foreach(var mat in roots.SelectMany(r=>r.GetComponentsInChildren<MeshRenderer>()).Select(r=>r.sharedMaterial).Distinct()){
+ if(mat&&new[]{"Metal","Foundry bronze 0","Chalk","Tidal ivory","Drowned supports","Pale bank","Polished steps","Coral","Slate","Bronze","Indigo","Prism","concrete_moss","mossy_rock","oak"}.Contains(mat.name))mats.Add(string.Join("\t",mat.name,mat.shader.name,AssetDatabase.GetAssetPath(mat)));
+}
+System.IO.File.WriteAllLines(outdir+"Colliders.tsv",table);System.IO.File.WriteAllLines(outdir+"Materials.tsv",mats);
+return new {table.Count,mats=mats.Count,scene.isDirty,parent=GlobalObjectId.GetGlobalObjectIdSlow(gate.transform).targetObjectId};

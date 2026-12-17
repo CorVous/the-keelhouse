@@ -1,0 +1,60 @@
+var tracks=new List<string>();
+var player=EditorUtility.CreateGameObjectWithHideFlags("Return check",HideFlags.HideAndDontSave);
+var rises=new List<string>();
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;
+ cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.22f;
+ Physics.SyncTransforms();
+ var rampMeshes=coll;
+ foreach(var row in System.IO.File.ReadAllLines(outdir+"Ramps.tsv")){
+  var a=row.Split('\t');
+  var toe=new Vector3(float.Parse(a[4]),float.Parse(a[5]),float.Parse(a[6]));
+  var fwd=new Vector3(float.Parse(a[1]),0,float.Parse(a[3]))-new Vector3(toe.x,0,toe.z);
+  var length=fwd.magnitude;fwd.Normalize();
+  var side=Vector3.Cross(Vector3.up,fwd);
+  foreach(float off in new[]{-.48f,0f,.48f}){
+   var path=toe+side*off;
+   var ramp=rampMeshes.First(o=>o.name==title+a[0]);
+   RaycastHit hitA,hitB;
+   if(!ramp.Raycast(new Ray(path+fwd*.25f+Vector3.up*10,Vector3.down),out hitA,12)||!ramp.Raycast(new Ray(path+fwd*(length-.55f)+Vector3.up*10,Vector3.down),out hitB,12))throw new Exception(a[0]+" no deck");
+   float grade=(hitB.point.y-hitA.point.y)/(length-.8f);
+   rises.Add(string.Join("\t",a[0],off,grade,hitA.point.y-.25f*grade,hitB.point.y+.55f*grade,length));
+   foreach(float eye in new[]{.55f,1.15f,1.75f,2.3f}){
+    float deck=hitA.point.y-.25f*grade;
+    float target=-.608f-Mathf.Clamp(eye-.22f,.29f,1.95f);
+    float start=Mathf.Max(.06f,(target-deck)/grade-2.1f);
+    float end=length+1.7f;
+    float worst=0,bump=0,crest=0,prev=0,peak=0;int n=0;string status="ok";
+    var v=path+fwd*start;v.y=Mathf.Max(target,deck+grade*start)+.05f;
+    var from=v-fwd*(start+2.8f);from.y=target;
+    float tall=Mathf.Max(.68f,eye+.18f);
+    if(Physics.CheckCapsule(from+Vector3.up*.27f,from+Vector3.up*(tall-.27f),.27f,-1,QueryTriggerInteraction.Ignore))status="occupied";
+    cc.height=tall;cc.center=Vector3.up*(tall*.5f);player.transform.position=from;cc.enabled=true;
+    for(float t=-2.8f;t<=end;t+=.04f){
+     var goal=path+fwd*t;var ideal=deck+Mathf.Clamp(t,0,length)*grade;
+     goal.y=Mathf.Max(target,ideal);
+     var delta=goal-player.transform.position;delta.y=0;
+     cc.Move(Vector3.ClampMagnitude(delta,.049f));
+     // Keep buoyancy until the ramp's leading edge, including the existing
+     // 85 cm reach ahead of the chest. Leave the slope to the controller.
+     float lead=deck+Mathf.Max(0,t+.85f)*grade;
+     float buoy=t>=-.85f?Mathf.Max(target,Mathf.Min(-.828f,lead+.15f)):target;
+     bool floatHere=t<0||ideal<target;
+     cc.Move(Vector3.up*(floatHere?Mathf.Clamp(buoy-player.transform.position.y,-.09f,.04f):-.09f));
+     var p=player.transform.position;
+     var error=p-goal;error.y=0;
+     worst=Mathf.Max(worst,error.magnitude);
+     if(t>Mathf.Max(.55f,(target-deck)/grade+.55f)&&t<length+.45f)peak=Mathf.Max(peak,Mathf.Abs(p.y-goal.y));
+     if(n>2&&t>Mathf.Max(.55f,(target-deck)/grade+.55f)&&t<length+.45f)bump=Mathf.Max(bump,Mathf.Abs(p.y-prev));
+     if(t>length)crest=Mathf.Max(crest,p.y-deck);
+     prev=p.y;n++;
+    }
+    cc.enabled=false;
+    if(worst>.22f||peak>.21f||crest<length*grade-.16f)status="review";
+    tracks.Add(string.Join("\t",a[0],off,eye,n,worst,peak,bump,crest,status));
+   }
+  }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines(outdir+stage+"Tracks.tsv",tracks);
+System.IO.File.WriteAllLines(outdir+stage+"Slopes.tsv",rises);

@@ -1,0 +1,42 @@
+{
+ var list=new List<string>();var actor=EditorUtility.CreateGameObjectWithHideFlags("Apron tests",HideFlags.HideAndDontSave);
+ try{
+  var mover=actor.AddComponent<CharacterController>();mover.enabled=false;mover.radius=.28f;mover.height=2.15f;mover.center=Vector3.up*1.075f;mover.skinWidth=.025f;mover.minMoveDistance=0;mover.stepOffset=.2f;
+  foreach(int sign in new[]{-1,1}){
+   float s=sign*4.46f;
+   var line=new[]{new Vector3(520,.6f,3378.3f),new Vector3(520,.6f,3380),new Vector3(520+s,.6f,3380),new Vector3(520+s,.6f,3387.75f),new Vector3(520,.6f,3387.75f)};
+   if(sign==1)Array.Reverse(line);
+   foreach(int dir in new[]{1,-1}){
+    if(dir<0)Array.Reverse(line);
+    actor.transform.position=line[0];mover.enabled=true;
+    float dev=0,vertical=0;
+    for(int j=1;j<line.Length;j++){
+     int count=Mathf.CeilToInt((line[j]-line[j-1]).magnitude/.05f);
+     for(int n=1;n<=count;n++){
+      var v=Vector3.Lerp(line[j-1],line[j],n/(float)count);
+      var diff=v-actor.transform.position;diff.y=0;
+      mover.Move(Vector3.ClampMagnitude(diff,.058f)-Vector3.up*.052f);
+      diff=v-actor.transform.position;vertical=Mathf.Max(vertical,Mathf.Abs(diff.y));diff.y=0;dev=Mathf.Max(dev,diff.magnitude);
+     }
+    }
+    mover.enabled=false;
+    list.Add(string.Join("\t","Deck",sign,dir,dev,vertical,dev<.12f&&vertical<.14f));
+   }
+   for(int j=0;j<=64;j++){
+    var p=new Vector3(520,-7+j*.125f,3384+sign*1.82f);
+    bool ok=!Physics.CheckSphere(p,.405f,-1,QueryTriggerInteraction.Ignore);
+    list.Add(string.Join("\t","Dive",sign,j,ok));
+   }
+  }
+  foreach(var row in System.IO.File.ReadAllLines(outdir+"Feet.tsv")){
+   var q=row.Split('\t').Select(float.Parse).ToArray();
+   var bedrock=roots.SelectMany(r=>r.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name=="Skein 01 Silt shelf"||c.name=="Forewater Shoal bed").ToArray();
+   for(int j=0;j<12;j++){
+    var v=new Vector3(q[0]+Mathf.Cos(j*Mathf.PI/6)*q[4],0,q[2]+Mathf.Sin(j*Mathf.PI/6)*q[4]);
+    bool ok=bedrock.Any(c=>c.Raycast(new Ray(v,Vector3.down),out var hit,-q[3]-.75f));
+    list.Add(string.Join("\t","Bed",v.x,v.z,ok));
+   }
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(actor);}
+ System.IO.File.WriteAllLines(outdir+stage+"Check.tsv",list);
+}
