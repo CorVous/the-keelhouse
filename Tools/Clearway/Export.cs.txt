@@ -1,0 +1,146 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Clearway/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty||System.IO.File.Exists(outdir+"Before.unity"))return "Check source snapshot";
+{
+var points=System.IO.File.ReadAllLines("Tools/Clearway/Views.tsv").Take(8).Where(x=>x.Length>1).Select(x=>x.Split('\t')).Select(s=>new Vector3(float.Parse(s[4]),float.Parse(s[5]),float.Parse(s[6]))).ToArray();
+var sources=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&q.TryGetComponent(out MeshRenderer r)&&points.Any(p=>r.bounds.SqrDistance(p)<36)&&r.bounds.size.magnitude<750).ToArray();
+var map=new List<string>();
+foreach(var q in sources){
+ var r=q.GetComponent<MeshRenderer>();var m=q.sharedMesh;var group=q.GetComponentInParent<LODGroup>();
+ var c=q.GetComponent<MeshCollider>();var id=GlobalObjectId.GetGlobalObjectIdSlow(q).targetObjectId;
+ map.Add(string.Join("\t",id,q.name,m.name,r.bounds.center.ToString("F2"),r.bounds.size.ToString("F2"),c&&c.enabled?c.sharedMesh.name:"-",group?group.name:"-",r.sharedMaterial?r.sharedMaterial.name:"-",m.vertexCount,q.transform.localToWorldMatrix==Matrix4x4.identity,string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+"/"+a.dimension)),AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines(outdir+"Local.tsv",map);
+if(!System.IO.File.Exists(outdir+"Before.unity")&&!scene.isDirty)System.IO.File.Copy(scene.path,outdir+"Before.unity");
+}
+{var stage="Before";
+var pics="Tools/Clearway/Output/"+stage+"/";System.IO.Directory.CreateDirectory(pics);
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=roots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true))){
+ var slots=r.sharedMaterials;
+ for(int i=0;i<slots.Length;i++){
+  var m=slots[i];
+  if(!m||m.shader.name!="Mochie/Water")continue;
+  if(!m.HasProperty("_ReflTint")||!m.HasProperty("_SnellsWindowBrightness"))return "Missing parameter "+m.name;
+  patches.Add(r);mats.Add(m);indices.Add(i);
+ }
+}
+var watchTitle="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+if(!prog||!sky.HasProperty("_Hours")||!sky.GetTexture("_Hours")||!sky.GetTexture("_Stars")||patches.Count!=57||lod.LightVolumeInstances.Length!=8||lod.LightVolumeInstances.Any(v=>!v||v.IsAdditive||Mathf.Abs(v.Intensity-1)>.001f))return "Check scene sources";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=lod.LightVolumeInstances.ToArray();driver.pools=patches.ToArray();driver.slots=indices.ToArray();driver.sources=mats.ToArray();
+};
+
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Review at sea",HideFlags.HideAndDontSave);
+var d=obj.AddComponent<Nightjar.KeelDaywatch>();
+bind(d);
+var times=new Dictionary<string,float>{{"High",0},{"Afternoon",.18f},{"Sunset",.294f},{"Last",.347f},{"Night",.50f},{"Dawn",.70f}};
+var notes=new List<string>();
+var originalRotation=sun.transform.localRotation;
+var originalIntensity=sun.intensity;
+var originalColor=sun.color;
+var ready=d.GetType().GetField("ready",flags);
+var blocks=new MaterialPropertyBlock();
+try{
+ d.GetType().GetMethod("Bind",flags).Invoke(d,null);
+ foreach(var time in times){
+  var moment=time.Key;
+  if(!new string[]{"High","Night"}.Contains(moment))continue;
+  d.GetType().GetField("paletteAt",flags).SetValue(d,-1f);
+  d.GetType().GetMethod("SetWatch",flags).Invoke(d,new object[]{time.Value});
+  int good=0;
+  for(int k=0;k<patches.Count;k++){
+   patches[k].GetPropertyBlock(blocks,indices[k]);
+   if(blocks.GetColor("_ReflTint").a>.99f&&!blocks.isEmpty)good++;
+  }
+  var signal=Shader.GetGlobalVector("_Udon_KeelSun");
+  var ambient=Shader.GetGlobalVector("_Udon_KeelIrradiance");
+  notes.Add(string.Join("\t",moment,time.Value,signal.ToString("F5"),ambient.ToString("F4"),good,sun.intensity,fog.BottomColor.ToString("F3"),d.chambers[0].Intensity));
+  System.IO.Directory.CreateDirectory(pics+moment);
+var views=System.IO.File.ReadAllLines("Tools/Clearway/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Daywatch",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.clearFlags=CameraClearFlags.Skybox;cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(pics+moment+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+ }
+ System.IO.File.WriteAllLines(pics+"State.tsv",notes);
+}finally{
+ if((bool)ready.GetValue(d))d.GetType().GetMethod("OnDisable",flags).Invoke(d,null);
+ sun.transform.localRotation=originalRotation;sun.color=originalColor;sun.intensity=originalIntensity;
+ UnityEngine.Object.DestroyImmediate(obj);
+}
+
+}
+{
+var rows=System.IO.File.ReadAllLines(outdir+"Local.tsv").Select(x=>x.Split('\t')).Where(q=>new[]{"Wash Lace spool pier","Court 79","Court 80","Wash Lace from cloth wood","Wash East brine 1 wood","Wash Brine walk 1 wood","Wash Molt underpass wood","Court 70","Court 71"}.Contains(q[6])||q[1].Contains("Molt")||q[1].Contains("Lace from cloth")||q[1].Contains("hinge 2 ")||q[1].Contains("Lace spool")||q[1].Contains("brine 1 walkway")||q[1].Contains("Brine walk 1 walkway")).ToArray();
+var points=System.IO.File.ReadAllLines("Tools/Clearway/Views.tsv").Take(8).Select(x=>x.Split('\t')).Select(s=>new Vector3(float.Parse(s[4]),float.Parse(s[5]),float.Parse(s[6]))).ToArray();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&q.TryGetComponent(out MeshRenderer r)&&points.Any(p=>r.bounds.SqrDistance(p)<36)&&r.bounds.size.magnitude<750).ToDictionary(q=>GlobalObjectId.GetGlobalObjectIdSlow(q).targetObjectId.ToString());
+var colliders=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger&&points.Any(p=>c.bounds.SqrDistance(p)<9)).ToArray();
+var list=new List<string>();
+foreach(var row in rows){
+ var f=fs[row[0]];var m=f.sharedMesh;
+ var lod=f.GetComponentInParent<LODGroup>();
+ int level=lod?Array.FindIndex(lod.GetLODs(),l=>l.renderers.Contains(f.GetComponent<Renderer>())):-1;
+ list.Add(string.Join("\t",row[0],row[1],m.name,row[6],level,m.vertexCount,m.triangles.Length/3,row[9],row[10],colliders.Count(c=>c is MeshCollider mc&&mc.sharedMesh==m)));
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+row[0]+".bin"))){
+  var v=m.vertices;var c=m.colors32;var t=m.triangles;b.Write(v.Length);b.Write(t.Length);
+  for(int i=0;i<v.Length;i++){b.Write(v[i].x);b.Write(v[i].y);b.Write(v[i].z);b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}
+  foreach(int j in t)b.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Source.tsv",list);
+System.IO.File.WriteAllLines(outdir+"Colliders.tsv",colliders.Select(c=>string.Join("\t",c.name,c.bounds.center.ToString("F3"),c.bounds.size.ToString("F3"),c.GetType().Name)));
+var boxes=new List<string>();
+foreach(var row in rows){
+ var f=fs[row[0]];var m=f.sharedMesh;
+ var uvs=new List<Vector4>();m.GetUVs(3,uvs);var n=m.normals;
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+row[0]+".attr"))){
+  for(int i=0;i<n.Length;i++){
+   var uv=uvs.Count>0?uvs[i]:Vector4.zero;
+   w.Write(n[i].x);w.Write(n[i].y);w.Write(n[i].z);w.Write(uv.x);w.Write(uv.y);w.Write(uv.z);w.Write(uv.w);
+  }
+ }
+ foreach(var c in f.GetComponents<BoxCollider>())boxes.Add(string.Join("\t",row[0],GlobalObjectId.GetGlobalObjectIdSlow(c).targetObjectId,c.center.ToString("F5"),c.size.ToString("F5"),c.isTrigger,c.enabled));
+}
+System.IO.File.WriteAllLines(outdir+"Boxes.tsv",boxes);
+var surface=new List<string>();
+foreach(var loc in new[]{new Vector3(114,2,326),new Vector3(81.7033f,2,198),new Vector3(73.2848f,2,260)}){
+ for(float j=0;j<=10;j+=.125f){
+  var q=loc+j*new Vector3(1,0,loc.z==260?-.1089f:0);
+  var all=Physics.RaycastAll(q+Vector3.up*.8f,Vector3.down,1.6f,~0,QueryTriggerInteraction.Ignore).OrderByDescending(t=>t.point.y).ToArray();
+  surface.Add(string.Join("\t",loc.z,j,string.Join("|",all.Select(t=>t.collider.name+"="+t.point.y))));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Surface.tsv",surface);
+return new{scene.isDirty,boxes.Count};
+}

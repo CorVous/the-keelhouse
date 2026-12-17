@@ -1,0 +1,63 @@
+var tracks=new List<string>();var motion=new List<string>();
+{
+
+ var lineSet=new List<Vector3[]>();
+ foreach(var d in defs){
+  float x=float.Parse(d[1])-4.26f,z=float.Parse(d[2]);float drift=z==260?-.10889f:0;
+  float h=z==326?-.3f/13f:z==260?-.75f/25.7152f:.09f/(94-x);
+  Vector3 pos(float u,float y)=>new Vector3(x+u,y,z+u*drift);
+  lineSet.Add(new[]{pos(.3f,2.009f),pos(4.5f,z==198?2.03294f:2.009f),pos(7.55f,z==198?2.078f:2+7.55f*h),pos(9.25f,z==198?2.16f:2+9.25f*h)});
+ }
+ foreach(float m in new[]{-.09283f,.08368f})lineSet.Add(new[]{new Vector3(606,14.39f,3430.277f+m*.834f),new Vector3(633,14.39f,3430.277f+m*27.834f)});
+ lineSet.Add(new[]{new Vector3(615.38f,14.39f,3429.36f),new Vector3(615.6f,14.39f,3431.09f)});
+ var guards=new List<GameObject>();
+ for(int mode=0;mode<2;mode++){
+ if(mode==1){
+  foreach(var id in new[]{"426667963","2143382662","1238414765","1970938074","1869129744"}){
+   var g=EditorUtility.CreateGameObjectWithHideFlags("Rail clearance",HideFlags.HideAndDontSave);guards.Add(g);
+   g.AddComponent<MeshCollider>().sharedMesh=fs[id].sharedMesh;
+  }
+ }
+ var actor=EditorUtility.CreateGameObjectWithHideFlags("Bath route test",HideFlags.HideAndDontSave);
+ try{
+  var cc=actor.AddComponent<CharacterController>();cc.enabled=false;cc.minMoveDistance=0;cc.radius=.283f;cc.skinWidth=.025f;cc.slopeLimit=45;cc.stepOffset=.19f;
+  Physics.SyncTransforms();
+  int lane=0;
+  foreach(var legs in lineSet){
+   foreach(var dir in new[]{1,-1})foreach(float side in new[]{-.76f,0f,.76f})foreach(float h in new[]{1.05f,1.85f,2.35f}){
+    var path=new List<Vector3>();
+    for(int j=1;j<legs.Length;j++){
+     var a=legs[j-1];var b=legs[j];var t=b-a;
+     var normal=Vector3.Cross(Vector3.up,t).normalized;
+     int count=Mathf.CeilToInt(t.magnitude/.041f);
+     for(int k=0;k<count;k++){
+      float u=k/(float)count;
+      float f=1f;
+      path.Add(Vector3.Lerp(a,b,u)+side*normal*f);
+     }
+    }
+    path.Add(legs.Last()+side*Vector3.Cross(Vector3.up,legs.Last()-legs[legs.Length-2]).normalized);if(dir<0)path.Reverse();
+    cc.height=h;cc.center=Vector3.up*(h*.5f);
+    actor.transform.position=path[0]+Vector3.up*.04f;cc.enabled=true;
+    float dev=0,jump=0,rise=0;var worst=path[0];var priorPosition=path[0]+Vector3.up*.025f;
+    foreach(var v in path){
+     var delta=v-actor.transform.position;delta.y=0;
+     cc.Move(Vector3.ClampMagnitude(delta,.05f));cc.Move(Vector3.down*.083f);
+     var p=actor.transform.position;var d=p-v;
+     var e=d.y;d.y=0;
+     if(d.magnitude>dev){dev=d.magnitude;worst=p;}
+     jump=Mathf.Max(jump,Mathf.Abs(e));
+     rise=Mathf.Max(rise,Mathf.Abs(p.y-priorPosition.y));
+     if(h==1.85f&&side==0)motion.Add(string.Join("\t",mode,lane,dir,v.ToString("F4"),p.ToString("F4")));
+     priorPosition=p;
+    }
+    cc.enabled=false;
+    tracks.Add(string.Join("\t",mode,lane,dir,side,h,path.Count,dev,jump,rise,worst.ToString("F3"),dev<.12f&&jump<.11f&&rise<.05f?"ok":"review"));
+   }
+   lane++;
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(actor);foreach(var g in guards)UnityEngine.Object.DestroyImmediate(g);}
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",tracks);
+System.IO.File.WriteAllLines(outdir+phase+"Motion.tsv",motion);

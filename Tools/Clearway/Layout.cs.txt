@@ -1,0 +1,96 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Clearway/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var phase="@phase@";bool check=phase=="Saved",save=phase=="Save",original=phase=="Old";
+if(scene.isDirty&&!check)return "Pending changes";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Clearway.asset";
+if(!check&&System.IO.File.Exists(asset))return "Asset exists";
+var dataRows=System.IO.File.ReadAllLines(outdir+"Changes.tsv").Select(x=>x.Split('\t')).ToArray();
+var defs=System.IO.File.ReadAllLines(outdir+"Guards.tsv").Select(x=>x.Split('\t')).ToArray();
+var anchors=System.IO.File.ReadAllLines("Tools/Clearway/Views.tsv").Take(8).Select(x=>x.Split('\t')).Select(s=>new Vector3(float.Parse(s[4]),float.Parse(s[5]),float.Parse(s[6]))).ToArray();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&q.TryGetComponent(out MeshRenderer r)&&anchors.Any(p=>r.bounds.SqrDistance(p)<400)&&r.bounds.size.magnitude<750).ToDictionary(q=>GlobalObjectId.GetGlobalObjectIdSlow(q).targetObjectId.ToString());
+var made=new Dictionary<string,Mesh>();
+var prev=new Dictionary<MeshFilter,Mesh>();
+var boxes=new Dictionary<BoxCollider,(Vector3 center,Vector3 size)>();
+var tmp=EditorUtility.CreateGameObjectWithHideFlags("Temporary clearance",HideFlags.HideAndDontSave);
+var fix=new List<string>();
+bool done=false;
+Action<bool> fit=permanent=>{
+ foreach(var k in dataRows){
+  var f=fs[k[0]];var m=made[k[0]+k[1]];
+  if(k[1]=="patch"){
+   if(check){
+    var s=f.sharedMesh;var u=new List<Vector4>();var v=new List<Vector4>();s.GetUVs(3,u);m.GetUVs(3,v);
+    if(AssetDatabase.GetAssetPath(s)!=asset||s.name!=m.name||!s.vertices.SequenceEqual(m.vertices)||!s.triangles.SequenceEqual(m.triangles)||!s.normals.SequenceEqual(m.normals)||!s.colors32.SequenceEqual(m.colors32)||!u.SequenceEqual(v))throw new Exception("Saved buffer mismatch "+k[0]);
+   }else{
+    prev[f]=f.sharedMesh;
+    if(permanent)Undo.RecordObject(f,"Fit timber");f.sharedMesh=m;
+   }
+  }else if(check){
+   var g=f.GetComponents<MeshCollider>().Single(c=>c.sharedMesh&&c.sharedMesh.name==m.name);
+   if(!g.enabled||g.isTrigger||AssetDatabase.GetAssetPath(g.sharedMesh)!=asset||!g.sharedMesh.triangles.SequenceEqual(m.triangles)||!g.sharedMesh.vertices.SequenceEqual(m.vertices))throw new Exception("Grade");
+  }else{
+   var c=permanent?Undo.AddComponent<MeshCollider>(f.gameObject):tmp.AddComponent<MeshCollider>();
+   c.sharedMesh=m;
+  }
+ }
+ foreach(var d in defs){
+  var o=fs[d[0]].gameObject;float x=float.Parse(d[1]),z=float.Parse(d[2]),lo=float.Parse(d[3]),hi=float.Parse(d[4]);
+  var matches=o.GetComponents<BoxCollider>().Where(c=>Mathf.Abs(c.center.x-x)<.01f&&Mathf.Abs(c.size.x-.16f)<.01f).OrderBy(c=>c.center.z).ToArray();
+  if(check){
+   if(matches.Length!=2||matches.Any(c=>!c.enabled||c.isTrigger)||Math.Abs(matches[0].bounds.max.z-lo)>.001||Math.Abs(matches[1].bounds.min.z-hi)>.001)throw new Exception("Unmatched opening");
+  }else{
+   var b=matches.Single();boxes[b]=(b.center,b.size);
+   if(Mathf.Abs(b.size.z-8.18f)>.002f||!b.enabled||b.isTrigger)throw new Exception("Rail changed");
+   if(permanent)Undo.RecordObject(b,"Open handrail");
+   var other=permanent?Undo.AddComponent<BoxCollider>(o):tmp.AddComponent<BoxCollider>();
+   other.sharedMaterial=b.sharedMaterial;
+   float a=b.bounds.min.z,w=b.bounds.max.z;
+   b.center=new Vector3(x,b.center.y,.5f*(a+lo));b.size=new Vector3(.16f,b.size.y,lo-a);
+   other.center=new Vector3(x,b.center.y,.5f*(hi+w));other.size=new Vector3(.16f,b.size.y,w-hi);
+  }
+ }
+ Physics.SyncTransforms();
+};
+Action restore=()=>{
+ foreach(var f in prev)f.Key.sharedMesh=f.Value;
+ foreach(var b in boxes){b.Key.center=b.Value.center;b.Key.size=b.Value.size;}
+ prev.Clear();boxes.Clear();
+ if(tmp)UnityEngine.Object.DestroyImmediate(tmp);
+ Physics.SyncTransforms();
+};
+try{
+ foreach(var k in dataRows){
+  var f=fs[k[0]];var id=k[0]+k[1];if(f.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Moved");
+  if(!check){
+   using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+k[0]+".bin"))){
+    var src=f.sharedMesh;var vs=src.vertices;var cs=src.colors32;var ts=src.triangles;
+    if(vs.Length!=r.ReadInt32()||ts.Length!=r.ReadInt32())throw new Exception("Topology");
+    for(int j=0;j<vs.Length;j++)if(!vs[j].Equals(new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle()))||!cs[j].Equals(new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte())))throw new Exception("Vertex "+k[0]);
+    foreach(int t in ts)if(t!=r.ReadInt32())throw new Exception("Triangles");
+   }
+  }
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+id+".dat"))){
+   int n=r.ReadInt32(),nt=r.ReadInt32();
+   var v=new Vector3[n];var c=new Color32[n];var u=new Vector4[n];var norm=new Vector3[n];var t=new int[nt];
+   for(int i=0;i<n;i++){
+    v[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());c[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+    norm[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());u[i]=new Vector4(r.ReadSingle(),r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+   }
+   for(int i=0;i<nt;i++)t[i]=r.ReadInt32();
+   if(r.BaseStream.Position!=r.BaseStream.Length||n>65534)throw new Exception("Mesh format");
+   var m=new Mesh{name=made.Count==0?"Clearway":"Clearway "+id};made.Add(id,m);
+   m.vertices=v;m.colors32=c;m.normals=norm;m.SetUVs(3,u);m.triangles=t;m.RecalculateBounds();
+  }
+ }
+ if(!original)fit(false);
+ // WALKS
+ // PHOTOS
+ // SAVE
+ return new{phase,n=tracks.Count,failed=tracks.Count(x=>x.EndsWith("review")),scene.isDirty,done};
+}finally{
+ if(!done)restore();
+ foreach(var m in made.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
