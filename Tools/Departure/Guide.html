@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Keelhouse · First crossing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10292c;color:#f7efda;font:16px/1.48 system-ui,sans-serif}main{width:min(1160px,93%);margin:0 auto 4rem}header,footer,.row,nav,.choices{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header,footer,.row{justify-content:space-between}header{border-top:4px solid #e99d68;padding:18px 0}small,header span{font-size:12px;color:#9ed1c7;letter-spacing:.12em;text-transform:uppercase;font-weight:650}h1,h2{font:normal clamp(42px,7vw,80px)/1.03 Georgia;margin:0}h2{font-size:clamp(24px,3vw,32px);margin:.25em 0 .45em}a{color:#ffcb91;text-underline-offset:.21em}nav a{padding-right:10px}p{margin:.5rem 0 1rem;color:#dbebe5}section{margin:20px 0}.cover{position:relative;min-height:310px;height:36vw;max-height:420px;display:flex;align-items:flex-end;background:linear-gradient(0deg,#091e22f0,transparent 85%),url('Views/Approach.jpg') 50% 52%/cover}.intro{max-width:740px;padding:24px}.intro p{margin-bottom:0;color:white}.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{background:#173a3e;border-bottom:2px solid #476365;display:flex;flex-direction:column}article img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}article .text{padding:18px 20px 0;flex:1}article p{max-width:62ch}article .choices{padding:14px 20px 20px}button{cursor:pointer;color:inherit;border:1px solid #73a49c;background:none;padding:.5em .86em;border-radius:4px;font:inherit}button:hover,button[aria-pressed=true]{color:#112a2d;background:#aee2cf}button.warn[aria-pressed=true]{background:#ffc888}.bar{border-block:1px solid #638383;padding:14px 0;margin:22px 0}.note{display:block;width:100%;background:#10292c;color:white;font:inherit;border:1px solid #456768;padding:9px;resize:vertical;min-height:2.65em}.note::placeholder{color:#a3bdb7}footer{padding-top:18px;border-top:1px solid #618580}details{margin:24px 0}summary{cursor:pointer;color:#ffcb91}#save{color:#aad8cd;font-size:14px}#counter{font-variant-numeric:tabular-nums}.bar button{font-size:15px}
+@media(max-width:720px){.cards{display:block}article{margin-bottom:16px}.intro{padding:15px}.cover{min-height:280px}}
+@media print{body,article,.cover,.note{color:black;background:white}p,small,.intro p,a{color:black}article{break-inside:avoid}article img,.bar,nav,footer,button[aria-pressed=false]{display:none}h1{font-size:40px}.cards{display:block}}
+</style>
+<main id="top"><header><span>Keelhouse &nbsp; / &nbsp; Windows &nbsp; · &nbsp; 622ee268</span><nav><a href="Atlas/Index.html">Routes</a><a href="Sky/Index.html">Moons &amp; UTC</a><a href="Rain/Index.html">Towpath fixes</a><a href="Build.txt">Build report</a></nav></header>
+<div class="cover"><div class="intro"><h1>First crossing</h1><p>These checks cover two different worlds. Start with the short ride in Needle. In the main scene, pick a destination and use the route map if you get lost.</p></div></div>
+<div class="row bar"><div><b id="counter" aria-live="polite"></b><br><span id="save"></span></div>
+<div class="choices"><button id="export">Save notes as text</button><button id="open" aria-pressed="false">Hide passed checks</button></div></div>
+<section><div class="row"><h2>Keelhouse Needle</h2><a href="Ferry/Index.html">Ferry directions and private Trials link ↗</a></div>
+<p>This compact test scene has shorter routes. The main world has its own sky, lighting and longer journeys. Stop the ride if you feel uncomfortable.</p><div class="cards" id="trials"></div></section>
+<section><div class="row"><h2>The Keelhouse</h2><a href="Atlas/Index.html">Explore the route map ↗</a></div>
+<p>Use the local Windows build for this pass. The map follows an earlier survey from Lockwater. Names here describe the places. In the world, follow the symbols.</p><div class="cards" id="world"></div></section>
+<details><summary>What was checked before this walk?</summary>
+<p>The local SDK export is @mb@ MB. The updated towpaths and Post crossing passed 1,968 editor walks. The serialized scene check found four seats in each of 32 trolley cabins. The compact scene has 18 cabins. Control types and their reach settings match between scenes.</p>
+<p>The scene checks cannot confirm motion comfort, live interaction, stereo rendering, network timing or frame rate. The pictures are Unity reference views from different stages of the project. The archives preserve the original camera positions.</p>
+<nav><a href="Checks.txt">Checks and limits</a><a href="Main.tsv">World controls</a><a href="Trials.tsv">Trials controls</a><a href="Water.tsv">Water materials</a><a href="Brief.md">Creative brief</a><a href="Credits.md">Asset ledger</a></nav>
+</details>
+<footer><small>Local field notes · 17 December 2026</small><a href="#top">Back to top ↑</a></footer></main>
+<script>
+const stops=@stops@,get=k=>document.getElementById(k);
+const key='keelhouse-first-crossing-622ee268',panels=[];
+let saved={},hidden=false;
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+function update(write){
+ let pass=0,flag=0;
+ for(const p of panels){
+  const choice=(saved[p.id]||{}).choice;
+  if(choice===1)pass++;if(choice===2)flag++;
+  p.buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===choice)));
+  p.card.style.display=hidden&&choice===1?'none':'';
+ }
+ get('counter').textContent=pass+' passed · '+flag+' to revisit · '+(panels.length-pass-flag)+' untested';
+ if(write)try{localStorage.setItem(key,JSON.stringify(saved));get('save').textContent='Saved in this browser. Export a copy to share.'}catch(e){get('save').textContent='Save notes as text before closing this tab.'}
+}
+function add(tag,to,body){
+ const n=document.createElement(tag);if(body)n.textContent=body;to.appendChild(n);return n;
+}
+stops.forEach(([id,area,title,desc,url,link],i)=>{
+ const card=add('article',get(area)),pic=add('img',card);
+ pic.src='Views/'+id+'.jpg';pic.alt=title;
+ const text=add('div',card);text.className='text';add('small',text,'Check '+String(i+1).padStart(2,'0'));
+ add('h2',text,title);add('p',text,desc);
+ if(url){const a=add('a',text,link);a.href=url}
+ const tools=add('div',card);tools.className='choices';
+ if(!saved[id])saved[id]={choice:0,note:''};
+ const buttons=['Passed','Revisit'].map((label,k)=>{
+  const b=add('button',tools,label);if(k)b.className='warn';
+  b.setAttribute('aria-label',title+' · '+label);
+  b.onclick=()=>{const v=saved[id];v.choice=v.choice===k+1?0:k+1;update(true)};return b;
+ });
+ const note=add('textarea',tools);note.rows=1;note.className='note';note.placeholder='Where and what happened?';note.setAttribute('aria-label','Notes for '+title);
+ note.value=saved[id].note||'';note.oninput=()=>{saved[id].note=note.value;update(true)};
+ panels.push({id,card,buttons});
+});
+get('open').onclick=()=>{hidden=!hidden;get('open').setAttribute('aria-pressed',String(hidden));get('open').textContent=hidden?'Show all checks':'Hide passed checks';update(false)};
+get('export').onclick=()=>{
+ const lines=['Keelhouse · 622ee268',new Date().toISOString(),''];
+ stops.forEach(([id,area,title])=>{const v=saved[id];lines.push((area==='world'?'Keelhouse':'Needle')+' / '+title+' · '+['Untested','Passed','Revisit'][v.choice],v.note||'','')});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));a.download='Keelhouse notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+get('save').textContent='Notes stay on this device. Save a copy before closing.';
+update(false);
+</script></html>
