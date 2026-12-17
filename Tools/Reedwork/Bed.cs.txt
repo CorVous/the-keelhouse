@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Reedwork/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var shelf=roots.SelectMany(r=>r.GetComponentsInChildren<MeshCollider>()).Single(q=>q.name=="Skein 01 Silt shelf");
+var m=shelf.sharedMesh;var v=m.vertices;var ts=m.triangles;
+using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Bed.dat"))){
+ w.Write(v.Length);w.Write(ts.Length);
+ foreach(var pt in v){var p=shelf.transform.TransformPoint(pt);w.Write(p.x);w.Write(p.y);w.Write(p.z);}
+ foreach(int j in ts)w.Write(j);
+}
+var parent=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Single(q=>q.name=="The Salt Harp");
+var mat=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).First(x=>x.name.StartsWith("Buttress - ")).sharedMaterial;
+return new{n=v.Length,tris=ts.Length,parent=parent.localToWorldMatrix==Matrix4x4.identity,material=AssetDatabase.GetAssetPath(mat)};

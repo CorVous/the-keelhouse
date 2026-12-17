@@ -1,0 +1,84 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Reedwork/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+string stage="@phase@";
+bool check=stage=="Saved",save=stage=="Save";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Reedwork.asset";
+var parent=roots.SelectMany(g=>g.GetComponentsInChildren<Transform>()).Single(q=>q.name=="The Salt Harp");
+if(parent.localToWorldMatrix!=Matrix4x4.identity)return "Parent has moved";
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Skein/Drowned supports.mat");
+if(!mat)return "No finish";
+var keys=System.IO.File.ReadAllLines(outdir+"Chunks.txt");
+var ms=new Dictionary<string,Mesh>();
+var objs=new List<GameObject>();
+var coll=new List<MeshCollider>();
+var title="Reedwork - ";
+if(!check&&(System.IO.File.Exists(asset)||parent.GetComponentsInChildren<Transform>().Any(q=>q.name.StartsWith(title))))return "Already present";
+bool done=false;
+Action clear=()=>{if(!check)foreach(var q in objs)if(q)UnityEngine.Object.DestroyImmediate(q);objs.Clear();};
+Action<bool> attach=permanent=>{
+ foreach(var key in keys){
+  var name=title+key;
+  var o=check?parent.Find(name).gameObject:(permanent?new GameObject(name):EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave));
+  objs.Add(o);
+  if(!check){
+   if(permanent){o.transform.SetParent(parent,false);Undo.RegisterCreatedObjectUndo(o,name);}
+   o.AddComponent<MeshFilter>().sharedMesh=ms[key];
+   var renderer=o.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   o.AddComponent<MeshCollider>().sharedMesh=ms[key+"C"];
+   var lo=permanent?new GameObject("Pier profile"):EditorUtility.CreateGameObjectWithHideFlags("Pier profile",HideFlags.HideAndDontSave);
+   lo.transform.SetParent(o.transform,false);
+   lo.AddComponent<MeshFilter>().sharedMesh=ms[key+"C"];
+   var far=lo.AddComponent<MeshRenderer>();far.sharedMaterial=mat;far.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   var lod=o.AddComponent<LODGroup>();
+   var bound=ms[key].bounds;
+   float span=bound.size.magnitude;
+   lod.SetLODs(new[]{new LOD(Mathf.Min(.91f,span/235f),new Renderer[]{renderer}),new LOD(0f,new Renderer[]{far})});
+   lod.size=span;lod.localReferencePoint=bound.center;
+  }
+  coll.Add(o.GetComponent<MeshCollider>());
+ }
+ Physics.SyncTransforms();
+};
+try{
+ foreach(string key in keys)foreach(string k in new[]{key,key+"C"}){
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+k+".dat"))){
+   int n=r.ReadInt32(),nt=r.ReadInt32();var v=new Vector3[n];var c=new Color32[n];var t=new int[nt];
+   for(int i=0;i<n;i++){
+    v[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    c[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+   }
+   for(int i=0;i<nt;i++)t[i]=r.ReadInt32();
+   if(r.BaseStream.Position!=r.BaseStream.Length||n>=65535)return "Format "+k;
+   var m=new Mesh{name=k==keys[0]?"Reedwork":"Reedwork "+k};
+   ms.Add(k,m);m.vertices=v;m.triangles=t;
+   m.colors32=c;m.RecalculateNormals();
+   m.RecalculateBounds();
+  }
+ }
+ attach(false);
+ if(check){
+  for(int i=0;i<keys.Length;i++){
+   var o=objs[i];
+   if(o.transform.localToWorldMatrix!=Matrix4x4.identity||!o.activeInHierarchy||!coll[i].enabled||coll[i].isTrigger||o.GetComponent<Renderer>().sharedMaterial!=mat)return "Component "+i;
+   var child=o.transform.Find("Pier profile");
+   var lod=o.GetComponent<LODGroup>();var levels0=lod.GetLODs();
+   if(!lod.enabled||levels0.Length!=2||levels0[1].screenRelativeTransitionHeight!=0||levels0[0].renderers.Single()!=o.GetComponent<Renderer>()||levels0[1].renderers.Single()!=child.GetComponent<Renderer>()||child.GetComponent<MeshFilter>().sharedMesh!=coll[i].sharedMesh||child.GetComponent<Renderer>().sharedMaterial!=mat||child.GetComponent<Collider>())return "LOD "+i;
+   foreach(var a in new[]{o.GetComponent<MeshFilter>().sharedMesh,coll[i].sharedMesh}){
+    var b=ms[keys[i]+(a==coll[i].sharedMesh?"C":"")];
+    if(AssetDatabase.GetAssetPath(a)!=asset||a.name!=b.name||!a.vertices.SequenceEqual(b.vertices)||!a.triangles.SequenceEqual(b.triangles)||!a.colors32.SequenceEqual(b.colors32)||!a.normals.SequenceEqual(b.normals))return "Import "+i;
+   }
+  }
+ }
+ // TEST
+ // MOTION
+ // CAMERA
+ // SAVE
+ return new{stage,done,feet=levels.Count,miss=levels.Count(s=>float.Parse(s.Split('\t')[5])<0),blocked=routes.Count(x=>x.EndsWith("None")),links=connected.Count(z=>z.EndsWith("gap"))};
+}finally{
+ if(!done)clear();
+ foreach(var m in ms.Values)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
