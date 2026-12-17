@@ -1,0 +1,31 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Seedbank/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var renderers=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var refs=System.IO.File.ReadAllLines("Tools/WaterStair/Output/Cost/Stock.tsv").Select(x=>x.Split('\t')).ToArray();
+if(renderers.Length!=refs.Length)return "Scene mismatch";
+var used=new HashSet<Renderer>(roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers));
+
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var lines=new List<string>();var survey=new List<string>();
+for(int i=0;i<renderers.Length;i++){
+ var r=renderers[i];var m=r.GetComponent<MeshFilter>().sharedMesh;
+ if(used.Contains(r)||!(r.transform.root.name=="First Soil - Western beds"||r.transform.root.name=="Lark - The return watch"))continue;
+ if(r.name!=refs[i][2]||m.name!=refs[i][3]||r.sharedMaterial.name!=refs[i][16]||m.vertexCount!=int.Parse(refs[i][5])||refs[i][7]!="0")return "changed "+i;
+ var v=m.vertices; var t=m.triangles;
+ var attr=string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+":"+a.dimension));
+ survey.Add(string.Join("\t",i,r.name,attr,r.transform.localToWorldMatrix==Matrix4x4.identity,GameObjectUtility.GetStaticEditorFlags(r.gameObject),r.lightmapIndex,r.shadowCastingMode,r.receiveShadows,PrefabUtility.IsPartOfAnyPrefab(r),string.Join(",",r.GetComponents<Component>().Select(c=>c.GetType().Name)),r.transform.parent.name));
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(outdir+i+".raw"))){
+  f.Write(v.Length);f.Write(t.Length);
+  foreach(var p in v){f.Write(p.x);f.Write(p.y);f.Write(p.z);}
+  foreach(int k in t)f.Write(k);
+ }
+ lines.Add(string.Join("\t",i,r.name,t.Length/3,m.bounds.size.magnitude,GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId));
+}
+System.IO.File.WriteAllLines(outdir+"Survey.tsv",survey);
+System.IO.File.WriteAllLines(outdir+"Input.tsv",lines);
+return new{lines.Count,scene.isDirty};

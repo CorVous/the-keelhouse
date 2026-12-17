@@ -1,0 +1,72 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Seedbank/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var renderers=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var refs=System.IO.File.ReadAllLines("Tools/WaterStair/Output/Cost/Stock.tsv").Select(x=>x.Split('\t')).ToArray();
+
+var phase="@phase@";bool check=phase=="Saved";
+var input=System.IO.File.ReadAllLines(outdir+"Input.tsv").Select(x=>x.Split('\t')).ToDictionary(a=>a[0]);
+
+var records=System.IO.File.ReadAllLines("Tools/Seedbank/Choices.tsv").Select(x=>x.Split('\t')).ToArray();
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Seedbank.asset";
+var meshes0=new List<Mesh>();
+var jobs=new List<(string key,MeshRenderer source,Mesh near,Mesh far,float span,float cut)>();
+var objects=new List<GameObject>();
+var summaries=new List<string>();
+var old=new List<MeshRenderer>();
+try{
+ foreach(var row in records){
+  var key=row[0];var i=int.Parse(key);var d=input[key];
+  var r=renderers.Single(t=>t.name==d[1]&&t.transform.root.name==refs[i][1]&&GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId.ToString()==d[4]);
+  var near=r.GetComponent<MeshFilter>().sharedMesh;
+  if(!r.sharedMaterial||r.forceRenderingOff||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.HasPropertyBlock()||r.GetComponentInParent<Animator>()||r.GetComponentInParent<Rigidbody>()||near.name!=refs[i][3]||!check&&r.GetComponentInParent<LODGroup>())return "Changed "+key;
+  var v=near.vertices;var n=near.normals;var c=near.colors32;var t0=near.triangles;
+  using(var raw=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+key+".raw"))){
+   if(raw.ReadInt32()!=v.Length||raw.ReadInt32()!=t0.Length)return "Size "+key;
+   foreach(var p in v)if(!new Vector3(raw.ReadSingle(),raw.ReadSingle(),raw.ReadSingle()).Equals(p))return "Points "+key;
+   foreach(var idx in t0)if(raw.ReadInt32()!=idx)return "Faces "+key;
+  }
+  var remap=new int[v.Length];System.Buffer.BlockCopy(System.IO.File.ReadAllBytes(outdir+key+".map"),0,remap,0,4*v.Length);
+  var q=new List<int>();var seen=new Dictionary<(int,Vector3,Color32,Vector4),int>();
+  var uv=new List<Vector4>();near.GetUVs(3,uv);
+  if(uv.Count!=v.Length||n.Length!=v.Length||c.Length!=v.Length)return "Attributes "+key;
+  var color=new List<Color32>();var norm=new List<Vector3>();var p0=new List<Vector3>();var hints=new List<Vector4>();
+  // Keep the source corner at seams. Reuse the destination sample on
+  // continuous parts of the mud surface, without crossing material codes.
+  bool terrain=row[2].StartsWith("Settling")||row[2].StartsWith("Ballast");
+  int Take(int j){
+   int h=remap[j];
+   if(terrain&&uv[h].w==uv[j].w&&Vector3.Dot(n[h],n[j])>.92f)j=h;
+   var id=(h,n[j],c[j],uv[j]);
+   if(!seen.TryGetValue(id,out int k)){
+    seen[id]=k=p0.Count;p0.Add(v[h]);norm.Add(n[j]);color.Add(c[j]);hints.Add(uv[j]);
+   }
+   return k;
+  }
+  int early=0;
+  for(int j=0;j<t0.Length;j+=3){
+    int x=t0[j],y=t0[j+1],z=t0[j+2];
+    if(remap[x]==remap[y]||remap[y]==remap[z]||remap[x]==remap[z]){early++;continue;}
+    q.Add(Take(x));q.Add(Take(y));q.Add(Take(z));
+  }
+  var far=new Mesh{name=jobs.Count==0?"Seedbank":"Seedbank "+key};meshes0.Add(far);
+  if(p0.Count>65534)far.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+  far.SetVertices(p0);far.SetNormals(norm);far.SetColors(color);far.SetUVs(3,hints);far.SetTriangles(q,0);
+  if((near.bounds.min-far.bounds.min).magnitude>.005f||(near.bounds.max-far.bounds.max).magnitude>.005f){if(phase=="Fit")continue;return "Bounds "+key;}
+  far.bounds=near.bounds;
+  var span=near.bounds.size.magnitude;var cut=span/float.Parse(row[1]);
+  if(cut>=.95f||cut<.001f)return "Switch "+key;
+  jobs.Add((key,r,near,far,span,cut));
+  summaries.Add(string.Join("\t",key,near.vertexCount,far.vertexCount,t0.Length/3,q.Count/3,span,cut,early,r.name));
+ }
+ System.IO.File.WriteAllLines(outdir+phase+"Buffers.tsv",summaries);
+ // ACTION
+ return new{jobs.Count,scene.isDirty,old=jobs.Sum(z=>z.near.triangles.Length/3),reduced=jobs.Sum(z=>z.far.triangles.Length/3)};
+}finally{
+ foreach(var o in objects)if(o)UnityEngine.Object.DestroyImmediate(o);
+ foreach(var r in old)r.forceRenderingOff=false;
+ foreach(var m in meshes0)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
