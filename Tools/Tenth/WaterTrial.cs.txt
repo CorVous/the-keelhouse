@@ -1,0 +1,78 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ for(int i=0;i<n;i++)cam.Render();
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+
+var originals=renderers.Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name.StartsWith("Mochie/Water"))).ToDictionary(r=>r,r=>r.sharedMaterials);
+var water=originals.SelectMany(p=>p.Value.Where(m=>m&&m.shader.name.StartsWith("Mochie/Water")).Select(m=>(r:p.Key,m))).ToArray();
+var source=System.IO.File.ReadAllText("Assets/Nightjar/KeelPools.shader").Replace("\r","");
+string hook="#include \"Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc\"";
+source=source.Replace(hook,System.IO.File.ReadAllText("Assets/Nightjar/KeelWet.cginc")+"\n"+hook);
+var variants=new Dictionary<int,Shader>();var copies=new Dictionary<Material,Material>();var info=new List<string>();var diff=new List<string>();
+var random=new System.Random(132);
+try{
+ foreach(int queue in water.Select(p=>p.m.renderQueue).Distinct()){
+  string local=source.Replace("Mochie/Water (Keelhouse pools)","Hidden/Water study "+queue);
+  if(queue==2000)local=local.Remove(local.IndexOf("        GrabPass {"),local.IndexOf("        Pass {",local.IndexOf("        GrabPass {"))-local.IndexOf("        GrabPass {"));
+  else if(queue==3005)local=local.Replace("_NightjarPoolScene","_KeelRunoff");
+  else if(queue!=2900)return "Other queue "+queue;
+  var s=ShaderUtil.CreateShaderAsset(local,false);variants[queue]=s;
+  if(!s||ShaderUtil.ShaderHasError(s))return new{queue,error=ShaderUtil.GetShaderMessages(s).Select(e=>e.message).Take(3).ToArray()};
+ }
+ foreach(var m in water.Select(p=>p.m).Distinct()){
+  var t=new Material(m){hideFlags=HideFlags.HideAndDontSave};t.shader=variants[m.renderQueue];t.shaderKeywords=m.shaderKeywords;t.renderQueue=m.renderQueue;copies.Add(m,t);
+  info.Add(string.Join("\t",m.renderQueue,AssetDatabase.GetAssetPath(m),m.GetFloat("_CausticsToggle"),m.GetFloat("_UnderwaterToggle"),m.GetFloat("_ZWrite"),string.Join(",",m.shaderKeywords)));
+ }
+ System.IO.File.WriteAllLines(outdir+"SeaMats.tsv",info);
+ void change(bool on){foreach(var p in originals)p.Key.sharedMaterials=on?p.Value.Select(m=>m&&copies.TryGetValue(m,out var t)?t:m).ToArray():p.Value;}
+ foreach(var a in views){
+  aim(a,shot);
+  Color32[] snap(bool on){change(on);cam.Render();cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);return pic.GetPixels32();}
+  var x=snap(false);var y=snap(true);int peak=0,n12=0,n48=0;
+  for(int i=0;i<x.Length;i++){
+   var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+   if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+  }
+  diff.Add(string.Join("\t",a[0],peak,n12,n48));
+  System.IO.File.WriteAllLines(outdir+"SeaPixels.tsv",diff);
+ }
+ foreach(var a in views.Where(a=>new[]{"Harp","Lark","Reef","Arc","Bank","West","Rain","Start","Homes","Sound","Bottom","BelowPool","Intake"}.Contains(a[0]))){
+  aim(a,shot);
+  for(int j=-1;j<5;j++)foreach(var k in new[]{"Full","Wet"}.OrderBy(z=>random.Next())){
+   change(k=="Wet");bench(a[0],k,j,10);
+  }
+  System.IO.File.WriteAllLines(outdir+"Sea.tsv",results);
+ }
+ if(variants.Values.Any(s=>ShaderUtil.ShaderHasError(s)))return "Shader error";
+}finally{
+ foreach(var p in originals)p.Key.sharedMaterials=p.Value;
+ foreach(var mat in copies.Values)UnityEngine.Object.DestroyImmediate(mat);
+ foreach(var s in variants.Values)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,water.Length,results.Count};

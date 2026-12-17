@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Stillwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var root=scene.GetRootGameObjects();
+var drivers=root.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDaywatch>(true)).ToArray();
+var seen=root.SelectMany(g=>g.GetComponentsInChildren<Renderer>(true)).SelectMany(r=>r.sharedMaterials.Select((m,i)=>(r,m,i))).Where(x=>x.m&&x.m.shader.name.StartsWith("Mochie/Water")).ToArray();
+if(drivers.Length!=1)return "Check driver count "+drivers.Length;
+var driver=drivers[0];
+if(driver.pools==null||driver.sources==null||driver.slots==null)return "No proxy data";
+var assigned=driver.pools.Select((r,i)=>(r,m:driver.sources[i],i:driver.slots[i])).ToArray();
+var miss=seen.Except(assigned).Count()+assigned.Except(seen).Count();
+var pools=seen.Where(x=>x.m.shader.name=="Mochie/Water (Keelhouse pools)").Select(x=>x.m).Distinct().Count();
+var original=seen.Where(x=>x.m.shader.name=="Mochie/Water").Select(x=>x.m).Distinct().Count();
+var sea=seen.Count(x=>x.m.shader.name=="Mochie/Water (Keelhouse sea)");
+var falls=seen.Count(x=>x.m.shader.name=="Mochie/Water (Keelhouse runoff)");
+var broken=seen.Count(x=>!x.m.shader.isSupported||ShaderUtil.ShaderHasError(x.m.shader)||!x.m.HasProperty("_ReflTint")||!x.m.HasProperty("_SnellsWindowBrightness"));
+var active=seen.Where(x=>x.r.enabled&&x.r.gameObject.activeInHierarchy).Select(x=>x.m).Distinct().Count();
+var probeCount=LightmapSettings.lightProbes?LightmapSettings.lightProbes.count:0;
+var summary=new{scene.isDirty,driver.enabled,entries=seen.Length,assigned=assigned.Length,miss,pools,original,sea,falls,active,broken,probeCount,chambers=driver.chambers.Length};
+System.IO.File.WriteAllText(outdir+"Daywatch.json",Newtonsoft.Json.JsonConvert.SerializeObject(summary));
+if(!driver.enabled||seen.Length!=57||assigned.Length!=57||miss!=0||pools!=42||original!=1||sea!=6||falls!=8||active!=56||broken!=0||probeCount!=25371||driver.chambers.Length!=8)
+ throw new Exception("Check Keelhouse lighting and water bindings "+summary);
+return summary;

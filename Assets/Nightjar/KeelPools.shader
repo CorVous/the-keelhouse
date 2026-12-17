@@ -419,6 +419,7 @@ Shader "Mochie/Water (Keelhouse pools)" {
             #define _GrabTexture_TexelSize _NightjarPoolScene_TexelSize
             #include "Packages/com.mochie.shaders/Water Shader/WaterDefines.cginc"
             #include "Packages/com.mochie.shaders/Water Shader/WaterVert.cginc"
+            #include "Assets/Nightjar/KeelWet.cginc"
             #include "Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc"
             ENDCG
         }
@@ -443,6 +444,7 @@ Shader "Mochie/Water (Keelhouse pools)" {
             #define _GrabTexture_TexelSize _NightjarPoolScene_TexelSize
             #include "Packages/com.mochie.shaders/Water Shader/WaterDefines.cginc"
             #include "Packages/com.mochie.shaders/Water Shader/WaterVert.cginc"
+            #include "Assets/Nightjar/KeelWet.cginc"
             #include "Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc"
             ENDCG
         }
@@ -490,6 +492,7 @@ Shader "Mochie/Water (Keelhouse pools)" {
             #include "Packages/com.mochie.shaders/Water Shader/WaterDefines.cginc"
             #include "UnityMetaPass.cginc"
             #include "Packages/com.mochie.shaders/Water Shader/WaterVert.cginc"
+            #include "Assets/Nightjar/KeelWet.cginc"
             #include "Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc"
             ENDCG
         }
