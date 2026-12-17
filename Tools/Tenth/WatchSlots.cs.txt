@@ -1,0 +1,12 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var watch=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+MaterialPropertyBlock b=new MaterialPropertyBlock();
+var rows=new List<string>();
+for(int i=0;i<watch.sources.Length;i++){
+ var r=watch.pools[i];var m=watch.sources[i];
+ var s=watch.slots[i];r.GetPropertyBlock(b,s);bool local=!b.isEmpty;r.GetPropertyBlock(b);
+ rows.Add(string.Join("\t",i,r.name,s,r.sharedMaterials.Length,r.sharedMaterials[s]==m,m.name,m.shader.name,m.GetColor("_ReflTint").ToString("F6"),m.GetFloat("_SnellsWindowBrightness"),local,!b.isEmpty,r.HasPropertyBlock(),m.GetFloat("_SnellsWindow")));
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/WatchMats.tsv",rows);
+return new{scene.isDirty,watch.sources.Length,renderers=watch.pools.Distinct().Count(),chambers=watch.chambers.Length,space=QualitySettings.activeColorSpace.ToString(),busy=Undo.GetCurrentGroupName(),groups=watch.sources.GroupBy(m=>m.shader.name).Select(g=>new{g.Key,count=g.Count()}).ToArray()};

@@ -27,6 +27,7 @@ SOFTWARE.
 
 Shader "Mochie/Water (Keelhouse pools)" {
     Properties {
+        [HideInInspector]_KeelPalette("Shared neutral water palette", Float) = 1
         [HideInInspector]_MochieMaterialVersion("Material Version", Int) = 20002
 
         // Base

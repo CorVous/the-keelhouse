@@ -27,6 +27,8 @@ namespace Nightjar
         private MaterialPropertyBlock[] saved;
         private Color[] glass;
         private float[] windows;
+        private int[] individual;
+        private int individualCount, waterId;
         private int sunId, moonId, skyId, timeId, keyId, seaId, rustId, iceId;
         private float next, paletteAt, lastDay = -1f, lastRose = -1f;
         private bool ready;
@@ -41,15 +43,24 @@ namespace Nightjar
             seaId = SkyGlobals.PropertyToID("_UdonMochieSkyLight");
             rustId = SkyGlobals.PropertyToID("_Udon_KeelRust");
             iceId = SkyGlobals.PropertyToID("_Udon_KeelIce");
+            waterId = SkyGlobals.PropertyToID("_Udon_KeelWaterPalette");
+            individual = new int[sources.Length];
+            individualCount = 0;
             adjusted = new MaterialPropertyBlock();
             saved = new MaterialPropertyBlock[sources.Length];
             glass = new Color[sources.Length];
             windows = new float[sources.Length];
             for(int i=0;i<sources.Length;i++)
             {
+                // Only neutral Keelhouse variants can share one linear tint.
+                // Preserve per-slot overrides for stock and tinted water.
+                glass[i] = sources[i].GetColor("_ReflTint");
+                if (sources[i].HasProperty("_KeelPalette") &&
+                    sources[i].GetFloat("_KeelPalette") > .5f &&
+                    glass[i].r == 1f && glass[i].g == 1f && glass[i].b == 1f) continue;
+                individual[individualCount++] = i;
                 saved[i] = new MaterialPropertyBlock();
                 pools[i].GetPropertyBlock(saved[i],slots[i]);
-                glass[i] = sources[i].GetColor("_ReflTint");
                 windows[i] = sources[i].GetFloat("_SnellsWindowBrightness");
             }
             ready = true;
@@ -154,9 +165,14 @@ namespace Nightjar
             for(int j=0;j<chambers.Length;j++)
                 chambers[j].SetIntensity(Mathf.Lerp(.225f,1f,day));
             float brightness=Mathf.Lerp(.56f,1f,day);
-            for(int i=0;i<sources.Length;i++)
+            // Match MaterialPropertyBlock.SetColor in the linear desktop project.
+            Color linear = shift.linear;
+            SkyGlobals.SetGlobalVector(waterId,new Vector4(linear.r,linear.g,linear.b,brightness));
+            for(int j=0;j<individualCount;j++)
             {
+                int i=individual[j];
                 pools[i].GetPropertyBlock(adjusted,slots[i]);
+                if(sources[i].HasProperty("_KeelPalette")) adjusted.SetFloat("_KeelPalette",0f);
                 adjusted.SetColor("_ReflTint",glass[i]*shift);
                 adjusted.SetFloat("_SnellsWindowBrightness",windows[i]*brightness);
                 pools[i].SetPropertyBlock(adjusted,slots[i]);
@@ -174,6 +190,7 @@ namespace Nightjar
             SkyGlobals.SetGlobalVector(seaId,Vector4.zero);
             SkyGlobals.SetGlobalVector(rustId,Vector4.zero);
             SkyGlobals.SetGlobalVector(iceId,Vector4.zero);
+            SkyGlobals.SetGlobalVector(waterId,Vector4.zero);
             if (Utilities.IsValid(key))
             {
                 key.transform.rotation=keyRotation;
@@ -191,8 +208,9 @@ namespace Nightjar
             }
             for(int j=0;j<chambers.Length;j++)
                 if (Utilities.IsValid(chambers[j])) chambers[j].SetIntensity(1f);
-            for(int i=0;i<sources.Length;i++)
+            for(int j=0;j<individualCount;j++)
             {
+                int i=individual[j];
                 if (!Utilities.IsValid(pools[i])) continue;
                 if(saved[i].isEmpty) pools[i].SetPropertyBlock(null,slots[i]);
                 else pools[i].SetPropertyBlock(saved[i],slots[i]);

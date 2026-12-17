@@ -1,5 +1,20 @@
 #ifndef NIGHTJAR_WET
 #define NIGHTJAR_WET
+// Daywatch sends a single linear reflection and window multiplier for
+// the neutral materials. A zero global restores the authored edit view.
+float4 _Udon_KeelWaterPalette;
+float _KeelPalette;
+float4 KeelReflectionTint(){
+ return (_KeelPalette>0.5 && _Udon_KeelWaterPalette.w>0)
+     ? float4(_Udon_KeelWaterPalette.rgb,_ReflTint.a) : _ReflTint;
+}
+float KeelWindowBrightness(){
+ return _SnellsWindowBrightness*((_KeelPalette>0.5 && _Udon_KeelWaterPalette.w>0)
+     ? _Udon_KeelWaterPalette.w : 1.0);
+}
+#define _ReflTint KeelReflectionTint()
+#define _SnellsWindowBrightness KeelWindowBrightness()
+
 #if defined(_LIGHTVOLUMES_ON)
 
 // Keelhouse desktop water only. Keep RED_SIM's clustered path and contribution function.

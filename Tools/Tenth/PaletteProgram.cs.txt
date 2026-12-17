@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+if(EditorUtility.scriptCompilationFailed)return "C# compile failure";
+var programs=new List<string>();
+foreach(string name in new[]{"KeelDaywatch"}){
+ var path="Assets/Nightjar/Keelhouse/Landfall/"+name;
+ var ms=AssetDatabase.LoadAssetAtPath<MonoScript>(path+".cs");
+ var pa=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(path+".asset");
+ if(!pa||pa.sourceCsScript!=ms||ms.GetClass()==null)return "Source mismatch "+path;
+ pa.UpdateProgram();var prog=pa.GetRealProgram();if(prog==null)return "No bytecode "+path;
+ var symbols=prog.SymbolTable.GetSymbols().ToArray();
+ var required=new[]{"individual","individualCount","waterId","lastDay"};
+ foreach(var field in required)if(!symbols.Contains(field))return "Outdated "+name+" "+field;
+ if(!pa.SerializedProgramAsset.RetrieveProgram().ByteCode.SequenceEqual(prog.ByteCode))return "Stored program mismatch "+path;
+ programs.Add(string.Join("\t",name,prog.ByteCode.Length,AssetDatabase.GetAssetPath(pa.SerializedProgramAsset)));
+}
+var shaders=new List<string>();
+foreach(string s in new[]{"KeelSea","KeelPools","KeelRunoff"}){
+ var sh=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/"+s+".shader");
+ if(!sh||sh.FindPropertyIndex("_KeelPalette")<0)return "Missing palette input "+s;
+ if(ShaderUtil.ShaderHasError(sh))return new{s,errors=ShaderUtil.GetShaderMessages(sh).Select(x=>x.message).Take(4).ToArray()};
+ shaders.Add(sh.name);
+}
+return new{programs,shaders,scene.isDirty,EditorApplication.isCompiling,change=Undo.GetCurrentGroupName()};

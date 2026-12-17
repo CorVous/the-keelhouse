@@ -1,0 +1,129 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Traverse.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var activeUndo=Undo.GetCurrentGroup();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ var start=host.transform.rotation;
+ for(int i=0;i<n;i++){
+  host.transform.rotation=Quaternion.AngleAxis((i-(n-1)*.5f)*2f,Vector3.up)*start;
+  cam.Render();
+ }
+ host.transform.rotation=start;
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+
+var mgr=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>(true)).Single(r=>r.enabled&&r.gameObject.activeInHierarchy);
+var flag=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+var cluster=(Action<Camera>)Delegate.CreateDelegate(typeof(Action<Camera>),mgr,mgr.GetType().GetMethod("UpdateClusteringFromCamera",flag));
+var release=(Action)Delegate.CreateDelegate(typeof(Action),mgr,mgr.GetType().GetMethod("ReleaseClusteringPreview",flag));
+float den=mgr.FroxelDensity;int slices=mgr.FroxelSlices;bool useGrid=true;int built=0,reverted=0;var lightPrior=Shader.GetGlobalFloat("_UdonClusteringEnabled");
+Camera.CameraCallback activate=(source)=>{
+ if(source!=cam||!useGrid)return;
+ cluster(source);
+ if(Shader.GetGlobalFloat("_UdonClusteringEnabled")>.5f)built++;else reverted++;
+};
+
+
+var watch=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+var pools=watch.pools;var sources=watch.sources;var slots=watch.slots;
+var waterId=Shader.PropertyToID("_Udon_KeelWaterPalette");
+var previous=Shader.GetGlobalVector(waterId);
+var individual=new int[sources.Length];int individualCount=0;
+var blank=new MaterialPropertyBlock();
+var diffs=new List<string>();var costs=new List<string>();
+MaterialPropertyBlock adjusted=null;MaterialPropertyBlock[] saved=null;Color[] glass=null;float[] windows=null;
+void reset(){
+ for(int i=0;i<sources.Length;i++)pools[i].SetPropertyBlock(null,slots[i]);
+ Shader.SetGlobalVector(waterId,previous);
+}
+void setup(bool shared){
+ individualCount=0;
+ if(shared){
+  $SharedInit
+ }else{
+  $PriorInit
+ }
+}
+void apply(bool shared,float day,float rose){
+ Color shift=Color.Lerp(new Color(.27f,.376f,.522f),Color.white,day);
+ shift+=new Color(.093f,-.045f,-.106f,0f)*rose;
+ if(shared){
+  $SharedUpdate
+ }else{
+  $PriorUpdate
+ }
+}
+bool clean=false;
+Camera.onPreCull+=activate;
+try{
+ if(sources.Length!=57||previous!=Vector4.zero||QualitySettings.activeColorSpace!=ColorSpace.Linear)return "Unexpected palette";
+ for(int i=0;i<sources.Length;i++){
+  if(pools[i].HasPropertyBlock()||pools[i].sharedMaterials[slots[i]]!=sources[i])return "Unexpected slot "+i;
+  if(sources[i].shader.name.Contains("Keelhouse")&&!sources[i].HasProperty("_KeelPalette"))return "Missing input "+i;
+ }
+ clean=true;
+ setup(true);
+ if(individualCount!=2||individual[0]!=0||individual[1]!=5)return "Check individual list "+individualCount;
+ foreach(var shared in new[]{false,true}){
+  reset();setup(shared);
+  for(int j=0;j<16;j++)apply(shared,j*.06f,.2f);
+  for(int j=0;j<12;j++){
+   sw.Restart();
+   for(int i=0;i<100;i++)apply(shared,i*.01f,(99-i)*.005f);
+   sw.Stop();costs.Add(string.Join("\t",shared,j,sw.Elapsed.TotalMilliseconds/100d));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"PaletteCost.tsv",costs);
+ views=views.Where(v=>new[]{"Start","BelowPool","Homes","Harp","Rain","Nursery","Steps","Canal","West"}.Contains(v[0]))
+  .Concat(System.IO.File.ReadAllLines("Tools/Tenth/Shore.tsv").Where(x=>x.Length>1).Select(x=>x.Split(' ')))
+  .Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"PierTurn","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ foreach(var v in views){
+  aim(v,shot);
+  foreach(var tone in new[]{new Vector2(1f,0f),new Vector2(.34f,.96f),new Vector2(0,0)}){
+   Color32[] sample(bool shared){
+    reset();setup(shared);apply(shared,tone.x,tone.y);
+    cam.Render();cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);return pic.GetPixels32();
+   }
+   var a=sample(false);var b=sample(true);
+   int peak=0,n12=0,n48=0;long sum=0;
+   for(int i=0;i<a.Length;i++){
+    var x=a[i];var y=b[i];
+    int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.g-y.g),Math.Abs(x.b-y.b)));
+    if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);sum+=d;
+   }
+   diffs.Add(string.Join("\t",v[0],tone.x,tone.y,peak,n12,n48,sum));
+  }
+  System.IO.File.WriteAllLines(outdir+"PalettePixels.tsv",diffs);
+ }
+ if(sources.Any(m=>ShaderUtil.ShaderHasError(m.shader)))return "Shader error";
+}finally{
+ if(clean)reset();
+ Camera.onPreCull-=activate;
+ if(lightPrior<.5f)release();
+ else if(SceneView.lastActiveSceneView&&SceneView.lastActiveSceneView.camera)cluster(SceneView.lastActiveSceneView.camera);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,activeUndo,after=Undo.GetCurrentGroup(),built,reverted,mgr.Clustering,diffs=diffs.Count,restored=pools.All(r=>!r.HasPropertyBlock())&&Shader.GetGlobalVector(waterId)==previous};
