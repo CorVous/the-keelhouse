@@ -1,4 +1,4 @@
-// Narrow stand-ins for the APIs used in KeelRailway. Cars stay level and turn
+// Narrow stand-ins for KeelRailway and KeelCrossing. Cars stay level and turn
 // only about Y. Station pointers, rigidbody contacts and tracking are not simulated.
 using UnityEngine;
 namespace UdonSharp {
@@ -18,6 +18,11 @@ namespace UnityEngine {
     public static class Mathf {
         public static float Abs(float x)=>MathF.Abs(x);
         public static int Max(int x,int y)=>Math.Max(x,y);
+        public static float Max(float x,float y)=>MathF.Max(x,y);
+        public static float SmoothStep(float from,float to,float t) {
+            t=Clamp01(t);
+            return from+(to-from)*t*t*(3-2*t);
+        }
         public static int Min(int x,int y)=>Math.Min(x,y);
         public static float Min(float x,float y)=>MathF.Min(x,y);
         public static float Clamp(float v,float lo,float hi)=>Math.Clamp(v,lo,hi);
@@ -28,6 +33,8 @@ namespace UnityEngine {
         public float x=x,y=y,z=z;
         public static Vector3 zero=>default;
         public static Vector3 forward=>new(0,0,1);
+        public static Vector3 right=>new(1,0,0);
+        public static float Distance(Vector3 a,Vector3 b)=>(a-b).magnitude;
         public float sqrMagnitude=>x*x+y*y+z*z;
         public float magnitude=>MathF.Sqrt(sqrMagnitude);
         public Vector3 normalized=>magnitude>1e-5f ? this*(1/magnitude) : zero;

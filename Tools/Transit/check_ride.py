@@ -7,27 +7,27 @@ import re
 root = Path('Assets')
 transit = root / 'Nightjar/Keelhouse/Transit'
 source = transit / 'KeelRailway.cs'
-asset = source.with_suffix('.asset')
 
 
 def guid(path):
     return re.search(r'^guid: ([a-f0-9]+)', Path(str(path)+'.meta').read_text(), re.M)[1]
 
 
-def check_bindings():
+def check_bindings(source, expected, required):
+    asset = source.with_suffix('.asset')
     program = root / 'SerializedUdonPrograms' / (guid(asset)+'.asset')
     for path, field in ((source, 'sourceCsScript'), (program, 'serializedUdonProgramAsset')):
         assert re.search(field+r': \{[^}]*guid: '+guid(path), asset.read_text()), path
     for title in ('Keelhouse', 'Keelhouse Trials'):
         raw = (root / 'Scenes' / (title+'.unity')).read_bytes()
         counts = [raw.count(guid(p).encode()) for p in (source, asset, program)]
-        assert counts[0] > 0 and len(set(counts)) == 1, (title, counts)
-        print(title, counts[0], 'railway script, asset and compiled program references')
+        assert counts == [expected]*3, (title, counts)
+        print(title, counts[0], source.stem, 'script, asset and compiled program references')
     compressed = re.search(r'serializedProgramCompressedBytes: ([a-f0-9]+)', program.read_text())[1]
     bytecode = gzip.decompress(bytes.fromhex(compressed)).replace(b'\0', b'')
-    for method in (b'GetTrackingData', b'IsUserInVR', b'TeleportTo', b'ProtectRider'):
+    for method in (b'GetTrackingData', b'IsUserInVR', b'TeleportTo', *required):
         assert method in bytecode, (method, 'missing from saved Udon program')
-    print('Compiled VR tracking, transport and clock correction protection found')
+    print('Compiled tracking and transport symbols found for', source.stem)
 
 
 def check_motion():
@@ -65,4 +65,5 @@ def check_motion():
 
 if __name__ == '__main__':
     check_motion()
-    check_bindings()
+    check_bindings(source, 3, (b'ProtectRider',))
+    check_bindings(transit/'KeelCrossing.cs', 1, (b'Contact', b'Travel'))

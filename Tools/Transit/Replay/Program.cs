@@ -8,7 +8,7 @@ var routes=JsonSerializer.Deserialize<Line[]>(File.ReadAllText("Output/routes.js
 int failures=0;
 foreach(var line in routes) {
     Console.WriteLine(line.title);
-    foreach(var (hz,vr) in new[]{(30,false),(72,true),(90,true)}) {
+    foreach(var (hz,vr) in new[]{(15,true),(30,false),(72,true),(90,true),(120,true)}) {
         var sim=new Run(line,0,1f/hz);
         var rider=sim.rider;
         rider.vr=vr;
@@ -25,7 +25,10 @@ foreach(var line in routes) {
             if(frame==21*hz) walk=new(0,-.92f,0);
             point+=walk;
             rider.feet+=sim.car.rotation*walk;
-            if(frame%(3*hz)==0) rider.roomYaw=Quaternion.Yaw(frame*.003f);
+            if(vr) {
+                rider.roomYaw=Quaternion.Yaw(1.2f+MathF.Sin((float)t*.5f));
+                rider.bodyYaw=Quaternion.Yaw(.7f*MathF.Cos((float)t*1.7f));
+            }
             int before=rider.writes;
             sim.Tick(t);
             float error=(sim.car.InverseTransformPoint(rider.feet)-point).magnitude;
@@ -88,6 +91,7 @@ foreach(var line in routes) {
         if(sim.rider.writes!=4 || (sim.car.position-stalled).magnitude>.25f) throw new Exception("Snap after stall");
     }
 }
+Ferry.Check();
 Console.WriteLine($"Clock correction failures: {failures}");
 return failures==0?0:1;
 
