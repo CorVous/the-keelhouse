@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var sun=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Light>(true)).Single(l=>l.type==LightType.Directional&&l.enabled&&l.gameObject.activeInHierarchy);
+if(GlobalObjectId.GetGlobalObjectIdSlow(sun).targetObjectId!=1787983410||sun.shadows!=LightShadows.Soft||sun.shadowCustomResolution!=-1||(int)sun.shadowResolution!=-1)return "Unexpected directional light";
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"BeamBefore.unity")))return "External edit";
+Undo.IncrementCurrentGroup();
+int group=Undo.GetCurrentGroup();
+Undo.RegisterCompleteObjectUndo(sun,"Keep soft shadows at medium resolution");
+try{
+ sun.shadowResolution=UnityEngine.Rendering.LightShadowResolution.Medium;
+ EditorUtility.SetDirty(sun);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Could not save");
+}catch{Undo.RevertAllDownToGroup(group);throw;}
+return new{scene.isDirty,sun.name,sun.shadows,resolution=sun.shadowResolution.ToString(),value=(int)sun.shadowResolution,sun.shadowStrength};
