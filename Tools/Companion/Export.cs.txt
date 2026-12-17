@@ -1,0 +1,50 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Companion/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty||System.IO.File.Exists(outdir+"Before.unity"))return "Check source";
+System.IO.File.Copy(scene.path,outdir+"Before.unity");
+{
+var views=System.IO.File.ReadAllLines("Tools/Companion/All.tsv").Select(x=>x.Split('\t')).Select(s=>new Vector3(float.Parse(s[4]),float.Parse(s[5]),float.Parse(s[6]))).ToArray();
+var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&q.TryGetComponent(out MeshRenderer r)&&views.Any(p=>r.bounds.SqrDistance(p)<49)&&r.bounds.size.magnitude<950).ToDictionary(q=>GlobalObjectId.GetGlobalObjectIdSlow(q).targetObjectId.ToString());
+var lines=new List<string>();
+foreach(var kv in filters){
+ var q=kv.Value;var m=q.sharedMesh;var r=q.GetComponent<MeshRenderer>();var l=q.GetComponentInParent<LODGroup>();
+ lines.Add(string.Join("\t",kv.Key,q.name,m.name,r.bounds.center.ToString("F2"),r.bounds.size.ToString("F2"),l?l.name:"-",m.vertexCount,q.transform.localToWorldMatrix==Matrix4x4.identity,string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+"/"+a.dimension)),AssetDatabase.GetAssetPath(m),string.Join(",",q.GetComponents<Component>().Select(a=>a?a.GetType().Name:"?")),q.transform.position.ToString("F2"),string.Join(",",r.sharedMaterials.Select(a=>a?a.name:"?"))));
+}
+System.IO.File.WriteAllLines(outdir+"Filters.tsv",lines);
+var hits=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger&&views.Any(p=>c.bounds.SqrDistance(p)<36)).Select(c=>string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(c).targetObjectId,c.name,c.GetType().Name,c.bounds.center.ToString("F2"),c.bounds.size.ToString("F2"))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Collision.tsv",hits);
+var logs=new List<string>();
+foreach(var f in filters.Values.Where(q=>q.sharedMesh.isReadable&&q.sharedMesh.vertexCount<200000&&q.GetComponent<Renderer>().bounds.size.magnitude<900)){
+ var id=GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId;
+ var col=f.GetComponent<MeshCollider>();
+ foreach(var m in new[]{f.sharedMesh,col?col.sharedMesh:null}){
+  if(!m)continue;
+  var key=m==f.sharedMesh?id.ToString():"c"+id;
+  var v=m.vertices;var c=m.colors32;var t=m.triangles;
+  logs.Add(string.Join("\t",key,f.name,m.name,v.Length,t.Length/3,f.transform.localToWorldMatrix.ToString("F5").Replace("\n"," "),col?GlobalObjectId.GetGlobalObjectIdSlow(col).targetObjectId:0,AssetDatabase.GetAssetPath(m)));
+  using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+   b.Write(v.Length);b.Write(t.Length);
+   for(int i=0;i<v.Length;i++){var p=f.transform.TransformPoint(v[i]);b.Write(p.x);b.Write(p.y);b.Write(p.z);if(c.Length>i){b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}else b.Write(0);}
+   foreach(int j in t)b.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Source.tsv",logs);
+
+var floor=new List<string>();
+void column(float x,float y,float z,string lane){
+ var pt=new Vector3(x,y+7,z);
+ foreach(var h in Physics.RaycastAll(pt,Vector3.down,18,~0,QueryTriggerInteraction.Ignore).OrderByDescending(t=>t.point.y))floor.Add(string.Join("\t",x,z,h.point.y,h.collider.name,h.normal.y,lane));
+}
+for(int j=0;j<views.Length;j+=3){
+ var c=views[j];
+ for(int k=-64;k<=64;k++)for(int l=-72;l<=72;l++)column(Mathf.Round(c.x)+k*.25f,c.y,Mathf.Round(c.z)+l*.25f,j.ToString());
+}
+System.IO.File.WriteAllLines(outdir+"Ground.tsv",floor);
+}
+{var stage="Before";
+// VIEW
+}
+return new{scene.isDirty};
