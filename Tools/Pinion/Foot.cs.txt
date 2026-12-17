@@ -1,0 +1,10 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Pinion/Output/";System.IO.Directory.CreateDirectory(outdir);
+var output=new List<string>();
+for(float z=-1679;z<=-1675;z+=.1f){
+ var x=207.27f-(z+1679)*.0775f;
+ foreach(var hit in Physics.SphereCastAll(new Vector3(x,91.24f,z),.309f,Vector3.down,3,~0,QueryTriggerInteraction.Ignore))output.Add(string.Join("\t",x,z,hit.collider.name,hit.point.ToString("F4"),hit.normal.ToString("F4")));
+}
+System.IO.File.WriteAllLines(outdir+"Trace.tsv",output);return output.Count;

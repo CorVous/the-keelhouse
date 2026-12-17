@@ -1,0 +1,84 @@
+var tracks=new List<string>();
+{
+ var pathList=new List<(string label,Vector3[] pts,float side)>();
+ Vector3 P(float x,float z)=>new Vector3(1664+x,92.999f,-1292+z);
+ foreach(float s in new[]{-.52f,0f,.52f}){
+  pathList.Add(("Through",new[]{P(-6,-5.37f+s),P(.6f,-5.37f+s),P(2.49f,-4.35f+s),P(3.34f+s,-2.25f),P(3.34f+s,4.54f),P(2.1f+s,6.71f),P(.1f+s,7.53f),P(-.79f+s,8.86f),P(-.79f+s,12.87f),P(1.99f,12.87f+s),P(4.46f,12.87f+s)},s));
+  pathList.Add(("Wheel",new[]{P(4.8f,-4.4f),P(3.95f,-2.1f),P(3.56f,-.23f+s),P(2.38f,-.23f+s)},s));
+  pathList.Add(("West",new[]{P(-3.99f,-5.39f+s),P(-4.52f+s,-2),P(-6.6f,-.94f+s),P(-9.39f,-.99f+s),P(-11.25f+s,.74f),P(-11.25f+s,5.07f),P(-9.81f+s,6.86f),P(-7.64f,7.52f+s),P(-1.75f,7.52f+s),P(-.7f+s,9.2f),P(-.7f+s,12.87f)},s));
+  Vector3 east(float z)=>new Vector3(295.4f+s-.074f*(z+1704.5f),92+Mathf.Max(0,z+1704.4f)*.29f,z);
+  Vector3 west(float z)=>new Vector3(210.09f+s-.092f*(z+1704),92-Mathf.Max(0,z+1704)*.099f,z);
+  pathList.Add(("Crown Salt",new[]{new Vector3(276,92,-1712.4f+s),new Vector3(290,92,-1712.4f+s),new Vector3(293.5f+s,92,-1711.8f+s),new Vector3(295.5f+s,92,-1709),east(-1704.4f),east(-1681)},s));
+  pathList.Add(("Crown Sound",new[]{new Vector3(229,92,-1712.4f+s),new Vector3(213.3f,92,-1712.4f+s),new Vector3(210.12f+s,92,-1711.25f+s),new Vector3(209.65f+s,92,-1709.1f),west(-1704),new Vector3(208.03f+s,89.91f,-1683),new Vector3(207.855f+s,89.51f,-1679),new Vector3(207.616f+s,89.205f,-1676),new Vector3(207.51f+s,89.11f,-1675)},s));
+  pathList.Add(("Portal",new[]{new Vector3(222,92,-1712.18f+s),new Vector3(211,92,-1712.18f+s),new Vector3(203.6f,92,-1712.18f+s)},s));
+  Vector3 low(float x,float z)=>new Vector3(x,89.178f-(z+1676)*.1004f+(x-205.38f)*.0098f,z);
+  pathList.Add(("Passage",new[]{low(201.52f,-1689.25f+s),low(208.58f,-1689.25f+s)},s));
+  pathList.Add(("Locker",new[]{low(202.42f+s,-1692),low(202.42f+s,-1674)},s));
+  Vector3 climb(float u)=>new Vector3(205.38f+u*1.62f/35+s,89.2052f+u*13.7948f/35,-1676-u+.04628f*s);
+  pathList.Add(("Stair",new[]{low(205.38f+s,-1672.5f),climb(0),climb(33)},s));
+ }
+ foreach(int mode in new[]{0,1}){
+ var actor=EditorUtility.CreateGameObjectWithHideFlags("Draft test",HideFlags.HideAndDontSave);
+ var guards=new List<GameObject>();
+ try{
+  if(mode==1){
+   foreach(var f in roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&new[]{"Draft Pedestal bearings","Draft Steering spokes","Draft Twelve and twenty four","Draft Ninety six teeth","Draft Wind sampler","Draft Three offcuts","Crown East rail","Crown West rail","Crown Salt return","Crown Sound return","Sound CROWN stair frames","Trim stair frames","Salt bridge frames","Sound bents 144","Sound CROWN stair deck","Sound CROWN canopy","Sound CROWN street lantern","Frame Sound CROWN"}.Contains(q.name))){
+    var temp=EditorUtility.CreateGameObjectWithHideFlags("Visible",HideFlags.HideAndDontSave);guards.Add(temp);
+    temp.transform.SetPositionAndRotation(f.transform.position,f.transform.rotation);temp.transform.localScale=f.transform.lossyScale;
+    temp.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;
+   }
+  }
+  if(mode==1&&guards.Count!=18)throw new Exception("Check visible sources "+guards.Count);
+  var cc=actor.AddComponent<CharacterController>();cc.enabled=false;cc.minMoveDistance=0;cc.radius=.308f;cc.skinWidth=.024f;cc.slopeLimit=45;cc.stepOffset=.19f;
+  Physics.SyncTransforms();
+  foreach(var route in pathList){
+   foreach(var dir in new[]{1,-1})foreach(float h in new[]{1.05f,1.85f,2.35f}){
+    var path=new List<Vector3>();var legs=route.pts;
+    for(int j=1;j<legs.Length;j++){
+     var a=legs[j-1];var b=legs[j];var t=b-a;
+     int count=Mathf.CeilToInt(t.magnitude/.039f);
+     for(int k=0;k<count;k++)path.Add(Vector3.Lerp(a,b,k/(float)count));
+    }
+    path.Add(legs.Last());if(dir<0)path.Reverse();
+    cc.height=h;cc.center=Vector3.up*(h*.5f);
+    actor.transform.position=path[0]+Vector3.up*.04f;cc.enabled=true;
+    cc.Move(Vector3.down*.18f);var high=path[0];float dev=0,jump=0,rise=0;var worst=path[0];var priorPosition=actor.transform.position;
+    foreach(var v in path){
+     var delta=v-actor.transform.position;delta.y=0;
+     cc.Move(Vector3.ClampMagnitude(delta,.05f));cc.Move(Vector3.down*.083f);
+     var p=actor.transform.position;var error=p-v;
+     var e=error.y;error.y=0;
+     if(error.magnitude>dev){dev=error.magnitude;worst=p;}
+     if(Mathf.Abs(e)>jump){jump=Mathf.Abs(e);high=p;}
+     rise=Mathf.Max(rise,Mathf.Abs(p.y-priorPosition.y));
+     priorPosition=p;
+    }
+    cc.enabled=false;
+    tracks.Add(string.Join("\t",mode,route.label,dir,route.side,h,path.Count,dev,jump,rise,worst.ToString("F3"),high.ToString("F3"),dev<.12f&&jump<.14f&&rise<.065f?"ok":"review"));
+   }
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(actor);foreach(var g in guards)UnityEngine.Object.DestroyImmediate(g);}
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+"Walk.tsv",tracks);
+if(!old){
+ var probes=new List<string>();
+ foreach(var origin in new[]{new Vector3(201.58f,92,-1712.2f),new Vector3(217.6f,92,-1710.23f)}){
+  foreach(float dx in new[]{-.726f,0,.726f})foreach(float dz in new[]{-.674f,0,.674f}){
+   var q=origin+new Vector3(dx,0,dz);
+   bool floor=Physics.RaycastAll(q+Vector3.up,Vector3.down,1.2f,~0,QueryTriggerInteraction.Ignore).Any(h=>h.collider.name=="11  Walking network"&&Mathf.Abs(h.point.y-92)<.01f);
+   if(!floor)throw new Exception("Missing support "+q);
+   probes.Add("foot\t"+q.ToString("F3"));
+  }
+ }
+ for(int j=0;j<52;j++){
+  var t=col.sharedMesh.triangles;var v=col.sharedMesh.vertices;
+  int i=(942+j*6+2)*3;
+  var a=v[t[i]];var b=v[t[i+1]];var c=v[t[i+2]];
+  var n=Vector3.Cross(b-a,c-a).normalized;
+  var q=(a+b+c)/3;
+  if(!col.Raycast(new Ray(q+n*.35f,-n),out var hit,.4f))throw new Exception("Rail section "+j);
+  probes.Add("rail\t"+j+"\t"+hit.point.ToString("F3"));
+ }
+ System.IO.File.WriteAllLines(outdir+phase+"Anchors.tsv",probes);
+}

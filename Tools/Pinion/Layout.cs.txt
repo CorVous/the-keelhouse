@@ -1,0 +1,101 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Pinion/Output/";System.IO.Directory.CreateDirectory(outdir);
+var phase="@phase@";bool saved=phase=="Saved",old=phase=="Old";
+if(scene.isDirty)return "pending";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Pinion.asset";
+if(!saved&&System.IO.File.Exists(asset))return "Asset exists";
+var f0=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(q=>q.name=="Draft Pedestal bearings");
+if(f0.transform.localToWorldMatrix!=Matrix4x4.identity||GlobalObjectId.GetGlobalObjectIdSlow(f0).targetObjectId!=1777200176UL)return "Moved";
+var col=f0.GetComponent<MeshCollider>();
+var f1=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(q=>q.name=="Sound bents 144");
+var f2=f1.GetComponent<LODGroup>().GetLODs()[1].renderers[0].GetComponent<MeshFilter>();
+var beamCol=f1.GetComponent<MeshCollider>();
+if(GlobalObjectId.GetGlobalObjectIdSlow(f1).targetObjectId!=748860621UL||GlobalObjectId.GetGlobalObjectIdSlow(f2).targetObjectId!=1911680181UL||f1.transform.localToWorldMatrix!=Matrix4x4.identity||f2.transform.localToWorldMatrix!=Matrix4x4.identity)return "Beam mismatch";
+var roof=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(q=>q.name=="Sound CROWN canopy");
+var lamp=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(q=>q.name=="Sound CROWN street lantern");
+var roofCol=roof.GetComponent<MeshCollider>();
+var signs=roof.GetComponent<LODGroup>().GetLODs().Select(l=>l.renderers.Single().GetComponent<MeshFilter>()).Concat(new[]{lamp}).ToArray();
+if(!signs.Select(f=>GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId).SequenceEqual(new ulong[]{992088353,1743953849,1062093633,2020100014}))return "Changed sign list";
+var source=new[]{f0.sharedMesh,col.sharedMesh,f1.sharedMesh,f2.sharedMesh,beamCol.sharedMesh}.Concat(signs.Select(f=>f.sharedMesh)).Concat(new[]{roofCol.sharedMesh}).ToArray();
+var mods=new Mesh[10];
+bool done=false;
+Action<Mesh[]> fit=meshes=>{f0.sharedMesh=meshes[0];col.sharedMesh=meshes[1];f1.sharedMesh=meshes[2];f2.sharedMesh=meshes[3];beamCol.sharedMesh=meshes[4];for(int i=0;i<4;i++)signs[i].sharedMesh=meshes[5+i];roofCol.sharedMesh=meshes[9];Physics.SyncTransforms();};
+try{
+ for(int j=0;j<10;j++){
+  var s=source[j];var file=outdir+"Source"+j+".txt";
+  if(!saved){
+   if(!System.IO.File.Exists(file))System.IO.File.WriteAllText(file,GlobalObjectId.GetGlobalObjectIdSlow(s).ToString());
+  }else{
+   if(!GlobalObjectId.TryParse(System.IO.File.ReadAllText(file),out var oi))return "Asset reference";
+   s=GlobalObjectId.GlobalObjectIdentifierToObjectSlow(oi) as Mesh;
+  }
+  if(j>=5){
+   var tf=j==9?roof.transform:signs[j-5].transform;
+   var vs0=s.vertices;int moved=0;
+   var key=new[]{"992088353","1743953849","1062093633","2020100014","c992088353"}[j-5];
+   using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+key+".bin"))){
+    if(vs0.Length!=r.ReadInt32()||s.triangles.Length!=r.ReadInt32())return "Sign input";
+    for(int k=0;k<vs0.Length;k++){
+     var point=tf.TransformPoint(vs0[k]);
+     if(!point.Equals(new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle())))return "Sign moved";
+     r.ReadUInt32();
+     if(point.y<95.4f&&Mathf.Abs(point.x-206.59f)<1.65f&&Mathf.Abs(point.z+1676)<1.02f){
+      vs0[k]+=tf.InverseTransformVector(new Vector3(-.082f,point.y>90.95f?.96f:0,0));moved++;
+     }
+    }
+   }
+   if(moved<10)return "Sign geometry "+j;
+   if(saved){
+    var actual=source[j];
+    if(AssetDatabase.GetAssetPath(actual)!=asset||!vs0.SequenceEqual(actual.vertices)||!s.triangles.SequenceEqual(actual.triangles)||!s.colors32.SequenceEqual(actual.colors32))return "Sign verification "+j;
+   }else{
+    mods[j]=UnityEngine.Object.Instantiate(s);mods[j].name="Sound headroom "+j;mods[j].vertices=vs0;mods[j].RecalculateBounds();
+   }
+   continue;
+  }
+  int lo=new[]{1816,1872,4282,3192,4282}[j],hi=new[]{2436,2616,4380,3264,4380}[j];
+  int lo2=j<2?30000:j==3?3336:4478,hi2=j<2?30000:j==3?3384:4540;
+  bool visual=j!=1&&j!=4;
+  var vs=s.vertices;var cs=s.colors32;var ns=s.normals;
+  var orig=s.triangles;
+  if(vs.Length!=new[]{2568,2772,7314,5376,7314}[j])return "Source count";
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+new[]{"1777200176","c1777200176","748860621","1911680181","748860621"}[j]+".bin"))){
+   if(r.ReadInt32()!=vs.Length||r.ReadInt32()!=orig.Length)return "Topology";
+   foreach(var p in vs){if(!p.Equals(new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle())))return "Baseline";r.ReadUInt32();}
+   foreach(int k in orig)if(k!=r.ReadInt32())return "Indices";
+  }
+  bool keep(int k)=>(k<lo||k>=hi)&&(k<lo2||k>=hi2);
+  var v=vs.Where((a,k)=>keep(k)).ToList();var c=cs.Where((a,k)=>keep(k)).ToList();var n=ns.Where((a,k)=>keep(k)).ToList();
+  var t=orig.Where(keep).Select(k=>k-(k<lo?0:hi-lo)-(k<lo2?0:hi2-lo2)).ToList();
+  if(t.Count!=new[]{938,942,3504,2628,3504}[j]*3)return "Rails";
+  int off=v.Count;
+  using(var stream=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+new[]{"Iron","Guard","Knee","Long","Solid"}[j]+".dat"))){
+   int count=stream.ReadInt32(),ni=stream.ReadInt32();
+   for(int k=0;k<count;k++){
+    v.Add((j<2?new Vector3(1664,93,-1292):Vector3.zero)+new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle()));
+    n.Add(new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle()));
+    c.Add(new Color32(stream.ReadByte(),stream.ReadByte(),stream.ReadByte(),stream.ReadByte()));
+   }
+   for(int k=0;k<ni;k++)t.Add(off+stream.ReadInt32());
+   if(stream.BaseStream.Position!=stream.BaseStream.Length)return "Extension";
+  }
+  if(saved){
+   var held=source[j];
+   if(AssetDatabase.GetAssetPath(held)!=asset||!v.SequenceEqual(held.vertices)||!t.SequenceEqual(held.triangles)||visual&&(!n.SequenceEqual(held.normals)||!c.SequenceEqual(held.colors32)))return "mismatch "+j;
+  }else{
+   var m=new Mesh{name=new[]{"Pinion","Drive guard","Sound crossing","Sound at distance","Sound supports"}[j]};mods[j]=m;
+   m.SetVertices(v);if(visual){m.SetNormals(n);m.SetColors(c);}
+   m.SetTriangles(t,0);m.RecalculateBounds();
+  }
+ }
+ if(!saved&&!old)fit(mods);
+ // WALK
+ // VIEW
+ // SAVE
+ return new{phase,scene.isDirty,done,walks=tracks.Count,bad=tracks.Count(k=>k.EndsWith("review"))};
+}finally{
+ if(!saved&&!old&&!done)fit(source);
+ foreach(var m in mods)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

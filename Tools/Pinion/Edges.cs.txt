@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Pinion/Output/";System.IO.Directory.CreateDirectory(outdir);
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.PointLightVolumeInstance>(true)).Where(q=>Vector3.Distance(q.transform.position,new Vector3(206.59f,93,-1676))<7f).Select(q=>q.name+" "+q.transform.position).ToArray();
+var target=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).Single(q=>q.name=="Sound CROWN street lantern");
+var group=target.GetComponent<LODGroup>();
+var attrs=group.GetLODs().SelectMany(l=>l.renderers.Select(q=>q.name+" "+GlobalObjectId.GetGlobalObjectIdSlow(q.GetComponent<MeshFilter>()).targetObjectId)).ToArray();
+var output=new List<string>();
+foreach(float z in new[]{-1683f,-1681f,-1679f,-1678f,-1677f,-1676f,-1675f}){
+ var y=89.178f-(z+1676)*.1004f+.023f;
+ for(float x=206.8f;x<208.9f;x+=.025f){
+  var cc=Physics.OverlapCapsule(new Vector3(x,y+.319f,z),new Vector3(x,y+2.042f,z),.308f,~0,QueryTriggerInteraction.Ignore);
+  if(cc.Length>0)output.Add(string.Join("\t",z,x,string.Join("|",cc.Select(c=>c.name))));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Edges.tsv",output);
+return new{lights,attrs,mat=target.GetComponent<Renderer>().sharedMaterial.name,scene.isDirty};

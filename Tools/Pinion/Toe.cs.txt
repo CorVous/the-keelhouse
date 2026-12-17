@@ -1,0 +1,33 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Pinion/Output/";System.IO.Directory.CreateDirectory(outdir);
+var saveLines=new List<string>();
+for(float z=-1679;z<=-1674;z+=.125f){
+ foreach(float x in new[]{204.86f,205.38f,205.9f,207.05f,207.18f,207.28f}){
+  var h=Physics.RaycastAll(new Vector3(x,96,z),Vector3.down,7,~0,QueryTriggerInteraction.Ignore);
+  foreach(var v in h)if(v.collider.name!="11  Walking network")saveLines.Add(string.Join("\t",x,z,v.point.y,v.collider.name,GlobalObjectId.GetGlobalObjectIdSlow(v.collider).targetObjectId,v.normal.y));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Signs.tsv",saveLines);
+var ln=new List<string>();
+foreach(var f in roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>()).Where(q=>q.sharedMesh&&q.GetComponent<Renderer>()&&q.GetComponent<Renderer>().bounds.SqrDistance(new Vector3(205.38f,90,-1676))<16)){
+ var m=f.sharedMesh;var id=GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId;
+ var c0=f.GetComponent<MeshCollider>();
+ var head=f.GetComponentInParent<LODGroup>();
+ if(!m.isReadable)continue;
+ var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)).Where(v=>v.z>-1680&&v.z<-1673&&v.x<209&&v.x>202&&v.y>88.5f&&v.y<95).ToArray();
+ if(vs.Length==0)continue;
+ ln.Add(string.Join("\t",id,f.name,m.name,m.vertexCount,vs.Length,head?head.name:"-",f.transform.position,c0?GlobalObjectId.GetGlobalObjectIdSlow(c0).targetObjectId:0));
+ foreach(var piece in new[]{m,c0?c0.sharedMesh:null}){
+  if(!piece||!piece.isReadable)continue;
+  var key=(piece!=m?"c":"")+id;
+  using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+   var v=piece.vertices;var c=piece.colors32;var t=piece.triangles;
+   b.Write(v.Length);b.Write(t.Length);
+   for(int i=0;i<v.Length;i++){var p=f.transform.TransformPoint(v[i]);b.Write(p.x);b.Write(p.y);b.Write(p.z);if(c.Length>i){b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}else b.Write(0);}
+   foreach(int j in t)b.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Toe.tsv",ln);return ln.Count;
