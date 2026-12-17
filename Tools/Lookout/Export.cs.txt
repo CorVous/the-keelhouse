@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lookout/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var filters=roots.Single(g=>g.name=="The high and low gates").GetComponentsInChildren<MeshFilter>().Where(f=>f.name.StartsWith("Stairs ")&&f.name.EndsWith(" stockade")).OrderBy(f=>f.name).ToArray();
+var lines=new List<string>();
+foreach(var f in filters){
+ var r=f.GetComponent<MeshRenderer>();var mat=r.sharedMaterial;var m=f.sharedMesh;
+ var g=f.GetComponentInParent<LODGroup>();var l=g?g.GetLODs():null;
+ var k=lines.Count;
+ lines.Add(string.Join("\t",k,f.name,GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId,m.vertexCount,m.triangles.Length/3,mat.shader.name,AssetDatabase.GetAssetPath(mat),f.transform.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(m),g?g.name:"-",g?string.Join(",",l.Select(v=>v.renderers.Length+"@"+v.screenRelativeTransitionHeight)):"-",string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+"/"+a.dimension)),r.shadowCastingMode,r.HasPropertyBlock()));
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+k+".bin"))){
+  var v=m.vertices;var c=m.colors32;var t=m.triangles;b.Write(v.Length);b.Write(t.Length);
+  for(int i=0;i<v.Length;i++){b.Write(v[i].x);b.Write(v[i].y);b.Write(v[i].z);b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}
+  foreach(int j in t)b.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Stock.tsv",lines);
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var dirt=roots.SelectMany(r=>r.GetComponentsInChildren<Component>(true)).Where(x=>x&&EditorUtility.IsDirty(x)).Select(x=>x.name+" "+x.GetType().Name).ToArray();
+return new{n=lines.Count,dirt,scene.isDirty};

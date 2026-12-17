@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lookout/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var phase="@phase@";bool check=phase=="Saved";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Lookout.asset";
+var meshes0=new List<Mesh>();var objects=new List<GameObject>();
+var jobs=new List<(string key,MeshRenderer source,Mesh near,Mesh far,float span,float cut)>();
+var summaries=new List<string>();
+var stock=System.IO.File.ReadAllLines(outdir+"Stock.tsv").Select(x=>x.Split('\t')).ToArray();
+var group0=roots.Single(g=>g.name=="The high and low gates");
+try{
+ foreach(var row in System.IO.File.ReadAllLines(outdir+"Plan.tsv")){
+  var key=row.Split('\t')[0];var d=stock[int.Parse(key)];
+  var f=group0.GetComponentsInChildren<MeshFilter>().Single(t=>t.name==d[1]&&GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId.ToString()==d[2]);
+  var r=f.GetComponent<MeshRenderer>();var near=f.sharedMesh;
+  if(!r.enabled||!r.sharedMaterial||r.forceRenderingOff||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.HasPropertyBlock()||r.GetComponentInParent<Animator>()||r.GetComponentInParent<Rigidbody>()||AssetDatabase.GetAssetPath(near)!=d[8]||!check&&r.GetComponentInParent<LODGroup>())return "Changed "+key;
+  var v=near.vertices;var n=near.normals;var c=near.colors32;var t0=near.triangles;
+  using(var raw=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+key+".bin"))){
+   if(raw.ReadInt32()!=v.Length||raw.ReadInt32()!=t0.Length)return "Size "+key;
+   for(int i=0;i<v.Length;i++){
+    if(!new Vector3(raw.ReadSingle(),raw.ReadSingle(),raw.ReadSingle()).Equals(v[i])||!new Color32(raw.ReadByte(),raw.ReadByte(),raw.ReadByte(),raw.ReadByte()).Equals(c[i]))return "Points "+key;
+   }
+   foreach(var idx in t0)if(raw.ReadInt32()!=idx)return "Faces "+key;
+  }
+  if(n.Length!=v.Length||near.GetVertexAttributes().Length!=3)return "Format";
+  var src=System.IO.File.ReadAllBytes(outdir+key+".tri");
+  int[] q=new int[src.Length/4];System.Buffer.BlockCopy(src,0,q,0,src.Length);
+  var ids=q.Distinct().OrderBy(x=>x).ToArray();var map=new int[v.Length];
+  for(int j=0;j<ids.Length;j++)map[ids[j]]=j;
+  var far=new Mesh{name=jobs.Count==0?"Lookout":"Lookout "+key};meshes0.Add(far);
+  far.vertices=ids.Select(i=>v[i]).ToArray();far.normals=ids.Select(i=>n[i]).ToArray();
+  far.colors32=ids.Select(i=>c[i]).ToArray();far.triangles=q.Select(i=>map[i]).ToArray();
+  var drift=Mathf.Max(Vector3.Distance(near.bounds.min,far.bounds.min),Vector3.Distance(near.bounds.max,far.bounds.max));
+  if(drift>.15f)return "Bounds "+key;
+  far.bounds=near.bounds;
+  var span=near.bounds.size.magnitude;var cut=span/(2*Mathf.Tan(55*Mathf.Deg2Rad)*(span*.5f+130f));
+  jobs.Add((key,r,near,far,span,cut));
+  summaries.Add(string.Join("\t",key,near.vertexCount,far.vertexCount,t0.Length/3,q.Length/3,span,cut,drift,r.name));
+ }
+ System.IO.File.WriteAllLines(outdir+phase+"Buffers.tsv",summaries);
+ // ACTION
+ return new{jobs.Count,scene.isDirty,old=jobs.Sum(z=>z.near.triangles.Length/3),reduced=jobs.Sum(z=>z.far.triangles.Length/3)};
+}finally{
+ foreach(var o in objects)if(o)UnityEngine.Object.DestroyImmediate(o);
+ foreach(var m in meshes0)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

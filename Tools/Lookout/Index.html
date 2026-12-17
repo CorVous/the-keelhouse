@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Keelhouse · The long water</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102327;color:#f8f1e4;font:16px/1.48 system-ui}main{width:min(95%,1180px);margin:auto;padding:28px 0 60px}header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{font-size:13px;letter-spacing:.13em;color:#9bd6cf}h1{font:400 clamp(34px,5.3vw,64px)/1.1 Georgia;margin:.24em 0}p{max-width:76ch;margin:.6em 0}button,select{background:#1a3c40;color:#fff1d5;border:1px solid #5c9293;border-radius:4px;font:inherit;padding:.35em .75em;cursor:pointer}button[aria-pressed=true],button:hover{background:#ffcc8a;color:#112426}select{max-width:70vw}img{width:100%;height:auto;display:block;border-radius:5px}figure{margin:18px 0}figcaption{display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap;margin:7px 0}h2{font:400 1.55em Georgia;margin:0}small{color:#96d8cf}nav{margin-top:14px}a{color:#fcbe81}footer{margin-top:22px;padding-top:12px;border-top:1px solid #6c9191;font-size:14px}details{margin-top:1.5em}summary{cursor:pointer}#strip{display:flex;overflow-x:auto;gap:7px;padding:6px 0}#strip button{padding:2px;min-width:130px;width:130px;border-width:2px}
+</style>
+<main><header><span>KEELHOUSE &nbsp; / &nbsp; 16 DEC 2026</span><span id="counter"></span></header>
+<h1>The long water</h1>
+<p>Follow the salt pans in from the sea, cross the White Forest and look down into Rain Comb. These are camera views from the saved world.</p>
+<nav><span id="jump"></span><span><button id="prev" aria-label="Previous view">←</button> <select id="pick" aria-label="Choose a view"></select> <button id="next" aria-label="Next view">→</button></span></nav>
+<figure><img id="plate" alt="" width="1280" height="720"><figcaption><h2 id="name"></h2><small id="pos"></small></figcaption><p id="caption"></p></figure>
+<div id="strip"></div>
+<details><summary>Geometry check</summary><p id="cost"></p>
+<p>Six walls keep their original close detail. Their long-distance versions use 44% fewer triangles in total. The camera tests count selected mesh geometry before occlusion. The frame timing results varied. These tests do not measure VRChat performance.</p></details>
+<footer><a href="Notes.txt">Field notes</a><a href="Counts.tsv">36 camera measurements</a><a href="Times.tsv">Editor timings</a></footer>
+</main>
+<script>
+const rows=@rows@, el=id=>document.getElementById(id);
+let n=0;
+function go(i){
+ n=(i+rows.length)%rows.length;
+ const [k,title,note,xyz,prior,after]=rows[n];
+ el('plate').alt=title;el('plate').src='Views/'+k+'.jpg';
+ el('pick').selectedIndex=n;el('counter').textContent=(n+1)+' / '+rows.length;
+ el('name').textContent=title;el('caption').textContent=note;el('pos').textContent=xyz+' m';
+ el('cost').textContent=prior.toLocaleString('en-US')+' triangles before and '+after.toLocaleString('en-US')+' after. '+(prior==after?'The selected geometry count stayed the same here.':(prior-after).toLocaleString('en-US')+' fewer triangles in this view.');
+ const bar=el('strip');
+ Array.from(bar.children).forEach((b,j)=>b.setAttribute('aria-pressed',j==n));
+ bar.scrollLeft=Math.max(0,bar.children[n].offsetLeft-bar.offsetLeft-bar.clientWidth/2+65)
+}
+rows.forEach(([k,title],i)=>{
+ el('pick').add(new Option(title,i));
+ const b=document.createElement('button');b.setAttribute('aria-label',title);
+ const img=document.createElement('img');img.src='Views/'+k+'.jpg';img.alt='';img.width=128;img.height=72;b.appendChild(img);b.onclick=()=>go(i);el('strip').appendChild(b)
+});
+for(const [label,i] of [['Salt Harp',0],['Lockwater',8],['Rain Comb',15]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>go(i);el('jump').appendChild(b);
+}
+el('prev').onclick=()=>go(n-1);el('next').onclick=()=>go(n+1);el('pick').onchange=()=>go(el('pick').selectedIndex);
+document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(n-1);if(e.key==='ArrowRight')go(n+1)};
+go(0);
+</script></html>

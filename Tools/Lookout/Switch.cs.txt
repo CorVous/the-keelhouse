@@ -1,0 +1,41 @@
+var edgeDir=outdir+phase+"Switch/";System.IO.Directory.CreateDirectory(edgeDir);
+var reports=new List<string>();
+var host0=EditorUtility.CreateGameObjectWithHideFlags("Switch audit",HideFlags.HideAndDontSave);objects.Add(host0);
+var cam0=host0.AddComponent<Camera>();cam0.enabled=false;cam0.clearFlags=CameraClearFlags.SolidColor;cam0.backgroundColor=new Color(.07f,.14f,.16f);cam0.nearClipPlane=.035f;cam0.farClipPlane=18000;cam0.allowHDR=true;
+var layer=Enumerable.Range(0,32).Last(a=>!roots.SelectMany(z=>z.GetComponentsInChildren<Renderer>()).Any(q=>q.gameObject.layer==a));
+cam0.cullingMask=1<<layer;
+var prev=RenderTexture.active;
+var tex=RenderTexture.GetTemporary(1440,960,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(1440,960,TextureFormat.RGB24,false);
+try{
+ cam0.targetTexture=tex;cam0.fieldOfView=70;cam0.aspect=1.5f;
+ var target=EditorUtility.CreateGameObjectWithHideFlags("Isolated model",HideFlags.HideAndDontSave);
+ objects.Add(target);target.layer=layer;var display=target.AddComponent<MeshFilter>();var rr=target.AddComponent<MeshRenderer>();
+ foreach(var j in jobs){
+  var c=j.source.bounds.center;
+  rr.sharedMaterial=j.source.sharedMaterial;
+  int side=0;
+  foreach(var axis in new[]{new Vector3(.35f,.14f,-1).normalized,new Vector3(-.84f,.57f,.4f).normalized,new Vector3(.14f,-.08f,1).normalized,new Vector3(-1,.06f,.12f).normalized}){
+   host0.transform.position=c+axis*j.span/(j.cut*2*Mathf.Tan(35*Mathf.Deg2Rad));host0.transform.LookAt(c);
+   Color32[] prevFrame=null;
+   foreach(var model in new[]{j.near,check?j.source.GetComponent<LODGroup>().GetLODs()[1].renderers[0].GetComponent<MeshFilter>().sharedMesh:j.far}){
+    display.sharedMesh=model;
+    cam0.Render();RenderTexture.active=tex;img.ReadPixels(new Rect(0,0,1440,960),0,0,false);img.Apply();
+    System.IO.File.WriteAllBytes(edgeDir+j.key+"-"+side+(model==j.near?"A":"B")+".jpg",ImageConversion.EncodeToJPG(img,97));
+    var pixels=img.GetPixels32();
+    if(prevFrame==null){prevFrame=pixels;continue;}
+    int changed=0,strong=0,area=0;long sum=0;
+    int Diff(Color32 x,Color32 y)=>Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.g-y.g),Math.Abs(x.b-y.b)));
+    for(int k=0;k<pixels.Length;k++){
+     int delta=Diff(prevFrame[k],pixels[k]);if(delta>12)changed++;if(delta>48)strong++;sum+=delta;
+     if(Diff(prevFrame[k],prevFrame[0])>3)area++;
+    }
+    reports.Add(string.Join("\t",j.key,side,area,changed,strong,sum));
+   }
+   side++;
+  }
+ }
+}finally{
+ cam0.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(tex);UnityEngine.Object.DestroyImmediate(img);
+}
+System.IO.File.WriteAllLines(outdir+phase+"Edges.tsv",reports);

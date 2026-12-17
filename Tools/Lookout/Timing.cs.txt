@@ -1,0 +1,60 @@
+var twins=new List<GameObject>();
+var hidden=new List<MeshRenderer>();
+var previous=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var photo=new Texture2D(1280,720,TextureFormat.RGB24,false);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Sightline",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;
+cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var pairs=new List<string>();
+var plates=System.IO.File.ReadAllLines("Tools/Lookout/Views.tsv").Where(s=>s.Length>1).Select(s=>s.Split('\t')).ToArray();
+var existing=new List<Color32[]>();
+var path=outdir+"Trial/";System.IO.Directory.CreateDirectory(path);
+try{
+   Func<string[],string,Color32[]> shot=(a,tag)=>{
+      Func<int,Vector3> v=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+      cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+      host.transform.position=v(1);host.transform.LookAt(v(4));
+      cam.Render();RenderTexture.active=rt;photo.ReadPixels(new Rect(0,0,1280,720),0,0,false);photo.Apply();
+      System.IO.File.WriteAllBytes(path+tag+a[0]+".jpg",ImageConversion.EncodeToJPG(photo,96));
+      return photo.GetPixels32();
+   };
+
+   foreach(var j in jobs){
+      if(j.source.forceRenderingOff)return "Hidden "+j.source.name;
+      var go=EditorUtility.CreateGameObjectWithHideFlags("Sightline pair",HideFlags.HideAndDontSave);
+      twins.Add(go);
+      go.transform.SetPositionAndRotation(j.source.transform.position,j.source.transform.rotation);
+      go.transform.localScale=j.source.transform.lossyScale;
+      var g=go.AddComponent<LODGroup>();var levels=new LOD[2];
+      for(int stage=0;stage<2;stage++){
+         var part=EditorUtility.CreateGameObjectWithHideFlags("Render",HideFlags.HideAndDontSave);
+         part.transform.SetParent(go.transform,false);part.layer=j.source.gameObject.layer;
+         part.AddComponent<MeshFilter>().sharedMesh=stage==0?j.near:j.far;
+         var partRenderer=part.AddComponent<MeshRenderer>();partRenderer.sharedMaterials=j.source.sharedMaterials;
+         partRenderer.shadowCastingMode=j.source.shadowCastingMode;partRenderer.receiveShadows=j.source.receiveShadows;
+         levels[stage]=new LOD(stage==0?j.cut:0,new Renderer[]{partRenderer});
+      }
+      g.SetLODs(levels);g.localReferencePoint=j.near.bounds.center;g.size=j.span;
+      hidden.Add(j.source);j.source.forceRenderingOff=true;
+   }
+var staged=twins.SelectMany(x=>x.GetComponentsInChildren<MeshRenderer>()).ToArray();
+ var sw=new System.Diagnostics.Stopwatch();
+ void draw(){cam.Render();RenderTexture.active=rt;photo.ReadPixels(new Rect(0,0,1280,720),0,0,false);photo.Apply();}
+ foreach(var a in plates.Where(s=>new[]{"Harp","Lark","PHeights","Rain","RainFromSea","Cape","HighTide","Tide"}.Contains(s[0]))){
+   shot(a,"Time");
+   for(int j=-2;j<18;j++)for(int side=0;side<2;side++){
+    bool changed=((j+side)&1)==0;
+    foreach(var r in hidden)r.forceRenderingOff=changed;
+    foreach(var r in staged)r.forceRenderingOff=!changed;
+    draw();sw.Restart();draw();sw.Stop();
+    pairs.Add(string.Join("\t",a[0],j,changed?1:0,sw.Elapsed.TotalMilliseconds));
+   }
+ }
+ System.IO.File.WriteAllLines(outdir+"Samples.tsv",pairs);
+}finally{
+   foreach(var r in hidden)r.forceRenderingOff=false;
+   foreach(var item in twins)if(item)UnityEngine.Object.DestroyImmediate(item);
+   cam.targetTexture=null;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(rt);
+   UnityEngine.Object.DestroyImmediate(photo);UnityEngine.Object.DestroyImmediate(host);
+}
