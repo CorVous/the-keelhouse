@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Fanlight/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var harp=roots.Single(g=>g.name=="The Salt Harp");
+ulong id(UnityEngine.Object o)=>GlobalObjectId.GetGlobalObjectIdSlow(o).targetObjectId;
+var sets=harp.GetComponentsInChildren<LODGroup>().Where(g=>g.GetLODs()[0].renderers.Any(r=>r.name.StartsWith("Harp colony ")&&r.name.EndsWith(" fan"))).OrderBy(g=>id(g)).ToArray();
+var models=sets.SelectMany(g=>g.GetLODs()[0].renderers).Select(r=>r.GetComponent<MeshFilter>().sharedMesh).Distinct().OrderBy(m=>m.name).ToArray();
+var mat=sets[0].GetLODs()[0].renderers[0].sharedMaterial;
+string describe(LODGroup g){
+ var a=g.GetLODs();var center=g.transform.TransformPoint(g.localReferencePoint);
+ return string.Join("\t",id(g),g.name,g.size,g.transform.lossyScale.ToString("F5"),center.ToString("F5"),a[0].screenRelativeTransitionHeight,a.Last().screenRelativeTransitionHeight,a.Length,a[0].renderers.Length,a.Last().renderers.Length,string.Join(",",a[0].renderers.Select(r=>id(r))),string.Join(",",a.Last().renderers.Select(r=>id(r))),g.fadeMode);
+}
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+System.IO.File.WriteAllLines(outdir+"Sets.tsv",sets.Select(describe));
+var fans=sets.SelectMany(g=>g.GetLODs()[0].renderers.Select(r=>string.Join("\t",id(g),id(r),id(r.transform),id(r.gameObject),r.name,r.transform.position.ToString("F5"),r.transform.lossyScale.ToString("F6"),r.transform.eulerAngles.ToString("F6"),r.transform.childCount,r.sharedMaterial.name,r.gameObject.layer,r.GetComponent<MeshFilter>().sharedMesh.name))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Fans.tsv",fans);
+foreach(var m in models){
+ using(var d=Mesh.AcquireReadOnlyMeshData(m)){
+  System.IO.File.WriteAllBytes(outdir+m.name+".v",d[0].GetVertexData<byte>(0).ToArray());
+  System.IO.File.WriteAllBytes(outdir+m.name+".i",d[0].GetIndexData<byte>().ToArray());
+ }
+}
+return new{n=sets.Length,f=fans.Length,kinds=models.Length,mat.enableInstancing,shader=mat.shader.name,stride=models[0].GetVertexBufferStride(0),scene.isDirty};

@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Soffit/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var table=new List<string>();var region=new Bounds(new Vector3(530,5,3605),new Vector3(1100,27,665));
+foreach(var f in roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>())){
+ var r=f.GetComponent<MeshRenderer>();
+ if(!r||!r.enabled||!region.Intersects(r.bounds)||!f.sharedMesh||!f.sharedMesh.isReadable)continue;
+ var m=f.sharedMesh;var name=m.name;
+ if(!(name.StartsWith("Stairs Sea fan")&&name.EndsWith(" shale")||name.StartsWith("Wash Wader ")||name.StartsWith("Wash Clog ")||f.name.StartsWith("Wash Wader ")||f.name.StartsWith("Wash Clog ")||name.StartsWith("Wash ")&&name.EndsWith(" wood")||f.name.StartsWith("Truss span ")||name.Contains("Sea fan")&&(name.Contains("islands")||name.EndsWith(" fan roots"))))continue;
+ var id=table.Count;table.Add(string.Join("\t",id,r.name,name,r.bounds.center.ToString("F4"),r.bounds.size.ToString("F4"),r.sharedMaterial.name));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+id+".bin"))){
+  var v=m.vertices;var q=m.triangles;w.Write(v.Length);w.Write(q.Length);
+  foreach(var s in v){var p=f.transform.TransformPoint(s);w.Write(p.x);w.Write(p.y);w.Write(p.z);}foreach(int j in q)w.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Input.tsv",table);
+return new{n=table.Count,scene.isDirty};

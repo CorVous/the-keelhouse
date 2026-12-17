@@ -1,0 +1,99 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Fanlight/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var harp=roots.Single(g=>g.name=="The Salt Harp");
+ulong id(UnityEngine.Object o)=>GlobalObjectId.GetGlobalObjectIdSlow(o).targetObjectId;
+var sets=harp.GetComponentsInChildren<LODGroup>().Where(g=>g.GetLODs()[0].renderers.Any(r=>r.name.StartsWith("Harp colony ")&&r.name.EndsWith(" fan"))).OrderBy(g=>id(g)).ToArray();
+var models=sets.SelectMany(g=>g.GetLODs()[0].renderers).Select(r=>r.GetComponent<MeshFilter>().sharedMesh).Distinct().OrderBy(m=>m.name).ToArray();
+var mat=sets[0].GetLODs()[0].renderers[0].sharedMaterial;
+string describe(LODGroup g){
+ var a=g.GetLODs();var center=g.transform.TransformPoint(g.localReferencePoint);
+ return string.Join("\t",id(g),g.name,g.size,g.transform.lossyScale.ToString("F5"),center.ToString("F5"),a[0].screenRelativeTransitionHeight,a.Last().screenRelativeTransitionHeight,a.Length,a[0].renderers.Length,a.Last().renderers.Length,string.Join(",",a[0].renderers.Select(r=>id(r))),string.Join(",",a.Last().renderers.Select(r=>id(r))),g.fadeMode);
+}
+
+string mode="@mode@",stage="@stage@";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Fanlight.asset";
+bool saved=stage=="Saved",save=stage=="Save";
+if(!saved&&System.IO.File.Exists(asset))return "Already present";
+var original=System.IO.File.ReadAllLines(outdir+"Sets.tsv");
+var inputs=System.IO.File.ReadAllLines(outdir+"Fans.tsv");
+if(sets.Length!=1162||models.Length!=6||inputs.Length!=1749||!mat.enableInstancing)return "Count";
+var variants=new Dictionary<Mesh,Mesh>();var temporary=new List<GameObject>();var overrides=new List<Renderer>();
+var targets=new List<(LODGroup g,LOD[] levels,float cut,float size,Vector3 center)>();
+var audit=new List<string>();var live=new List<Mesh>();
+try{
+ for(int i=0;i<6;i++){
+  var m=models[i];
+  if(m.name!="Harp colony "+i+" fan"||m.GetVertexBufferStride(0)!=28)return "Format";
+  using(var d=Mesh.AcquireReadOnlyMeshData(m)){
+   if(!d[0].GetVertexData<byte>(0).ToArray().SequenceEqual(System.IO.File.ReadAllBytes(outdir+m.name+".v"))||!d[0].GetIndexData<byte>().ToArray().SequenceEqual(System.IO.File.ReadAllBytes(outdir+m.name+".i")))return "Original changed";
+  }
+  var v=System.IO.File.ReadAllBytes(outdir+mode+i+".v");var t=System.IO.File.ReadAllBytes(outdir+mode+i+".i");
+  var name=i==0?"Fanlight":"Fanlight "+i;
+  var model=saved?AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().Single(a=>a.name==name):new Mesh{name=name};live.Add(model);
+  if(!saved){
+   model.SetVertexBufferParams(v.Length/28,m.GetVertexAttributes());model.SetVertexBufferData(v,0,0,v.Length);
+   model.SetIndexBufferParams(t.Length/2,UnityEngine.Rendering.IndexFormat.UInt16);model.SetIndexBufferData(t,0,0,t.Length);
+   model.subMeshCount=1;model.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,t.Length/2,MeshTopology.Triangles));model.RecalculateBounds();
+   model.bounds=m.bounds;
+  }
+  using(var d=Mesh.AcquireReadOnlyMeshData(model)){
+   if(!d[0].GetVertexData<byte>(0).ToArray().SequenceEqual(v)||!d[0].GetIndexData<byte>().ToArray().SequenceEqual(t)||model.bounds!=m.bounds)return "Import "+i;
+  }
+  variants.Add(m,model);
+ }
+ var points=models.ToDictionary(m=>m,m=>m.vertices.Distinct().ToArray());
+ int n=0;
+ for(int i=0;i<sets.Length;i++){
+  var g=sets[i];var levels=g.GetLODs();var old=original[i].Split('\t');var actual=describe(g).Split('\t');
+  bool applied=saved&&levels.Length==3;
+  if(levels.Length!=(applied?3:2)||!g.enabled||levels.Last().screenRelativeTransitionHeight!=0||g.fadeMode!=LODFadeMode.None)return "Level "+i;
+  foreach(int k in new[]{0,1,2,3,4,6,8,9,10,11,12})if(old[k]!=actual[k])return "Group "+i+" field "+k;
+  float cut0=levels[applied?1:0].screenRelativeTransitionHeight;
+  if(cut0.ToString()!=old[5])return "Original cutoff "+i;
+  var v=g.transform.lossyScale;var span=g.size*Mathf.Max(v.x,v.y,v.z);var center=g.transform.TransformPoint(g.localReferencePoint);
+  float radius=0;
+  for(int j=0;j<levels[0].renderers.Length;j++){
+   var r=levels[0].renderers[j];var m=r.GetComponent<MeshFilter>().sharedMesh;
+   if(!r.enabled||r.forceRenderingOff||r.sharedMaterial!=mat||r.HasPropertyBlock()||id(r).ToString()!=inputs[n++].Split('\t')[1])return "Renderer "+r.name;
+   var tr=r.localToWorldMatrix;
+   foreach(var p in points[m])radius=Mathf.Max(radius,(tr.MultiplyPoint3x4(p)-center).sqrMagnitude);
+   if(applied){
+    var rr=levels[1].renderers[j];
+    if(!rr.enabled||rr.forceRenderingOff||rr.sharedMaterial!=mat||rr.GetComponent<MeshFilter>().sharedMesh!=variants[m]||rr.localToWorldMatrix!=tr||rr.GetComponent<Collider>()||rr.shadowCastingMode!=r.shadowCastingMode||rr.lightProbeUsage!=r.lightProbeUsage)return "Placement "+n;
+   }
+  }
+  radius=Mathf.Sqrt(radius);
+  float proj=span/(2*Mathf.Tan(Mathf.Deg2Rad*55));
+  float cut=Mathf.Min(cut0*1.95f,proj/(radius+12f));
+  if(cut<cut0*1.18f){if(applied)return "Unexpected "+i;continue;}
+  if(saved&&!applied)return "Missing "+i;
+  if(saved&&levels[0].screenRelativeTransitionHeight!=cut)return "Threshold "+i;
+  audit.Add(string.Join("\t",id(g),span,radius,cut0,cut,proj/cut-radius,proj/cut0-radius,levels[0].renderers.Length));
+  targets.Add((g,levels,cut,g.size,g.localReferencePoint));
+ }
+ if(n!=1749)return "Missing plant";
+ System.IO.File.WriteAllLines(outdir+stage+mode+"Audit.tsv",audit);
+ MeshRenderer copy(Renderer r,Mesh m,Transform parent,bool permanent){
+  var o=permanent?new GameObject("Fanlight"):EditorUtility.CreateGameObjectWithHideFlags("Sample",HideFlags.HideAndDontSave);
+  o.layer=r.gameObject.layer;
+  o.transform.SetParent(parent,false);
+  if(permanent)Undo.RegisterCreatedObjectUndo(o,"Fanlight");
+  else{
+   o.transform.SetPositionAndRotation(r.transform.position,r.transform.rotation);
+   o.transform.localScale=r.transform.lossyScale;
+  }
+  o.AddComponent<MeshFilter>().sharedMesh=m;
+  var b=o.AddComponent<MeshRenderer>();b.sharedMaterial=r.sharedMaterial;b.shadowCastingMode=r.shadowCastingMode;b.receiveShadows=r.receiveShadows;b.lightProbeUsage=r.lightProbeUsage;b.reflectionProbeUsage=r.reflectionProbeUsage;
+  return b;
+ }
+ // ACTION
+ return new{stage,mode,n,groups=targets.Count,scene.isDirty};
+}finally{
+ foreach(var r in overrides)if(r)r.forceRenderingOff=false;
+ foreach(var o in temporary)if(o)UnityEngine.Object.DestroyImmediate(o);
+ foreach(var a in live)if(a&&!AssetDatabase.Contains(a))UnityEngine.Object.DestroyImmediate(a);
+}

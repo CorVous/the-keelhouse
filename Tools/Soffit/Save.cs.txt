@@ -1,0 +1,26 @@
+if(!save||check||ms.Count!=72||!System.IO.File.Exists(outdir+"Final/Night/Fourth.jpg"))return "Missing preview";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ if(tracks.Count!=4451||tracks.Any(t=>!t.EndsWith("ok")))return "Review walks";
+ foreach(var ext in new[]{"Tracks.tsv"}){
+  if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+ext)))return "Compare "+ext;
+ }
+ clear();coll.Clear();
+ var main=ms[keys[0]];
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(main,asset);
+  foreach(var m in ms.Values.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=ms.Count||ms.Values.Any(m=>!held.Contains(m))||scene.isDirty)return "Asset import";
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Carry the shale trays on ribs and seal exposed rock undersides");
+ try{
+  attach(true);
+  if(objs.Count!=36||coll.Any(c=>!c||!c.enabled||!c.sharedMesh))throw new Exception("Attachment");
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(group);throw;}

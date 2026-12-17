@@ -1,0 +1,27 @@
+ var tracks=new List<string>();
+ foreach(var line in System.IO.File.ReadAllLines(outdir+"Ends.tsv")){
+  var a=line.Split('\t');int ix=(int.Parse(a[0])-1)*6;float x=float.Parse(a[2]),y=float.Parse(a[3]),z=float.Parse(a[4]);
+  var ray=new Ray(new Vector3(x,y-1.4f,z),Vector3.up);
+  bool hit=false;
+  for(int j=ix;j<ix+6;j++){
+   if(coll[j].Raycast(ray,out var contact,1.05f)&&contact.point.y<=y-.365f){hit=true;break;}
+  }
+  tracks.Add(line+"\t"+(hit?"ok":"miss"));
+ }
+ foreach(var line in System.IO.File.ReadAllLines(outdir+"Rocks.tsv")){
+  var a=line.Split('\t');int ix=(int.Parse(a[0])-1)*6;float x=float.Parse(a[2]),y=float.Parse(a[3]),z=float.Parse(a[4]);
+  var ray=new Ray(new Vector3(x,y-1,z),Vector3.up);
+  bool hit=false;
+  for(int j=ix;j<ix+6;j++){
+   if(coll[j].Raycast(ray,out var contact,.94f)&&contact.point.y<y-.06f){hit=true;break;}
+  }
+  tracks.Add("Rock "+line+"\t"+(hit?"ok":"miss"));
+ }
+ foreach(var row in System.IO.File.ReadAllLines("Tools/Soffit/Lanes.tsv")){
+  var a=row.Split('\t');
+  Vector3 pos(int j)=>new Vector3(float.Parse(a[j]),float.Parse(a[j+1]),float.Parse(a[j+2]));
+  var p=pos(1);var delta=pos(4)-p;
+  bool blocked=Physics.CapsuleCast(p+Vector3.up*.62f,p-Vector3.up*.62f,.35f,delta.normalized,delta.magnitude,-1,QueryTriggerInteraction.Ignore);
+  tracks.Add(a[0]+"\t"+(blocked?"blocked":"ok"));
+ }
+ System.IO.File.WriteAllLines(outdir+stage+"Tracks.tsv",tracks);

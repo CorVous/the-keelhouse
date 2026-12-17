@@ -1,0 +1,47 @@
+var phase=stage+mode;
+var path=outdir+phase+"/";System.IO.Directory.CreateDirectory(path);
+var plates=System.IO.File.ReadAllLines("Tools/Trusses/Views.tsv").Take(12).Concat(System.IO.File.ReadAllLines("Tools/Fanlight/Views.tsv").Select(a=>"Fan"+a)).Select(a=>a.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("At the fans",HideFlags.HideAndDontSave);temporary.Add(host);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var previous=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var photo=new Texture2D(1280,720,TextureFormat.RGB24,false);
+var stats=new List<string>();
+try{
+ var cached=new List<Color32[]>();
+ Color32[] shot(string[] a,string label){
+  Vector3 V(int j)=>new Vector3(float.Parse(a[j]),float.Parse(a[j+1]),float.Parse(a[j+2]));
+  cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+  host.transform.position=V(1);host.transform.LookAt(V(4));cam.Render();RenderTexture.active=rt;
+  photo.ReadPixels(new Rect(0,0,1280,720),0,0,false);photo.Apply();
+  System.IO.File.WriteAllBytes(path+label+a[0]+".jpg",ImageConversion.EncodeToJPG(photo,96));return photo.GetPixels32();
+ }
+ foreach(var a in plates)cached.Add(shot(a,"Near"));
+ foreach(var job in targets){
+  var c=EditorUtility.CreateGameObjectWithHideFlags("Temp",HideFlags.HideAndDontSave);temporary.Add(c);
+  var t=job.g.transform;
+  c.transform.SetPositionAndRotation(t.TransformPoint(job.center),Quaternion.identity);
+  var group=c.AddComponent<LODGroup>();
+  foreach(var r in job.levels.SelectMany(l=>l.renderers)){
+   if(r.forceRenderingOff)return "Hidden";
+   overrides.Add(r);r.forceRenderingOff=true;
+  }
+  Renderer[] rep(int k,bool mid)=>job.levels[k].renderers.Select(r=>{
+   var m=r.GetComponent<MeshFilter>().sharedMesh;return (Renderer)copy(r,mid?variants[m]:m,c.transform,false);
+  }).ToArray();
+  group.SetLODs(new[]{new LOD(job.cut,rep(0,false)),new LOD(job.levels[0].screenRelativeTransitionHeight,rep(0,true)),new LOD(0f,rep(1,false))});
+  group.localReferencePoint=Vector3.zero;
+  var scale=t.lossyScale;group.size=job.size*Mathf.Max(scale.x,scale.y,scale.z);
+ }
+ for(int j=0;j<plates.Length;j++){
+  var a=plates[j];var p=cached[j];var q=shot(a,"Mid");int changed=0,large=0;long sum=0;
+  for(int k=0;k<p.Length;k++){
+   int d=Math.Max(Math.Abs(p[k].r-q[k].r),Math.Max(Math.Abs(p[k].g-q[k].g),Math.Abs(p[k].b-q[k].b)));
+   if(d>12)changed++;if(d>48)large++;sum+=d;
+  }
+  stats.Add(string.Join("\t",a[0],changed,large,sum));
+ }
+ System.IO.File.WriteAllLines(outdir+phase+"Pairs.tsv",stats);
+}finally{
+ cam.targetTexture=null;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(photo);
+}
