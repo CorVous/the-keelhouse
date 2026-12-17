@@ -124,7 +124,7 @@ Shader "Nightjar/Bank nacre"{
        rgb=lerp(rgb,room,inset);
     }
     rgb=BasinAir(rgb,d);
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

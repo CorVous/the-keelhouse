@@ -18,6 +18,7 @@ Shader "Nightjar/Walking Wood" {
    CGPROGRAM
    #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #include "Assets/Nightjar/KeelSurface.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #include "DeckGrain.cginc"
@@ -122,7 +123,7 @@ Shader "Nightjar/Walking Wood" {
     if(dist<42)col+=YardLocal(min(1.4,LightVolumeAdditiveSH_L0(i.p,n*.019,n,2))*(c+.062)*saturate(1-dist/42));
     col=col/(1+.58*col);
     col=lerp(col,float3(.267,.457,.488),1-exp(-dist*.00161));
-    col=YardLit(col);
+    col=YardLit(BasinSightline(col,i.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

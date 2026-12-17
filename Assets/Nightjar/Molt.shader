@@ -15,6 +15,7 @@ SubShader{
   #pragma multi_compile_instancing
   #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
   sampler2D _Growth,_Roof;
   struct IN {float4 p:POSITION; float3 n:NORMAL;float2 uv:TEXCOORD0;float4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
   struct OUT {float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 uv:TEXCOORD2;float4 c:COLOR;UNITY_VERTEX_OUTPUT_STEREO};
@@ -63,7 +64,7 @@ SubShader{
     c+=float3(.16,.062,.013)*smoothstep(.85,1,i.c.r);
     c*=lerp(.42,1,smoothstep(-.7,.64,i.w.y+grain.a*.21));
     c=lerp(c,float3(.195,.318,.405),1-exp(-d*.00014));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,i.w));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

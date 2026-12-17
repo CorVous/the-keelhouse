@@ -21,6 +21,7 @@ Shader "Nightjar/Wind scoop" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Shade,_Library,_Feet;
  float _Kind,_Trim;
@@ -103,7 +104,7 @@ Shader "Nightjar/Wind scoop" {
     c=c/(1+.64*c);
     if(f.c.a<.12)c=YardLocal(f.c.rgb*3.19);
     c=lerp(c,float3(.19,.286,.339),1-exp(-dist*.00165));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.pos));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

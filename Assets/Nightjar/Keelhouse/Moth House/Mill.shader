@@ -19,6 +19,7 @@ Shader "Nightjar/Mulberry" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet;
  float _Pitch;
@@ -98,7 +99,7 @@ Shader "Nightjar/Mulberry" {
     c=c/(1+.51*c);
     if(f.c.a<.12)c=YardLocal(f.c.rgb*3.08);
     c=lerp(c,float3(.181,.261,.318),1-exp(-dist*.0029));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.pos));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

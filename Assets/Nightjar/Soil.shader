@@ -15,6 +15,7 @@ Shader "Nightjar/First Soil"{
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
@@ -104,7 +105,7 @@ Shader "Nightjar/First Soil"{
     spoor += lips*lerp(float3(.042,.23,.29),float3(.29,.13,.036),smoothstep(.61,.84,i.col.r))*(.56+fleck);
     rgb+=YardLocal(spoor*cold*(1-smoothstep(60,358,d)));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.00046));
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

@@ -134,7 +134,7 @@ Shader "Nightjar/Last Fire" {
     }
     if(_Offshore>.5)c=BasinAir(c,dist);
     else c=lerp(c,float3(.23,.39,.48),1-exp(-dist*.00154));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

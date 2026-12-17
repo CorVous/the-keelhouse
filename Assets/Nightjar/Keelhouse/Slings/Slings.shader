@@ -170,7 +170,7 @@ Shader "Nightjar/Shellworks" {
     if(f.c.a<.12)c=YardLocal(f.c.rgb*5.42);
     c=c/(1+.67*c);
     c=BasinAir(c,dist);
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

@@ -16,6 +16,7 @@ Shader "Nightjar/Low Road"{
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #pragma target 4.5
  #pragma vertex vert
@@ -88,7 +89,7 @@ Shader "Nightjar/Low Road"{
     rgb+=shine*(.36+.64*sun)*(pow(saturate(dot(n,h)),42)*float3(1.72,1.24,.76)+pow(1-saturate(dot(n,v)),4)*float3(.33,.53,.59));
     if(kind>5.5&&kind<6.5)rgb+=col*1.75;
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.000119));
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

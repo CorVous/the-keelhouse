@@ -14,6 +14,7 @@ Shader "Nightjar/Red Fen"{
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  #pragma target 4.5
@@ -86,7 +87,7 @@ Shader "Nightjar/Red Fen"{
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     rgb*=.59+.41*smoothstep(-.66,-.26,p.y+wear*.23);
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.000119));
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

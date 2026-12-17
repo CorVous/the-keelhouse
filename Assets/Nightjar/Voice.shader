@@ -20,6 +20,7 @@ Shader "Nightjar/First Voice" {
  #pragma target 3.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  float _Study,_Painted,_Metal;
  float4 _Center;
  sampler2D _Plate;
@@ -44,7 +45,7 @@ Shader "Nightjar/First Voice" {
  if(_Study>.5){
  float lum=.32+.52*saturate(dot(n,normalize(float3(.73,.52,-.49))))+.06*n.y;
  lum*=.13+.95*sqrt(max(0,dot(i.c.rgb,float3(.21,.72,.07))));
- return half4(YardLit(lum.xxx),1);}
+ return half4(YardLit(BasinSightline(lum.xxx,i.p)),1);}
  float3 q=i.p-_Center.xyz;
  float r=length(q.xz);
  float chamber=1-smoothstep(47,116,r);
@@ -83,7 +84,7 @@ Shader "Nightjar/First Voice" {
  rgb+=half3(.13,.21,.25)*pow(1-saturate(dot(n,v)),4)*(.23+_Metal*.46);
  if(i.c.a<.11)rgb=YardLocal(i.c.rgb*3);
  rgb=lerp(rgb,half3(.22,.39,.46),1-exp(-d*.00145));
- rgb=YardLit(rgb);
+ rgb=YardLit(BasinSightline(rgb,i.p));
  #ifdef UNITY_COLORSPACE_GAMMA
  rgb=LinearToGammaSpace(rgb);
  #endif

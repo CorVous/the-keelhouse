@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Bluewater/Output/@PHASE@/";System.IO.Directory.CreateDirectory(outdir);
+
+var hits=new List<string>();var shaders=new HashSet<string>();
+foreach(var r in roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>())){
+ if(!r.enabled||r.bounds.min.y>=-.595f)continue;
+ foreach(var mat in r.sharedMaterials){
+  if(!mat||!mat.shader)continue;
+  var file=AssetDatabase.GetAssetPath(mat.shader);
+  hits.Add(string.Join("\t",r.name,r.bounds.min.y,r.bounds.max.y,r.bounds.center.x,r.bounds.center.z,mat.name,mat.shader.name,file));
+  shaders.Add(file);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Under.tsv",hits);
+return new{n=hits.Count,shaders=shaders.Count,scene.isDirty};

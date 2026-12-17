@@ -20,6 +20,7 @@ Shader "Nightjar/Shipwright" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  sampler2D _MainTex,_Near,_Far,_Feet;
  float4 _Map,_Pier;
  float _Type;
@@ -82,7 +83,7 @@ Shader "Nightjar/Shipwright" {
     c=c/(1+.62*c);
     if(f.c.a<.12)c=YardLocal(f.c.rgb*3.44);
     c=lerp(c,float3(.19,.286,.339),1-exp(-dist*.00165));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

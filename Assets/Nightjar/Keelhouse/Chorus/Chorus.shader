@@ -18,6 +18,7 @@ Shader "Nightjar/Chorus" {
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex;
@@ -69,7 +70,7 @@ Shader "Nightjar/Chorus" {
     if(dist<36)col+=YardLocal(min(1.5,LightVolumeAdditiveSH_L0(f.pos,n*.025,n,2))*(albedo+.07)*saturate(1-dist/36));
     if(f.color.a<.12)col=YardLocal(f.color.rgb*3);
     col=lerp(col,air,saturate(1-exp(-dist*haze)));
-    col=YardLit(col);
+    col=YardLit(BasinSightline(col,f.pos));
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

@@ -21,6 +21,7 @@ Shader "Nightjar/Witness" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet,_Kiln;
  float _Laid;
@@ -109,7 +110,7 @@ Shader "Nightjar/Witness" {
     c=c/(1+lerp(.57,.94,step(5.5,_Kind))*c);
     if(f.c.a<.12)c=YardLocal(f.c.rgb*3.23);
     c=lerp(c,float3(.19,.276,.329),1-exp(-dist*.00237));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.pos));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

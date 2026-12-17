@@ -11,6 +11,7 @@ Shader "Nightjar/Skein" {
    CGPROGRAM
    #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #pragma target 4.5
    #pragma vertex vert
@@ -53,8 +54,7 @@ Shader "Nightjar/Skein" {
     col+=rim*glow*(float3(.035,.145,.13)+pearl*.21)*saturate(i.c.r*4);
     if(d<35)col+=YardLocal(min(1.,LightVolumeAdditiveSH_L0(p,n*.024,n,2))*(col+.027)*saturate(1-d/35));
     col=col/(1+.6*col);
-    float3 water=lerp(float3(.008,.046,.054),float3(.022,.147,.16),glow);
-    col=lerp(water,col,exp2(-d*float3(.065,.032,.027)));
+    col=BasinBedLight(col,d,p.y,glow,float3(.065,.032,.027));
     col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);

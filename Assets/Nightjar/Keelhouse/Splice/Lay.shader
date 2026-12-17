@@ -14,6 +14,7 @@ Shader "Nightjar/Ropewalk" {
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #pragma vertex vert
  #pragma fragment frag
@@ -100,7 +101,7 @@ Shader "Nightjar/Ropewalk" {
     if(i.c.a<.1)rgb=YardLocal(i.c.rgb*5);
     rgb=rgb/(1+.59*rgb);
     rgb=lerp(rgb,float3(.32,.46,.53),1-exp(-d*.00066));
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,i.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

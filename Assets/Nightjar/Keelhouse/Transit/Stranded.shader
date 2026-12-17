@@ -7,6 +7,7 @@ Shader "Nightjar/Stranded pearl" {
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #pragma vertex vert
  #pragma fragment frag
  #pragma target 4.0
@@ -40,7 +41,7 @@ Shader "Nightjar/Stranded pearl" {
   float3 col=(diffuse+sheen+.47*gleam)*(.29+.71*i.c.a);
   col*=lerp(float3(.34,.57,.52),1,smoothstep(-.35,2.9,i.w.y));
   col=col/(1+.4*col);
-  col=YardLit(lerp(col,float3(.26,.416,.51),1-exp(-d*.00019)));
+  col=YardLit(BasinSightline(lerp(col,float3(.26,.416,.51),1-exp(-d*.00019)),i.w));
   #ifdef UNITY_COLORSPACE_GAMMA
    col=LinearToGammaSpace(col);
   #endif

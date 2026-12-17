@@ -18,6 +18,7 @@ Shader "Nightjar/Almanac" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  sampler2D _MainTex,_Weather,_Room;
  float4 _Grain; float _Finish;
  struct IN{float4 p:POSITION;float3 n:NORMAL;half4 c:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -79,7 +80,7 @@ Shader "Nightjar/Almanac" {
    if(i.c.a<.1)rgb=YardLocal(i.c.rgb*6);
    rgb=rgb/(1+.53*rgb);
    rgb=lerp(rgb,float3(.28,.408,.465),1-exp(-d*.00064));
-   rgb=YardLit(rgb);
+   rgb=YardLit(BasinSightline(rgb,i.p));
    #ifdef UNITY_COLORSPACE_GAMMA
    rgb=LinearToGammaSpace(rgb);
    #endif

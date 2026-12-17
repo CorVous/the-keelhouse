@@ -19,6 +19,7 @@ Shader "Nightjar/First light"
     #pragma target 4.5
     #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
     sampler2D _VaultSkin,_PaintSkin,_GripSkin,_SaltSkin;
     float _Metalwork;
     struct A {float4 p:POSITION;float3 normal:NORMAL;float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -80,7 +81,7 @@ Shader "Nightjar/First light"
         rgb+=YardLocal(lamp*float3(1.64,.51,.091));
         float haze=1-exp(-max(0,dist-33)*.00006);
         rgb=lerp(rgb,float3(.28,.43,.57),haze);
-        rgb=YardLit(rgb);
+        rgb=YardLit(BasinSightline(rgb,p));
         #ifdef UNITY_COLORSPACE_GAMMA
         rgb=LinearToGammaSpace(rgb);
         #endif

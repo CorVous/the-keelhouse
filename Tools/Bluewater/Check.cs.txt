@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Bluewater/Output/@PHASE@/";System.IO.Directory.CreateDirectory(outdir);
+
+string prefix="Assets/Nightjar/";
+var files=new[]{"BasinAir.cginc","Keelhouse/Skein/Skein.shader","Keelhouse/Skein/Undercurrent.shader","Keelhouse/Landfall/Weather.shader","Keelhouse/Landfall/Strandlines.shader"};
+
+var live=roots.SelectMany(g=>g.GetComponentsInChildren<Renderer>(true)).SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader).Select(m=>m.shader).Concat(new[]{RenderSettings.skybox.shader}).Concat(files.Skip(1).Select(f=>AssetDatabase.LoadAssetAtPath<Shader>(prefix+f))).Distinct().Where(s=>s&&s.name.StartsWith("Nightjar/")).ToArray();
+System.IO.File.WriteAllLines(outdir+"Compiled.tsv",live.Select(s=>s.name+"\t"+s.isSupported+"\t"+ShaderUtil.GetShaderMessages(s).Length));
+var warnings=live.SelectMany(s=>ShaderUtil.GetShaderMessages(s).Select(e=>s.name+" "+e.severity+" "+e.line+" "+e.message)).ToArray();
+System.IO.File.WriteAllLines(outdir+"Warnings.tsv",warnings);
+var errors=live.Where(s=>!s.isSupported||ShaderUtil.ShaderHasError(s)).Select(s=>s.name+" "+string.Join(" / ",ShaderUtil.GetShaderMessages(s).Select(e=>e.message))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Errors.txt",errors);
+return new{scene.isDirty,errors,warnings,checkedCount=live.Length,sky=RenderSettings.skybox.shader.name,probes=LightmapSettings.lightProbes.count};

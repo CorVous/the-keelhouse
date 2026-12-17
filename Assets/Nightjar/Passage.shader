@@ -17,6 +17,7 @@ Shader "Nightjar/Shell passage" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _Depth;
@@ -108,7 +109,7 @@ Shader "Nightjar/Shell passage" {
  }
  float haze=(1-exp(-dist*.0026))*.54;
  half3 outCol=lerp(tint+aux,lerp(half3(.5,.64,.68),half3(.105,.22,.34),hall),haze);
- outCol=YardLit(outCol);
+ outCol=YardLit(BasinSightline(outCol,p));
  #ifdef UNITY_COLORSPACE_GAMMA
  outCol=LinearToGammaSpace(outCol);
  #endif

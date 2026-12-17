@@ -17,6 +17,7 @@ Shader "Nightjar/Forewater" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  sampler2D _MainTex;
  float4 _Scale;
  float _Kind,_SampleTime;
@@ -145,7 +146,7 @@ Shader "Nightjar/Forewater" {
     if(f.c.a<.085)rgb=YardLocal(f.c.rgb*5.4);
     rgb=rgb/(1+.67*rgb);
     rgb=lerp(rgb,float3(.27,.405,.48),1-exp(-dist*.00155));
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,f.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

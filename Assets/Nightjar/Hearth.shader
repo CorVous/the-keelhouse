@@ -17,6 +17,7 @@ Shader "Nightjar/Cloth district"{
  CGPROGRAM
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  float _Return;
@@ -98,7 +99,7 @@ Shader "Nightjar/Cloth district"{
     if(k>5.5&&k<6.5)rgb+=color*1.65;
     rgb*=.69+.31*smoothstep(5,5.4,p.y+wear*.19);
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.000119));
-    rgb=YardLit(rgb);
+    rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
     #endif

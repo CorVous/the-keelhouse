@@ -16,6 +16,7 @@ Shader "Nightjar/Undertone" {
  #pragma multi_compile_instancing
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  sampler2D _Growth,_Rock;
  float _Stone;
  struct InV {float4 pos:POSITION;float3 n:NORMAL;float4 col:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -87,7 +88,7 @@ Shader "Nightjar/Undertone" {
     float air=1-exp(-max(d-9,0)*.0054);
     color=lerp(color,float3(.031,.055,.085),air);
     color=lerp(color,float3(.18,.29,.36),1-exp(-max(0,d-120)*.0002));
-    color=YardLit(color);
+    color=YardLit(BasinSightline(color,i.q));
     #ifdef UNITY_COLORSPACE_GAMMA
     color=LinearToGammaSpace(color);
     #endif

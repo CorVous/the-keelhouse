@@ -20,6 +20,7 @@ Shader "Nightjar/Lockwater letterpress" {
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    sampler2D _Print,_Page,_Linen,_Timber,_Brass,_Salt;
    float _Filled;
@@ -69,7 +70,7 @@ Shader "Nightjar/Lockwater letterpress" {
     if(distance<28)illumination+=YardLocal(min(.55,LightVolumeAdditiveSH_L0(i.p,n*.015,n,2))*(1-distance/28));
     float3 col=a*illumination+gloss*pow(saturate(dot(n,normalize(view+lightDir))),29);
     col=lerp(col,float3(.27,.34,.396),1-exp(-distance*.00059));
-    col=YardLit(col);
+    col=YardLit(BasinSightline(col,i.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif

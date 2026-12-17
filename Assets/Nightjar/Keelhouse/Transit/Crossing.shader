@@ -7,6 +7,7 @@ Shader "Nightjar/Chain ferry" {
    CGPROGRAM
    #include "UnityCG.cginc"
    #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #pragma vertex vert
    #pragma fragment frag
    #pragma target 4.0
@@ -39,6 +40,7 @@ Shader "Nightjar/Chain ferry" {
     lit=lerp(lit,float3(.018,.088,.101),saturate((-i.w.y-.55)*1.5)*.78);
     lit=lerp(YardLit(lit),pigment*float3(2.9,2.48,1.93),lamp);
     lit=lerp(lit,YardLit(float3(.26,.416,.51)),1-exp(-d*.00052));
+    if (_WorldSpaceCameraPos.y < -.608) lit=YardLit(BasinSightline(YardLocal(lit),i.w));
     #ifdef UNITY_COLORSPACE_GAMMA
      lit=LinearToGammaSpace(lit);
     #endif

@@ -18,6 +18,7 @@ Shader "Nightjar/Catchment" {
  #pragma target 4.5
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
  sampler2D _MainTex,_Field,_Feet;
@@ -92,7 +93,7 @@ Shader "Nightjar/Catchment" {
     if(f.c.a<.12)c=YardLocal(f.c.rgb*3.18);
     float mist=.0021+.0017*(1-smoothstep(22,89,p.y));
     c=lerp(c,float3(.16,.26,.324),1-exp(-dist*mist));
-    c=YardLit(c);
+    c=YardLit(BasinSightline(c,f.pos));
     #ifdef UNITY_COLORSPACE_GAMMA
     c=LinearToGammaSpace(c);
     #endif

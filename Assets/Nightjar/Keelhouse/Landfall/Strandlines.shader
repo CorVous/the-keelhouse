@@ -15,6 +15,7 @@ Shader "Nightjar/Strandlines"
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
    #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    sampler2D _Rock,_Vein,_Shelter;
    struct Input {float4 p:POSITION;float3 n:NORMAL;float4 data:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID};
    struct V {float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float4 data:TEXCOORD2; UNITY_VERTEX_OUTPUT_STEREO};
@@ -97,11 +98,12 @@ Shader "Nightjar/Strandlines"
     float3 air=lerp(float3(.29,.467,.608),float3(.704,.597,.478),warm);
     float low=exp(-max(0,p.y)*.0064);
     float overhead=smoothstep(.02,.41,-ray.y);
-    float fog=1-exp(-dist*(.000075+.000051*low)*(1-.51*overhead));
+    float wet=BasinWetPath(dist,p.y);
+    float fog=1-exp(-(dist-wet)*(.000075+.000051*low)*(1-.51*overhead));
     air=lerp(air,float3(.096,.209,.252),overhead*low*.91);
     float hiss=1-smoothstep(.32,1.57+min(.006*dist,5),abs(p.y+.47-2*debris.g));
     col+=float3(.154,.254,.26)*hiss*(1-scaleLip)*(.55+grain.r)*(.4+.6*faceLight);
-    col=YardLit(lerp(col,air,fog));
+    col=YardLit(BasinWaterLight(lerp(col,air,fog),wet,p.y));
     #ifdef UNITY_COLORSPACE_GAMMA
      col=LinearToGammaSpace(col);
     #endif

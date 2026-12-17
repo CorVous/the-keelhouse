@@ -24,6 +24,7 @@ Shader "Nightjar/Landfall"
    #pragma multi_compile_instancing
    #include "UnityCG.cginc"
    #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    sampler2D _Front, _Chalk, _Hours, _Stars, _Companions;
    float4 _Udon_KeelRust,_Udon_KeelIce;
    float4 _Sunward,_Moonward;
@@ -153,6 +154,13 @@ Shader "Nightjar/Landfall"
     float depth=saturate(-d.y);
     float3 sea=lerp(horizon,float3(.328,.414,.444)*YardAmbient(),smoothstep(0,.071,depth));
     sky=lerp(sky,sea,smoothstep(0,.018,depth));
+    // A submerged ray that misses the shelf still crosses the water column.
+    // The sky is already clock-lit, so only the in-scattered light needs the tint.
+    if (_WorldSpaceCameraPos.y < -.608) {
+     float elevation=_WorldSpaceCameraPos.y+46000.*d.y;
+     float wet=BasinWetPath(46000.,elevation);
+     sky=YardLit(BasinWaterLight(YardLocal(sky),wet,elevation));
+    }
     #if defined(UNITY_COLORSPACE_GAMMA)
     sky=LinearToGammaSpace(sky);
     #endif

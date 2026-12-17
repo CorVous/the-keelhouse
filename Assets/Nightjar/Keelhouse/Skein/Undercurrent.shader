@@ -23,6 +23,7 @@ Shader "Nightjar/Undercurrent"
    #pragma target 4.5
    #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    sampler2D _Ground, _Stone, _Salt, _Grain;
    struct App {float4 p:POSITION; float3 n:NORMAL; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -100,9 +101,7 @@ Shader "Nightjar/Undercurrent"
     if(dist<38)col+=YardLocal(min(1.,LightVolumeAdditiveSH_L0(p,n*.024,n,2))*(col+.027)*saturate(1-dist/38));
     col=col/(1+.39*col);
     // The same water column lies between either surface and the eye.
-    float3 veil=lerp(float3(.008,.046,.054),float3(.022,.147,.16),sun);
-    float3 transmission=exp2(-dist*float3(.048,.025,.021));
-    col=lerp(veil,col,transmission);
+    col=BasinBedLight(col,dist,p.y,sun,float3(.048,.025,.021));
     col=YardLit(col);
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);

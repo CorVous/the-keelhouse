@@ -12,6 +12,7 @@ Shader "Nightjar/Borrowed daylight" {
    CGPROGRAM
    #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
+   #include "Assets/Nightjar/BasinAir.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
    #pragma vertex vert
    #pragma fragment frag
@@ -132,7 +133,7 @@ Shader "Nightjar/Borrowed daylight" {
     if(i.c.a<.1)col=YardLocal(i.c.rgb*3);
     col=col/(1+.606*col);
     col=lerp(col,float3(.267,.457,.488),1-exp(-dist*.00161));
-    col=YardLit(col);
+    col=YardLit(BasinSightline(col,i.p));
     #ifdef UNITY_COLORSPACE_GAMMA
     col=LinearToGammaSpace(col);
     #endif
