@@ -1,0 +1,83 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Farwater/Output/Before/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Farwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToArray();
+
+
+var ids = System.IO.File.ReadAllLines(outdir+"Levels.tsv");
+if(groups.Length!=ids.Length)return "Group count changed";
+var result=new List<string>();
+// Rasterize in world space with a single transform for both levels. Retain thin
+// silhouettes and holes regardless of the renderer pivot and material.
+bool[] mask(List<(Vector3[] points,int[] ix)> parts,Quaternion rotation,float scale,int n){
+ var pixels=new bool[n*n];
+ foreach(var part in parts){
+  var points=part.points;var t=part.ix;
+  var p=new Vector2[points.Length];
+  for(int i=0;i<p.Length;i++){
+   var v=rotation*points[i];p[i]=new Vector2(v.x*scale+n*.5f-.5f,v.y*scale+n*.5f-.5f);
+  }
+  for(int i=0;i<t.Length;i+=3){
+   var a=p[t[i]];var b=p[t[i+1]];var c=p[t[i+2]];
+   if(a.y>b.y){var d=a;a=b;b=d;}
+   if(b.y>c.y){var d=b;b=c;c=d;}
+   if(a.y>b.y){var d=a;a=b;b=d;}
+   if(c.y-a.y<1e-6f)continue;
+   int bottom=Mathf.Max(0,Mathf.CeilToInt(a.y)),top=Mathf.Min(n,Mathf.CeilToInt(c.y));
+   for(int y=bottom;y<top;y++){
+    var x=a.x+(y-a.y)*(c.x-a.x)/(c.y-a.y);
+    var u=y<b.y?a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y):b.x+(y-b.y)*(c.x-b.x)/(c.y-b.y);
+    int start=Mathf.Max(0,Mathf.CeilToInt(Mathf.Min(x,u))),end=Mathf.Min(n,Mathf.CeilToInt(Mathf.Max(x,u)));
+    for(int j=start;j<end;j++)pixels[y*n+j]=true;
+   }
+  }
+ }
+ return pixels;
+}
+int count(LOD l){return l.renderers.Sum(r=>(int)(r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3));}
+var rotations=new[]{Quaternion.identity,Quaternion.Euler(0,90,0),Quaternion.Euler(90,0,0),Quaternion.Euler(19,42,0)};
+for(int id=0;id<groups.Length;id++){
+ var g=groups[id];var row=ids[id].Split('\t');var l=g.GetLODs();
+ if(l.Length<2||row[6]!="None"||row[7]!="False"||!g.enabled||!g.gameObject.activeInHierarchy||l.Last().screenRelativeTransitionHeight!=0||row[9].Contains("-1=")||l.Any(z=>z.renderers.Length==0||z.renderers.Any(r=>!(r is MeshRenderer)||!r.enabled||!r.gameObject.activeInHierarchy||!r.TryGetComponent<MeshFilter>(out var f)||!f.sharedMesh||f.sharedMesh.subMeshCount!=1||!f.sharedMesh.isReadable||f.sharedMesh.GetTopology(0)!=MeshTopology.Triangles)))continue;
+ if(GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString()!=row[0])return "Group order changed";
+ var span=float.Parse(row[5]);var centre=g.transform.TransformPoint(g.localReferencePoint);
+ float previous=1;
+ for(int j=0;j<l.Length-1;j++){
+  float old=l[j].screenRelativeTransitionHeight;
+  var target=Mathf.Min(Mathf.Min(.68f,span/(100+.8f*span)),Mathf.Min(old*2.35f,previous*.83f));
+  previous=old;
+  if(target<1.08f*old||old<=0||count(l[j])-count(l[j+1])<200)continue;
+  var sets=new List<List<(Vector3[],int[])>>();
+  float radius=0;
+  foreach(var step in new[]{l[j],l[j+1]}){
+   var data=new List<(Vector3[],int[])>();
+   foreach(var r in step.renderers){
+    var m=r.GetComponent<MeshFilter>().sharedMesh;var pts=m.vertices;var matrix=r.localToWorldMatrix;
+    for(int k=0;k<pts.Length;k++){pts[k]=matrix.MultiplyPoint3x4(pts[k])-centre;radius=Mathf.Max(radius,pts[k].sqrMagnitude);}
+    data.Add((pts,m.triangles));
+   }
+   sets.Add(data);
+  }
+  float scale=Mathf.Min(1350f*target,345f)/span;
+  int n=2*Mathf.CeilToInt(Mathf.Sqrt(radius)*scale+3);
+  if(n>800)continue;
+  int union=0,diff=0,wide=0,weight=0,worst=0;
+  foreach(var rot in rotations){
+   var a=mask(sets[0],rot,scale,n);var b=mask(sets[1],rot,scale,n);int stray=0,area=0;
+   for(int i=0;i<a.Length;i++){
+    if(!a[i]&&!b[i])continue;
+    union++;if(a[i]==b[i])continue;
+    diff++;area+=a[i]?1:-1;var other=a[i]?b:a;
+    if(!other[i-1]&&!other[i+1]&&!other[i+n]&&!other[i-n]&&!other[i-n-1]&&!other[i-n+1]&&!other[i+n-1]&&!other[i+n+1])stray++;
+   }
+   wide+=stray;worst=Mathf.Max(worst,stray);weight+=Mathf.Abs(area);
+  }
+  result.Add(string.Join("\t",row[0],j,old,target,span,count(l[j]),count(l[j+1]),union,diff,wide,weight,worst));
+ }
+ if(id%500==0)System.IO.File.WriteAllText(outdir+"Progress.txt",id.ToString());
+}
+System.IO.File.WriteAllLines(outdir+"Masks.tsv",result);
+return new{result.Count,scene.isDirty};

@@ -1,0 +1,76 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Farwater/Output/Matched/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Farwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+var batch=new List<(LODGroup g,LOD[] orig,LOD[] next)>();
+foreach(var rows in System.IO.File.ReadAllLines("Tools/Farwater/Selected.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).GroupBy(a=>a[0])){
+ var g=groups[rows.Key];var next=g.GetLODs();var orig=g.GetLODs();
+ if(!g.enabled||!g.gameObject.activeInHierarchy||PrefabUtility.IsPartOfPrefabInstance(g)||g.fadeMode!=LODFadeMode.None||orig.Last().screenRelativeTransitionHeight!=0)return "Check group "+rows.Key;
+ foreach(var r in rows){
+  int i=int.Parse(r[1]);float target=float.Parse(r[3]);
+  if(i>=next.Length-1||Mathf.Abs(next[i].screenRelativeTransitionHeight-target)>.000001f||target<=float.Parse(r[2])||target>=(i==0?1:orig[i-1].screenRelativeTransitionHeight))return "Check transition "+rows.Key;
+  orig[i].screenRelativeTransitionHeight=float.Parse(r[2]);
+ }
+ batch.Add((g,orig,next));
+}
+if(batch.Count==0)return "Empty";
+
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Bloom/Pale bank.mat");
+if(!mat||!mat.enableInstancing||EditorUtility.IsDirty(mat)||!SystemInfo.supportsInstancing||!mat.shader.isSupported)return "Check material";
+
+var exact=batch.ToDictionary(b=>b.g,b=>(p:b.g.localReferencePoint,s:b.g.size));
+void apply(LODGroup g,LOD[] levels){
+ var t=exact[g];g.SetLODs(levels);g.localReferencePoint=t.p;g.size=t.s;
+}
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var ids=RenderTexture.GetTemporary(256,256,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var data=new Texture2D(256,256,TextureFormat.RGBA32,false,true);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+var reset=new Dictionary<MeshRenderer,MaterialPropertyBlock>();
+var report=new List<string>();
+var seen=new List<string>();
+var stock=new List<string>();
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+
+ void set(bool change){mat.enableInstancing=change;foreach(var b in batch)apply(b.g,change?b.next:b.orig);}
+ void draw(){cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);}
+ var timing=new List<string>();var sw=new System.Diagnostics.Stopwatch();
+ foreach(var a in views.Concat(new[]{"Homes\t75\t6.25\t-17\t69\t5\t-6\t75".Split('\t'),"Shore\t-9\t8\t50\t65\t5\t-6\t80".Split('\t'),"Passage\t28\t6\t-31\t84\t5\t5\t84".Split('\t')})){
+  aim(a,shot);set(false);draw();var baseline=pic.GetPixels32();
+  System.IO.File.WriteAllBytes(outdir+"A"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+  set(true);draw();var edited=pic.GetPixels32();
+  System.IO.File.WriteAllBytes(outdir+"B"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+  int n=0,m=0,peak=0;long sum=0;
+  for(int i=0;i<edited.Length;i++){
+   var x=baseline[i];var y=edited[i];
+   int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.b-y.b),Math.Abs(x.g-y.g)));
+   if(d>12)n++;if(d>48)m++;sum+=d;peak=Math.Max(peak,d);
+  }
+  report.Add(string.Join("\t",a[0],n,m,peak,sum));
+  System.IO.File.WriteAllLines(outdir+"Pixels.tsv",report);
+  if(!new[]{"Harp","Reef","Bank","West","Arc","Sound","Rain","Orchard"}.Contains(a[0]))continue;
+  for(int j=-2;j<24;j++)for(int k=0;k<2;k++){
+   bool ch=((j+k)&1)==0;set(ch);draw();
+   sw.Restart();draw();sw.Stop();timing.Add(string.Join("\t",a[0],j,ch?1:0,sw.Elapsed.TotalMilliseconds));
+  }
+  System.IO.File.WriteAllLines(outdir+"Timing.tsv",timing);
+ }
+}finally{
+ mat.enableInstancing=true;
+ foreach(var b in batch)apply(b.g,b.next);
+ if(EditorUtility.IsDirty(mat))AssetDatabase.SaveAssetIfDirty(mat);
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);RenderTexture.ReleaseTemporary(ids);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(data);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{wrongBounds=exact.Count(e=>!e.Key.localReferencePoint.Equals(e.Value.p)||e.Key.size!=e.Value.s),batch.Count,report,QualitySettings.lodBias,scene.isDirty};

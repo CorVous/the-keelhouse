@@ -14,7 +14,7 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -34,5 +34,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Steps: 0
-    m_Colors: []
+    - _SunBase: -3
+    m_Colors:
+    - _SunBounds: {r: 63, g: 58, b: 432, a: 230}
   m_BuildTextureStacks: []

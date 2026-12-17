@@ -1,0 +1,47 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Farwater/Output/Final/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Farwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+var batch=new List<(LODGroup g,LOD[] orig,LOD[] next)>();
+foreach(var rows in System.IO.File.ReadAllLines("Tools/Farwater/Selected.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).GroupBy(a=>a[0])){
+ var g=groups[rows.Key];var orig=g.GetLODs();var next=g.GetLODs();
+ if(!g.enabled||!g.gameObject.activeInHierarchy||PrefabUtility.IsPartOfPrefabInstance(g)||g.fadeMode!=LODFadeMode.None||orig.Last().screenRelativeTransitionHeight!=0)return "Check group "+rows.Key;
+ foreach(var r in rows){
+  int i=int.Parse(r[1]);float target=float.Parse(r[3]);
+  if(i>=next.Length-1||Mathf.Abs(orig[i].screenRelativeTransitionHeight-float.Parse(r[2]))>.000001f||target<=orig[i].screenRelativeTransitionHeight||target>=(i==0?1:orig[i-1].screenRelativeTransitionHeight))return "Check transition "+rows.Key;
+  next[i].screenRelativeTransitionHeight=target;
+ }
+ batch.Add((g,orig,next));
+}
+if(batch.Count==0)return "Empty";
+
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Bloom/Pale bank.mat");
+if(!mat||mat.enableInstancing||EditorUtility.IsDirty(mat)||!SystemInfo.supportsInstancing||!mat.shader.isSupported)return "Check material";
+bool matches(string a,string b){
+ using(var sha=System.Security.Cryptography.SHA256.Create()){
+ using(var f=System.IO.File.OpenRead(a))
+ using(var h=System.IO.File.OpenRead(b))return sha.ComputeHash(f).SequenceEqual(sha.ComputeHash(h));
+ }
+}
+if(!matches(scene.path,"Tools/Farwater/Output/Before.unity")||!matches(AssetDatabase.GetAssetPath(mat),"Tools/Farwater/Output/Before.mat"))return "Sources changed";
+Undo.IncrementCurrentGroup();
+var id=Undo.GetCurrentGroup();
+Undo.SetCurrentGroupName("Tune long approaches and batch pale shells");
+Undo.RegisterCompleteObjectUndo(batch.Select(b=>(UnityEngine.Object)b.g).Append(mat).ToArray(),"Tune long approaches and batch pale shells");
+foreach(var b in batch){var span=b.g.size;var point=b.g.localReferencePoint;
+ b.g.SetLODs(b.next);b.g.localReferencePoint=point;b.g.size=span;
+ EditorUtility.SetDirty(b.g);}
+mat.enableInstancing=true;
+EditorUtility.SetDirty(mat);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+Undo.CollapseUndoOperations(id);
+foreach(var b in batch){
+ var l=b.g.GetLODs();
+ for(int i=0;i<l.Length;i++)if(l[i].screenRelativeTransitionHeight!=b.next[i].screenRelativeTransitionHeight||!l[i].renderers.SequenceEqual(b.orig[i].renderers)){Undo.RevertAllDownToGroup(id);return "Validation failed";}
+}
+AssetDatabase.SaveAssetIfDirty(mat);
+bool saved=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+return new{saved,scene.isDirty,mat.enableInstancing,groups=batch.Count};

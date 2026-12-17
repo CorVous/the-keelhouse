@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Farwater/Output/Before/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Farwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToArray();
+
+var order=renderers.Select((r,i)=>(r,i)).ToDictionary(p=>(Renderer)p.r,p=>p.i);
+var rows=new List<string>();
+foreach(var g in groups){
+ var t=g.transform;var c=t.TransformPoint(g.localReferencePoint);var s=t.lossyScale;var span=g.size*Mathf.Max(Mathf.Abs(s.x),Mathf.Abs(s.y),Mathf.Abs(s.z));
+ var levels=g.GetLODs();
+ rows.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId,g.name,c.x,c.y,c.z,span,g.fadeMode,PrefabUtility.IsPartOfPrefabInstance(g),g.enabled,string.Join("|",levels.Select(l=>l.screenRelativeTransitionHeight+"="+string.Join(",",l.renderers.Select(r=>r&&order.ContainsKey(r)?order[r]:-1))))));
+}
+System.IO.File.WriteAllLines(outdir+"Levels.tsv",rows);
+return new{groups=groups.Length,scene.isDirty};

@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Farwater/Output/Trial/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Farwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+var batch=new List<(LODGroup g,LOD[] orig,LOD[] next)>();
+foreach(var rows in System.IO.File.ReadAllLines("Tools/Farwater/Selected.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).GroupBy(a=>a[0])){
+ var g=groups[rows.Key];var orig=g.GetLODs();var next=g.GetLODs();
+ if(!g.enabled||!g.gameObject.activeInHierarchy||PrefabUtility.IsPartOfPrefabInstance(g)||g.fadeMode!=LODFadeMode.None||orig.Last().screenRelativeTransitionHeight!=0)return "Check group "+rows.Key;
+ foreach(var r in rows){
+  int i=int.Parse(r[1]);float target=float.Parse(r[3]);
+  if(i>=next.Length-1||Mathf.Abs(orig[i].screenRelativeTransitionHeight-float.Parse(r[2]))>.000001f||target<=orig[i].screenRelativeTransitionHeight||target>=(i==0?1:orig[i-1].screenRelativeTransitionHeight))return "Check transition "+rows.Key;
+  next[i].screenRelativeTransitionHeight=target;
+ }
+ batch.Add((g,orig,next));
+}
+if(batch.Count==0)return "Empty";
+
+var exact=batch.ToDictionary(b=>b.g,b=>(p:b.g.localReferencePoint,s:b.g.size));
+void apply(LODGroup g,LOD[] levels){
+ var t=exact[g];g.SetLODs(levels);g.localReferencePoint=t.p;g.size=t.s;
+}

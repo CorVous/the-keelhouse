@@ -1,0 +1,62 @@
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var ids=RenderTexture.GetTemporary(256,256,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var data=new Texture2D(256,256,TextureFormat.RGBA32,false,true);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+var reset=new Dictionary<MeshRenderer,MaterialPropertyBlock>();
+var report=new List<string>();
+var seen=new List<string>();
+var stock=new List<string>();
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+
+ void set(bool change){foreach(var b in batch)apply(b.g,change?b.next:b.orig);}
+ void draw(){cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);}
+ var timing=new List<string>();var sw=new System.Diagnostics.Stopwatch();
+ foreach(var a in views){
+  aim(a,shot);set(false);draw();var baseline=pic.GetPixels32();
+  System.IO.File.WriteAllBytes(outdir+"Check"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+
+  if(!new[]{"Bank","Reef","Sound","Rain","Orchard","Silk","Lark"}.Contains(a[0]))continue;
+  var vis=new HashSet<int>(System.IO.File.ReadAllLines("Tools/Farwater/Output/Before/Visible.tsv").First(l=>l.StartsWith(a[0]+"\t")).Split('\t')[1].Split(',').Select(int.Parse));
+  var map=System.IO.File.ReadAllLines("Tools/Farwater/Output/Before/Levels.tsv").ToDictionary(l=>l.Split('\t')[0],l=>l.Split('\t')[9].Split('|'));
+  var selected=new List<int>();
+  for(int i=0;i<batch.Count;i++){
+   var b=batch[i];var levels=map[GlobalObjectId.GetGlobalObjectIdSlow(b.g).targetObjectId.ToString()];
+   for(int j=0;j<levels.Length-1;j++)
+    if(b.orig[j].screenRelativeTransitionHeight!=b.next[j].screenRelativeTransitionHeight&&levels[j].Split('=')[1].Split(',').Any(x=>vis.Contains(int.Parse(x)))){selected.Add(i);break;}
+  }
+  void check(int start,int end){
+   if(end<=start)return;
+   for(int i=start;i<end;i++){var b=batch[selected[i]];apply(b.g,b.next);}
+   draw();var edited=pic.GetPixels32();
+   for(int i=start;i<end;i++){var b=batch[selected[i]];apply(b.g,b.orig);}
+  int n=0,m=0,peak=0;long sum=0;
+  for(int i=0;i<edited.Length;i++){
+   var x=baseline[i];var y=edited[i];
+   int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.b-y.b),Math.Abs(x.g-y.g)));
+   if(d>12)n++;if(d>48)m++;sum+=d;peak=Math.Max(peak,d);
+  }
+
+   if(n<190&&m<28)return;
+   if(end-start==1){
+    var g=batch[selected[start]].g;
+    report.Add(string.Join("\t",a[0],GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId,g.name,n,m,peak,sum));return;
+   }
+   int mid=(start+end)/2;check(start,mid);check(mid,end);
+  }
+  check(0,selected.Count);
+  System.IO.File.WriteAllLines(outdir+"Review.tsv",report);
+ }
+}finally{
+ foreach(var b in batch)apply(b.g,b.orig);
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);RenderTexture.ReleaseTemporary(ids);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(data);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{batch.Count,report,QualitySettings.lodBias,scene.isDirty};
