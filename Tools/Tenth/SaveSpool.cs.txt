@@ -1,0 +1,129 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+int fold(Mesh dst, Mesh source,float scale){
+ var src=source.vertices;var indices=source.triangles;
+ var parent=Enumerable.Range(0,src.Length).ToArray();
+ int find(int i){
+  while(parent[i]!=i){parent[i]=parent[parent[i]];i=parent[i];}
+  return i;
+ }
+ void link(int i,int j){int a=find(i),b=find(j);if(a!=b)parent[a]=b;}
+ var positions=new Dictionary<Vector3,int>();
+ for(int i=0;i<src.Length;i++){
+  if(positions.TryGetValue(src[i],out int match))link(i,match);else positions.Add(src[i],i);
+ }
+ for(int i=0;i<indices.Length;i+=3){link(indices[i],indices[i+1]);link(indices[i],indices[i+2]);}
+ var cells=new Dictionary<(int,Vector3Int),int>();
+ var bucket=new int[src.Length];var sum=new Vector3[src.Length];var count=new int[src.Length];
+ for(int i=0;i<src.Length;i++){
+  var key=(find(i),Vector3Int.RoundToInt(src[i]/scale));
+  if(!cells.TryGetValue(key,out int bin)){bin=cells.Count;cells.Add(key,bin);}
+  bucket[i]=bin;
+  if(positions[src[i]]==i){sum[bin]+=src[i];count[bin]++;}
+ }
+ var pts=new Vector3[src.Length];
+ for(int i=0;i<pts.Length;i++)pts[i]=count[bucket[i]]==1?src[i]:sum[bucket[i]]/count[bucket[i]];
+ var oldArea=new double[src.Length];var newArea=new double[src.Length];
+ for(int j=0;j<indices.Length;j+=3){
+  int a=indices[j],b=indices[j+1],c=indices[j+2],rootId=find(a);
+  oldArea[rootId]+=Vector3.Cross(src[b]-src[a],src[c]-src[a]).magnitude;
+  newArea[rootId]+=Vector3.Cross(pts[b]-pts[a],pts[c]-pts[a]).magnitude;
+ }
+ for(int i=0;i<pts.Length;i++){
+  int ix=find(i);
+  if(newArea[ix]<oldArea[ix]*.72||newArea[ix]>oldArea[ix]*1.22||newArea[ix]<.0001)pts[i]=src[i];
+ }
+ int total=0;
+ var used=new List<int>();var remap=new int[pts.Length];
+ for(int j=0;j<indices.Length;j+=3){
+  var a=pts[indices[j]];var b=pts[indices[j+1]];var c=pts[indices[j+2]];
+  if(Vector3.Cross(b-a,c-a).sqrMagnitude<1e-12f)continue;
+  for(int k=j;k<j+3;k++){
+   int ix=indices[k];if(remap[ix]==0){used.Add(ix);remap[ix]=used.Count;}
+   indices[total++]=remap[ix]-1;
+  }
+ }
+ if(total<60||total>indices.Length*.84f)return 0;
+ var n=source.normals;var colors=source.colors32;
+ if(n.Length!=pts.Length||colors.Length!=pts.Length)return 0;
+ if(used.Count>65534)dst.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+ dst.vertices=used.Select(i=>pts[i]).ToArray();dst.normals=used.Select(i=>n[i]).ToArray();dst.colors32=used.Select(i=>colors[i]).ToArray();
+ var uv=new List<Vector4>();
+ for(int k=0;k<8;k++){
+  var attr=UnityEngine.Rendering.VertexAttribute.TexCoord0+k;
+  if(!source.HasVertexAttribute(attr))continue;
+  source.GetUVs(k,uv);int dim=source.GetVertexAttributeDimension(attr);
+  if(dim==2)dst.SetUVs(k,used.Select(i=>(Vector2)uv[i]).ToList());
+  else if(dim==3)dst.SetUVs(k,used.Select(i=>(Vector3)uv[i]).ToList());
+  else if(dim==4)dst.SetUVs(k,used.Select(i=>uv[i]).ToList());
+  else return 0;
+ }
+ dst.SetTriangles(indices,0,total,0,true);dst.bounds=source.bounds;
+ return total/3;
+}
+var folds=new List<(MeshFilter filter,Mesh src,Mesh dst)>();
+
+var roots=scene.GetRootGameObjects();
+var driver=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var distant=driver.distant;var centers=driver.centers;var enterSquared=driver.enterSquared;
+if(distant.Length!=533||distant.Any(r=>!r||r.enabled)||driver.details.Any(r=>!r||!r.enabled))return "Check range";
+var meshes=new List<Mesh>();
+try{
+ var excluded=System.IO.File.ReadAllLines("Tools/Tenth/DowelReview.tsv").Select(l=>int.Parse(l.Split('\t')[1])).ToHashSet();
+ var foldRows=new List<string>();
+ for(int ix=0;ix<distant.Length;ix++){
+  if(excluded.Contains(ix))continue;
+  var r=distant[ix];
+  var filter=r.GetComponent<MeshFilter>();var m=filter.sharedMesh;
+  if(!m.isReadable||m.subMeshCount!=1||m.GetIndexCount(0)<900||r.transform.lossyScale!=Vector3.one||m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent)||m.blendShapeCount!=0)continue;
+  float near=Mathf.Sqrt(enterSquared[ix])-r.bounds.extents.magnitude-(centers[ix]-r.bounds.center).magnitude;
+  if(near<180)continue;
+  float cell=Mathf.Min(6.2f,near*.0031f);
+  var low=new Mesh();meshes.Add(low);
+  int left=fold(low,m,cell);
+  if(left==0||left<m.GetIndexCount(0)*.09f||m.GetIndexCount(0)/3-left<150)continue;
+  low.name=m.name;
+  folds.Add((filter,m,low));
+  foldRows.Add(string.Join("\t",ix,r.name,r.sharedMaterial.name,m.GetIndexCount(0)/3,left,m.vertexCount,low.vertexCount,near,cell));
+ }
+
+ if(!foldRows.SequenceEqual(System.IO.File.ReadAllLines("Tools/Tenth/SpoolModels.tsv"))||folds.Count!=237)return "Selection changed";
+ var sources=folds.Select(p=>p.src).ToHashSet();
+ if(sources.Count!=folds.Count||roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Any(c=>c.sharedMesh&&sources.Contains(c.sharedMesh)))return "Collision overlap";
+ var referenced=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&sources.Contains(f.sharedMesh)).ToArray();
+ if(referenced.Length!=folds.Count||referenced.Any(f=>!folds.Any(p=>p.filter==f)))return "Shared outside far level";
+ var ids=new List<string>();
+ foreach(var p in folds){
+  var m=p.src;var dst=p.dst;
+  if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m,out string guid,out long id)||m.bounds!=dst.bounds||m.name!=dst.name||dst.vertexCount>m.vertexCount||dst.GetIndexCount(0)>=m.GetIndexCount(0)||dst.triangles.Any(i=>i<0||i>=dst.vertexCount))return "Identity or index "+m.name;
+  if(!m.GetVertexAttributes().SequenceEqual(dst.GetVertexAttributes()))return "Vertex layout "+m.name;
+  ids.Add(string.Join("\t",Array.IndexOf(distant,p.filter.GetComponent<MeshRenderer>()),AssetDatabase.GetAssetPath(m),id,guid,m.name));
+ }
+ var files=sources.Select(m=>AssetDatabase.GetAssetPath(m)).Distinct().ToArray();
+ foreach(var file in files){
+  if(!file.StartsWith("Assets/Nightjar/Keelhouse/Quarters/Range ")||AssetDatabase.LoadAllAssetsAtPath(file).Any(m=>EditorUtility.IsDirty(m)))return "Busy "+file;
+  if(!System.IO.File.ReadAllBytes(file).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"DowelBackup/"+System.IO.Path.GetFileName(file))))return "File changed "+file;
+ }
+ if(scene.isDirty)return "Pending scene edits";
+ System.IO.File.WriteAllLines(outdir+"SpoolIDs.tsv",ids);
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();
+ Undo.RegisterCompleteObjectUndo(sources.Cast<UnityEngine.Object>().ToArray(),"Optimize distant Keelhouse geometry");
+ try{
+  foreach(var p in folds){
+   EditorUtility.CopySerialized(p.dst,p.src);
+   // CopySerialized alone can leave the live renderer using stale buffers.
+   p.src.vertices=p.dst.vertices;
+   p.src.SetTriangles(p.dst.triangles,0,true);
+   p.src.bounds=p.dst.bounds;
+   p.src.UploadMeshData(false);
+   EditorUtility.SetDirty(p.src);
+  }
+  foreach(var p in folds)if(p.src.name!=p.dst.name||p.src.bounds!=p.dst.bounds||p.src.vertexCount!=p.dst.vertexCount||!p.src.triangles.SequenceEqual(p.dst.triangles))throw new Exception("Copy mismatch "+p.src.name);
+ }catch{Undo.RevertAllDownToGroup(group);throw;}
+ foreach(var file in files){
+  var main=AssetDatabase.LoadMainAssetAtPath(file);EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+ }
+ return new{scene.isDirty,modified=sources.Count,files=files.Length,dirty=sources.Count(m=>EditorUtility.IsDirty(m))};
+}finally{foreach(var m in meshes)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);}
