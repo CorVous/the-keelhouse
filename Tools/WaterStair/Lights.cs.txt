@@ -1,0 +1,14 @@
+var registered=manager.PointLightVolumeInstances;
+if(registered.Length!=66||registered.Distinct().Count()!=66||registered.Any(l=>!l||!l.IsActive||!l.isActiveAndEnabled||l.LightType!=0||l.LightVolumeManager!=manager||Vector3.Distance(l.transform.position,l.Position)>.001f||l.Intensity<=0))throw new Exception("inactive or mismatched registry");
+var output=new List<string>();
+foreach(var p in points){
+ var l=registered.Single(c=>(c.Position-p).sqrMagnitude<.0001f);
+ int id=Array.IndexOf(points,p);
+ var mesh=objs[id].GetComponent<MeshFilter>().sharedMesh;
+ var glassV=mesh.vertices.Zip(mesh.colors32,(v,c)=>(v,c)).Where(pair=>pair.c.a<12).Select(pair=>pair.v).ToArray();
+ if(glassV.Length<12||Vector3.Distance(glassV.Aggregate(Vector3.zero,(s,v)=>s+v)/glassV.Length,l.Position)>.005f)throw new Exception("Lens position");
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l);
+ if(!u||!u.enabled||!u.programSource)throw new Exception("unbound "+l.name);
+ output.Add(string.Join("\t",l.name,l.RegistryOrder,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.SquaredRange));
+}
+System.IO.File.WriteAllLines(outdir+stage+"Point.tsv",output);

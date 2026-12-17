@@ -1,0 +1,33 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WaterStair/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var mgr=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var ramps=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name.StartsWith("Wash ")&&c.name.EndsWith(" returns")).OrderBy(x=>x.name).ToArray();
+var near=new List<string>();var lines=new List<string>();
+foreach(var c in ramps){
+ var v=c.sharedMesh.vertices.Select(p=>c.transform.TransformPoint(p)).ToArray();
+ var t=c.sharedMesh.triangles;
+ var pts=new List<Vector3>();
+ for(int i=0;i<t.Length;i+=3){
+ var a=v[t[i]];var b=v[t[i+1]];var e=v[t[i+2]];
+ var n=Vector3.Cross(b-a,e-a);
+ if(n.y>1.5f&&n.normalized.y>.8f&&n.normalized.y<.999f)pts.AddRange(new[]{a,b,e});
+ }
+ var p0=pts.OrderBy(x=>x.y).First();var p1=pts.OrderByDescending(x=>x.y).First();
+ var bot=pts.Where(x=>Mathf.Abs(x.y-p0.y)<.001f).Distinct().ToList();
+ var top=pts.Where(x=>Mathf.Abs(x.y-p1.y)<.001f).Distinct().ToList();
+ var B=bot.Aggregate(Vector3.zero,(a,p)=>a+p)/bot.Count;var A=top.Aggregate(Vector3.zero,(a,p)=>a+p)/top.Count;
+ var F=(B-A);F.y=0;var L=F.magnitude;F.Normalize();
+ var U=Vector3.Cross(Vector3.up,F); var w=bot.Max(p=>Vector3.Distance(B,p));
+ foreach(int side in new[]{-1,1}){
+  var q=B-F*(L*.25f)+U*side*(w+.39f);
+  var coll=Physics.OverlapCapsule(new Vector3(q.x,-3,q.z),new Vector3(q.x,3.74f,q.z),.37f,~0,QueryTriggerInteraction.Ignore).Where(h=>h!=c).Select(h=>h.name).Distinct().ToArray();
+  var hits=Physics.RaycastAll(new Vector3(q.x,-3,q.z),Vector3.down,105,-1,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance).Take(3).Select(h=>h.collider.name+" "+h.point.y);
+  near.Add(string.Join("\t",c.name,side,q.ToString("F2"),string.Join("|",coll),string.Join("|",hits)));
+ }
+ lines.Add(string.Join("\t",c.name,A.x,A.y,A.z,B.x,B.y,B.z,bot.Max(p=>Vector3.Distance(B,p)),L,c.transform.parent?.name,bot.Count,top.Count,c.bounds.min.y));
+}
+System.IO.File.WriteAllLines(outdir+"Ramps.tsv",lines);
+System.IO.File.WriteAllLines(outdir+"Anchor.tsv",near);return new{n=ramps.Length,first=lines.FirstOrDefault(),lights=mgr.PointLightVolumeInstances.Length,manager=mgr.name};

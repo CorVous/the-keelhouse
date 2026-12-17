@@ -1,0 +1,9 @@
+var gaps=new List<string>();
+foreach(var a in anchors)foreach(var j in new[]{1,4}){
+ var p=location(a,j);float y=float.Parse(a[j==1?7:8]);
+ var results=Physics.RaycastAll(new Vector3(p.x,4,p.z),Vector3.down,107,-1,QueryTriggerInteraction.Ignore);
+ var refs=results.Where(h=>h.collider.name.Contains("shelf")||h.collider.name.Contains("Socket stones")||h.collider.name=="Forewater Shoal bed").ToArray();
+ var m=objs[Array.IndexOf(anchors,a)].GetComponent<MeshCollider>().sharedMesh;
+ var bot=m.vertices.Where(pt=>Mathf.Abs(pt.x-p.x)<.99f&&Mathf.Abs(pt.z-p.z)<.99f).Min(pt=>pt.y);
+ if(!refs.Any(h=>h.point.y>=bot+.10f))gaps.Add(a[0]+" "+bot+" "+y+" "+string.Join(",",refs.Select(h=>h.point.y)));
+}

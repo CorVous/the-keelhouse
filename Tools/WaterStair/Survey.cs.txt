@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WaterStair/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var objects=roots.SelectMany(g=>g.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&c.bounds.Intersects(new Bounds(new Vector3(530,-.2f,3901),new Vector3(44,14,40)))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Near.tsv",objects.Select(c=>string.Join("\t",c.name,c.bounds.center.ToString("F2"),c.bounds.size.ToString("F2"),c.gameObject.layer,c.isTrigger,c.GetType().Name)));
+var grid=new List<string>();
+for(int k=0;k<=360;k++){
+ float z=3920-k*.10f;
+ foreach(float x in new float[]{528.95f,529.5f,530,530.5f,531.05f}){
+  var hits=Physics.RaycastAll(new Vector3(x,4,z),Vector3.down,12,-1,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.4).OrderBy(h=>h.distance).ToArray();
+  foreach(var h in hits)grid.Add(string.Join("\t",x,z,h.point.y,h.normal.y,h.collider.name,h.collider.gameObject.layer));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Cross.tsv",grid);
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+return new{objects=objects.Length, samples=grid.Count};

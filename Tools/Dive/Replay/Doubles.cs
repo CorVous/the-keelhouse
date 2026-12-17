@@ -42,15 +42,21 @@ namespace UnityEngine{
   public static Vector3 MoveTowards(Vector3 p,Vector3 d,float w)=>p+ClampMagnitude(d-p,w);
  }
  public struct Quaternion{
-  public float pitch;
-  public static Vector3 operator *(Quaternion q,Vector3 v)=>new(0,MathF.Sin(q.pitch),MathF.Cos(q.pitch));
+  public float pitch,yaw;
+  public static Vector3 operator *(Quaternion q,Vector3 v)=>new(MathF.Sin(q.yaw)*MathF.Cos(q.pitch),MathF.Sin(q.pitch),MathF.Cos(q.yaw)*MathF.Cos(q.pitch));
  }
  public enum QueryTriggerInteraction{Ignore}
  public struct RaycastHit{public Vector3 normal,point;}
  public static class Physics{
   public static Vector3 gravity=>new(0,-9.81f,0);
   public static bool ramp;
+  public static Func<Vector3,float?> surface;
   public static bool Raycast(Vector3 p,Vector3 dir,out RaycastHit hit,float length,int mask,QueryTriggerInteraction rule){
+    if(surface!=null){
+     float? y=surface(p);
+     hit=new(){normal=Vector3.up,point=new(p.x,y??0,p.z)};
+     return y!=null && y<=p.y && y>=p.y-length;
+    }
     hit=new(){normal=Vector3.up,point=p+dir*(Networking.LocalPlayer.height+.08f)};return ramp;
   }
  }

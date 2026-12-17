@@ -6,7 +6,7 @@ using System.Reflection;
 // Exercise the compiled controller source against a dump of the authored preorder
 // tree. Export player feet, not capsule centres, for a second pass against PhysX.
 static class Route {
- static KeelTide Load(string folder){
+ internal static KeelTide Load(string folder){
   using var r=new BinaryReader(File.OpenRead(Path.Combine(folder,"Tide.bin")));
   int n=r.ReadInt32(),m=r.ReadInt32();
   var w=new KeelTide{face=new int[n],nextNode=new int[n],boundsXZ=new Vector4[n]};

@@ -1,0 +1,48 @@
+if(!save||check||ms.Count!=26||!System.IO.File.Exists(outdir+"Final/Night/Post6.jpg"))return "Missing preview";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ if(tracks.Count!=156||tracks.Any(t=>!t.EndsWith("ok"))||gaps.Count>0)return "Review walks";
+ var tests=System.IO.File.ReadAllLines(outdir+"Transition.tsv");
+ if(tests.Length!=624||tests.Any(q=>!q.EndsWith("True")))return "Review handoffs";
+ foreach(var ext in new[]{"Tracks.tsv","Slopes.tsv"}){
+  if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+ext)))return "Compare "+ext;
+ }
+ clear();coll.Clear();
+ var main=ms[keys[0]];
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(main,asset);
+  foreach(var m in ms.Values.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=ms.Count||ms.Values.Any(m=>!held.Contains(m))||scene.isDirty)return "Asset import";
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Fit the tide staffs and rescue lanterns");
+ try{
+  attach(true);
+  if(objs.Count!=13||coll.Any(c=>!c||!c.enabled||!c.sharedMesh))throw new Exception("Attachment");
+  void SyncLight(UdonSharp.UdonSharpBehaviour b){
+   UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(b);
+   EditorUtility.SetDirty(b);
+   var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(b);
+   if(!u||!u.programSource)throw new Exception("Light binding");
+   EditorUtility.SetDirty(u);
+  }
+  Undo.RegisterCompleteObjectUndo(manager,title);
+  Undo.RegisterCompleteObjectUndo(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(manager),title);
+  var pool=first.ToList();
+  for(int j=0;j<points.Length;j++){
+   var lightObject=new GameObject("Return lantern - "+anchors[j][0]);lightObject.transform.SetParent(objs[j].transform,false);
+   lightObject.transform.position=points[j];
+   var l=UdonSharpEditor.UdonSharpUndo.AddComponent<VRCLightVolumes.PointLightVolumeInstance>(lightObject);
+   l.LightVolumeManager=manager;l.RegistryOrder=pool.Count;l.SetParametric();l.SetPointLight();l.SetLightSourceSize(.2f);
+   l.SetColorAndIntensity(new Color(1,.71f,.37f),6.8f);
+   l.UpdateTransform();SyncLight(l);pool.Add(l);
+  }
+  manager.PointLightVolumeInstances=pool.ToArray();SyncLight(manager);
+  // LIGHTS
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(group);throw;}

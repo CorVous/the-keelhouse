@@ -55,3 +55,4 @@ foreach(bool small in new[]{false,true}){
 }
 Console.WriteLine($"{cases} swim replays passed, 5 rates, 4 heights, 2 basins");
 if(args.Length==2 && args[0]=="--route")Route.Run(args[1]);
+if(args.Length==2 && args[0]=="--exits")Exits.Run(args[1]);

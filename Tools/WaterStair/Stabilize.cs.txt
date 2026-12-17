@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/WaterStair/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var editor=scene.isDirty;
+if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"After.unity")))return "Disk changed";
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+"Latest.unity",true))return "Snapshot failed";
+if(!System.IO.File.ReadAllBytes(outdir+"Latest.unity").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Live.unity")))return "Inspect latest";
+var manager=roots.SelectMany(g=>g.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var updates=manager.PointLightVolumeInstances.Where(l=>l.name.StartsWith("Return lantern - ")).ToArray();
+if(updates.Length!=13||updates.Any(l=>!l.IsActive))return "Check lighting";
+if(editor&&!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+return new{editor,scene.isDirty};
