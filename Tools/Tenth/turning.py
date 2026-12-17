@@ -7,9 +7,10 @@ from sweep import summary
 root=Path('Tools/Tenth')
 out=root/'Output'
 refit='--refit' in sys.argv
-passage='--passage' in sys.argv
+headway='--headway' in sys.argv
+passage=headway or '--passage' in sys.argv
 assert not (refit and passage)
-stage='Passageway' if passage else 'Refit' if refit else 'Turning'
+stage='Headway' if headway else 'Passageway' if passage else 'Refit' if refit else 'Turning'
 timing=(stage+'Timings.tsv') if refit or passage else 'Sweep.tsv'
 table=(stage+'Times.tsv') if refit or passage else 'SweepTimes.tsv'
 dest=Path('Concepts/Keelhouse')/stage
@@ -44,15 +45,16 @@ if refit and sight.is_file():
    r.update(renderers=int(n),triangles=int(t),submit=float(submit))
   files.append(sight)
 if passage:
- history={v[0]:float(v[2]) for v in [line.split() for line in (root/'RefitTimes.tsv').read_text().splitlines()[1:]]}
- routes={v[0]:v for v in [line.split() for line in (root/'CruiseTimes.tsv').read_text().splitlines()[1:]]}
- second={v[0]:v for v in [line.split() for line in (root/'ReturnTripTimes.tsv').read_text().splitlines()[1:]]}
+ previous,first,second_run=('Passageway','Motion','Backtrack') if headway else ('Refit','Cruise','ReturnTrip')
+ history={v[0]:float(v[2]) for v in [line.split() for line in (root/(previous+'Times.tsv')).read_text().splitlines()[1:]]}
+ routes={v[0]:v for v in [line.split() for line in (root/(first+'Times.tsv')).read_text().splitlines()[1:]]}
+ second={v[0]:v for v in [line.split() for line in (root/(second_run+'Times.tsv')).read_text().splitlines()[1:]]}
  assert routes.keys()==second.keys()
  for r in rows:
   k=r['name']
   r['previous']=history[k]
   if k in routes:r['cruise']=[float(t)for t in routes[k][1:5]+second[k][1:5]]
- files.extend([root/'RefitTimes.tsv',root/'CruiseTimes.tsv',out/'Cruise.tsv',root/'ReturnTripTimes.tsv',out/'ReturnTrip.tsv'])
+ files.extend([root/(previous+'Times.tsv'),root/(first+'Times.tsv'),out/(first+'.tsv'),root/(second_run+'Times.tsv'),out/(second_run+'.tsv')])
 for p in files:shutil.copyfile(p,dest/p.name)
 page="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keelhouse · Turning test</title>
@@ -71,7 +73,7 @@ aside{font-size:.9rem;color:#b0d1d0}#readings{display:flex;flex-wrap:wrap;gap:1e
 </style><header>KEELHOUSE　 /　 PERFORMANCE STUDY</header><h1>Turning through the world</h1>
 <p id="score"></p><small>10 ms target　·　1920 × 1080　·　4× MSAA　·　RTX 3060 Laptop　·　Unity editor</small>
 <section><div><select id="filter" aria-label="Choose views"><option value="all">All views by median</option><option value="slow">Median over 10 ms</option><option value="mixed">Occasional overruns</option><option value="rail">Trolley routes</option><option value="peak">Slowest blocks first</option></select><div id="list"></div></div>
-<main><h2 id="title"></h2><aside id="location"></aside><img id="shot" alt=""><div id="readings"></div><aside id="cost"></aside>
+<main id="detail"><h2 id="title"></h2><aside id="location"></aside><img id="shot" alt=""><div id="readings"></div><aside id="cost"></aside>
 <p>Each value averages ten renders while the camera turns from −9° to +9°. The image shows the centre of the turn.</p>
 <aside><b class="slow">Over budget</b>　<b class="mixed">Median passes, some blocks over</b>　<b class="ok">All four blocks pass</b></aside></main></section>
 <footer><p>These are mono camera measurements with simulated static batching and the world’s clustered lighting. Client scripts, avatar rendering and stereo headset load are outside the test. A passing average can include individual frames over budget.</p>
@@ -100,12 +102,13 @@ function render(){
   b.onclick=()=>show(r);list.append(b);
  }
  list.scrollTop=0;
- if(visible.length)show(visible[0]);else list.textContent='No matches';
+ el('detail').hidden=!visible.length;
+ if(visible.length)show(visible[0]);else list.textContent=f==='slow'?'All view medians are within budget.':'No matches';
 }
 el('filter').onchange=render;render();
 </script></html>"""
 if passage:
- page=page.replace('</footer>','　<a href="RefitTimes.tsv">Previous sweep</a>　<a href="CruiseTimes.tsv">Moving tests</a>　<a href="Cruise.tsv">Moving blocks</a>　<a href="ReturnTripTimes.tsv">Reverse test order</a>　<a href="ReturnTrip.tsv">Second run blocks</a></footer>')
+ page=page.replace('</footer>',f'　<a href="{previous}Times.tsv">Previous sweep</a>　<a href="{first}Times.tsv">Moving tests</a>　<a href="{first}.tsv">Moving blocks</a>　<a href="{second_run}Times.tsv">Reverse test order</a>　<a href="{second_run}.tsv">Second run blocks</a></footer>')
  page=page.replace('Each value averages', 'The turning test starts after the distance changes settle. Each value averages')
  page=page.replace('These are mono','Two moving tests each cover 600 frames along each of 12 short paths with local distance checks in C#. These are mono')
 if sight in files:
