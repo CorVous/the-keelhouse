@@ -1,0 +1,25 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Railspan/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var all=roots.Where(g=>g.name=="Lark - The return watch"||g.name=="Quay railway").SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&(f.transform.root.name.StartsWith("Lark - ")||f.sharedMesh.name.Contains(" conductor "))).OrderBy(f=>f.sharedMesh.name,StringComparer.Ordinal).ToArray();
+var district=all.Where(f=>f.transform.root.name.StartsWith("Lark - ")).ToArray();
+if(district.Length!=9||all.Length!=53)return "Survey "+district.Length+" "+all.Length;
+var orig=all.Select(f=>f.sharedMesh).ToArray();
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var table=new List<string>();
+for(int i=0;i<all.Length;i++){
+ var f=all[i];var m=f.sharedMesh;var r=f.GetComponent<MeshRenderer>();
+ var attrs=string.Join(",",m.GetVertexAttributes().Select(v=>v.attribute+"."+v.format+"."+v.dimension));
+ var row=string.Join("\t",i,m.name,m.vertexCount,m.GetIndexCount(0),attrs,m.GetVertexBufferStride(0),m.indexFormat,f.name,GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId,GlobalObjectId.GetGlobalObjectIdSlow(f.gameObject).targetObjectId,GlobalObjectId.GetGlobalObjectIdSlow(f.transform).targetObjectId,r.bounds.center.ToString("F4"),r.bounds.size.ToString("F4"),r.sharedMaterial.name,f.GetComponents<Collider>().Length, f.GetComponentInParent<LODGroup>()!=null,r.shadowCastingMode,m.isReadable);
+ table.Add(row);
+ if(!m.isReadable)continue;
+ using(var data=Mesh.AcquireReadOnlyMeshData(m)){
+ System.IO.File.WriteAllBytes(outdir+i+".v",data[0].GetVertexData<byte>(0).ToArray());
+ System.IO.File.WriteAllBytes(outdir+i+".i",data[0].GetIndexData<byte>().ToArray());}
+}
+System.IO.File.WriteAllLines(outdir+"List.tsv",table);
+return new{n=table.Count,scene.isDirty,sample=table[0],rail=table[1]};

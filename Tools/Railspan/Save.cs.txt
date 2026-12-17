@@ -1,0 +1,30 @@
+ if(!save||verify||scene.isDirty||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ if(!stats.SequenceEqual(System.IO.File.ReadAllLines(outdir+"PreviewStats.tsv"))||System.IO.File.ReadAllLines(outdir+"PreviewEdges.tsv").Length!=106)return "Preview first";
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(meshes[0],asset);
+  foreach(var m in meshes.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(meshes[0]);AssetDatabase.SaveAssetIfDirty(meshes[0]);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=jobs.Count||meshes.Any(m=>!held.Contains(m))||scene.isDirty)return "Asset import";
+ Undo.IncrementCurrentGroup();int groupId=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Set distant rail and Lark profiles");
+ try{
+  foreach(var j in jobs){
+   var r=j.source;
+   var child=new GameObject("Long view");child.layer=r.gameObject.layer;child.transform.SetParent(r.transform,false);
+   Undo.RegisterCreatedObjectUndo(child,"Railspan");
+   child.AddComponent<MeshFilter>().sharedMesh=j.far;
+   var rr=child.AddComponent<MeshRenderer>();rr.sharedMaterial=r.sharedMaterial;rr.shadowCastingMode=r.shadowCastingMode;rr.receiveShadows=r.receiveShadows;
+   rr.lightProbeUsage=r.lightProbeUsage;rr.reflectionProbeUsage=r.reflectionProbeUsage;rr.probeAnchor=r.probeAnchor;rr.motionVectorGenerationMode=r.motionVectorGenerationMode;
+   var g=Undo.AddComponent<LODGroup>(r.gameObject);
+   g.SetLODs(new[]{new LOD(j.cut,new Renderer[]{r}),new LOD(0,new Renderer[]{rr})});
+   g.localReferencePoint=j.near.bounds.center;g.size=j.span;
+   if(g.GetLODs().Length!=2||!g.enabled||g.size!=j.span||g.localReferencePoint!=j.near.bounds.center)throw new Exception("Group "+j.key);
+   EditorUtility.SetDirty(g);
+  }
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(groupId);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ }catch{Undo.RevertAllDownToGroup(groupId);throw;}

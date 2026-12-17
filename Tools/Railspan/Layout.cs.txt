@@ -1,0 +1,64 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Railspan/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var all=roots.Where(g=>g.name=="Lark - The return watch"||g.name=="Quay railway").SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name!="Long view"&&f.sharedMesh&&(f.transform.root.name.StartsWith("Lark - ")||f.sharedMesh.name.Contains(" conductor "))).OrderBy(f=>f.sharedMesh.name,StringComparer.Ordinal).ToArray();
+var district=all.Where(f=>f.transform.root.name.StartsWith("Lark - ")).ToArray();
+if(district.Length!=9||all.Length!=53)return "Survey "+district.Length+" "+all.Length;
+var orig=all.Select(f=>f.sharedMesh).ToArray();
+
+var phase="@phase@";
+bool save=phase=="Save",verify=phase=="Saved";
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Railspan.asset";
+if(!verify&&System.IO.File.Exists(asset))return "Already installed";
+var jobs=new List<(string key,MeshRenderer source,Mesh near,Mesh far,float span,float cut)>();
+var objects=new List<GameObject>();
+var meshes=new List<Mesh>();
+var inputs=System.IO.File.ReadAllLines(outdir+"List.tsv");
+var parts=System.IO.File.ReadAllLines(outdir+"Cost.tsv");
+var stats=new List<string>();
+try{
+ for(int i=0;i<all.Length;i++){
+  var f=all[i];var r=f.GetComponent<MeshRenderer>();var m=orig[i];var fields=inputs[i].Split('\t');
+  var row=parts[i].Split('\t');
+  if(!r||!r.enabled||r.sharedMaterial.name!="Foundry bronze 0"||m.name!=fields[1]||row[1]!=m.name||f.transform.lossyScale!=Vector3.one||f.transform.rotation!=Quaternion.identity||m.GetVertexBufferStride(0)!=28||m.subMeshCount!=1||GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId.ToString()!=fields[8])return "Changed "+i;
+  if(!verify&&f.GetComponentInParent<LODGroup>())return "Has group "+i;
+  using(var data=Mesh.AcquireReadOnlyMeshData(m)){
+   if(!System.IO.File.ReadAllBytes(outdir+i+".v").SequenceEqual(data[0].GetVertexData<byte>(0).ToArray())||!System.IO.File.ReadAllBytes(outdir+i+".i").SequenceEqual(data[0].GetIndexData<byte>().ToArray()))return "Input "+i;
+  }
+  int nv=int.Parse(row[3]),nt=int.Parse(row[4])*3;
+  var v=System.IO.File.ReadAllBytes(outdir+i+"far.v");var t=System.IO.File.ReadAllBytes(outdir+i+"far.i");
+  if(v.Length!=nv*28||t.Length!=nt*2||nt>=m.GetIndexCount(0))return "Shape "+i;
+  var model=new Mesh{name=i==0?"Railspan":"Railspan "+i};meshes.Add(model);
+  model.SetVertexBufferParams(nv,m.GetVertexAttributes());model.SetVertexBufferData(v,0,0,v.Length);
+  model.SetIndexBufferParams(nt,UnityEngine.Rendering.IndexFormat.UInt16);model.SetIndexBufferData(t,0,0,t.Length);
+  model.subMeshCount=1;model.SetSubMesh(0,new UnityEngine.Rendering.SubMeshDescriptor(0,nt,MeshTopology.Triangles));model.RecalculateBounds();
+  if((m.bounds.min-model.bounds.min).magnitude>.11f||(m.bounds.max-model.bounds.max).magnitude>.11f)return "Bounds "+i;
+  float span=m.bounds.size.magnitude+.35f;
+  bool railway=m.name.Contains(" conductor ");
+  float margin=railway?130:205;
+  float cut=span/((span*.5f+margin)*2*Mathf.Tan(55f*Mathf.Deg2Rad));
+  if(verify){
+   var group=f.GetComponent<LODGroup>();var child=f.transform.Find("Long view");var actual=child.GetComponent<MeshFilter>().sharedMesh;var rr=child.GetComponent<MeshRenderer>();var levels=group.GetLODs();
+   if(!group.enabled||!rr.enabled||rr.sharedMaterial!=r.sharedMaterial||child.GetComponent<Collider>()||child.localToWorldMatrix!=f.transform.localToWorldMatrix||rr.shadowCastingMode!=r.shadowCastingMode||AssetDatabase.GetAssetPath(actual)!=asset||actual.name!=model.name||levels.Length!=2||levels[0].screenRelativeTransitionHeight!=cut||levels[1].screenRelativeTransitionHeight!=0f||levels[0].renderers.Single()!=r||levels[1].renderers.Single()!=rr||group.size!=span||group.localReferencePoint!=m.bounds.center)return "Readback "+i;
+   using(var data=Mesh.AcquireReadOnlyMeshData(actual)){
+    if(!v.SequenceEqual(data[0].GetVertexData<byte>(0).ToArray())||!t.SequenceEqual(data[0].GetIndexData<byte>().ToArray()))return "Buffers "+i;
+   }
+   model=actual;
+  }
+  jobs.Add((i.ToString(),r,m,model,span,cut));
+  stats.Add(string.Join("\t",i,m.name,span,cut,margin,r.bounds.center.ToString("F3")));
+ }
+ System.IO.File.WriteAllLines(outdir+phase+"Stats.tsv",stats);
+ var report=new List<string>();
+ {
+ // WALK
+ }
+ // ACTION
+ return new{phase,count=jobs.Count,report,scene.isDirty};
+}finally{
+ foreach(var o in objects)if(o)UnityEngine.Object.DestroyImmediate(o);
+ foreach(var m in meshes)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
