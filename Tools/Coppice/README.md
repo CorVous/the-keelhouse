@@ -1,0 +1,19 @@
+# The drowned forest
+
+A distance pass on the Living Banks. 21 existing groups gain a third level. Another 27 root meshes gain a second level. Every new terminal level has zero screen height. No change to the authored close range, colliders, water, light data, scripts or materials. Mesh buffers add 60,693 vertices and 105,436 triangles, roughly 2.65 MiB before overhead or compression.
+
+## Source and replay
+
+These scripts target Keelhouse at b12b5dd6 in Unity 2022.3.22f1. Run on a copy of that revision with this tool directory present. The C# text files are Roslyn bodies for the local editor bridge. Keep only Keelhouse open and saved.
+
+1. Run Measure with @PHASE@ set to Before. The first 39 views are shared with Seedbank. The last 28 use Views.tsv with a Root prefix. Export uses the saved Seedbank After inventory, which can also be reproduced with the new Before inventory. Verify name, material, mesh, vertex count and group membership. Run targets.py in Tools/Coppice and dotnet run -c Release there. It tests 283 meshes in two districts. The contraction code derives from Seedbank. The added constraints lock flat bearing pads, keep long edges at the source elevations and bound plane error to 175 mm along those sides. Open and nonmanifold edges and component extrema are locked.
+2. Run shortlist.py and compare Output/Shortlist.tsv with Choices.tsv. The last review excludes two tuning meshes with nonmatching bounds, the tackle, the flutes and two root groups with fragile silhouettes. The six stockades at the High and Low Gates cost 106,756 triangles. The contraction test saved only 6,972, so no stockade was changed. The more promising opportunity is the existing near and far timber sets on the long walks.
+3. Capture the output of python -B verify_shapes.py as Output/Shapes.tsv. This independently compares connected sets, component extrema, Euler characteristic, boundary incidence and submerged flat contacts. For Layout replace @phase@ with Final and // ACTION with Profile, Trial and Switch in separate brace blocks. Trial builds temporary groups with the original near levels and restores visibility on exit. Switch renders pairs in isolation using a 70 degree field of view at the projected size for bias one.
+4. After comparison, use Save, then Saved, each with Profile in braces followed by Install. Only Save writes project assets. Unity can recalculate group bounds when assigning levels. Install explicitly preserves the original size and reference point. During development an assertion caught this on grove00 and rolled back before saving. A second snapshot confirmed the only unrelated prefab difference was the editor's temporary fog texture reference. The scene audit keeps it out of Git.
+5. Run Measure with After. From Nightjar run python -B Tools/Coppice/scene.py, python -B Tools/Coppice/pack.py and node Tools/Coppice/test.cjs. The recorder stamps selected renderers in a temporary camera and restores material property blocks. Counts can include obscured surfaces.
+
+## Observations
+
+All 836 connected pieces, 15,148 boundary or nonmanifold edges and 3,846 horizontal contact triangles tested were preserved. Among 288 projections, 829 coverage pixels differed. Six lacked coverage within one pixel in the alternate mesh. The largest 1280 by 720 whole-frame change over 12 channel levels was 79 pixels. Profile tests can still miss temporal aliasing in thin distant highlights. Check the canopy and shelf edges from the high walk in stereo.
+
+44 of 67 Unity views selected fewer triangles, 23 stayed level, and each selected renderer matched the original or its approved replacement. At Salt Harp the count drops 127,196 to 10,841,985 facing inward. The opposite view holds at 270,553. This is a geometry study. Frame time, VR comfort and compressed upload size remain open.
