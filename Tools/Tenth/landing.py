@@ -7,7 +7,7 @@ root = Path("Tools/Tenth")
 import sys
 
 second = "--works" in sys.argv
-study = "Foundations" if second else "Landing"
+study = "Reeds" if "--reeds" in sys.argv else "Foundations" if second else "Landing"
 count = 12 if second else 6
 rows = defaultdict(dict)
 for line in (root / "Output" / (study + ".tsv")).read_text().splitlines():

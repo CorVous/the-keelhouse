@@ -30,7 +30,7 @@ Shader "Nightjar/Outer Works" {
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
-   #include "Assets/Nightjar/KeelSurface.cginc"
+ #include "Assets/Nightjar/KeelSurface.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Assets/Nightjar/KeelLocal.cginc"
  sampler2D _MainTex;
@@ -38,7 +38,15 @@ Shader "Nightjar/Outer Works" {
  #if defined(_QUAY_LIGHT)
  sampler2D _QuayLight;
  #endif
- float _Ink,_Zone,_Vehicle;float4 _Map;
+ // The atlas belongs to the fixed painted structures at Lockwater.
+ // Its vertex channel 1 carries light coordinates. The vehicles, printed
+ // panels and board-strip meshes all use the general material path.
+ #if defined(_QUAY_LIGHT)
+ static const float _Ink=0, _Zone=0, _Vehicle=0;
+ #else
+ float _Ink,_Zone,_Vehicle;
+ #endif
+ float4 _Map;
  struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;float2 quay:TEXCOORD1;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
@@ -77,7 +85,9 @@ Shader "Nightjar/Outer Works" {
  [branch] if(w.x>0)base+=tex2Dgrad(_MainTex,a.zy,dx.zy,dy.zy).rgb*w.x;
  [branch] if(w.y>0)base+=tex2Dgrad(_MainTex,a.xz,dx.xz,dy.xz).rgb*w.y;
  [branch] if(w.z>0)base+=tex2Dgrad(_MainTex,a.xy,dx.xy,dy.xy).rgb*w.z;
-    if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck);
+ #if !defined(_QUAY_LIGHT)
+ if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck);
+ #endif
  albedo*=lerp(1,clamp(base*_Map.y,.3,2),_Map.z);}
  if(_FinishKind>.5)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);
  if(_Ink>.5)albedo=lerp(i.c.rgb,tex2D(_MainTex,i.uv.xy).rgb*1.23,smoothstep(.19,.83,i.uv.z));

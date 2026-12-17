@@ -1,0 +1,59 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var real=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/Works.shader");
+var rows=new List<string>();
+var mats=new Dictionary<Mesh,string>();
+string scan(Mesh m){
+ if(mats.TryGetValue(m,out string prev))return prev;
+ if(!m.isReadable||m.subMeshCount!=1||m.GetTopology(0)!=MeshTopology.Triangles)return "skip\t0\t0\t0\t0\t0";
+ var v=m.vertices;var ii=m.triangles;
+ var ids=new Dictionary<Vector3,int>();
+ var index=new int[v.Length];for(int j=0;j<v.Length;++j){if(!ids.TryGetValue(v[j],out int a)){a=ids.Count;ids.Add(v[j],a);}index[j]=a;}
+ var p=Enumerable.Range(0,ids.Count).ToArray();
+ int find(int a){while(a!=p[a]){p[a]=p[p[a]];a=p[a];}return a;}
+ var edges=new Dictionary<(int,int),int>();
+ void edge(int a,int b){
+  a=index[a];b=index[b];if(a==b)return;
+  p[find(a)]=find(b); var pair=a<b?(a,b):(b,a);
+  edges.TryGetValue(pair,out int n);
+  edges[pair]=n+(a<b?1:-1);
+ }
+ for(int j=0;j<ii.Length;j+=3){edge(ii[j],ii[j+1]);edge(ii[j+1],ii[j+2]);edge(ii[j+2],ii[j]);}
+ var open=new HashSet<int>();foreach(var e in edges)if(e.Value!=0)open.Add(find(e.Key.Item1));
+ var volumes=new Dictionary<int,double>();var counts=new Dictionary<int,int>();
+ var start=new Dictionary<int,Vector3>();
+ for(int j=0;j<ii.Length;j+=3){
+  int k=find(index[ii[j]]);
+  if(!start.ContainsKey(k))start[k]=v[ii[j]];
+  Vector3 a=v[ii[j]]-start[k],b=v[ii[j+1]]-start[k],c=v[ii[j+2]]-start[k];
+  volumes.TryGetValue(k,out double x);counts.TryGetValue(k,out int n);
+  counts[k]=n+1;
+  volumes[k]=x+Vector3.Dot(a,Vector3.Cross(b,c));
+ }
+ int f=0,bk=0,op=0,z=0;
+ foreach(var e in counts){
+  if(open.Contains(e.Key))op+=e.Value;else if(volumes[e.Key]>1e-8)f+=e.Value;else if(volumes[e.Key]<-1e-8)bk+=e.Value;else z+=e.Value;
+ }
+ var state=string.Join("\t","scan",ii.Length/3,f,bk,op,z);
+ mats[m]=state;
+ return state;
+}
+var kd=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var masked=new HashSet<Renderer>();
+var origin=new Vector3(0,1.7f,-7);
+for(int i=0;i<kd.distant.Length;i++){
+ if((kd.centers[i]-new Vector3(0,.08f,-7)).sqrMagnitude>kd.leaveSquared[i]){
+ for(int j=kd.starts[i];j<kd.starts[i+1];j++)masked.Add(kd.details[j]);
+ }else masked.Add(kd.distant[i]);
+}
+var frustum=GeometryUtility.CalculateFrustumPlanes(Matrix4x4.Perspective(80,16f/9,.055f,18000)*Matrix4x4.TRS(origin,Quaternion.identity,new Vector3(1,1,-1)).inverse);
+foreach(var r in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true))){
+ if(!r.sharedMaterial||r.sharedMaterial.shader!=real||!r.TryGetComponent(out MeshFilter mf)||!mf.sharedMesh)continue;
+ var m=mf.sharedMesh;
+ var b=r.bounds;var sk=r.sharedMaterial;
+ rows.Add(string.Join("\t",r.name,sk.name,sk.GetFloat("_Zone"),sk.GetFloat("_FinishKind"),sk.GetFloat("_Vehicle"),sk.GetFloat("_Ink"),Mathf.Sqrt(b.SqrDistance(origin)),b.size.magnitude,GeometryUtility.TestPlanesAABB(frustum,b)&&!masked.Contains(r)?1:0,r.sharedMaterials.Length,scan(m),m.name,AssetDatabase.GetAssetPath(m),AssetDatabase.GetAssetPath(sk)));
+}
+System.IO.File.WriteAllLines(outdir+"OuterSolids.tsv",rows);
+return new{rows=rows.Count,unique=mats.Count,scene.isDirty};

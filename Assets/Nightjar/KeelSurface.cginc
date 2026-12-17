@@ -1,7 +1,12 @@
 #ifndef NIGHTJAR_KEELSURFACE
 #define NIGHTJAR_KEELSURFACE
 sampler2D _VaultSkin,_PaintSkin,_GripSkin,_SaltSkin;
+#if defined(_QUAY_LIGHT)
+// Lockwater daylight uses the enamel finish and the current pigment set.
+static const float _FinishKind=2., _NewSkins=15.;
+#else
 float _FinishKind,_NewSkins;
+#endif
 float JointKS(float x,float w,float aa){
  return 1.-smoothstep(w-aa,w+aa,x);
 }

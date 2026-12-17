@@ -1,0 +1,29 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var path="Assets/Nightjar/Works.shader";
+var sky="Assets/Nightjar/KeelSurface.cginc";
+{
+ AssetDatabase.ImportAsset(sky,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+ AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+}
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(path);
+var mat=AssetDatabase.LoadAssetAtPath<Material>("Assets/Nightjar/Keelhouse/Lockwater/Lockwater daylight.mat");
+if(!mat||mat.shader!=shader||!mat.IsKeywordEnabled("_QUAY_LIGHT"))return "Missing material";
+var deck=new List<Vector4>();
+var samples=new List<string>();
+int marks=0,extra=0;
+foreach(var r in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Renderer>(true))){
+ foreach(var m in r.sharedMaterials){
+  if(!m||m.shader!=shader||!m.IsKeywordEnabled("_QUAY_LIGHT"))continue;
+  if(m!=mat||r.HasPropertyBlock())extra++;
+  if(!r.TryGetComponent(out MeshFilter f)||!f.sharedMesh||!f.sharedMesh.isReadable)return "Unreadable "+r.name;
+  deck.Clear();f.sharedMesh.GetUVs(3,deck);
+  if(deck.Any(uv=>uv.w>40))marks++;
+  samples.Add(r.name+"\t"+f.sharedMesh.name+"\t"+deck.Count);
+ }
+}
+var values=new[]{"_Zone","_Ink","_Vehicle","_FinishKind","_NewSkins"}.Select(k=>mat.GetFloat(k)).ToArray();
+System.IO.File.WriteAllLines(outdir+"QuayVerified.tsv",samples);
+return new{scene.isDirty,count=samples.Count,extra,marks,values,shader.isSupported,errors=ShaderUtil.GetShaderMessages(shader).Where(m=>m.severity.ToString()=="Error").Select(m=>m.message).Take(3).ToArray()};
