@@ -1,0 +1,76 @@
+var variant=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/KeelPools.shader");
+if(!variant||!variant.isSupported||ShaderUtil.ShaderHasError(variant))return "Shader error";
+var rules=System.IO.File.ReadAllLines("Tools/Breakwater/Pools.txt").Where(s=>s.Length>1).ToHashSet();
+var materials=renderers.SelectMany(r=>r.sharedMaterials).Where(m=>m&&rules.Contains(AssetDatabase.GetAssetPath(m))).Distinct().ToArray();
+if(materials.Length!=rules.Count||materials.Any(m=>m.renderQueue!=2900||m.GetFloat("_UnderwaterToggle")!=0||m.GetFloat("_CausticsToggle")!=0||m.GetFloat("_DoFToggle")!=0||m.GetFloat("_ZWrite")!=1))return "Unexpected material";
+var original=Shader.Find("Mochie/Water");
+var post=true;
+if(materials.Any(m=>m.shader!=(post?variant:original)))return "Check shader";
+var changed=new Dictionary<Material,Material>();
+var selected=new List<(MeshRenderer r,Material[] before,Material[] after)>();
+var report=new List<string>();
+var samples=new List<string>();
+var dst=outdir+"@FOLDER@/";
+System.IO.Directory.CreateDirectory(dst);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+
+try{
+ foreach(var m in materials){
+  var t=new Material(m){hideFlags=HideFlags.HideAndDontSave};
+  t.shader=post?original:variant;t.renderQueue=m.renderQueue;t.shaderKeywords=m.shaderKeywords;
+  changed.Add(m,t);
+ }
+ foreach(var r in renderers){
+  var mm=r.sharedMaterials;
+  if(!mm.Any(m=>m&&changed.ContainsKey(m)))continue;
+  var nn=mm.Select(m=>m&&changed.ContainsKey(m)?changed[m]:m).ToArray();
+  selected.Add((r,post?nn:mm,post?mm:nn));
+ }
+ void switchMode(bool after){set(after);foreach(var b in selected)b.r.sharedMaterials=after?b.after:b.before;}
+ var sw=new System.Diagnostics.Stopwatch();
+ void draw(){cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);}
+ Color32[] capture(bool tuned,string key){
+  switchMode(tuned);draw();draw();
+  System.IO.File.WriteAllBytes(dst+(tuned?"B":"A")+key+".jpg",ImageConversion.EncodeToJPG(pic,96));
+  return pic.GetPixels32();
+ }
+ foreach(var a in views){
+  aim(a,shot);
+  var baseline=capture(false,a[0]);var edited=capture(true,a[0]);
+  int n=0,m=0,peak=0;long sum=0;
+  for(int i=0;i<edited.Length;i++){
+   var x=baseline[i];var y=edited[i];
+   int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.b-y.b),Math.Abs(x.g-y.g)));
+   if(d>12)n++;if(d>48)m++;sum+=d;peak=Math.Max(peak,d);
+  }
+  report.Add(string.Join("\t",a[0],n,m,peak,sum));
+  System.IO.File.WriteAllLines(dst+"Pixels.tsv",report);
+ }
+ if(ShaderUtil.ShaderHasError(variant))return ShaderUtil.GetShaderMessages(variant).First().message;
+ foreach(var a in views.Where(a=>new[]{"Harp","Reef","Lark","Bank","Rain","Crest","Steps","Nursery","BelowPool","Intake","Arc","West"}.Contains(a[0]))){
+  aim(a,shot);
+  for(int j=-2;j<@PAIRS@;j++)for(int k=0;k<2;k++){
+   bool ch=((j+k)&1)==0;switchMode(ch);draw();
+   sw.Restart();draw();sw.Stop();samples.Add(string.Join("\t",a[0],j,ch?1:0,sw.Elapsed.TotalMilliseconds));
+  }
+  System.IO.File.WriteAllLines(dst+"Timing.tsv",samples);
+ }
+}finally{
+ set(true);
+ foreach(var b in selected)b.r.sharedMaterials=post?b.after:b.before;
+ foreach(var copy in changed.Values)UnityEngine.Object.DestroyImmediate(copy);
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,selected.Count,n=report.Count,poses=samples.Count,shaderErrors=ShaderUtil.ShaderHasError(variant)};

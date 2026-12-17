@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Stillwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Stillwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var chosen=System.IO.File.ReadAllLines(outdir+"Chosen.tsv").Select(x=>x.Split('\t')).ToDictionary(a=>a[0],a=>a[1]);
+var subset=renderers.Where(r=>!PrefabUtility.IsPartOfPrefabInstance(r)&&chosen.ContainsKey(GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId.ToString())).ToArray();
+var saved=@SAVED@;
+if(subset.Length!=chosen.Count)return "Wrong inventory "+subset.Length;
+foreach(var r in subset){
+ var key=GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId.ToString();
+ if(r.lightProbeUsage!=(saved?UnityEngine.Rendering.LightProbeUsage.Off:UnityEngine.Rendering.LightProbeUsage.BlendProbes)||r.reflectionProbeUsage!=(saved?UnityEngine.Rendering.ReflectionProbeUsage.Off:UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes)||r.sharedMaterials.Any(m=>!m||!m.shader.isSupported||AssetDatabase.GetAssetPath(m.shader)!=chosen[key]||ShaderUtil.ShaderHasError(m.shader)))return "Check "+r.name+" / "+key;
+}
+void set(bool changed){
+ foreach(var r in subset){
+  r.lightProbeUsage=changed?UnityEngine.Rendering.LightProbeUsage.Off:UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+  r.reflectionProbeUsage=changed?UnityEngine.Rendering.ReflectionProbeUsage.Off:UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes;
+ }
+}

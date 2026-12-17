@@ -1,0 +1,16 @@
+bool matches(string a,string b){
+ using(var sha=System.Security.Cryptography.SHA256.Create()){
+ using(var f=System.IO.File.OpenRead(a))
+ using(var h=System.IO.File.OpenRead(b))return sha.ComputeHash(f).SequenceEqual(sha.ComputeHash(h));
+ }
+}
+
+if(!matches(scene.path,outdir+"Before.unity"))return "Scene file changed";
+if(saved||subset.Length!=9795)return "Wrong inventory";
+Undo.IncrementCurrentGroup();
+Undo.RegisterCompleteObjectUndo(subset.Cast<UnityEngine.Object>().ToArray(),"Skip unused Unity probe lookups on custom shader surfaces");
+set(true);
+foreach(var r in subset)EditorUtility.SetDirty(r);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+bool ok=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+return new{ok,scene.isDirty,installed=subset.Count(r=>r.lightProbeUsage==UnityEngine.Rendering.LightProbeUsage.Off&&r.reflectionProbeUsage==UnityEngine.Rendering.ReflectionProbeUsage.Off)};

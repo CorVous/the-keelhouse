@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keelhouse · Water and light</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b242b;color:#fff3dc;font:16px/1.45 system-ui}main{width:min(96vw,1180px);margin:24px auto}h1{font:normal clamp(27px,5vw,50px) Georgia;margin:0}header,nav,section{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}header{border-bottom:1px solid #578787;padding-bottom:12px}p{color:#b4d3cb;margin:.7em 0}small{color:#efd398;letter-spacing:.12em}select,button{font:inherit;color:inherit;background:#19414b;border:1px solid #72afa9;border-radius:4px;padding:.4em .7em}button{cursor:pointer}select:focus,button:focus{outline:2px solid #facc87}figure{position:relative;margin:12px 0;aspect-ratio:16/9;background:#122327}img{position:absolute;width:100%;height:100%}#edge{position:absolute;height:100%;width:2px;background:#ffd693;pointer-events:none}input{width:100%;accent-color:#f3bc64;margin:0}strong{color:#f8c880;font-variant-numeric:tabular-nums}section{margin:.65em 0}nav div{display:flex;gap:8px}a{color:#f9d390}
+</style><main><header><div><small>KEELHOUSE &nbsp; / &nbsp; UNITY CAMERA STUDY</small><h1>Water and light</h1></div><select aria-label="Camera" id="view"></select></header>
+<section><span id="count"></span><strong id="gain"></strong></section>
+<figure><img id="before" alt="Original"><img id="after" alt="Tuned"><div id="edge"></div></figure>
+<input id="slider" aria-label="Reveal tuned view from the left" type="range" value="50" min="0" max="100">
+<nav><div><button data-v="100">Tuned</button><button data-v="50">Split</button><button data-v="0">Original</button></div><div><button id="prev">← Previous</button><button id="next">Next →</button></div></nav>
+<p id="note"></p><p id="timing"></p>
+<p>Paired frames at 1280 × 720. The first set compares both changes. Day and night frames isolate the probe change. Timings include a synchronous readback in the editor and vary with system load. Headset performance still needs a VRChat run. <a href="README.md">Methods</a></p></main>
+<script>
+const data=@@DATA@@, el=id=>document.getElementById(id), menu=el("view"),slider=el("slider"),fmt=n=>n.toLocaleString("en-US");
+data.forEach((v,i)=>menu.add(new Option(v.name,i)));
+function draw(){
+ const v=data[menu.selectedIndex];
+ el("before").src=v.a;el("after").src=v.b;
+ el("count").textContent=v.ms?v.ms[0]+" → "+v.ms[1]+" ms · median at 720p":v.note;
+ el("gain").textContent=v.ms?v.ms[3]+"% median paired time saved":"";
+ el("note").textContent=fmt(v.diff)+" pixels changed by more than 12 levels in any 8-bit channel before compression.";
+ el("timing").textContent=v.ms?"Faster in "+v.ms[2]+" of 24 pairs at 720p. At 1080p with 4× MSAA the median changed from "+v.w[0]+" to "+v.w[1]+" ms.":"";
+}
+function reveal(){el("after").style.clipPath="inset(0 "+(100-slider.value)+"% 0 0)";el("edge").style.left=slider.value+"%";el("edge").hidden=+slider.value===0||+slider.value===100}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{slider.value=b.dataset.v;reveal()});
+function step(i){menu.selectedIndex=(menu.selectedIndex+data.length+i)%data.length;draw()}
+el("next").onclick=()=>step(1);el("prev").onclick=()=>step(-1);menu.onchange=draw;slider.oninput=reveal;draw();reveal()
+</script></html>

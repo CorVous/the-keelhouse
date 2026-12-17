@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Stillwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Stillwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var result=new List<string>();
+foreach(var r in renderers){
+ if(r.lightProbeUsage==UnityEngine.Rendering.LightProbeUsage.Off&&r.reflectionProbeUsage==UnityEngine.Rendering.ReflectionProbeUsage.Off)continue;
+ var id=GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId;
+ var mm=r.sharedMaterials;
+ result.Add(string.Join("\t",id,r.name,PrefabUtility.IsPartOfPrefabInstance(r),r.lightProbeUsage,r.reflectionProbeUsage,r.shadowCastingMode,r.HasPropertyBlock(),string.Join("|",mm.Select(m=>m?AssetDatabase.GetAssetPath(m.shader):"--").Distinct()),string.Join("|",mm.Select(m=>m?m.shader.name:"--").Distinct()),r.gameObject.layer));
+}
+System.IO.File.WriteAllLines(outdir+"Inventory.tsv",result);
+return new{result.Count,scene.isDirty};
