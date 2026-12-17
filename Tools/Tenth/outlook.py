@@ -7,7 +7,7 @@ from math import ceil
 
 root = Path("Tools/Tenth")
 tag = sys.argv[1] if len(sys.argv) > 1 else "Outlook"
-assert tag in ("Outlook","Pendant","Spool","Installed","InstalledFirst","InstalledBoth")
+assert tag in ("Outlook","Pendant","Spool","Installed","InstalledFirst","InstalledBoth","Ship")
 tests = ("InstalledFirst", "Installed") if tag == "InstalledBoth" else (tag,)
 samples = defaultdict(dict)
 for index, trial in enumerate(tests):
@@ -18,7 +18,12 @@ for index, trial in enumerate(tests):
         key = int(run) + 2*index, int(block), mode
         assert key not in samples[name] and float(elapsed)>0
         samples[name][key] = float(elapsed)
-    pixels = [list(map(int, r.split()[1:])) for r in Path(str(raw)+"Pixels.tsv").read_text().splitlines()]
+    images = [r.split() for r in Path(str(raw)+"Pixels.tsv").read_text().splitlines()]
+    if trial == "Ship":
+        assert all(len(p)==7 and p[1]=="Variant" and p[-1]=="0" for p in images)
+        pixels = [(int(r[3]), int(r[2])) for r in images]
+    else:
+        pixels = [list(map(int, r[1:])) for r in images]
     assert len(pixels) == 112
     print(trial, "views, changed by >12, peak channel delta",len(pixels),sum(p[0] for p in pixels),max(p[1] for p in pixels))
 

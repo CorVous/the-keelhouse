@@ -1,0 +1,299 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Traverse.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ var start=host.transform.rotation;
+ for(int i=0;i<n;i++){
+  host.transform.rotation=Quaternion.AngleAxis((i-(n-1)*.5f)*2f,Vector3.up)*start;
+  cam.Render();
+ }
+ host.transform.rotation=start;
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+
+var gs=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var avail=new HashSet<string>(new[]{"Foundry bronze 0","Wick rush","Tidal ivory","Wet copper","Indigo","Western silt","The Exchange","Silt and fired copper","Shell lime 0","Chart brass"});
+var singles=renderers.GroupBy(r=>r.GetComponent<MeshFilter>().sharedMesh).Where(g=>g.Count()==1).Select(g=>g.Key).ToHashSet();
+var pairs=new Dictionary<MeshRenderer,MeshRenderer>();
+var entries=new List<(LODGroup g,LOD[] l,LOD[] next,Vector3 p,float size)>();
+var mgr=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>(true)).Single(r=>r.enabled&&r.gameObject.activeInHierarchy);
+var flag=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+var cluster=(Action<Camera>)Delegate.CreateDelegate(typeof(Action<Camera>),mgr,mgr.GetType().GetMethod("UpdateClusteringFromCamera",flag));
+var release=(Action)Delegate.CreateDelegate(typeof(Action),mgr,mgr.GetType().GetMethod("ReleaseClusteringPreview",flag));
+float den=mgr.FroxelDensity;int slices=mgr.FroxelSlices;bool useGrid=true;int built=0,reverted=0;var lightPrior=Shader.GetGlobalFloat("_UdonClusteringEnabled");
+Camera.CameraCallback activate=(source)=>{
+ if(source!=cam||!useGrid)return;
+ cluster(source);
+ if(Shader.GetGlobalFloat("_UdonClusteringEnabled")>.5f)built++;else reverted++;
+};
+Camera.onPreCull+=activate;
+var driver=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var live=new List<(Renderer r,Renderer[] p,Vector3 c,float rr)>();
+var root=EditorUtility.CreateGameObjectWithHideFlags("Static overhead",HideFlags.HideAndDontSave);
+var meshes=new HashSet<Mesh>();bool changed=false;var log=new List<string>();
+void apply(bool on){
+ if(changed==on)return;changed=on;
+ foreach(var p in pairs){p.Key.forceRenderingOff=on;p.Value.forceRenderingOff=!on;}
+ foreach(var t in entries){t.g.SetLODs(on?t.next:t.l);t.g.localReferencePoint=t.p;t.g.size=t.size;}
+}
+var original=new Dictionary<MeshRenderer,Material[]>();
+var remapped=new Dictionary<MeshRenderer,Material[]>();
+var swaps=new Dictionary<Material,Material>();
+var temporary=new List<Shader>();
+try{
+ foreach(var g in gs){
+  var l=g.GetLODs();
+  if(l.Last().screenRelativeTransitionHeight!=0||l.Last().renderers.Length!=1)continue;
+  var r=l.Last().renderers[0]as MeshRenderer;
+  if(!r||!r.enabled||r.forceRenderingOff||!r.gameObject.activeInHierarchy||r.HasPropertyBlock()||r.isPartOfStaticBatch||r.sharedMaterials.Length!=1||!r.sharedMaterial||!avail.Contains(r.sharedMaterial.name)||r.sharedMaterial.renderQueue!=2000||r.GetComponentsInParent<Component>(true).Any(c=>c is Animator||c is Animation||c is MonoBehaviour)||PrefabUtility.IsPartOfPrefabInstance(r)||GameObjectUtility.GetStaticEditorFlags(r.gameObject)!=StaticEditorFlags.BatchingStatic)continue;
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  if(m.vertexCount>12000||!m.isReadable||!singles.Contains(m)||m.subMeshCount!=1||r.transform.localToWorldMatrix.determinant<=0)continue;
+  if(r.sharedMaterial.HasProperty("_Vehicle")&&r.sharedMaterial.GetFloat("_Vehicle")>.5f)continue;
+  var go=new GameObject(r.name){hideFlags=HideFlags.HideAndDontSave,layer=r.gameObject.layer};
+  go.transform.SetParent(root.transform,false);go.transform.position=r.transform.position;go.transform.rotation=r.transform.rotation;go.transform.localScale=r.transform.lossyScale;
+  if(go.transform.localToWorldMatrix!=r.transform.localToWorldMatrix){UnityEngine.Object.DestroyImmediate(go);continue;}
+  go.AddComponent<MeshFilter>().sharedMesh=m;var copy=go.AddComponent<MeshRenderer>();copy.sharedMaterial=r.sharedMaterial;copy.lightProbeUsage=r.lightProbeUsage;copy.reflectionProbeUsage=r.reflectionProbeUsage;copy.receiveShadows=r.receiveShadows;copy.shadowCastingMode=r.shadowCastingMode;
+  pairs.Add(r,copy);
+  var next=l.ToArray();next[next.Length-1]=new LOD(0,new Renderer[]{copy});
+  entries.Add((g,l,next,g.localReferencePoint,g.size));
+ }
+ var objects=pairs.Values.OrderBy(r=>r.sharedMaterial.GetInstanceID()).ThenBy(r=>r.bounds.center.z).Select(r=>r.gameObject).ToArray();
+ StaticBatchingUtility.Combine(objects,root);
+ foreach(var p in pairs){
+  var mesh=p.Value.GetComponent<MeshFilter>().sharedMesh;
+  if(mesh&&!EditorUtility.IsPersistent(mesh))meshes.Add(mesh);
+  p.Value.forceRenderingOff=true;
+  log.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(p.Key.gameObject).targetObjectId,p.Key.sharedMaterial.name,p.Value.isPartOfStaticBatch,p.Key.name));
+ }
+ if(!log.OrderBy(x=>x).SequenceEqual(System.IO.File.ReadAllLines("Tools/Tenth/JoinedList.tsv").OrderBy(x=>x)))return "Grouping changed";
+
+
+ var rng=new System.Random(728);apply(true);
+ if(driver.distant.Length!=533||driver.details.Length!=13651||driver.distant.Any(r=>!r||r.enabled)||driver.details.Any(r=>!r||!r.enabled))return "Bad bindings";
+ for(int i=0;i<driver.distant.Length;i++){
+  var proxy=driver.distant[i];var end=driver.starts[i+1];
+  var items=new List<Renderer>();
+  for(int j=driver.starts[i];j<end;j++){
+   var item=(MeshRenderer)driver.details[j];
+   items.Add(pairs.TryGetValue(item,out var alt)?alt:item);
+  }
+  live.Add((proxy,items.ToArray(),driver.centers[i],driver.leaveSquared[i]));
+ }
+ var details=live.SelectMany(x=>x.p).ToArray();
+ var distant=driver.distant;var enterSquared=driver.enterSquared;var leaveSquared=driver.leaveSquared;
+ var centers=driver.centers;var starts=driver.starts;
+ int cursor=0,remaining=0,inbound=0;bool ready=false;Vector3 lastSurvey=Vector3.zero;
+ var settle=new List<string>();
+ if(!System.IO.File.ReadAllText("Assets/Nightjar/Keelhouse/Quarters/KeelDistance.cs").Replace("\r","").Contains(@"private void Survey(Vector3 eye)
+        {
+            int count = distant.Length;
+            float movement = (eye - lastSurvey).sqrMagnitude;
+            if (!ready || movement >= 64f)
+            {
+                // On fast travel, recover close geometry before spending
+                // any work on the horizon at the new position.
+                if (ready && movement > 40000f) inbound = count;
+                ready = true;
+                lastSurvey = eye;
+                remaining = count;
+            }
+            if (remaining == 0) return;
+
+            int work = inbound > 0 ? 32 : 12;
+            for (int step = 0; step < work; step++)
+            {
+                int i = cursor;
+                cursor++;
+                if (cursor == count) cursor = 0;
+                remaining--;
+                Renderer proxy = distant[i];
+                bool far = proxy.enabled;
+                float distance = (eye - centers[i]).sqrMagnitude;
+                bool change = far ? distance < enterSquared[i] :
+                    (inbound == 0 && distance > leaveSquared[i]);
+
+                if (inbound > 0)
+                {
+                    inbound--;
+                    if (inbound == 0) remaining = count;
+                }
+
+                if (change)
+                {
+                    // At most one replacement per frame. The construction
+                    // check caps each range at 48 renderers. Restore first.
+                    if (!far) proxy.enabled = true;
+                    int end = starts[i + 1];
+                    for (int j = starts[i]; j < end; j++) details[j].enabled = far;
+                    if (far) proxy.enabled = false;
+                    return;
+                }
+                if (remaining == 0) return;
+            }
+        }"))return "Check survey";
+ void Survey(Vector3 eye)
+        {
+            int count = distant.Length;
+            float movement = (eye - lastSurvey).sqrMagnitude;
+            if (!ready || movement >= 64f)
+            {
+                // On fast travel, recover close geometry before spending
+                // any work on the horizon at the new position.
+                if (ready && movement > 40000f) inbound = count;
+                ready = true;
+                lastSurvey = eye;
+                remaining = count;
+            }
+            if (remaining == 0) return;
+
+            int work = inbound > 0 ? 32 : 12;
+            for (int step = 0; step < work; step++)
+            {
+                int i = cursor;
+                cursor++;
+                if (cursor == count) cursor = 0;
+                remaining--;
+                Renderer proxy = distant[i];
+                bool far = proxy.enabled;
+                float distance = (eye - centers[i]).sqrMagnitude;
+                bool change = far ? distance < enterSquared[i] :
+                    (inbound == 0 && distance > leaveSquared[i]);
+
+                if (inbound > 0)
+                {
+                    inbound--;
+                    if (inbound == 0) remaining = count;
+                }
+
+                if (change)
+                {
+                    // At most one replacement per frame. The construction
+                    // check caps each range at 48 renderers. Restore first.
+                    if (!far) proxy.enabled = true;
+                    int end = starts[i + 1];
+                    for (int j = starts[i]; j < end; j++) details[j].enabled = far;
+                    if (far) proxy.enabled = false;
+                    return;
+                }
+                if (remaining == 0) return;
+            }
+        }
+ void set(Vector3 p,string name){
+  int frames=0;
+  do{Survey(p);frames++;if(frames>1500)throw new Exception("Did not settle");}while(remaining>0);
+  int farCount=0;
+  for(int i=0;i<distant.Length;i++){
+   float d=(centers[i]-p).sqrMagnitude;
+   bool far=distant[i].enabled;
+   if(far)farCount++;
+   if((far&&d<enterSquared[i])||(!far&&d>leaveSquared[i]))throw new Exception("Range "+name);
+   if(starts[i+1]-starts[i]>48)throw new Exception("Overflow "+name);
+   for(int j=starts[i];j<starts[i+1];j++)if(details[j].enabled==far)throw new Exception("Renderer mismatch "+name);
+  }
+  settle.Add(string.Join("\t",name,frames,farCount));
+ }
+
+ var errors=new List<string>();
+ var names=new HashSet<string>(new[]{"ReverseHomes","ReverseNursery","WatchDavit","WatchRoof","Down","Low","Harp","Lark","West","Start","Sound","Bank","Arc","Homes","Rain","Rail2_1","Fleece","LineReturn"});
+ string[] modes={"Variant","Authored"};
+ var edits=new List<string>();
+ var switches=new List<string>();
+ var tunedEnter=driver.enterSquared.ToArray();
+ var tunedLeave=driver.leaveSquared.ToArray();
+ for(int i=0;i<distant.Length;i++){
+  float old=Mathf.Sqrt(tunedEnter[i]);
+  float envelope=0;
+  foreach(var obj in live[i].p){
+   var b=obj.bounds;
+   envelope=Mathf.Max(envelope,(b.center-centers[i]).magnitude+b.extents.magnitude);
+  }
+  float threshold=Mathf.Min(old,envelope+Mathf.Max(270f,(old-envelope)*.4f));
+  if(old-threshold<25f)continue;
+  tunedEnter[i]=threshold*threshold;tunedLeave[i]=(threshold+64f)*(threshold+64f);
+  edits.Add(string.Join("\t",i,distant[i].name,old,envelope,threshold));
+ }
+ System.IO.File.WriteAllLines(outdir+"SoundingRanges.tsv",edits);
+ void mode(string key,Vector3 p){
+  enterSquared=key=="Variant"?tunedEnter:driver.enterSquared;
+  leaveSquared=key=="Variant"?tunedLeave:driver.leaveSquared;
+  cursor=0;remaining=0;inbound=0;ready=false;
+  for(int i=0;i<distant.Length;i++){
+   bool far=(centers[i]-p).sqrMagnitude>leaveSquared[i];
+   if(distant[i].enabled==far)continue;
+   distant[i].enabled=far;foreach(var obj in live[i].p)obj.enabled=!far;
+  }
+  set(p,key);
+ }
+ views=views.Concat(new[]{new[]{"Arrival","0","1.7","-7","0","1.7","21","80"},new[]{"Right","0","1.7","-5.7","11","1.7","14","80"}}).ToArray();
+ var rendered=new List<string>();
+ foreach(var a in views){
+  aim(a,shot);var loc=host.transform.position;
+  var changedIDs=Enumerable.Range(0,distant.Length).Where(i=>{
+   var d=(centers[i]-loc).sqrMagnitude;
+   return d<=driver.leaveSquared[i]&&d>tunedLeave[i];
+  }).ToArray();
+  switches.Add(a[0]+"\t"+string.Join(",",changedIDs));
+  Color32[] snap(string k){
+   mode(k,loc);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   if(new[]{"Arrival","Right","Harp","Lark","Rail2_7","Rain","Bank"}.Contains(a[0]))System.IO.File.WriteAllBytes(outdir+"Sounding"+a[0]+k+".png",pic.EncodeToPNG());
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var y=snap("Variant");int peak=0,n12=0,n48=0;
+  for(int i=0;i<x.Length;i++){
+   var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+   if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+  }
+  errors.Add(string.Join("\t",a[0],n12,peak,n48,changedIDs.Length));
+ }
+ System.IO.File.WriteAllLines(outdir+"SoundingPixels.tsv",errors);
+ System.IO.File.WriteAllLines(outdir+"SoundingSwitches.tsv",switches);
+ var pathSet=new[]{"Arrival","Right","Start","Harp","Lark","WatchSea","West","Rail0_9","Rail2_1"};
+ for(int run=0;run<8;run++){
+  foreach(var path in pathSet.OrderBy(p=>rng.Next())){
+   aim(views.Single(a=>a[0]==path),shot);
+   foreach(string k in (run+Array.IndexOf(pathSet,path))%2==0?modes.AsEnumerable():modes.Reverse()){
+    mode(k,host.transform.position);bench(path,k,run,10);
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Sounding.tsv",results);
+ }
+}finally{
+ foreach(var item in original)item.Key.sharedMaterials=item.Value;
+ foreach(var m in swaps.Values)UnityEngine.Object.DestroyImmediate(m);
+ foreach(var s in temporary)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ foreach(var x in live){
+  x.r.enabled=false;x.r.forceRenderingOff=false;
+  foreach(var r in x.p)if(!r.enabled)r.enabled=true;
+ }
+ mgr.FroxelDensity=den;mgr.FroxelSlices=slices;
+ Camera.onPreCull-=activate;
+ if(lightPrior<.5f)release();
+ else if(SceneView.lastActiveSceneView&&SceneView.lastActiveSceneView.camera)cluster(SceneView.lastActiveSceneView.camera);
+
+ apply(false);UnityEngine.Object.DestroyImmediate(root);foreach(var m in meshes)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};

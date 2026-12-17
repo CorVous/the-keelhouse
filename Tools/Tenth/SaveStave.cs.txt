@@ -1,0 +1,52 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var roots=scene.GetRootGameObjects();
+var all=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
+var descriptor=new SerializedObject(GameObject.Find("VRCWorld").GetComponent("VRCSceneDescriptor"));
+var points=descriptor.FindProperty("spawns");
+if(points.arraySize!=1)return "Spawn changed";
+var landing=points.GetArrayElementAtIndex(0).objectReferenceValue as Transform;
+var origin=landing.position;
+if((origin-new Vector3(0,.08f,-7)).sqrMagnitude>.000001f||Vector3.Angle(landing.forward,Vector3.forward)>.01f)return "Spawn moved";
+var eye=origin+1.62f*Vector3.up+landing.forward*1.28f;
+var fs=all.Where(r=>r.name.StartsWith("Yera -")&&r.sharedMaterial.name=="Lockwater daylight").Select(r=>r.GetComponent<MeshFilter>()).ToArray();
+if(fs.Length!=8)return "Unexpected "+fs.Length;
+var original=fs.ToDictionary(f=>f,f=>f.sharedMesh);
+if(original.Values.Distinct().Count()!=8||roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Any(c=>c.sharedMesh&&original.ContainsValue(c.sharedMesh))||roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Count(f=>f.sharedMesh&&original.ContainsValue(f.sharedMesh))!=8)return "Other users";
+var plan=new Dictionary<Mesh,int[]>();
+foreach(var item in original){
+ var f=item.Key;var src=item.Value;
+ string path=AssetDatabase.GetAssetPath(src);
+ if(path!="Assets/Nightjar/Keelhouse/Lockwater/"+src.name+".asset"||!src.name.StartsWith("Yera -")||EditorUtility.IsDirty(src)||!src.isReadable||src.subMeshCount!=1)return "Unexpected "+src.name;
+ if(!System.IO.File.ReadAllBytes(path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"StaveBackup/"+src.name+".asset")))return "Source changed "+src.name;
+ var v=src.vertices.Select(a=>f.transform.TransformPoint(a)).ToArray();var t=src.triangles;
+ float cost(int ix){
+  var a=v[t[ix*3]];var b=v[t[ix*3+1]];var c=v[t[ix*3+2]];var p=(a+b+c)/3f;
+  var d=eye-p;
+  var normal=Vector3.Cross(b-a,c-a).normalized;
+  return Mathf.Abs(Vector3.Dot(normal,d))+.02f*d.magnitude;
+ }
+ var order=Enumerable.Range(0,t.Length/3).OrderBy(cost).ToArray();
+ var output=new int[t.Length];
+ for(int i=0;i<order.Length;i++)Array.Copy(t,order[i]*3,output,i*3,3);
+ plan.Add(src,output);
+}
+if(plan.Values.Sum(a=>a.Length)!=42139*3)return "Source triangle count changed";
+Undo.IncrementCurrentGroup();
+int group=Undo.GetCurrentGroup();
+Undo.RegisterCompleteObjectUndo(plan.Keys.Cast<UnityEngine.Object>().ToArray(),"Order Lockwater watch room triangles");
+try{
+ foreach(var p in plan){
+  var bounds=p.Key.bounds;
+  var sub=p.Key.GetSubMesh(0);
+  p.Key.SetTriangles(p.Value,0,false);
+  p.Key.SetSubMesh(0,sub,UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
+  p.Key.UploadMeshData(false);
+  if(p.Key.bounds!=bounds||!p.Key.triangles.SequenceEqual(p.Value))throw new Exception("Indices "+p.Key.name);
+  EditorUtility.SetDirty(p.Key);
+ }
+}catch{Undo.RevertAllDownToGroup(group);throw;}
+foreach(var mesh in plan.Keys)AssetDatabase.SaveAssetIfDirty(mesh);
+return new{scene.isDirty,files=plan.Count,dirty=plan.Keys.Count(m=>EditorUtility.IsDirty(m))};

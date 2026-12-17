@@ -1,0 +1,9 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var manager=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>(true)).Single(r=>r.enabled&&r.gameObject.activeInHierarchy);
+var config=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("VRCLightVolumes.LightVolumeShaderFeatureConfig")).First(t=>t!=null);
+object call(string m,object data)=>config.GetMethod(m,System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new[]{data});
+var f=call("GetConfiguredFeatures",manager);
+var generated=(string)call("BuildConfigSource",f);
+System.IO.File.WriteAllText("Tools/Tenth/Output/SceneLighting.txt",generated);
+return new{detected=call("DetectSceneFeatures",scene).ToString(),f=f.ToString(),generated};
