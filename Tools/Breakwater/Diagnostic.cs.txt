@@ -1,0 +1,57 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Breakwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Breakwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+
+var results=new List<string>();
+var sw=new System.Diagnostics.Stopwatch();
+var minirt=RenderTexture.GetTemporary(256,144,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var quarter=new Texture2D(1,1,TextureFormat.RGB24,false);
+var available=renderers.Where(r=>r.sharedMaterial&&!r.forceRenderingOff).ToArray();
+var sets=new Dictionary<string,MeshRenderer[]>();
+var random=new System.Random(203);
+try{
+ foreach(var a in views.Where(v=>new[]{"Harp","Lark","Reef","Bank"}.Contains(v[0]))){
+  aim(a,shot);var eye=host.transform.position;
+  var far=available.Where(r=>Vector3.Distance(r.bounds.center,eye)>1000&&r.bounds.size.magnitude<170).ToArray();
+  sets["full"]=new MeshRenderer[0];
+  sets["tiny"]=new MeshRenderer[0];
+  sets["far_repeated"]=far.Where(r=>r.sharedMaterial.enableInstancing).ToArray();
+  sets["far_unique"]=far.Where(r=>!r.sharedMaterial.enableInstancing).ToArray();
+  sets["water"]=available.Where(r=>r.sharedMaterial.shader.name=="Mochie/Water").ToArray();
+  sets["plant"]=available.Where(r=>new[]{"Wick rush","Tidal ivory","Wet copper"}.Contains(r.sharedMaterial.name)).ToArray();
+  sets["works"]=available.Where(r=>new[]{"Nightjar/Outer Works","Nightjar/Last Mat"}.Contains(r.sharedMaterial.shader.name)).ToArray();
+  sets["other"]=available.Except(sets["works"]).Except(sets["plant"]).Except(sets["water"]).ToArray();
+  var rt=shot;
+  void draw(){
+    sw.Restart();cam.Render();double sub=sw.Elapsed.TotalMilliseconds;RenderTexture.active=rt;quarter.ReadPixels(new Rect(0,0,1,1),0,0,false);sw.Stop();
+    results.Add(string.Join("\t",a[0],sub,sw.Elapsed.TotalMilliseconds));
+  }
+  for(int j=-2;j<10;j++)foreach(var k in sets.Keys.OrderBy(x=>random.Next())){
+   rt=k=="tiny"?minirt:shot;cam.targetTexture=rt;
+   var s=sets[k];foreach(var r in s)r.forceRenderingOff=true;
+   draw();results.RemoveAt(results.Count-1);draw();results[results.Count-1]+="\t"+k+"\t"+j;
+   foreach(var r in s)r.forceRenderingOff=false;
+  }
+  System.IO.File.WriteAllLines(outdir+"Costs.tsv",results);
+ }
+}finally{
+ foreach(var r in available)if(r.forceRenderingOff)r.forceRenderingOff=false;
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);RenderTexture.ReleaseTemporary(minirt);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(quarter);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{results.Count,scene.isDirty};

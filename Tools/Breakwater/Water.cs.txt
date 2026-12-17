@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Breakwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Breakwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var all=renderers;
+var water=all.Where(r=>r.sharedMaterial&&r.sharedMaterial.shader.name=="Mochie/Water").ToArray();
+var info=new List<string>();
+foreach(var r in water){
+ var m=r.sharedMaterial;
+ info.Add(string.Join("\t",r.name,m.name,AssetDatabase.GetAssetPath(m),m.renderQueue,m.passCount,string.Join(",",m.shaderKeywords),r.bounds.ToString()));
+}
+System.IO.File.WriteAllLines(outdir+"Water.tsv",info);
+var shader=water.First().sharedMaterial.shader;
+var mats=water.Select(r=>r.sharedMaterial).Distinct().ToArray();
+return new{scene.isDirty,water=water.Length,mats=mats.Length,shader=AssetDatabase.GetAssetPath(shader),SystemInfo.graphicsDeviceName,QualitySettings.antiAliasing,QualitySettings.shadowDistance,QualitySettings.shadows,QualitySettings.lodBias,renderers=all.Length,info=info.Take(2).ToArray()};

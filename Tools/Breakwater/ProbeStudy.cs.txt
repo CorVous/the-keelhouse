@@ -1,0 +1,65 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Breakwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Breakwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var names=new HashSet<string>{"Nightjar/Fleece","Nightjar/Outer Works","Nightjar/Last Mat","Nightjar/Bank nacre","Nightjar/Western Salt","Nightjar/White Forest","Nightjar/Catchment","Nightjar/Galleries","Nightjar/First Soil","Nightjar/Shell passage","Nightjar/Chorus","Nightjar/Soundings","Nightjar/Bridle"};
+var subset=renderers.Where(r=>r.lightProbeUsage==UnityEngine.Rendering.LightProbeUsage.BlendProbes&&r.reflectionProbeUsage==UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes&&r.sharedMaterials.All(m=>m&&names.Contains(m.shader.name))&&!PrefabUtility.IsPartOfPrefabInstance(r)).ToArray();
+var report=new List<string>();var samples=new List<string>();var dst=outdir+"Probes/";System.IO.Directory.CreateDirectory(dst);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+
+void set(bool changed){
+ foreach(var r in subset){
+  r.lightProbeUsage=changed?UnityEngine.Rendering.LightProbeUsage.Off:UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+  r.reflectionProbeUsage=changed?UnityEngine.Rendering.ReflectionProbeUsage.Off:UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes;
+ }
+}
+try{
+ var sw=new System.Diagnostics.Stopwatch();
+ void draw(){cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);}
+ Color32[] capture(bool tuned,string key){
+  set(tuned);draw();draw();
+  System.IO.File.WriteAllBytes(dst+(tuned?"B":"A")+key+".jpg",ImageConversion.EncodeToJPG(pic,96));
+  return pic.GetPixels32();
+ }
+ foreach(var a in views.Take(16)){
+  aim(a,shot);
+  var baseline=capture(false,a[0]);var edited=capture(true,a[0]);
+  int n=0,m=0,peak=0;long sum=0;
+  for(int i=0;i<edited.Length;i++){
+   var x=baseline[i];var y=edited[i];
+   int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.b-y.b),Math.Abs(x.g-y.g)));
+   if(d>12)n++;if(d>48)m++;sum+=d;peak=Math.Max(peak,d);
+  }
+  report.Add(string.Join("\t",a[0],n,m,peak,sum));
+  System.IO.File.WriteAllLines(dst+"Pixels.tsv",report);
+ }
+
+ foreach(var a in views.Where(a=>new[]{"Harp","Reef","Lark","Bank","Rain","Crest","Steps","Nursery","BelowPool","Intake"}.Contains(a[0]))){
+  aim(a,shot);
+  for(int j=-2;j<14;j++)for(int k=0;k<2;k++){
+   bool ch=((j+k)&1)==0;set(ch);draw();
+   sw.Restart();draw();sw.Stop();samples.Add(string.Join("\t",a[0],j,ch?1:0,sw.Elapsed.TotalMilliseconds));
+  }
+  System.IO.File.WriteAllLines(dst+"Timing.tsv",samples);
+ }
+
+}finally{
+ set(false);
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,subset.Length,poses=samples.Count};

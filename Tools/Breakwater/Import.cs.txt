@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Breakwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Breakwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var paths=System.IO.File.ReadAllLines("Tools/Breakwater/Pools.txt").ToHashSet();
+AssetDatabase.StartAssetEditing();
+try{foreach(var p in paths)AssetDatabase.ImportAsset(p,ImportAssetOptions.ForceSynchronousImport);}
+finally{AssetDatabase.StopAssetEditing();}
+var variant=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/KeelPools.shader");
+var materials=renderers.SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader.name.StartsWith("Mochie/Water")).Distinct().ToArray();
+var pools=materials.Where(m=>m.shader==variant).ToArray();
+var expected=new HashSet<string>{"_LIGHTVOLUMES_ON","_REFLECTIONS_MANUAL_ON"};
+return new{count=materials.Length,n=pools.Length,all=paths.SetEquals(pools.Select(m=>AssetDatabase.GetAssetPath(m))),invalid=pools.Count(m=>m.renderQueue!=2900||!expected.SetEquals(m.shaderKeywords)),variant.isSupported,errors=ShaderUtil.ShaderHasError(variant),scene.isDirty};

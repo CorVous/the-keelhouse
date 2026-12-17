@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Breakwater/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Breakwater/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+string path="Assets/Nightjar/KeelPools.shader";
+AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+var shader=AssetDatabase.LoadAssetAtPath<Shader>(path);
+var water=renderers.SelectMany(r=>r.sharedMaterials.Where(m=>m&&m.shader.name.StartsWith("Mochie/Water")).Select(m=>(r,m))).ToArray();
+var report=water.Select(b=>string.Join("\t",b.r.name,b.m.name,AssetDatabase.GetAssetPath(b.m),b.m.renderQueue,b.m.passCount,string.Join(",",b.m.shaderKeywords),b.r.bounds.ToString(),b.m.GetFloat("_UnderwaterToggle"),b.m.GetFloat("_CausticsToggle"),b.m.GetFloat("_DoFToggle"),b.m.GetFloat("_ZWrite"),EditorUtility.IsDirty(b.m))).ToArray();
+System.IO.File.WriteAllLines(outdir+"All.tsv",report);
+return new{scene.isDirty,water=water.Length,mats=water.Select(w=>w.m).Distinct().Count(),shader.name,shader.isSupported,shader.passCount,errors=ShaderUtil.GetShaderMessages(shader).Select(m=>m.message).Take(4).ToArray()};
