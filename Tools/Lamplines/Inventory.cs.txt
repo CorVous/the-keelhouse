@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+var gi=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.enabled&&GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject,StaticEditorFlags.ContributeGI)).ToArray();
+var stats=gi.GroupBy(r=>r.sharedMaterial?r.sharedMaterial.shader.name:"?").Select(g=>string.Join("\t",g.Key,g.Count(),g.Sum(r=>(long)r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3))).ToArray();
+System.IO.File.WriteAllLines(outdir+"Sources.tsv",lamps.Where(l=>l).Select(l=>string.Join("\t",l.name,l.transform.position.ToString("F3"),l.Intensity,l.Color.ToString(),l.Range,l.BakeIntoProbes,l.LightType,l.IsActive)));
+var shift=typeof(LightingSettings).GetProperties().Where(p=>p.CanWrite&&p.Name.StartsWith("light")).Select(p=>p.Name).ToArray();
+var list=manager.LightVolumeInstances.Where(t=>t).Select(t=>t.name+" "+t.Bake).ToArray();
+var data=Lightmapping.lightingDataAsset;
+return new{scene.isDirty,manager.BakingMode,stats=stats.Take(9).ToArray(),list,shift,n=gi.Length,old=AssetDatabase.GetAssetPath(data),lps=lamps.Count(l=>l&&l.BakeIntoProbes),engine=QualitySettings.activeColorSpace.ToString()};

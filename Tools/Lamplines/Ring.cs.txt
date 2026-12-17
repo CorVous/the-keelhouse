@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+var home=groups.Single(g=>g.name=="Light");
+if(manager.BakingMode!=0||!lp||lp.count!=22998||home.probePositions.Length!=363||AssetDatabase.GetAssetPath(lp)!="Assets/Scenes/Keelhouse/LightingData.asset"||!System.IO.File.Exists(outdir+"Review.unity"))return "Check sources";
+var selected=new List<Vector3>();var locked=groups.SelectMany(g=>g.probePositions.Select(p=>g.transform.TransformPoint(p))).ToList();
+var test=lamps.Where(l=>l&&l.IsActive).Select(l=>l.transform.position).ToArray();
+if(test.Length!=53||locked.Count!=22998)return "Sources";
+var lookup=new Dictionary<Vector3Int,List<Vector3>>();
+void Add(Vector3 p){
+ var key=Vector3Int.FloorToInt(p/2);
+ if(!lookup.TryGetValue(key,out var bucket))lookup.Add(key,bucket=new List<Vector3>());
+ bucket.Add(p);
+}
+bool Close(Vector3 p,float distance){
+ var key=Vector3Int.FloorToInt(p/2);
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
+  if(lookup.TryGetValue(key+new Vector3Int(x,y,z),out var bucket)&&bucket.Any(q=>(q-p).sqrMagnitude<distance*distance))return true;
+ }
+ return false;
+}
+foreach(var p in locked)Add(p);
+foreach(var distance in new[]{3.45f,7.75f}){
+ foreach(var at in test){
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
+   if(x==0&&y==0&&z==0)continue;
+   var p=at+new Vector3(x,y,z).normalized*distance;
+   if(Close(p,distance>5?1.72f:1.08f)||Physics.CheckSphere(p,.22f,~0,QueryTriggerInteraction.Ignore))continue;
+   Add(p);selected.Add(p);
+  }
+ }
+}
+var sites=locked.Concat(selected).ToArray();
+Lightmapping.Tetrahedralize(sites,out var cells,out var vertices);
+if(vertices.Length!=sites.Length)return new{original=sites.Length,vertices=vertices.Length};
+var folder=outdir+"Bound/";System.IO.Directory.CreateDirectory(folder);
+System.IO.File.WriteAllLines(folder+"Sites.tsv",sites.Select(p=>string.Join("\t",p.x.ToString("R"),p.y.ToString("R"),p.z.ToString("R"))));
+System.IO.File.Copy(AssetDatabase.GetAssetPath(lp),outdir+"First.asset",false);
+System.IO.File.Copy("Assets/Scenes/Keelhouse/ReflectionProbe-0.exr",outdir+"First.exr",false);
+System.IO.File.Copy("Assets/Scenes/Nightjar/LightingData.asset",folder+"LightingData.asset",false);
+System.IO.File.Copy(outdir+"Base.unity",folder+"Base.unity",false);
+return new{sites=sites.Length,added=selected.Count,groups=groups.Length,cells=cells.Length/4};

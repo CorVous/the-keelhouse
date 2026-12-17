@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+var gi=roots.SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject,StaticEditorFlags.ContributeGI)).ToArray();
+var active=gi.Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
+System.IO.File.WriteAllLines(outdir+"GI.tsv",gi.Select(r=>string.Join("\t",r.name,r.enabled,r.gameObject.activeInHierarchy,r.scaleInLightmap,r.sharedMaterial?r.sharedMaterial.name:"?",r.bounds.ToString())));
+var old=AssetDatabase.GetAssetPath(Lightmapping.lightingDataAsset);
+var orig=AssetDatabase.GetAssetPath(Lightmapping.lightingSettings);
+if(scene.isDirty||System.IO.File.Exists(outdir+"Base.unity")||System.IO.Directory.Exists("Assets/Scenes/Keelhouse"))return "Check baseline";
+foreach(var file in new[]{old,orig,old+".meta",orig+".meta"})System.IO.File.Copy(file,outdir+System.IO.Path.GetFileName(file),false);
+System.IO.File.Copy(scene.path,outdir+"Base.unity",false);
+return new{scene.isDirty,api=typeof(LightingDataAsset).GetConstructors().Select(c=>c.ToString()).ToArray(),active=active.Length,n=gi.Length,assets=active.Select(r=>r.name+" "+r.scaleInLightmap).Take(9).ToArray(),lp=lp?lp.count:0,ambient=RenderSettings.ambientSkyColor.ToString(),sun=RenderSettings.sun.intensity,manager=manager.name};

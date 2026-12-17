@@ -1,0 +1,116 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+if(!lp||lp.count!=22998||manager.BakingMode!=0||AssetDatabase.GetAssetPath(lp)!="Assets/Scenes/Keelhouse/LightingData.asset")return "Probe asset changed";
+var pos=lp.positions;
+UnityEngine.Rendering.SphericalHarmonicsL2[] Field(string name){
+ var f=lp.bakedProbes;
+ using(var stream=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+name+".bin"))){
+ for(int i=0;i<pos.Length;i++){
+  var p=new Vector3(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle());
+  if(!p.Equals(pos[i]))throw new Exception("Site changed "+i);
+  var a=f[i];
+  for(int h=0;h<3;h++)for(int j=0;j<9;j++){
+   float v=stream.ReadSingle(); if(float.IsNaN(v)||float.IsInfinity(v))throw new Exception("Value "+i);
+   a[h,j]=v;
+  }
+  f[i]=a;
+ }
+ if(stream.BaseStream.Length!=stream.BaseStream.Position)throw new Exception("Length");
+ }
+ return f;
+}
+var raw=Field("Raw");var adjusted=Field("Field");
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=roots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true))){
+ var slots=r.sharedMaterials;
+ for(int i=0;i<slots.Length;i++){
+  var m=slots[i];
+  if(!m||m.shader.name!="Mochie/Water")continue;
+  if(!m.HasProperty("_ReflTint")||!m.HasProperty("_SnellsWindowBrightness"))return "Missing parameter "+m.name;
+  patches.Add(r);mats.Add(m);indices.Add(i);
+ }
+}
+var title="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+if(!prog||patches.Count<57||lod.LightVolumeInstances.Length!=8||lod.LightVolumeInstances.Any(v=>!v||v.IsAdditive||Mathf.Abs(v.Intensity-1)>.001f))return "Check scene sources";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=lod.LightVolumeInstances.ToArray();driver.pools=patches.ToArray();driver.slots=indices.ToArray();driver.sources=mats.ToArray();
+};
+
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Review at sea",HideFlags.HideAndDontSave);
+var d=obj.AddComponent<Nightjar.KeelDaywatch>();
+bind(d);
+var times=new Dictionary<string,float>{{"High",0},{"Afternoon",.18f},{"Sunset",.294f},{"Last",.347f},{"Night",.50f},{"Dawn",.70f}};
+var notes=new List<string>();
+var originalRotation=sun.transform.localRotation;
+var originalIntensity=sun.intensity;
+var originalColor=sun.color;
+var ready=d.GetType().GetField("ready",flags);
+var blocks=new MaterialPropertyBlock();
+try{
+ d.GetType().GetMethod("Bind",flags).Invoke(d,null);
+ foreach(var time in times){
+  var phase=time.Key;
+  if(!new string[]{"High","Night"}.Contains(phase))continue;
+  d.GetType().GetField("paletteAt",flags).SetValue(d,-1f);
+  d.GetType().GetMethod("SetWatch",flags).Invoke(d,new object[]{time.Value});
+  int good=0;
+  for(int k=0;k<patches.Count;k++){
+   patches[k].GetPropertyBlock(blocks,indices[k]);
+   if(blocks.GetColor("_ReflTint").a>.99f&&!blocks.isEmpty)good++;
+  }
+  var signal=Shader.GetGlobalVector("_Udon_KeelSun");
+  var ambient=Shader.GetGlobalVector("_Udon_KeelIrradiance");
+  notes.Add(string.Join("\t",phase,time.Value,signal.ToString("F5"),ambient.ToString("F4"),good,sun.intensity,fog.BottomColor.ToString("F3"),d.chambers[0].Intensity));
+  var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Probe view",HideFlags.HideAndDontSave);
+var test=GameObject.CreatePrimitive(PrimitiveType.Sphere);test.hideFlags=HideFlags.HideAndDontSave;
+test.transform.localScale=Vector3.one*.66f;
+var sample=new Material(Shader.Find("Standard"));sample.color=new Color(.77f,.77f,.77f);sample.SetFloat("_Glossiness",.135f);sample.hideFlags=HideFlags.HideAndDontSave;
+var mr=test.GetComponent<MeshRenderer>();mr.sharedMaterial=sample;mr.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.BlendProbes;mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.045f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(960,540,TextureFormat.RGB24,false);
+var original=lp.bakedProbes;
+try{
+ foreach(var mode in new[]{"Raw","Field"}){
+  string dest=outdir+phase+mode+"/";System.IO.Directory.CreateDirectory(dest);
+  lp.bakedProbes=mode=="Raw"?raw:adjusted;
+  foreach(var line in System.IO.File.ReadAllLines("Tools/Lamplines/Views.tsv")){
+    var a=line.Split('\t');Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    test.transform.position=V(4);cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+    cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(dest+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,97));
+  }
+ }
+}finally{
+ lp.bakedProbes=original;
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+ UnityEngine.Object.DestroyImmediate(test);UnityEngine.Object.DestroyImmediate(sample);
+}
+ }
+ System.IO.File.WriteAllLines(outdir+"Check-Probe.tsv",notes);
+}finally{
+ if((bool)ready.GetValue(d))d.GetType().GetMethod("OnDisable",flags).Invoke(d,null);
+ sun.transform.localRotation=originalRotation;sun.color=originalColor;sun.intensity=originalIntensity;
+ UnityEngine.Object.DestroyImmediate(obj);
+}
+return new{notes=notes.Take(3).ToArray(),scene.isDirty,globals=Shader.GetGlobalVector("_Udon_KeelWatch").ToString()};

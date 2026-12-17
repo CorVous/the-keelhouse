@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lamp light · Keelhouse</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1e24;color:#eee9d8;font:16px/1.5 system-ui;margin:4vw auto;width:min(93%,1400px)}
+h1,h2{font:normal clamp(36px,5vw,68px)/1 Georgia;margin:12px 0}h2{font-size:30px}
+p{max-width:78ch;margin:10px 0 19px}small,a{color:#fab878}small{letter-spacing:.12em}
+header,nav,main{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}
+button,select{color:inherit;background:#16343a;border:1px solid #527078;border-radius:5px;padding:10px 15px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#f2c283;color:#142c33}
+figure{margin:0;flex:1 1 430px;min-width:0}img{display:block;width:100%;margin-top:8px}
+section{border-top:1px solid #42565a;margin-top:24px;padding-top:16px}
+</style>
+<header><div><small>KEELHOUSE &nbsp; / &nbsp; LIGHT STUDY</small><h1>Lamp light</h1></div>
+<nav><button id="prev" aria-label="Previous location">←</button><select id="locations" aria-label="Location"></select><button id="next" aria-label="Next location">→</button>
+<button id="noon">Noon</button><button id="night">Midnight</button></nav></header>
+<p>Watch the grey sphere. It uses Unity’s Standard shader to show how a moving object picks up the light around it. The sphere appears only in these editor tests.</p>
+<main><figure><small>CPU BAKE</small><a id="left"><img id="before" alt="Base lighting"></a></figure>
+<figure><small>WITH LAMPS, SHELTER AND WATER</small><a id="right"><img id="after" alt="Final lighting"></a></figure></main>
+<section aria-live="polite"><h2 id="title"></h2><p id="note"></p></section>
+<section><small>FIELD NOTES</small><p>25,371 probes carry the static light. The sun, moon and sky change through the day. Look for abrupt colour changes while walking from the watch room to the quay. Avatar shaders can respond differently in VRChat.</p>
+<a href="LightsHit.tsv">Probe counts by lamp</a> · <a href="ReviewLamps.tsv">Lamp measurements</a></section>
+<script>
+const views=@VIEWS@,el=id=>document.getElementById(id),select=el("locations")
+views.forEach(([key,name],i)=>select.add(new Option(String(i+1).padStart(2,"0")+"   "+name,key)))
+let phase="Night"
+function show(){
+ const [key,title,note]=views[select.selectedIndex]
+ el("title").textContent=title
+ el("note").textContent=note
+ el("left").href=el("before").src=phase+"Raw"+key+".jpg"
+ el("right").href=el("after").src=phase+"Field"+key+".jpg"
+ el("noon").setAttribute("aria-pressed",phase==="High")
+ el("night").setAttribute("aria-pressed",phase==="Night")
+}
+function step(n){select.selectedIndex=(select.selectedIndex+n+views.length)%views.length;show()}
+select.onchange=show
+el("prev").onclick=()=>step(-1)
+el("next").onclick=()=>step(1)
+el("noon").onclick=()=>{phase="High";show()}
+el("night").onclick=()=>{phase="Night";show()}
+show()
+</script></html>

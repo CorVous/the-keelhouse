@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+var all=roots.SelectMany(g=>g.GetComponentsInChildren<Renderer>(true)).ToArray();
+var gi=all.Where(r=>GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject,StaticEditorFlags.ContributeGI)).ToArray();
+System.IO.File.WriteAllLines(outdir+"Lights.tsv",lights.Select(l=>string.Join("\t",l.name,l.transform.root.name,l.type,l.lightmapBakeType,l.transform.position.ToString("F3"),l.intensity,l.color.ToString(),l.range,l.bounceIntensity,l.shadows)));
+var props=typeof(Lightmapping).GetProperties().Where(p=>p.Name.ToLower().Contains("light")).Select(p=>p.Name+" "+p.CanWrite);
+var settings=Lightmapping.lightingSettings;
+return new{scene.isDirty,all=all.Length,gi=gi.Length,statics=gi.GroupBy(g=>g.transform.root.name).OrderByDescending(g=>g.Count()).Take(6).Select(g=>g.Key+" "+g.Count()).ToArray(),lights=lights.Length,props=props.ToArray(),backend=settings.lightmapper.ToString(),settings.realtimeGI,settings.bakedGI,settings.lightProbeSampleCountMultiplier,ambient=RenderSettings.ambientMode.ToString(),api=VRC.Udon.Editor.UdonEditorManager.Instance.GetNodeDefinitions().Select(n=>n.fullName).Count(s=>s.Contains("LightmapSettings")||s.Contains("bakedProbes"))};

@@ -1,0 +1,71 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+if(!lp||lp.count!=22998||manager.BakingMode!=0||lamps.Length!=53||AssetDatabase.GetAssetPath(lp)!="Assets/Scenes/Keelhouse/LightingData.asset"||!System.IO.File.Exists(outdir+"Raw.bin"))return "Check bake";
+var tide=roots.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelTide>()).Single();
+var pos=lp.positions;var field=lp.bakedProbes;
+var names=lamps.Select(l=>l.name).ToArray();
+var at=lamps.Select(l=>l.transform.position).ToArray();
+var colors=lamps.Select(l=>l.Color.linear).ToArray();
+var spans=lamps.Select(l=>l.Range).ToArray();
+var power=lamps.Select(l=>l.Intensity).ToArray();
+if(lamps.Any(l=>l.BakeIntoProbes||!l.IsActive||!l.gameObject.activeInHierarchy))return "Point setup";
+var count=new int[lamps.Length];var peaks=new float[lamps.Length];
+var rays=new Vector3[32];
+for(int j=0;j<rays.Length;j++){
+ float u=(j+.5f)/rays.Length,s=Mathf.Sqrt(1-u*u),angle=j*2.39996323f;
+ rays[j]=new Vector3(s*Mathf.Cos(angle),u,s*Mathf.Sin(angle));
+}
+var report=new List<string>();int submerged=0,local=0,shaded=0;
+Physics.SyncTransforms();
+using(var source=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+"Raw.bin")))
+using(var output=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Field.bin"))){
+for(int i=0;i<pos.Length;i++){
+ var p=pos[i];var sh=field[i];
+ if(new Vector3(source.ReadSingle(),source.ReadSingle(),source.ReadSingle())!=p)return "Site order changed";
+ for(int ch=0;ch<3;ch++)for(int k=0;k<9;k++)sh[ch,k]=source.ReadSingle();
+ float cover=0;
+ foreach(var ray in rays){
+  if(Physics.Raycast(p,ray,out RaycastHit block,32f,~0,QueryTriggerInteraction.Ignore))
+   cover+=1f/(1+block.distance*.1f);
+ }
+ cover/=rays.Length;
+ float shade=1-.68f*cover;
+ if(cover>.3f)shaded++;
+ float depth=p.y>3f||tide.InDryGallery(p)?0:Mathf.Max(0,tide.Surface(p.x,p.z)-p.y);
+ if(depth>0)submerged++;
+ // Directional skylight and task-light terms retain their baked orientation.
+ var gain=new Vector3(.09f+.91f*Mathf.Exp(-depth*.31f),.24f+.76f*Mathf.Exp(-depth*.085f),.31f+.69f*Mathf.Exp(-depth*.062f))*shade;
+ for(int ch=0;ch<3;ch++)for(int k=0;k<9;k++)sh[ch,k]*=gain[ch];
+ int lit=0;
+ for(int j=0;j<at.Length;j++){
+   var toward=at[j]-p;
+   float dist=toward.magnitude;
+   if(dist>=spans[j]||dist<.01f)continue;
+   var dir=toward/dist;
+   if(dist>.35f&&Physics.Raycast(p,dir,dist-.35f,~0,QueryTriggerInteraction.Ignore))continue;
+   float f=dist/spans[j],edge=1-f*f;
+   float energy=Mathf.Min(.42f,power[j]*.046f*edge*edge/(1+.58f*dist*dist));
+   if(energy<.00025f)continue;
+   var tint=colors[j];
+   if(depth>0)tint*=new Color(gain.x,gain.y,gain.z);
+   sh.AddAmbientLight(tint*(energy*.16f));
+   sh.AddDirectionalLight(dir,tint,energy*.84f);
+   peaks[j]=Mathf.Max(peaks[j],energy);
+   lit++;count[j]++;
+ }
+ if(lit>0)local++;
+ report.Add(string.Join("\t",i,depth,cover,lit));
+ output.Write(p.x);output.Write(p.y);output.Write(p.z);
+ for(int ch=0;ch<3;ch++)for(int k=0;k<9;k++)output.Write(sh[ch,k]);
+}
+}
+System.IO.File.WriteAllLines(outdir+"Reach.tsv",report);
+System.IO.File.WriteAllLines(outdir+"LightsHit.tsv",names.Select((n,i)=>string.Join("\t",n,count[i],peaks[i])));
+return new{submerged,shaded,local,hits=count.Sum(),dark=names.Where((n,j)=>count[j]==0).ToArray(),scene.isDirty};

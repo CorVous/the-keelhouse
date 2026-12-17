@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+var phase="@TAG@";
+if(!lp||lp.count!=22998||AssetDatabase.GetAssetPath(lp)!="Assets/Scenes/Keelhouse/LightingData.asset"||manager.BakingMode!=0)return "Check bake";
+var dirs=new[]{Vector3.up,Vector3.down,Vector3.forward,Vector3.back,Vector3.left,Vector3.right};
+var rgb=new Color[6];
+var positions=lp.positions;var data=lp.bakedProbes;
+var lines=new List<string>();
+var hits=new List<string>();
+var values=new List<float>();
+var unique=new HashSet<Vector3>();
+var allSites=new HashSet<Vector3>(groups.SelectMany(g=>g.probePositions.Select(p=>g.transform.TransformPoint(p))));
+float peak=0;
+using(var stream=new System.IO.BinaryWriter(System.IO.File.Create(outdir+phase+".bin"))){
+for(int i=0;i<data.Length;i++){
+ var a=data[i];var p=positions[i];
+ unique.Add(p);stream.Write(p.x);stream.Write(p.y);stream.Write(p.z);
+ for(int ch=0;ch<3;ch++)for(int k=0;k<9;k++){
+  float f=a[ch,k];if(float.IsNaN(f)||float.IsInfinity(f))return "Bad probe "+i;
+  stream.Write(f);
+ }
+ a.Evaluate(dirs,rgb);
+ var mean=rgb.Aggregate(Color.black,(s,c)=>s+c)/6f;
+ values.Add(mean.grayscale);
+ peak=Mathf.Max(peak,rgb.Max(c=>c.maxColorComponent));
+ lines.Add(string.Join("\t",i,p.ToString("F3"),mean.ToString("F5"),rgb[0].ToString("F5"),rgb[1].ToString("F5")));
+}
+}
+foreach(var lamp in lamps.Where(l=>l)){
+ var p=lamp.transform.position;
+ foreach(float m in new[]{1.25f,3,6,11}){
+  var pt=p+Vector3.right*m;
+  LightProbes.GetInterpolatedProbe(pt,null,out var sh);sh.Evaluate(dirs,rgb);
+  hits.Add(string.Join("\t",lamp.name,m,pt.ToString("F3"),rgb[4].ToString("F5"),rgb[5].ToString("F5")));
+ }
+}
+System.IO.File.WriteAllLines(outdir+phase+".tsv",lines);
+System.IO.File.WriteAllLines(outdir+phase+"Lamps.tsv",hits);
+values.Sort();
+if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,outdir+phase+".unity",true))return "Snapshot failed";
+return new{scene.isDirty,lp.count,lp.cellCount,match=unique.SetEquals(allSites),distinct=unique.Count,peak,low=values[0],median=values[values.Count/2],high=values.Last(),black=values.Count(v=>v<.001f)};

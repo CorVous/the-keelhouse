@@ -1,0 +1,12 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+System.IO.File.WriteAllLines(outdir+"Live.tsv",lamps.Where(l=>l).Select(l=>string.Join("\t",l.name,l.transform.position.ToString("F3"),l.transform.root.name,l.gameObject.activeInHierarchy)));
+var fields=lamps.First(l=>l).GetType().GetFields().Select(f=>f.Name).ToArray();
+return new{scene.isDirty,groups=groups.Length,placed=groups.Sum(g=>g.probePositions.Length),baked=lp?lp.count:0,bake=AssetDatabase.GetAssetPath(Lightmapping.lightingDataAsset),settings=AssetDatabase.GetAssetPath(Lightmapping.lightingSettings),maps=LightmapSettings.lightmaps.Length,n=lamps.Length,regions=manager.LightVolumeInstances.Length,lights=lights.Select(l=>l.name+" "+l.lightmapBakeType).Take(5).ToArray(),fields};

@@ -1,0 +1,64 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Lamplines/Output/Bound/";System.IO.Directory.CreateDirectory(outdir);
+var groups=roots.SelectMany(o=>o.GetComponentsInChildren<LightProbeGroup>()).ToArray();
+var manager=roots.SelectMany(o=>o.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var lamps=manager.PointLightVolumeInstances;
+var lp=LightmapSettings.lightProbes;
+var lights=roots.SelectMany(o=>o.GetComponentsInChildren<Light>()).Where(l=>l.enabled).ToArray();
+var store=Lightmapping.lightingDataAsset;
+var settings=Lightmapping.lightingSettings;
+var oldPath=AssetDatabase.GetAssetPath(store);
+if(!store||oldPath!="Assets/Scenes/Keelhouse/LightingData.asset"||!settings||settings.lightmapper!=LightingSettings.Lightmapper.ProgressiveCPU||!settings.bakedGI||settings.realtimeGI||manager.BakingMode!=0||groups.Sum(g=>g.probePositions.Length)!=22998||!lp||lp.count!=22998||lights.Length!=18||LightmapSettings.lightmaps.Length!=0||System.IO.File.Exists(outdir+"Start.log"))return "Inputs changed";
+bool Same(string p,string backup){
+ using(var hash=System.Security.Cryptography.SHA256.Create())
+ using(var s=System.IO.File.OpenRead(p))
+ using(var t=System.IO.File.OpenRead(outdir+backup))
+ return hash.ComputeHash(s).SequenceEqual(hash.ComputeHash(t));
+}
+if(!Same(oldPath,"../First.asset")||!Same("Assets/Scenes/Nightjar/LightingData.asset","LightingData.asset")||!Same(scene.path,"Base.unity"))return "Original changed";
+var home=groups.Single(g=>g.name=="Light");
+var prior=home.probePositions;
+var points=System.IO.File.ReadAllLines(outdir+"Sites.tsv").Select(t=>t.Split('\t')).Select(a=>new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]))).ToArray();
+if(points.Length!=25371||prior.Length!=363||!groups.SelectMany(g=>g.probePositions.Select(p=>g.transform.TransformPoint(p))).SequenceEqual(points.Take(22998)))return "Site changes";
+var sky=RenderSettings.ambientSkyColor;var mid=RenderSettings.ambientEquatorColor;var ground=RenderSettings.ambientGroundColor;
+var log=outdir+"Start.log";
+void Note(string s)=>System.IO.File.AppendAllText(log,DateTime.UtcNow.ToString("o")+" "+s+"\n");
+bool done=false;
+int frames=0;
+void Watch(){
+ if(Lightmapping.isRunning){frames=0;return;}
+ if(++frames>12)End();
+}
+void End(){
+ if(done)return;
+ done=true;
+ EditorApplication.update-=Watch;
+ Lightmapping.bakeCompleted-=End;
+ manager.BakingMode=0;
+ RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=mid;RenderSettings.ambientGroundColor=ground;
+ var result=Lightmapping.lightingDataAsset;
+ var probes=LightmapSettings.lightProbes;
+ Note("End "+AssetDatabase.GetAssetPath(result)+" probes="+(probes?probes.count:0)+" maps="+LightmapSettings.lightmaps.Length+" original="+Same("Assets/Scenes/Nightjar/LightingData.asset","LightingData.asset"));
+ if(!result||!probes||probes.count!=25371){
+    home.probePositions=prior;
+    Lightmapping.lightingDataAsset=store;
+    Note("Original lighting reattached");
+ }
+}
+try{
+ manager.BakingMode=2;
+ home.probePositions=prior.Concat(points.Skip(22998).Select(p=>home.transform.InverseTransformPoint(p))).ToArray();
+ EditorUtility.SetDirty(home);
+ var tint=new Color(.39f,.455f,.535f,1f);
+ RenderSettings.ambientSkyColor=sky*tint;
+ RenderSettings.ambientEquatorColor=mid*tint;
+ RenderSettings.ambientGroundColor=ground*tint;
+ Lightmapping.bakeCompleted+=End;
+ EditorApplication.update+=Watch;
+ Note("Keelhouse CPU probes, volumes reserved");
+ if(!Lightmapping.BakeAsync()){End();return "Could not start";}
+ Note("Requested");
+ return "Watching";
+}catch{End();throw;}
