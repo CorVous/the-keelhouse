@@ -1,0 +1,22 @@
+if(phase!="Save"||saved||tracks.Count!=1968||tracks.Any(t=>!t.EndsWith("ok"))||mods.Length!=2||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Preflight";
+foreach(var ext in new[]{"Walk.tsv","Anchors.tsv"})if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Preview"+ext)))return "Compare "+ext;
+fit(false);if(scene.isDirty)return "pending";
+var main=mods[0];
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(main,asset);
+ foreach(var m in mods.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+ foreach(var m in mods)EditorUtility.SetDirty(m);
+ AssetDatabase.SaveAssetIfDirty(main);
+}finally{AssetDatabase.StopAssetEditing();}
+var assetMeshes=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(assetMeshes.Length!=2||mods.Any(m=>!assetMeshes.Contains(m))||scene.isDirty)return "Asset import";
+Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Set back Rain Comb shoulder stones");
+try{
+ foreach(var sign in signs)Undo.RecordObject(sign,"Replant path signs");
+ foreach(var m in chosen)Undo.RecordObject(m,"Set shingle");
+ foreach(var m in cols)Undo.RecordObject(m,"Clear walking routes");
+ fit(true);Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");done=true;
+}catch{Undo.RevertAllDownToGroup(group);throw;}

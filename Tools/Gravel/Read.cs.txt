@@ -1,0 +1,19 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Gravel/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+
+var log=new List<string>();Physics.SyncTransforms();
+for(int j=0;j<=148;j++)foreach(float x in new[]{86f,86.48f,87f,87.52f,88f}){
+ var z=126+j*.25f;
+ foreach(var h in Physics.RaycastAll(new Vector3(x,10,z),Vector3.down,9,~0,QueryTriggerInteraction.Ignore).OrderByDescending(h=>h.point.y)){
+  log.Add(string.Join("\t",x,z,h.point.y,h.normal.y,h.collider.name));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Post.tsv",log);
+var list=roots.SelectMany(r=>r.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&f.TryGetComponent(out MeshRenderer rr)&&rr.bounds.SqrDistance(new Vector3(87,6,144))<14*14&&rr.bounds.size.magnitude<900).Select(f=>string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId,f.name,f.sharedMesh.vertexCount,f.GetComponent<Renderer>().bounds.center.ToString("F2"),f.GetComponent<Renderer>().bounds.size.ToString("F2")));
+System.IO.File.WriteAllLines(outdir+"Site.tsv",list);
+{var stage="Check";
+// VIEW
+}return scene.isDirty;

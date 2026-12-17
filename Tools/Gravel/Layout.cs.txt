@@ -1,0 +1,74 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Gravel/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+
+var old=System.IO.File.ReadAllLines("Tools/Loquat/Output/OldHits.tsv").Select(r=>ulong.Parse(r.Split('\t')[1])).Distinct().Concat(new ulong[]{692183464,1195289053,1991294541,597215677,284046532,2020320064,1223034318}).ToHashSet();
+var overlay=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&(f.name.StartsWith("Rills Bank ")||f.name=="Rain Fern banks"||f.name=="Rain Moraine"||f.name.StartsWith("Flight ")||f.name.StartsWith("Seed run")||f.name=="Stairs High line"||f.name=="Imprint Sound 06 Cloth gate"||f.name=="Rain Alder bridges"||f.name=="Orchard chart"||f.name=="Seed chart"||f.name=="Tide gate")&&old.Contains(GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId)).ToArray();
+if(overlay.Length!=old.Count)return "Visible "+overlay.Length+"/"+old.Count;
+
+var phase="@phase@";bool saved=phase=="Saved",done=false;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Gravel.asset";
+if(saved!=System.IO.File.Exists(asset))return "Check asset";
+var chosen=new[]{overlay.Single(f=>f.name=="Rain Moraine"),roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(q=>q.name=="Across - Rain Moraine")};
+var cols=new[]{chosen[0].GetComponent<MeshCollider>()};
+var src=chosen.Select(f=>f.sharedMesh).ToArray();
+if(cols[0].sharedMesh!=src[0])return "Collider mismatch";
+var mods=new Mesh[2];
+var posts=new[]{("Flight Bend",2020320191UL,new Vector3(1153.608f,16.5f,773.7477f),16.5f),("Flight Basket",2020320201UL,new Vector3(1233.479f,16.5f,772.9263f),16.5016f),("Flight Shingle",2020320181UL,new Vector3(1102.163f,16.5f,770.63f),16.506f)};
+var signs=posts.Select(q=>roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Single(f=>f.name==q.Item1&&GlobalObjectId.GetGlobalObjectIdSlow(f.transform).targetObjectId==q.Item2).transform).ToArray();
+var prev=signs.Select(s=>s.localPosition).ToArray();
+var targets=posts.Select(q=>new Vector3(q.Item3.x,q.Item4,q.Item3.z-.6f)).ToArray();
+for(int i=0;i<posts.Length;i++)if(Vector3.Distance(signs[i].position,saved?targets[i]:posts[i].Item3)>.002f)return "Sign position "+i;
+var shifts=System.IO.File.ReadAllLines("Tools/Gravel/Moves.tsv").Select(x=>x.Split('\t')).ToArray();
+Action<bool> fit=apply=>{
+ var m=apply?mods:src;
+ for(int i=0;i<chosen.Length;i++)chosen[i].sharedMesh=m[i];
+ cols[0].sharedMesh=m[0];for(int i=0;i<posts.Length;i++){if(apply)signs[i].position=targets[i];else signs[i].localPosition=prev[i];}Physics.SyncTransforms();
+};
+var confirmations=new List<string>();
+try{
+ for(int i=0;i<2;i++){
+  var f=chosen[i];var m=src[i];var vs=m.vertices;
+  string key=GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId.ToString();
+  if(f.transform.localToWorldMatrix!=Matrix4x4.identity)return "Transform";
+  var diff=new Vector3[vs.Length];
+  foreach(var row in shifts.Where(t=>int.Parse(t[0])==i)){
+   var delta=new Vector3(float.Parse(row[3]),float.Parse(row[4]),float.Parse(row[5]));
+   if(delta.magnitude>.93f||delta.y>=0)return "Offset";
+   for(int j=int.Parse(row[1]);j<int.Parse(row[2]);j++){
+    if(diff[j]!=Vector3.zero)return "Twice";
+    diff[j]=delta;
+   }
+  }
+  using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+key+".bin"))){
+   int n=r.ReadInt32(),nt=r.ReadInt32();
+   if(vs.Length!=n)return "Source changed";
+   for(int j=0;j<n;j++){
+    var p=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());r.ReadInt32();
+    if(!vs[j].Equals(saved?p+diff[j]:p))return "Mismatch "+key+" "+j;
+    vs[j]=p+diff[j];
+   }
+   var triangles=m.triangles;
+   if(nt!=triangles.Length)return "Index count";
+   foreach(int j in triangles)if(j!=r.ReadInt32())return "Topology";
+   for(int j=0;j<nt;j+=3)if(diff[triangles[j]]!=diff[triangles[j+1]]||diff[triangles[j]]!=diff[triangles[j+2]])return "Split";
+   confirmations.Add(string.Join("\t",key,n,nt,diff.Count(x=>x!=Vector3.zero)));
+  }
+  if(saved){if(AssetDatabase.GetAssetPath(m)!=asset)return "Wrong path";}
+  else{mods[i]=UnityEngine.Object.Instantiate(m);mods[i].name=m.name+" - Gravel";mods[i].vertices=vs;mods[i].RecalculateBounds();}
+ }
+ if(!saved)fit(true);
+ foreach(var sign in signs){var support=Physics.RaycastAll(sign.position+Vector3.up*.5f,Vector3.down,1.3f).Where(h=>h.collider.name=="Rain Peat"||h.collider.name=="Rain Towpaths").ToArray();
+ if(support.Length==0||Mathf.Abs(support.Max(h=>h.point.y)-sign.position.y)>.005f)return sign.name+" footing";
+ confirmations.Add(sign.name+"\t"+sign.position.ToString("F4"));}
+ System.IO.File.WriteAllLines(outdir+phase+"Anchors.tsv",confirmations);
+ // WALK
+ // VIEW
+ // SAVE
+ return new{phase,done,scene.isDirty,tracks.Count,bad=tracks.Count(t=>t.EndsWith("review"))};
+}finally{
+ if(!saved&&!done)fit(false);
+ foreach(var m in mods)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}
