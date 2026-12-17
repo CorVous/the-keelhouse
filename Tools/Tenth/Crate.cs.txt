@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var roots=scene.GetRootGameObjects();
+var collision=roots.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Select(c=>c.sharedMesh).ToHashSet();
+var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).GroupBy(f=>f.sharedMesh);
+var lines=new List<string>();
+foreach(var group in filters){
+ var m=group.Key;
+ if(collision.Contains(m)||!m.isReadable||m.vertexCount<450||m.vertexBufferCount!=1||m.subMeshCount!=1||m.blendShapeCount!=0||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+ var path=AssetDatabase.GetAssetPath(m);
+ if(!path.StartsWith("Assets/Nightjar/Keelhouse/")||!path.EndsWith(".asset"))continue;
+ var f=group.First();var r=f.GetComponent<MeshRenderer>();
+ if(group.Any(x=>!x.TryGetComponent(out MeshRenderer a)||a.isPartOfStaticBatch||GameObjectUtility.AreStaticEditorFlagsSet(x.gameObject,StaticEditorFlags.BatchingStatic)||!a.sharedMaterial||!a.sharedMaterial.shader.name.StartsWith("Nightjar/")||a.additionalVertexStreams))continue;
+ var layout=string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+"-"+a.format+"-"+a.dimension));
+ lines.Add(string.Join("\t",path,m.name,m.vertexCount,m.GetVertexBufferStride(0),group.Count(),layout,r.sharedMaterial.shader.name,GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId));
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/Crate.tsv",lines);
+return new{scene.isDirty,lines.Count};

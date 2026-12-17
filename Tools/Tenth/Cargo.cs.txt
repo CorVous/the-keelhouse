@@ -1,0 +1,78 @@
+var orig=new Dictionary<MeshFilter,Mesh>();var packed=new Dictionary<Mesh,Mesh>();long total=0,bytes=0;
+// SHIP_SURVEY
+
+
+ var stats=new List<string>();
+ var pool=renderers.Concat(distant.Cast<MeshRenderer>()).Where(r=>!r.forceRenderingOff&&!r.isPartOfStaticBatch&&r.sharedMaterial&&r.sharedMaterial.shader.name.StartsWith("Nightjar/")).Distinct().ToArray();
+ foreach(var r in pool){
+  var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;
+  if(!m.isReadable||m.vertexCount<450||m.vertexBufferCount!=1||m.subMeshCount!=1||m.blendShapeCount!=0)continue;
+  if(!packed.TryGetValue(m,out var copy)){
+   var attr=m.GetVertexAttributes();int stride=m.GetVertexBufferStride(0);
+   if(attr.Length<3||stride%4!=0||attr[0].attribute!=UnityEngine.Rendering.VertexAttribute.Position||attr[0].dimension!=3||attr[0].format!=UnityEngine.Rendering.VertexAttributeFormat.Float32||attr[1].attribute!=UnityEngine.Rendering.VertexAttribute.Normal||attr[1].dimension!=3||attr[1].format!=UnityEngine.Rendering.VertexAttributeFormat.Float32)continue;
+   if(m.GetVertexAttributeOffset(attr[1].attribute)!=12||total+m.vertexCount>21000000)continue;
+   var n=m.normals;int cnt=m.vertexCount;
+   var block=new byte[cnt*stride];
+   using(var data=Mesh.AcquireReadOnlyMeshData(m))data[0].GetVertexData<byte>(0).CopyTo(block);
+   int width=stride-8;
+   var raw=new byte[width*cnt];
+   byte norm(float v)=>unchecked((byte)Mathf.RoundToInt(Mathf.Clamp(v,-1f,1f)*127));
+   for(int i=0;i<cnt;i++){
+    int j=i*width;int h=i*stride;
+    Buffer.BlockCopy(block,h,raw,j,12);
+    raw[j+12]=norm(n[i].x);raw[j+13]=norm(n[i].y);raw[j+14]=norm(n[i].z);
+    Buffer.BlockCopy(block,h+24,raw,j+16,stride-24);
+   }
+   attr[1]=new UnityEngine.Rendering.VertexAttributeDescriptor(UnityEngine.Rendering.VertexAttribute.Normal,UnityEngine.Rendering.VertexAttributeFormat.SNorm8,4,0);
+   copy=new Mesh{hideFlags=HideFlags.HideAndDontSave,indexFormat=m.indexFormat};
+   packed.Add(m,copy);
+   copy.SetVertexBufferParams(cnt,attr);
+   if(copy.GetVertexBufferStride(0)!=width||copy.GetVertexAttributeOffset(attr[2].attribute)!=16)return "layout";
+   copy.SetVertexBufferData(raw,0,0,raw.Length);
+   copy.SetTriangles(m.triangles,0,false);copy.bounds=m.bounds;copy.UploadMeshData(true);
+   total+=cnt;bytes+=cnt*width;
+   stats.Add(string.Join("\t",AssetDatabase.GetAssetPath(m),m.name,cnt,stride,width));
+  }
+  orig.Add(f,m);
+ }
+ System.IO.File.WriteAllLines(outdir+"CargoMeshes.tsv",stats);
+ string[] modes={"Variant","Authored"};
+ void mode(string k){
+  foreach(var t in orig)t.Key.sharedMesh=k=="Authored"?t.Value:packed[t.Value];
+ }
+ var errors=new List<string>();
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ var paths=new[]{"Right","Harp","WatchSea","Rail2_1","Pier"};
+ foreach(var a in views.Where(a=>paths.Contains(a[0]))){
+  aim(a,shot);ready=false;set(host.transform.position,a[0]);
+  Color32[] snap(string k){
+   mode(k);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var key="Variant";
+  {
+    var y=snap(key);int peak=0,n12=0,n48=0;
+    for(int i=0;i<x.Length;i++){
+     var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+     if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+    }
+    errors.Add(string.Join("\t",a[0],key,peak,n12,n48,built,reverted));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"CargoPixels.tsv",errors);
+ for(int run=0;run<2;run++)foreach(var key in run==0?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int i=-1;i<6;i++)foreach(var k in ((i+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+   mode(k);
+   if(i<0){for(int j=0;j<5;j++)cam.Render();sync();continue;}
+   bench(key,k,6*run+i,12);
+  }
+  System.IO.File.WriteAllLines(outdir+"Cargo.tsv",results);
+ }
+
+}finally{
+ foreach(var t in orig)t.Key.sharedMesh=t.Value;
+ foreach(var m in packed.Values)UnityEngine.Object.DestroyImmediate(m);
+// SHIP_CLEANUP
+return new{scene.isDirty,total,bytes,filters=orig.Count,copies=packed.Count,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};

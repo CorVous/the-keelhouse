@@ -1,0 +1,106 @@
+var original=new Dictionary<MeshRenderer,Material[]>();
+var remapped=new Dictionary<MeshRenderer,Material[]>();
+var swaps=new Dictionary<Material,Material>();
+var temporary=new List<Shader>();
+// SHIP_SURVEY
+
+ var errors=new List<string>();
+ var names=new HashSet<string>(new[]{"ReverseHomes","ReverseNursery","WatchDavit","WatchRoof","Down","Low","Harp","Lark","West","Start","Sound","Bank","Arc","Homes","Rain","Rail2_1","Fleece","LineReturn"});
+ string[] modes={"Variant","Authored"};
+ var candidates=renderers.Concat(pairs.Values).Concat(distant.Cast<MeshRenderer>()).Where(r=>!r.forceRenderingOff).Distinct().ToArray();
+ var profile=@"Pass {
+ Name ""ShadowCaster""
+ Tags { ""LightMode""=""ShadowCaster"" }
+ ZWrite On ZTest LEqual
+ CGPROGRAM
+ #pragma vertex vertD
+ #pragma fragment fragD
+ #pragma multi_compile_shadowcaster
+ #pragma multi_compile_instancing
+ #include ""UnityCG.cginc""
+ struct DIn { float4 vertex : POSITION; float3 normal : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+ struct DOut { V2F_SHADOW_CASTER; UNITY_VERTEX_OUTPUT_STEREO };
+ DOut vertD(DIn v){
+  DOut o; UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+  #if defined(SHADER_API_D3D11) && !defined(SHADOWS_CUBE)
+   UNITY_BRANCH if (!any(unity_LightShadowBias.xyz)) {
+    o.pos=UnityObjectToClipPos(v.vertex);
+    return o;
+   }
+  #endif
+  TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+  return o;
+ }
+ float4 fragD(DOut i):SV_Target{SHADOW_CASTER_FRAGMENT(i)}
+ ENDCG
+ }";
+ const string legacy="UsePass \"Legacy Shaders/VertexLit/SHADOWCASTER\"";
+ var groups=candidates.SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader).Distinct().GroupBy(m=>m.shader).ToArray();
+ foreach(var group in groups){
+  var real=group.Key;var path=AssetDatabase.GetAssetPath(real);
+  if(!path.StartsWith("Assets/Nightjar/")||!path.EndsWith(".shader"))continue;
+  var raw=System.IO.File.ReadAllText(path);
+  if(!raw.Contains(legacy))continue;
+  var src=raw.Replace("Shader \""+real.name+"\"","Shader \"Hidden/Nightjar/Bias"+temporary.Count+"\"")
+   .Replace("#include \"DeckGrain.cginc\"", "#include \"Assets/Nightjar/DeckGrain.cginc\"")
+   .Replace(legacy,profile);
+  if(!src.Contains("Hidden/Nightjar/Bias")||!src.Contains(profile))return "Includes "+path;
+  var s=ShaderUtil.CreateShaderAsset(src,false);
+  temporary.Add(s);
+  if(!s||ShaderUtil.ShaderHasError(s))return new{path,issue=ShaderUtil.GetShaderMessages(s).Select(m=>m.message).Take(5).ToArray()};
+  foreach(var m in group){
+   var copy=new Material(m){hideFlags=HideFlags.HideAndDontSave};copy.shader=s;copy.shaderKeywords=m.shaderKeywords;copy.renderQueue=m.renderQueue;swaps.Add(m,copy);
+  }
+ }
+ foreach(var r in candidates){
+  var mats=r.sharedMaterials;
+  if(mats.Any(m=>m&&swaps.ContainsKey(m))){
+   original.Add(r,mats);
+   remapped.Add(r,mats.Select(m=>m&&swaps.TryGetValue(m,out var c)?c:m).ToArray());
+  }
+ }
+ string active="Authored";
+ void mode(string key){
+  if(active==key)return;
+  foreach(var item in key=="Authored"?original:remapped)item.Key.sharedMaterials=item.Value;
+  active=key;
+ }
+
+
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ var paths=new[]{"Right","Harp","WatchSea","Rail2_1","Pier"};
+ foreach(var a in views){
+  aim(a,shot);ready=false;set(host.transform.position,a[0]);
+  Color32[] snap(string k){
+   mode(k);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var key="Variant";
+  {
+    var y=snap(key);int peak=0,n12=0,n48=0;
+    for(int i=0;i<x.Length;i++){
+     var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+     if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+    }
+    errors.Add(string.Join("\t",a[0],key,peak,n12,n48,built,reverted));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"BiasPixels.tsv",errors);
+ for(int run=0;run<2;run++)foreach(var key in run==0?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int i=-1;i<6;i++)foreach(var k in ((i+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+   mode(k);
+   if(i<0){for(int j=0;j<5;j++)cam.Render();sync();continue;}
+   bench(key,k,6*run+i,12);
+  }
+  System.IO.File.WriteAllLines(outdir+"Bias.tsv",results);
+ }
+ var issues=temporary.Where(s=>ShaderUtil.ShaderHasError(s)).Select(s=>s.name).ToArray();
+ if(issues.Length>0)return new{issues};
+}finally{
+ foreach(var item in original)item.Key.sharedMaterials=item.Value;
+ foreach(var m in swaps.Values)UnityEngine.Object.DestroyImmediate(m);
+ foreach(var s in temporary)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+// SHIP_CLEANUP
+return new{scene.isDirty,programs=temporary.Count,materials=swaps.Count,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};

@@ -1,0 +1,179 @@
+var orig=new Dictionary<MeshFilter,Mesh>();var packed=new Dictionary<Mesh,Mesh>();long total=0,bytes=0;
+// SHIP_SURVEY
+
+
+        // Only copy authored, standalone render meshes. Never edit an asset in place.
+        IEnumerable<MeshFilter> Eligible(GameObject[] roots)
+        {
+            var exclude = new HashSet<Mesh>(roots.SelectMany(g => g.GetComponentsInChildren<MeshCollider>(true))
+                .Select(c => c.sharedMesh));
+            foreach (var group in roots.SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true))
+                         .Where(f => f.sharedMesh).GroupBy(f => f.sharedMesh))
+            {
+                var m = group.Key;
+                if (group.Count() != 1 || exclude.Contains(m) || !m.isReadable || m.vertexCount < 450 ||
+                    m.vertexBufferCount != 1 || m.GetVertexBufferStride(0) != 28 || m.subMeshCount != 1 ||
+                    m.blendShapeCount != 0 || m.GetTopology(0) != MeshTopology.Triangles) continue;
+                var f = group.First();
+                if (!f.TryGetComponent(out MeshRenderer r) || r.isPartOfStaticBatch || r.additionalVertexStreams ||
+                    GameObjectUtility.AreStaticEditorFlagsSet(f.gameObject, StaticEditorFlags.BatchingStatic) ||
+                    r.sharedMaterials.Length != 1 || !r.sharedMaterial ||
+                    !r.sharedMaterial.shader.name.StartsWith("Nightjar/")) continue;
+                // Keep all meshes touching the southern Watch at source precision.
+                if (r.bounds.Intersects(new Bounds(new Vector3(225, 35, -3250), new Vector3(350, 260, 420)))) continue;
+                var path = AssetDatabase.GetAssetPath(m);
+                if (!path.StartsWith("Assets/Nightjar/Keelhouse/") || !path.EndsWith(".asset")) continue;
+                var a = m.GetVertexAttributes();
+                if (a.Length != 3 || a[0].attribute != UnityEngine.Rendering.VertexAttribute.Position || a[0].dimension != 3 ||
+                    a[0].format != UnityEngine.Rendering.VertexAttributeFormat.Float32 || a[1].attribute != UnityEngine.Rendering.VertexAttribute.Normal ||
+                    a[1].dimension != 3 || a[1].format != UnityEngine.Rendering.VertexAttributeFormat.Float32 ||
+                    a[2].attribute != UnityEngine.Rendering.VertexAttribute.Color || a[2].dimension != 4 ||
+                    a[2].format != UnityEngine.Rendering.VertexAttributeFormat.UNorm8 ||
+                    m.GetVertexAttributeOffset(UnityEngine.Rendering.VertexAttribute.Normal) != 12 ||
+                    m.GetVertexAttributeOffset(UnityEngine.Rendering.VertexAttribute.Color) != 24) continue;
+                yield return f;
+            }
+        }
+
+        uint Channel(float v) => (uint)(Mathf.RoundToInt(v * 32767f) & 65535);
+
+        Mesh Pack(Mesh m)
+        {
+            int n = m.vertexCount;
+            var words = new uint[6 * n];
+            using (var data = Mesh.AcquireReadOnlyMeshData(m))
+            {
+                var source = data[0].GetVertexData<uint>(0);
+                var values = data[0].GetVertexData<float>(0);
+                for (int i = 0, j = 0; i < source.Length; i += 7, j += 6)
+                {
+                    var x = values[i + 3];
+                    var y = values[i + 4];
+                    var z = values[i + 5];
+                    if (!(Mathf.Abs(x*x + y*y + z*z - 1f) < 0.001f)) return null;
+                    words[j] = source[i];
+                    words[j + 1] = source[i + 1];
+                    words[j + 2] = source[i + 2];
+                    words[j + 3] = Channel(x) | (Channel(y) << 16);
+                    words[j + 4] = Channel(z);
+                    words[j + 5] = source[i + 6];
+                }
+            }
+            var a = m.GetVertexAttributes();
+            a[1] = new UnityEngine.Rendering.VertexAttributeDescriptor(UnityEngine.Rendering.VertexAttribute.Normal, UnityEngine.Rendering.VertexAttributeFormat.SNorm16, 4);
+            var copy = new Mesh { name = m.name, indexFormat = m.indexFormat };
+            copy.SetVertexBufferParams(n, a);
+            copy.SetVertexBufferData(words, 0, 0, words.Length);
+            copy.SetTriangles(m.triangles, 0, false);
+            copy.bounds = m.bounds;
+            return copy;
+        }
+ var stats=new List<string>();
+ foreach(var f in Eligible(scene.GetRootGameObjects())){
+    var m=f.sharedMesh;
+    var copy=Pack(m);if(!copy)continue;
+    packed.Add(m,copy);orig.Add(f,m);
+    if(!copy.triangles.SequenceEqual(m.triangles)||copy.bounds!=m.bounds||copy.GetVertexBufferStride(0)!=24||copy.GetVertexAttributeOffset(UnityEngine.Rendering.VertexAttribute.Color)!=20)return "Verify "+m.name;
+    using(var before=Mesh.AcquireReadOnlyMeshData(m))
+    using(var after=Mesh.AcquireReadOnlyMeshData(copy)){
+      var src=before[0].GetVertexData<uint>(0);var dst=after[0].GetVertexData<uint>(0);
+      for(int i=0,j=0;i<src.Length;i+=7,j+=6){
+       if(src[i]!=dst[j]||src[i+1]!=dst[j+1]||src[i+2]!=dst[j+2]||src[i+6]!=dst[j+5])return "Attribute mismatch";
+      }
+    }
+    total+=m.vertexCount;bytes+=24*m.vertexCount;
+    stats.Add(string.Join("\t",AssetDatabase.GetAssetPath(m),m.name,m.vertexCount));
+    copy.UploadMeshData(true);
+ }
+ System.IO.File.WriteAllLines(outdir+"PortMeshes.tsv",stats);
+ string[] modes={"Variant","Authored"};
+ void mode(string k){
+  foreach(var t in orig)t.Key.sharedMesh=k=="Authored"?t.Value:packed[t.Value];
+ }
+ var errors=new List<string>();
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"PierTurn","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+
+ foreach(var a in views){
+  aim(a,shot);ready=false;set(host.transform.position,a[0]);
+  Color32[] snap(string k){
+   mode(k);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var key="Variant";
+  {
+    var y=snap(key);int peak=0,n12=0,n48=0;
+    for(int i=0;i<x.Length;i++){
+     var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+     if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+    }
+    errors.Add(string.Join("\t",a[0],key,peak,n12,n48,built,reverted));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"PortPixels.tsv",errors);
+ var lines=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelRailway>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).OrderBy(r=>r.name).ToArray();
+
+ views=views.Concat(new[]{new[]{"Pier","0","1.7","-2.5","0","1.7","21","80"},new[]{"Arrival","0","1.7","-7","0","1.7","21","80"}}).ToArray();
+ var paths=new[]{"Arrival","Start","Pier","Lark","WatchSea","Harp","Rail2_1","Rail0_9"};
+ for(int run=0;run<2;run++)foreach(var key in run==1?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);
+  var heading=host.transform.rotation;
+  var p=host.transform.position;var track=new List<Vector3>();
+  if(key.StartsWith("Rail")){
+   var ix=key.Split('_');
+   var line=lines[int.Parse(ix[0].Substring(4))];int segment=int.Parse(ix[1]);
+   int first=line.starts[segment];int end=line.starts[segment+1];int j=first+Mathf.RoundToInt((end-first)*.71f);
+   var rail=line.route;
+   if((rail[j]+Vector3.up*1.62f-p).magnitude>.025f)return "Route changed "+key;
+   float along=0;
+   for(int f=0;f<240;f++){
+    while(j+1<end&&along>Vector3.Distance(rail[j],rail[j+1])){along-=Vector3.Distance(rail[j],rail[j+1]);j++;}
+    track.Add(Vector3.MoveTowards(rail[j],rail[j+1],along)+Vector3.up*1.62f);along+=.21f;
+   }
+  }else{
+   var dir=Vector3.ProjectOnPlane(host.transform.forward,Vector3.up).normalized;
+   for(int f=0;f<240;f++)track.Add(p+dir*(.018f*f));
+  }
+
+  ready=false;set(p,key);
+  for(int part=0;part<6;part++){
+   var startFrame=part*40;var pos=track[startFrame];
+   int left=remaining,back=inbound;
+   var basis=distant.Select(r=>r.enabled).ToArray();int initial=cursor;var origin=lastSurvey;
+   int[] pattern=null;
+   foreach(string k in (1+run+part+Array.IndexOf(paths,key))%2==0?modes.AsEnumerable():modes.Reverse()){
+    mode(k);
+    for(int i=0;i<distant.Length;i++)if(distant[i].enabled!=basis[i]){
+     distant[i].enabled=basis[i];
+     for(int n=starts[i];n<starts[i+1];n++)details[n].enabled=!basis[i];
+    }
+    cursor=initial;lastSurvey=origin;remaining=left;inbound=back;ready=true;
+    host.transform.position=pos;host.transform.rotation=Quaternion.AngleAxis(((key=="Arrival"||key=="Pier")?30:16)*Mathf.Sin(.028f*startFrame),Vector3.up)*heading;
+    for(int f=0;f<8;f++)cam.Render();
+    sync();
+    var checks=new int[24];
+    for(int b=4*part;b<4*part+4;b++){
+   int work=0;double logic=0;
+   sw.Restart();
+   for(int f=b*10;f<b*10+10;f++){
+    var loc=track[f];host.transform.position=loc;host.transform.rotation=Quaternion.AngleAxis(((key=="Arrival"||key=="Pier")?30:16)*Mathf.Sin(.028f*f),Vector3.up)*heading;
+    double start=sw.Elapsed.TotalMilliseconds;
+    Survey(loc);
+    logic+=sw.Elapsed.TotalMilliseconds-start;
+    if(remaining>0)work++;
+    cam.Render();
+   }
+   double submit=sw.Elapsed.TotalMilliseconds;sync();sw.Stop();
+   checks[b]=work;results.Add(string.Join("\t",key,run,k,b,submit/10,sw.Elapsed.TotalMilliseconds/10,logic/10,work,Vector3.Distance(p,track[b*10+9])));
+  }
+
+   if(pattern==null)pattern=checks;else if(!checks.SequenceEqual(pattern))return "Work changed";
+   }
+   System.IO.File.WriteAllLines(outdir+"Port.tsv",results);
+  }
+ }
+}finally{
+ foreach(var t in orig)t.Key.sharedMesh=t.Value;
+ foreach(var m in packed.Values)UnityEngine.Object.DestroyImmediate(m);
+// SHIP_CLEANUP
+return new{scene.isDirty,total,bytes,filters=orig.Count,copies=packed.Count,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};
