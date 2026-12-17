@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+foreach(var path in new[]{"Assets/Nightjar/KeelLocal.cginc","Assets/Nightjar/KeelSurface.cginc"})AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+var summary=new List<string>();
+foreach(var file in new[]{"Works","Keelhouse","WalkingWood","Fleece","Littoral","LastMat","Keelhouse/Rain Comb/Rain","Keelhouse/Alluvium/WesternSalt","Keelhouse/Horizon/Causeways","Keelhouse/Swifts/Rivetwork"}){
+ var path="Assets/Nightjar/"+file+".shader";
+ var s=AssetDatabase.LoadAssetAtPath<Shader>(path);
+ var m=new Material(s){hideFlags=HideFlags.HideAndDontSave};
+ try{
+  ShaderUtil.CompilePass(m,0,true);
+  var ok=ShaderUtil.IsPassCompiled(m,0);
+  var msgs=ShaderUtil.GetShaderMessages(s);
+  summary.Add(s.name+" "+ok+" "+msgs.Length+" "+string.Join("/",msgs.Select(msg=>msg.message)));
+ }finally{UnityEngine.Object.DestroyImmediate(m);}
+}
+System.IO.File.WriteAllLines("Tools/Tenth/Output/PrismCompile.tsv",summary);
+return new{summary,scene.isDirty};

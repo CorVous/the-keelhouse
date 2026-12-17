@@ -4,6 +4,7 @@ from statistics import median
 root=Path('Tools/Tenth')
 import sys
 stem='Backtrack' if '--reverse' in sys.argv else 'Motion'
+if '--lantern' in sys.argv:stem='Lantern'+stem
 q=defaultdict(list)
 for l in (root/'Output'/(stem+'.tsv')).read_text().splitlines():
  name,b,submit,total,logic,work,travel=l.split()

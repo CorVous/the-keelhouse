@@ -1,0 +1,23 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning||EditorUserBuildSettings.activeBuildTarget!=BuildTarget.StandaloneWindows64)return "Busy or wrong target "+scene.path;
+var file="Library/NightjarReview/Departure-c1c2c427.txt";
+if(System.IO.File.Exists(file))return "Already requested";
+var kd=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+if(kd.details.Length!=13651||kd.distant.Length!=533||kd.distant.Any(r=>!r||r.enabled)||kd.details.Any(r=>!r||!r.enabled))return "Bad links";
+var hash=BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(System.IO.File.ReadAllBytes(scene.path))).Replace("-","");
+if(hash!="82DDFE6745ED42040CFDA3F14E58653C4CBBA39D0FDC6F1F597CC51E6134C9EA")return "Scene changed";
+var gravel="Assets/Nightjar/Keelhouse/Evenfall/Gravel.asset";
+var rocks=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.name=="Rain Moraine"||f.name=="Across - Rain Moraine").ToArray();
+if(rocks.Length!=2||rocks.Any(f=>AssetDatabase.GetAssetPath(f.sharedMesh)!=gravel)||rocks.First(f=>f.name=="Rain Moraine").GetComponent<MeshCollider>().sharedMesh!=rocks.First(f=>f.name=="Rain Moraine").sharedMesh)return "Check gravel";
+if(!VRCSdkControlPanel.TryGetBuilder<VRC.SDK3.Editor.IVRCSdkWorldBuilderApi>(out var sdk))return "Panel unavailable";
+Action<string> log=s=>System.IO.File.AppendAllText(file,DateTime.Now.ToString("s")+" "+s+"\n");
+log("Local export requested "+scene.path+" c1c2c427");
+EditorApplication.delayCall+=async ()=>{
+ try{
+ if(!scene.isLoaded||scene.isDirty||UnityEngine.SceneManagement.SceneManager.GetActiveScene()!=scene||BuildPipeline.isBuildingPlayer){log("Cancelled, scene changed");return;}
+ log("Dispatched");
+ var path=await sdk.Build();
+ log("Built "+new System.IO.FileInfo(path).Length+" bytes\n"+path);
+ }catch(Exception e){log("Failed "+e.ToString());}
+};
+return "Scheduled local build";
