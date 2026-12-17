@@ -1,0 +1,45 @@
+
+ var all=renderers.Concat(root.GetComponentsInChildren<MeshRenderer>(true)).Distinct().ToArray();
+ var tierMap=new Dictionary<Renderer,(LODGroup g,float near,float farLevel)>();
+ foreach(var g in gs.Concat(root.GetComponentsInChildren<LODGroup>(true))){
+  float threshold=float.MaxValue;
+  foreach(var l in g.GetLODs()){
+   foreach(var r in l.renderers)if(r)tierMap[r]=(g,threshold,l.screenRelativeTransitionHeight);
+   threshold=l.screenRelativeTransitionHeight;
+  }
+ }
+ var generated=root.GetComponentsInChildren<MeshRenderer>(true).ToHashSet();
+ var ranges=distant.ToHashSet();var controlled=details.ToHashSet();
+ var stock=new List<string>();var current=new List<string>();
+ for(int i=0;i<all.Length;i++){
+  var r=all[i];if(!r||!r.sharedMaterial)continue;
+  var mesh=r.GetComponent<MeshFilter>().sharedMesh;var mat=r.sharedMaterial;var b=r.bounds;
+  var ntri=r.isPartOfStaticBatch?0:(int)mesh.GetIndexCount(0)/3;
+  if(tierMap.TryGetValue(r,out var map)&&r.isPartOfStaticBatch){
+   var old=pairs.First(e=>e.Value==r).Key;ntri=(int)old.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3;
+  }
+  stock.Add(string.Join("\t",i,r.name,mesh.name,ntri,mesh.vertexCount,mat.name,mat.shader.name,b.center.x,b.center.y,b.center.z,b.size.x,b.size.y,b.size.z,generated.Contains(r),ranges.Contains(r)?"proxy":controlled.Contains(r)?"detail":"free",map.g?map.near:-1,map.farLevel,r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.sharedMaterials.Length,AssetDatabase.GetAssetPath(mesh),r.gameObject.layer,mat.renderQueue));
+ }
+ System.IO.File.WriteAllLines(outdir+"PierStock.tsv",stock);
+
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+
+ foreach(var key in new[]{"Right","Pier","Harp","ReverseHomes","WatchSea","LineReturn","LineGale","Rail0_9"}){
+  var v=views.Single(a=>a[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int h=-1;h<2;h++){
+   aim(v,shot);host.transform.rotation=Quaternion.AngleAxis(h*11,Vector3.up)*host.transform.rotation;
+   var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+   var seen=new List<int>();
+   for(int i=0;i<all.Length;i++){
+    var r=all[i];if(!r.enabled||r.forceRenderingOff||!r.gameObject.activeInHierarchy||!GeometryUtility.TestPlanesAABB(planes,r.bounds))continue;
+    if(tierMap.TryGetValue(r,out var map)){
+     var g=map.g;var sc=g.transform.lossyScale;float d=Vector3.Distance(host.transform.position,g.transform.TransformPoint(g.localReferencePoint));
+     float size=g.size*Mathf.Max(Mathf.Abs(sc.x),Mathf.Max(Mathf.Abs(sc.y),Mathf.Abs(sc.z)))*QualitySettings.lodBias/(2*d*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f));
+     if(size>=map.near||size<map.farLevel)continue;
+    }
+    seen.Add(i);
+   }
+   current.Add(string.Join("\t",key,h,string.Join(",",seen)));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"PierSeen.tsv",current);

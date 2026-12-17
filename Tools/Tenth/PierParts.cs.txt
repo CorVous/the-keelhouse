@@ -1,0 +1,32 @@
+
+ var all=renderers.Concat(root.GetComponentsInChildren<MeshRenderer>(true)).Distinct().ToArray();
+ var regions=new Dictionary<string,MeshRenderer[]>();
+ var sets=new Dictionary<string,string[]>{
+  ["Dock"]=new[]{"Lockwater daylight"},
+  ["Cloth"]=new[]{"The Exchange","Window light","Byssus"},
+  ["Wild"]=new[]{"Submerged banks","Drowned supports","Sedge and alder"},
+  ["Vehicles"]=new[]{"Car enamel","Rope walk"},
+  ["Housing"]=new[]{"Lining","Pale bank","Polished steps"},
+  ["Hull"]=new[]{"Chalk","Piers","Raised coast","Shell sands","Promenade","Caissons"},
+  ["Tools"]=new[]{"Foundry bronze 0","Watch","Tidal ivory","Wick rush"}
+ };
+ var proxies=distant.ToHashSet();
+ var v=new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"};
+ aim(v,shot);ready=false;set(host.transform.position,v[0]);
+ var liveSet=all.Where(r=>r.enabled&&!r.forceRenderingOff&&r.sharedMaterial).ToArray();
+ regions["Control"]=new MeshRenderer[0];
+ regions["Proxy"]=liveSet.Where(r=>proxies.Contains(r)).ToArray();
+ foreach(var e in sets)regions[e.Key]=liveSet.Where(r=>!proxies.Contains(r)&&e.Value.Contains(r.sharedMaterial.name)).ToArray();
+ var eye=host.transform.position;
+ regions["Hemisphere"]=liveSet.Where(r=>r.bounds.SqrDistance(eye)>900*900).ToArray();
+ regions["Medium"]=liveSet.Where(r=>r.bounds.SqrDistance(eye)<=900*900&&r.bounds.SqrDistance(eye)>120*120).ToArray();
+ regions["Neighbour"]=liveSet.Where(r=>r.bounds.SqrDistance(eye)<=120*120).ToArray();
+ for(int run=-1;run<8;run++){
+  foreach(var e in regions.OrderBy(a=>rng.Next())){
+   try{
+    foreach(var r in e.Value)r.forceRenderingOff=true;
+    bench("Pier",e.Key,run,10);
+   }finally{foreach(var r in e.Value)r.forceRenderingOff=false;}
+  }
+  System.IO.File.WriteAllLines(outdir+"PierCost.tsv",results);
+ }

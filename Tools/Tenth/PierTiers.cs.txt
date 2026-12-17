@@ -1,0 +1,58 @@
+ var checkSets=new[]{"The Exchange","Lockwater daylight","Sedge and alder","Submerged banks","Drowned supports","Window light","Pale bank","Polished steps","Lining","Byssus","Foundry bronze 0","Watch","Tidal ivory","Rope walk","Chalk"};
+ var matched=new List<string>();var partSets=new Dictionary<LODGroup,string>();var tagGroups=new List<LODGroup>();
+ var linked=entries.ToDictionary(e=>e.next.Last().renderers[0],e=>e.g);
+ foreach(var g in gs){
+  var a=g.GetLODs();
+  if(a.Last().screenRelativeTransitionHeight!=0f||g.fadeMode!=LODFadeMode.None||a.Any(l=>l.renderers.Length==0||l.renderers.Any(x=>!x||!x.sharedMaterial||x.sharedMaterials.Length!=1||x.sharedMaterial.renderQueue!=2000)))continue;
+  var m=a[0].renderers[0].sharedMaterial;
+  if(!checkSets.Contains(m.name)||g.GetComponentsInParent<MonoBehaviour>(true).Length!=0||g.GetComponentInParent<Animator>()||g.GetComponentInParent<Animation>())continue;
+  var center=g.transform.TransformPoint(g.localReferencePoint);
+  if(center.sqrMagnitude>850*850)continue;
+  float rad=0;var sc=g.transform.lossyScale;
+  float span=g.size*Mathf.Max(Mathf.Abs(sc.x),Mathf.Max(Mathf.Abs(sc.y),Mathf.Abs(sc.z)));
+  foreach(var r in a[0].renderers)rad=Mathf.Max(rad,(r.bounds.center-center).magnitude+r.bounds.extents.magnitude);
+  float min=span*.66f/1.6782f/a[0].screenRelativeTransitionHeight;
+  if(min-rad<32f)continue;
+  int cost(LOD step)=>step.renderers.Sum(x=>(int)x.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3);
+  int orig=cost(a[0]);if(orig<1400)continue;
+  string tag=m.name=="The Exchange"?"Exchange":m.name=="Lockwater daylight"||m.name=="Foundry bronze 0"?"Works":m.name=="Submerged banks"||m.name=="Drowned supports"||m.name=="Sedge and alder"?"Below":"Other";
+  tagGroups.Add(g);partSets[g]=tag;sizes.Add(g,g.size);
+  if(pairs.TryGetValue(a.Last().renderers[0] as MeshRenderer,out var alt)){
+   var related=linked[alt];partSets[related]=tag;sizes.Add(related,related.size);
+  }
+  matched.Add(string.Join("\t",g.name,m.name,tag,orig,cost(a[1]),rad,min,center.x,center.y,center.z,span,a[0].screenRelativeTransitionHeight,GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId));
+ }
+ System.IO.File.WriteAllLines(outdir+"TiersList.tsv",matched);
+ void changeTiers(string key){
+  foreach(var pair in sizes)pair.Key.size=(key=="Variant"||key==partSets[pair.Key])?pair.Value*.66f:pair.Value;
+ }
+
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ var paths=new[]{"Right","ReverseHomes","Pier","Start","Arc"};
+ for(int run=0;run<2;run++)foreach(var key in run==0?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int i=-1;i<6;i++)foreach(var k in ((i+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+   changeTiers(k);
+   if(i<0){for(int j=0;j<5;j++)cam.Render();sync();continue;}
+   bench(key,k,6*run+i,12);
+  }
+  System.IO.File.WriteAllLines(outdir+"Tiers.tsv",results);
+ }
+ foreach(var a in views){
+  aim(a,shot);ready=false;set(host.transform.position,a[0]);
+  Color32[] snap(string k){
+   changeTiers(k);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var key="Variant";
+  {
+    var y=snap(key);int peak=0,n12=0,n48=0;
+    for(int i=0;i<x.Length;i++){
+     var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+     if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+    }
+    errors.Add(string.Join("\t",a[0],key,peak,n12,n48,built,reverted));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"TiersPixels.tsv",errors);
