@@ -1,0 +1,32 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Trusses/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var gate=roots.Single(t=>t.name=="The high and low gates");
+var groups=gate.GetComponentsInChildren<LODGroup>().Where(g=>g.name.StartsWith("Wash ")&&g.name.EndsWith(" wood")&&g.GetLODs().Length==3).OrderBy(g=>g.name,StringComparer.Ordinal).ToArray();
+if(gate.transform.localToWorldMatrix!=Matrix4x4.identity||PrefabUtility.IsPartOfAnyPrefab(gate)||groups.Length!=30)return "groups "+groups.Length;
+var path=outdir+"Before.unity";if(!System.IO.File.Exists(path))System.IO.File.Copy(scene.path,path);
+var lines=new List<string>();
+for(int i=0;i<groups.Length;i++){
+ var g=groups[i];var levels=g.GetLODs();var deck=gate.transform.Find(g.name.Substring(0,g.name.Length-4)+"walkway");
+ if(!deck||g.GetComponentsInChildren<Collider>(true).Length!=0||!g.enabled||g.transform.parent!=gate.transform||g.fadeMode!=LODFadeMode.None||levels[2].screenRelativeTransitionHeight!=0)return "structure "+g.name;
+ for(int j=-1;j<3;j++){
+  var r=j<0?deck.GetComponent<MeshRenderer>():levels[j].renderers.Single() as MeshRenderer;
+  if(!r||!r.enabled||r.forceRenderingOff||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.HasPropertyBlock()||r.sharedMaterials.Length!=1||r.lightmapIndex>=0||r.additionalVertexStreams)return "renderer "+g.name+" "+j;
+  var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;var v=m.vertices;var t=m.triangles;var no=m.normals;var co=m.colors32;var uv=new List<Vector4>();m.GetUVs(3,uv);
+  if(!m.isReadable||m.subMeshCount!=1||uv.Count!=v.Length||no.Length!=v.Length||co.Length!=v.Length)return "attributes "+g.name+" "+j;
+  string key=i+"_"+j;var attrs=string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+":"+a.dimension+":"+a.format));
+  ulong Id(UnityEngine.Object o)=>GlobalObjectId.GetGlobalObjectIdSlow(o).targetObjectId;
+  lines.Add(string.Join("\t",key,g.name,Id(g),Id(r),Id(f),m.name,AssetDatabase.GetAssetPath(m),v.Length,t.Length/3,attrs,g.size,j<0?-1:levels[j].screenRelativeTransitionHeight,g.localReferencePoint.ToString("F5"),r.sharedMaterial.name,Id(g.transform),Id(gate.transform),r.name));
+  using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+   w.Write(v.Length);w.Write(t.Length);
+   for(int l=0;l<v.Length;l++){var p=v[l];var n=no[l];var c=co[l];var u=uv[l];
+    w.Write(p.x);w.Write(p.y);w.Write(p.z);w.Write(n.x);w.Write(n.y);w.Write(n.z);w.Write(c.r);w.Write(c.g);w.Write(c.b);w.Write(c.a);w.Write(u.x);w.Write(u.y);w.Write(u.z);w.Write(u.w);}
+   foreach(int idx in t)w.Write(idx);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Input.tsv",lines);
+return new{lines.Count,scene.isDirty};

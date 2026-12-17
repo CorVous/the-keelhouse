@@ -1,0 +1,79 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Trusses/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var gate=roots.Single(t=>t.name=="The high and low gates");
+var groups=gate.GetComponentsInChildren<LODGroup>().Where(g=>g.name.StartsWith("Wash ")&&g.name.EndsWith(" wood")&&g.GetLODs().Length==3).OrderBy(g=>g.name,StringComparer.Ordinal).ToArray();
+if(gate.transform.localToWorldMatrix!=Matrix4x4.identity||PrefabUtility.IsPartOfAnyPrefab(gate)||groups.Length!=30)return "groups "+groups.Length;
+
+var phase="@phase@";var output=outdir+phase+"/";System.IO.Directory.CreateDirectory(output);
+var choices=System.IO.File.ReadAllLines("Tools/Trusses/Choices.tsv").Select(l=>l.Split('\t')).ToDictionary(a=>int.Parse(a[0]));
+var spans=new[]{54,80}.SelectMany(n=>System.IO.File.ReadAllLines(outdir+"Run"+n+".tsv").Select(t=>t.Split('\t')).Where(p=>choices.ContainsKey(int.Parse(p[0]))&&int.Parse(choices[int.Parse(p[0])][1])==n)).OrderBy(p=>int.Parse(p[0])).ThenBy(p=>int.Parse(p[1])).ToList();
+var input=System.IO.File.ReadAllLines(outdir+"Input.tsv").Select(l=>l.Split('\t')).ToDictionary(a=>a[0]);
+var rows=new List<string>();var source=new List<MeshRenderer>();var stored=new Dictionary<int,MeshRenderer[]>();var held=new List<Mesh>();
+var chunks=new List<(int road,int part,Mesh[] mesh,Vector3 centre,float span,float cut,float low)>();
+var srcData=new Dictionary<int,(Vector3[] v,Vector3[] n,Color32[] c,List<Vector4> u,int[] t)>();
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Trusses.asset";
+bool check=phase=="Saved";
+ulong Id(UnityEngine.Object o)=>GlobalObjectId.GetGlobalObjectIdSlow(o).targetObjectId;
+Action<LODGroup,MeshRenderer[],int,float> setup=(g,rs,idx,bias)=>{
+ var x=chunks[idx];
+ g.SetLODs(new[]{new LOD(x.cut*bias,new Renderer[]{rs[0]}),new LOD(x.low*bias,new Renderer[]{rs[1]}),new LOD(0,new Renderer[]{rs[2]})});
+ g.size=x.span;g.localReferencePoint=x.centre;
+};
+try{
+foreach(int i in choices.Keys.OrderBy(k=>k)){
+ var start=groups[i];var levels=start.GetLODs();var rs=new MeshRenderer[3];stored.Add(i,rs);
+ if(levels.Length!=3||!start.enabled||start.fadeMode!=LODFadeMode.None||start.GetComponentsInChildren<Collider>(true).Length!=0)return "Layout "+i;
+ for(int j=0;j<3;j++){
+  var r=rs[j]=(MeshRenderer)levels[j].renderers.Single();source.Add(r);
+  var f=r.GetComponent<MeshFilter>();var record=input[i+"_"+j];
+  if(Id(r).ToString()!=record[3]||Id(f).ToString()!=record[4]||Id(start).ToString()!=record[2]||r.HasPropertyBlock()||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.sharedMaterial.name!=record[13]||!r.enabled||r.forceRenderingOff||r.additionalVertexStreams||r.lightmapIndex>=0)return "Changed "+i+" "+j;
+  if(check)continue;
+  var m=f.sharedMesh;var u=new List<Vector4>();m.GetUVs(3,u);var v=m.vertices;var t=m.triangles;var n=m.normals;var c=m.colors32;
+  if(m.name!=record[5]||AssetDatabase.GetAssetPath(m)!=record[6]||u.Count!=v.Length||v.Length!=int.Parse(record[7])||t.Length!=3*int.Parse(record[8])||m.GetVertexBufferStride(0)!=44)return "Mesh "+i+" "+j;
+  using(var raw=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+i+"_"+j+".bin"))){
+   if(v.Length!=raw.ReadInt32()||t.Length!=raw.ReadInt32())return "Count";
+   for(int b=0;b<v.Length;b++){
+    if(!new Vector3(raw.ReadSingle(),raw.ReadSingle(),raw.ReadSingle()).Equals(v[b])||!new Vector3(raw.ReadSingle(),raw.ReadSingle(),raw.ReadSingle()).Equals(n[b])||!new Color32(raw.ReadByte(),raw.ReadByte(),raw.ReadByte(),raw.ReadByte()).Equals(c[b])||!new Vector4(raw.ReadSingle(),raw.ReadSingle(),raw.ReadSingle(),raw.ReadSingle()).Equals(u[b]))return "Attribute "+i;
+   }
+   foreach(int id in t)if(raw.ReadInt32()!=id)return "Triangle "+i;
+  }
+  srcData.Add(3*i+j,(v,n,c,u,t));
+ }
+}
+foreach(var w in spans){
+ int i=int.Parse(w[0]),k=int.Parse(w[1]);var mesh=new Mesh[3];
+ var centre=new Vector3(float.Parse(w[8]),float.Parse(w[9]),float.Parse(w[10]));var radius=float.Parse(w[11]);var span=radius*2;
+ var tan=2*Mathf.Tan(55*Mathf.Deg2Rad);
+ var cut=Mathf.Min(.81f,span/(tan*(radius+float.Parse(choices[i][2]))));
+ var low=span/(tan*(radius+float.Parse(choices[i][3])));
+ for(int j=0;j<3;j++){
+  string label=chunks.Count==0&&j==0?"Trusses":"Span "+i+" "+k+" "+j;
+  if(!check){
+   var x=srcData[i*3+j];var z=new Dictionary<(Vector3,Vector3,Color32,Vector4),int>();
+   var v=new List<Vector3>();var n=new List<Vector3>();var c=new List<Color32>();var u=new List<Vector4>();var ids=new List<int>();
+   for(int a=int.Parse(w[2+j])*3;a<int.Parse(w[5+j])*3;a++){
+    int b=x.t[a];
+    var corner=(x.v[b],x.n[b],x.c[b],x.u[b]);
+    if(!z.TryGetValue(corner,out int p)){
+     p=v.Count;z[corner]=p;v.Add(x.v[b]);n.Add(x.n[b]);c.Add(x.c[b]);u.Add(x.u[b]);
+    }
+    ids.Add(p);
+   }
+   var m=mesh[j]=new Mesh{name=label};held.Add(m);if(v.Count>65534)return "Overflow "+label;
+   m.SetVertices(v);m.SetNormals(n);m.SetColors(c);m.SetUVs(3,u);m.SetTriangles(ids,0);
+   if(v.Any(p=>Vector3.Distance(p,centre)>radius+.002f))return "Outside "+label;
+  }
+  rows.Add(string.Join("\t",i,k,j,label,centre.ToString("F5"),span,cut,low,w[2+j],w[5+j]));
+ }
+ chunks.Add((i,k,mesh,centre,span,cut,low));
+}
+System.IO.File.WriteAllLines(output+"Parts.tsv",rows);
+{
+// ACTION
+}
+return new{chunks.Count,scene.isDirty,roads=stored.Count};
+}finally{foreach(var m in held)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);}

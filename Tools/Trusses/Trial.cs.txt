@@ -1,0 +1,95 @@
+var made=new List<GameObject>();var replacements=new List<MeshRenderer>();
+var views=System.IO.File.ReadAllLines("Tools/Trusses/Views.tsv").Select(r=>r.Split('\t')).ToArray();
+var active=new List<LODGroup>();
+var previous=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var ids=RenderTexture.GetTemporary(256,256,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+var pic=new Texture2D(1280,720,TextureFormat.RGB24,false);var stamp=new Texture2D(256,256,TextureFormat.RGBA32,false,true);
+var shader=Shader.Find("Hidden/Nightjar/Horizon recorder");
+Func<string,GameObject> make=name=>{var go=EditorUtility.CreateGameObjectWithHideFlags(name,HideFlags.HideAndDontSave);made.Add(go);return go;};
+var host=make("Crossing study");var camera=host.AddComponent<Camera>();
+camera.enabled=false;camera.nearClipPlane=.055f;camera.farClipPlane=18000;
+var all=new List<MeshRenderer>(source);
+try{
+ if(!shader||!shader.isSupported||QualitySettings.lodBias!=2)return "Recorder or quality";
+
+ bool wide=phase=="Wide";
+ if(wide){
+  all.Clear();
+  foreach(int i in choices.Keys.OrderBy(k=>k)){
+   var original=groups[i];var copy=make("Reference").AddComponent<LODGroup>();var levels=original.GetLODs();
+   for(int j=0;j<3;j++){
+    var r=stored[i][j];r.forceRenderingOff=true;
+    var o=make("Timber");o.transform.SetParent(copy.transform,false);o.layer=r.gameObject.layer;
+    o.AddComponent<MeshFilter>().sharedMesh=r.GetComponent<MeshFilter>().sharedMesh;
+    var proxy=o.AddComponent<MeshRenderer>();EditorUtility.CopySerialized(r,proxy);proxy.forceRenderingOff=false;all.Add(proxy);
+    levels[j]=new LOD(levels[j].screenRelativeTransitionHeight*2,new Renderer[]{proxy});
+   }
+   copy.SetLODs(levels);copy.localReferencePoint=original.localReferencePoint;copy.size=original.size;
+  }
+ }
+ int baseCount=all.Count;
+ foreach(var job in chunks){
+  var g=make("Crossing").AddComponent<LODGroup>();var rs=new MeshRenderer[3];
+  for(int j=0;j<3;j++){
+   var src=stored[job.road][j];var o=make("Timber");o.transform.SetParent(g.transform,false);o.layer=src.gameObject.layer;
+   o.AddComponent<MeshFilter>().sharedMesh=job.mesh[j];
+   var r=rs[j]=o.AddComponent<MeshRenderer>();EditorUtility.CopySerialized(src,r);r.forceRenderingOff=false;all.Add(r);
+  }
+  setup(g,rs,active.Count,wide?2f:1f);active.Add(g);
+ }
+ Action<float> set=cut=>{for(int i=0;i<all.Count;i++)all[i].forceRenderingOff=(i<baseCount)!=(cut<0);};
+ Action<string[],bool> aim=(a,record)=>{
+  Func<int,Vector3> v=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  camera.clearFlags=record?CameraClearFlags.SolidColor:CameraClearFlags.Skybox;camera.backgroundColor=Color.black;
+  camera.targetTexture=record?ids:rt;camera.aspect=16f/9;camera.fieldOfView=wide?110f:float.Parse(a[7]);camera.allowHDR=!record;camera.allowMSAA=!record;
+  camera.depthTextureMode=record?DepthTextureMode.None:DepthTextureMode.Depth;
+  host.transform.position=v(1);host.transform.LookAt(v(4));
+ };
+ Action render=()=>{camera.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,1280,720),0,0,false);};
+ var stats=new List<string>();var deltas=new List<string>();
+ var times=new List<string>();var clock=new System.Diagnostics.Stopwatch();
+ var names=new[]{"Before","After"};var cuts=new[]{-1f,1f};
+ foreach(var name in names)System.IO.Directory.CreateDirectory(output+name);
+ foreach(var a in views){
+  aim(a,false);Color32[] before=null;
+  for(int k=0;k<names.Length;k++){
+   set(cuts[k]);render();pic.Apply();
+   System.IO.File.WriteAllBytes(output+names[k]+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+   var pixels=pic.GetPixels32();
+   if(k==0){before=pixels;continue;}
+   int n=0,big=0,max=0;long sum=0;
+   for(int q=0;q<pixels.Length;q++){
+    Color32 p=pixels[q],b=before[q];
+    int d=Math.Max(Math.Abs(p.r-b.r),Math.Max(Math.Abs(p.g-b.g),Math.Abs(p.b-b.b)));
+    if(d>12)n++;if(d>48)big++;max=Math.Max(max,d);sum+=d;
+   }
+   deltas.Add(string.Join("\t",a[0],names[k],n,big,max,(double)sum/pixels.Length));
+  }
+ }
+ var block=new MaterialPropertyBlock();
+ for(int i=0;i<all.Count;i++){block.SetFloat("_SurveyIndex",i+1);all[i].SetPropertyBlock(block);}
+ foreach(var a in views){
+  aim(a,true);
+  for(int k=0;k<names.Length;k++){
+   set(cuts[k]);camera.RenderWithShader(shader,"");RenderTexture.active=ids;
+   stamp.ReadPixels(new Rect(0,0,256,256),0,0,false);
+   var pix=stamp.GetPixels32();long tris=0;int detail=0,far=0;
+   var seen=new HashSet<int>();
+   for(int p=0;p<pix.Length;p++)if(pix[p].r>200){
+    int id=(p>=32768?(p^(255<<8)):p)-1;
+    if(id<0||id>=all.Count||(id<baseCount)!=(k==0)||!seen.Add(id/3))return "Unexpected selection "+a[0]+" "+k+" "+id;
+    if(id%3==0)detail++;else if(id%3==2)far++;
+    tris+=all[id].GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3;
+   }
+   stats.Add(string.Join("\t",a[0],names[k],detail,seen.Count-detail-far,far,tris,string.Join(",",seen.OrderBy(h=>h))));
+  }
+ }
+ foreach(var data in new[]{("Stats",stats),("Pixels",deltas),("Times",times)})System.IO.File.WriteAllLines(output+data.Item1+".tsv",data.Item2);
+
+}finally{
+ foreach(var r in source){r.forceRenderingOff=false;r.SetPropertyBlock(null);}
+ camera.targetTexture=null;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(ids);RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(stamp);
+ foreach(var obj in made)if(obj)UnityEngine.Object.DestroyImmediate(obj);
+}

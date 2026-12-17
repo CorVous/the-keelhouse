@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The salt walks</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;margin:auto;background:#102c32;color:#fff4da}main{margin:auto;width:min(1120px,94vw);padding:26px 0}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{color:#9ddac8;letter-spacing:.15em;border-bottom:1px solid #679797;padding-bottom:12px;font-size:13px}h1,h2{font:400 clamp(32px,6vw,60px) Georgia;margin:.38em 0 .22em}h2{font-size:24px}button,select{color:#fff0d1;background:#1c454b;border:1px solid #58868b;padding:7px 13px;border-radius:5px;cursor:pointer;font:inherit}button:hover,button[aria-pressed=true]{color:#112f30;background:#ffc06f}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 20px}article{background:#183b40;border-top:3px solid #e8a959;padding:4px 16px 12px}article p{margin:.5em 0;color:#deeee7}figure{position:relative;margin:14px 0 4px}img{display:block;width:100%;height:auto;border-radius:5px}#after,#marker{position:absolute;top:0;left:0}#marker{background:#f3c27b;width:2px;height:100%}input{width:100%;accent-color:#ffa352}footer{border-top:1px solid #679797;margin:18px 0;padding:12px 0;font-size:14px;color:#b9d4d3}a{color:#ffca82}small{color:#aff3de}p{max-width:88ch}@media(max-width:680px){section{grid-template-columns:1fr}select{max-width:74vw}button{padding:6px}article{font-size:15px}article h2{font-size:21px}}
+</style>
+<main><header><span>KEELHOUSE &nbsp; / &nbsp; HIGH AND LOW GATES</span><span>16 DEC 2026</span></header>
+<h1>The salt walks</h1>
+<section>
+<article><h2>From Salt Harp</h2><p>Follow the pair of ropes toward the glass roof. At the edge of the salt pans, the timber paths fork around the red sails.</p></article>
+<article><h2>At the crossing</h2><p>Each stretch of boards now sharpens as you approach. The posts, rope ends and grain are taken from the original walks.</p></article>
+<article><h2>Over the pans</h2><p>The biggest changes show up in the high views. Drag the slider across the boards to check the join between two stretches.</p></article>
+</section>
+<nav><button id="prev" aria-label="Previous view">←</button><select id="pick" aria-label="Camera"></select><button id="next" aria-label="Next view">→</button><small id="counter"></small><span><button id="old">Before</button> <button id="now">After</button></span></nav>
+<figure><img id="before" alt="Original surface" width="1280" height="720"><img id="after" alt="Updated surface" width="1280" height="720"><div id="marker"></div></figure>
+<input id="slider" type="range" min="0" max="100" value="100" aria-label="Reveal updated view">
+<p id="caption" aria-live="polite"></p><nav id="jumps"></nav>
+<footer>Unity editor study · <a href="Cameras.tsv">115 views</a> · <a href="Pixels.tsv">96 paired image checks</a> · <a href="Timings.tsv">Editor timings</a> · <a href="Notes.txt">Methods and limitations</a></footer>
+</main><script>
+const views=@rows@, el=id=>document.getElementById(id);
+let idx=0;
+function reveal(value){
+ el('after').style.clipPath='inset(0 '+(100-value)+'% 0 0)';
+ el('slider').value=value;
+ el('old').setAttribute('aria-pressed',value===0);
+ el('now').setAttribute('aria-pressed',value===100);
+ el('marker').style.left=value+'%';
+}
+function go(i){
+ idx=(i+views.length)%views.length;
+ const [key,title,note]=views[idx];
+ el('pick').selectedIndex=idx;el('counter').textContent=(idx+1)+' / '+views.length;
+ el('before').src='Before/'+key+'.jpg';el('after').src='After/'+key+'.jpg';
+ el('caption').textContent=note;
+}
+views.forEach(([key,title],i)=>el('pick').add(new Option(title,i)));
+for(const [label,n] of [['Salt Harp',0],['Planks',2],['Slips',5],['Overhead',8],['Wide views',10]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>go(n);el('jumps').appendChild(b);
+}
+el('slider').oninput=()=>reveal(+el('slider').value);
+el('old').onclick=()=>reveal(0);el('now').onclick=()=>reveal(100);
+el('pick').onchange=()=>go(el('pick').selectedIndex);
+el('prev').onclick=()=>go(idx-1);el('next').onclick=()=>go(idx+1);
+document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft')go(idx-1);if(e.key==='ArrowRight')go(idx+1)};
+go(0);reveal(100);
+</script></html>

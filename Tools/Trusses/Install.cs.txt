@@ -1,0 +1,93 @@
+if(chunks.Count!=35||stored.Count!=11)return "Choices";
+foreach(string test in new[]{"Standard","Wide"}){
+ if(!System.IO.File.ReadAllLines(outdir+test+"/Parts.tsv").SequenceEqual(rows))return "Change in sections";
+ if(!System.IO.File.ReadAllLines(outdir+test+"/Stats.tsv").SequenceEqual(System.IO.File.ReadAllLines(outdir+test+"-Unpacked.tsv")))return "Change in selection";
+ var pixels=System.IO.File.ReadAllLines(outdir+test+"/Pixels.tsv");
+ if(pixels.Length!=48||pixels.Any(s=>int.Parse(s.Split('\t')[2])>4400))return "Preview";
+}
+if(!check){
+ if(phase!="Save"||!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path)))return "Scene change";
+ if(!System.IO.File.Exists(asset)){
+  AssetDatabase.StartAssetEditing();
+  try{
+   AssetDatabase.CreateAsset(held[0],asset);
+   foreach(var m in held.Skip(1))AssetDatabase.AddObjectToAsset(m,asset);
+   foreach(var m in held)EditorUtility.SetDirty(m);
+   AssetDatabase.SaveAssetIfDirty(held[0]);
+  }finally{AssetDatabase.StopAssetEditing();}
+ }
+}
+var imports=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToDictionary(m=>m.name);
+if(imports.Count!=rows.Count||scene.isDirty)return "Asset count or scene changed";
+for(int u=0;u<chunks.Count;u++)for(int j=0;j<3;j++){
+ var m=imports[rows[3*u+j].Split('\t')[3]];
+ if(!check){
+  var src=chunks[u].mesh[j];var uu=new List<Vector4>();var vv=new List<Vector4>();src.GetUVs(3,uu);m.GetUVs(3,vv);
+  if(!uu.SequenceEqual(vv)||!m.vertices.SequenceEqual(src.vertices)||!m.normals.SequenceEqual(src.normals)||!m.colors32.SequenceEqual(src.colors32)||!m.triangles.SequenceEqual(src.triangles)||m.bounds!=src.bounds)return "Import mismatch "+m.name;
+ }
+ chunks[u].mesh[j]=m;
+}
+// Reconstruct each original triangle stream from its saved sections, in order.
+// The source's positions, normals, pigment and board mapping must match at every corner.
+var results=new List<string>();
+foreach(int i in choices.Keys.OrderBy(k=>k))for(int j=0;j<3;j++){
+ var path=outdir+i+"_"+j+".bin";
+ byte[] original=System.IO.File.ReadAllBytes(path);int count=BitConverter.ToInt32(original,0);int num=BitConverter.ToInt32(original,4);
+ int cursor=0,verts=0;
+ foreach(var part in chunks.Where(o=>o.road==i)){
+  var m=part.mesh[j];var nv=m.vertices;var normals=m.normals;var c=m.colors32;var uv=new List<Vector4>();m.GetUVs(3,uv);
+  if(nv.Length!=uv.Count||m.GetVertexBufferStride(0)!=44||m.indexFormat!=UnityEngine.Rendering.IndexFormat.UInt16)return "Format "+m.name;
+  verts+=m.vertexCount;
+  var ids=m.triangles;
+  foreach(int b in ids){
+   int off=8+44*BitConverter.ToInt32(original,8+44*count+4*cursor++);
+   float F(int k)=>BitConverter.ToSingle(original,off+k);
+   if(!nv[b].Equals(new Vector3(F(0),F(4),F(8)))||!normals[b].Equals(new Vector3(F(12),F(16),F(20)))||
+      !c[b].Equals(new Color32(original[off+24],original[off+25],original[off+26],original[off+27]))||
+      !uv[b].Equals(new Vector4(F(28),F(32),F(36),F(40))))return "Mismatched corner "+m.name+" "+cursor;
+  }
+ }
+ if(cursor!=num)return "Index count "+i+" "+j;
+ results.Add(string.Join("\t",i,j,count,verts,cursor/3));
+}
+System.IO.File.WriteAllLines(output+"Attributes.tsv",results);
+int undo=-1;
+if(!check){Undo.IncrementCurrentGroup();undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Local detail along the tide gates");}
+var mapped=new List<string>();
+try{
+ for(int u=0;u<chunks.Count;u++){
+  var x=chunks[u];var title="Truss span "+x.road+" "+x.part;
+  var group=x.part==0?groups[x.road]:check?gate.transform.Find(title).GetComponent<LODGroup>():null;
+  var rs=new MeshRenderer[3];
+  if(!check){
+   if(x.part==0){
+    Undo.RegisterCompleteObjectUndo(group,title);
+    rs=stored[x.road];
+    foreach(var r in rs)Undo.RegisterCompleteObjectUndo(r.GetComponent<MeshFilter>(),title);
+   }else{
+    var host=new GameObject(title);host.transform.SetParent(gate.transform,false);
+    Undo.RegisterCreatedObjectUndo(host,title);group=host.AddComponent<LODGroup>();
+    for(int j=0;j<3;j++){
+     var go=j==0?host:new GameObject(j==1?"Intermediate timber":"Distant timber");
+     if(j>0)go.transform.SetParent(host.transform,false);
+     var src=stored[x.road][j];go.layer=src.gameObject.layer;
+     go.AddComponent<MeshFilter>();rs[j]=go.AddComponent<MeshRenderer>();EditorUtility.CopySerialized(src,rs[j]);
+    }
+   }
+   for(int j=0;j<3;j++){var f=rs[j].GetComponent<MeshFilter>();f.sharedMesh=x.mesh[j];EditorUtility.SetDirty(f);}
+   setup(group,rs,u,1f);EditorUtility.SetDirty(group);
+  }
+  var levels=group.GetLODs();
+  if(!group.enabled||levels.Length!=3||Math.Abs(group.size-x.span)>.003f||Vector3.Distance(group.localReferencePoint,x.centre)>.003f||group.GetComponentsInChildren<Collider>(true).Length!=0||group.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Group "+title);
+  for(int j=0;j<3;j++){
+   var r=(MeshRenderer)levels[j].renderers.Single();var src=stored[x.road][j];
+   if(!r.enabled||!r.gameObject.activeInHierarchy||r.forceRenderingOff||r.GetComponent<MeshFilter>().sharedMesh!=x.mesh[j]||r.sharedMaterial!=src.sharedMaterial||r.gameObject.layer!=src.gameObject.layer||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.shadowCastingMode!=src.shadowCastingMode||r.receiveShadows!=src.receiveShadows||Mathf.Abs(levels[j].screenRelativeTransitionHeight-(j==0?x.cut:j==1?x.low:0))>.000001f)throw new Exception("Renderer "+title+" "+j);
+   if(check)mapped.Add(string.Join("\t",x.road,x.part,j,Id(group),Id(r),Id(r.GetComponent<MeshFilter>()),x.mesh[j].name));
+  }
+ }
+ if(!check){
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(undo);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+ }else System.IO.File.WriteAllLines(output+"Mapped.tsv",mapped);
+}catch{if(!check)Undo.RevertAllDownToGroup(undo);throw;}

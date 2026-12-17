@@ -1,0 +1,56 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Trusses/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+
+var gate=roots.Single(t=>t.name=="The high and low gates");
+var groups=gate.GetComponentsInChildren<LODGroup>().Where(g=>g.name.StartsWith("Wash ")&&g.name.EndsWith(" wood")&&g.GetLODs().Length==3).OrderBy(g=>g.name,StringComparer.Ordinal).ToArray();
+if(gate.transform.localToWorldMatrix!=Matrix4x4.identity||PrefabUtility.IsPartOfAnyPrefab(gate)||groups.Length!=30)return "groups "+groups.Length;
+
+var phase="Timing";var output=outdir+phase+"/";System.IO.Directory.CreateDirectory(output);
+var choices=System.IO.File.ReadAllLines("Tools/Trusses/Choices.tsv").Select(l=>l.Split('\t')).ToDictionary(a=>int.Parse(a[0]));
+
+var map=System.IO.File.ReadAllLines(outdir+"Saved/Mapped.tsv").Select(r=>r.Split('\t')).ToArray();
+var input=System.IO.File.ReadAllLines(outdir+"Input.tsv").Select(l=>l.Split('\t')).ToDictionary(a=>a[0]);
+var ids=new HashSet<string>(map.Select(r=>r[4]));
+var current=gate.GetComponentsInChildren<MeshRenderer>().Where(r=>ids.Contains(GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId.ToString())).ToArray();
+if(current.Length!=105||current.Any(r=>r.forceRenderingOff||!r.enabled))return "Changed";
+var old=new List<MeshRenderer>();var temp=new List<GameObject>();
+GameObject make(string title){var o=EditorUtility.CreateGameObjectWithHideFlags(title,HideFlags.HideAndDontSave);temp.Add(o);return o;}
+var prev=RenderTexture.active;var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);var one=new Texture2D(1,1,TextureFormat.RGB24,false);
+var cam=make("Walk comparison").AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.targetTexture=rt;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;cam.aspect=16f/9;
+var rows=new List<string>();
+try{
+ foreach(int i in choices.Keys){
+  var src=groups[i].GetLODs();
+  var g=make("Original").AddComponent<LODGroup>();var levels=new LOD[3];
+  for(int j=0;j<3;j++){
+   var record=input[i+"_"+j];var ox=AssetDatabase.LoadAllAssetsAtPath(record[6]).OfType<Mesh>().Single(m=>m.name==record[5]);if(ox.GetIndexCount(0)/3!=int.Parse(record[8]))return "Mismatch";
+   var t=make("Section");t.transform.SetParent(g.transform,false);
+   t.AddComponent<MeshFilter>().sharedMesh=ox;var r=t.AddComponent<MeshRenderer>();var a=src[j].renderers.Single();EditorUtility.CopySerialized(a,r);t.layer=a.gameObject.layer;
+   levels[j]=new LOD(float.Parse(record[11]),new Renderer[]{r});old.Add(r);
+  }
+  var first=input[i+"_0"];var p=first[12].Trim('(',')').Split(',').Select(v=>float.Parse(v)).ToArray();
+  g.SetLODs(levels);g.localReferencePoint=new Vector3(p[0],p[1],p[2]);g.size=float.Parse(first[10]);
+ }
+ var tests=System.IO.File.ReadAllLines("Tools/Trusses/Views.tsv").Concat(System.IO.File.ReadAllLines("Tools/SaltReach/Views.tsv")).Select(l=>l.Split('\t')).Where(a=>new[]{"Basin","Dune0","Lark","West","Harp"}.Contains(a[0])).GroupBy(a=>a[0]).Select(k=>k.First()).ToArray();
+ var watch=new System.Diagnostics.Stopwatch();
+ foreach(var a in tests){
+  Vector3 V(int i)=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  cam.fieldOfView=float.Parse(a[7]);cam.transform.position=V(1);cam.transform.LookAt(V(4));
+  for(int t=-3;t<18;t++)for(int k=0;k<2;k++){
+   bool useOld=((t+k)&1)==0;
+   foreach(var r in current)r.forceRenderingOff=useOld;
+   foreach(var r in old)r.forceRenderingOff=!useOld;
+   watch.Restart();cam.Render();RenderTexture.active=rt;one.ReadPixels(new Rect(640,360,1,1),0,0,false);watch.Stop();
+   if(t>=0)rows.Add(string.Join("\t",a[0],t,useOld?"Before":"After",watch.Elapsed.TotalMilliseconds));
+  }
+ }
+ System.IO.File.WriteAllLines(output+"Timings.tsv",rows);
+}finally{
+ foreach(var r in current)r.forceRenderingOff=false;
+ RenderTexture.active=prev;cam.targetTexture=null;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(one);
+ foreach(var o in temp)if(o)UnityEngine.Object.DestroyImmediate(o);
+}
+return new{rows.Count,scene.isDirty};
