@@ -1,0 +1,58 @@
+if(!save||check||ms.Count!=13||!System.IO.File.Exists(outdir+"Final/Night/Cross.jpg"))return "Missing preview";
+ if(!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Scene changed";
+ if(tracks.Count!=90||tracks.Any(t=>!t.EndsWith("ok")))return "Review walks";
+ foreach(var ext in new[]{"Walk.tsv","Motion.tsv"}){
+  if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+ext)))return "Compare "+ext;
+ }
+ restore(); clear();coll.Clear();
+ var main=ms[keys[0]];
+ AssetDatabase.StartAssetEditing();
+ try{
+  AssetDatabase.CreateAsset(main,asset);
+  foreach(var m in ms.Values.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+  EditorUtility.SetDirty(main);AssetDatabase.SaveAssetIfDirty(main);
+ }finally{AssetDatabase.StopAssetEditing();}
+ var held=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+ if(held.Length!=ms.Count||ms.Values.Any(m=>!held.Contains(m))||scene.isDirty)return "Asset import";
+ Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();
+ Undo.SetCurrentGroupName("Swing the last span and fit the changing pavilion");
+ try{
+  swing(true);attach(true);
+  if(objs.Count!=4||coll.Any(c=>!c||!c.enabled||!c.sharedMesh))throw new Exception("Attachment");
+  void SyncLight(UdonSharp.UdonSharpBehaviour b){
+   UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(b);
+   EditorUtility.SetDirty(b);
+   var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(b);
+   if(!u||!u.programSource)throw new Exception("Light binding");
+   EditorUtility.SetDirty(u);
+  }
+  Undo.RegisterCompleteObjectUndo(manager,title);
+  Undo.RegisterCompleteObjectUndo(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(manager),title);
+  var pool=first.ToList();
+  for(int j=0;j<points.Length;j++){
+   var lightObject=new GameObject("Drying lantern - "+new[]{"West","Tea","East"}[j]);lightObject.transform.SetParent(objs[0].transform,false);
+   lightObject.transform.position=points[j];
+   var l=UdonSharpEditor.UdonSharpUndo.AddComponent<VRCLightVolumes.PointLightVolumeInstance>(lightObject);
+   l.LightVolumeManager=manager;l.RegistryOrder=pool.Count;l.SetParametric();l.SetPointLight();l.SetLightSourceSize(.12f);
+   l.SetColorAndIntensity(new Color(1,.71f,.37f),3.5f);
+   l.UpdateTransform();SyncLight(l);pool.Add(l);
+  }
+  manager.PointLightVolumeInstances=pool.ToArray();SyncLight(manager);
+  var registered=manager.PointLightVolumeInstances;
+if(registered.Length!=69||registered.Distinct().Count()!=69||registered.Any(l=>!l||!l.IsActive||!l.isActiveAndEnabled||l.LightType!=0||l.LightVolumeManager!=manager||Vector3.Distance(l.transform.position,l.Position)>.001f||l.Intensity<=0))throw new Exception("inactive or mismatched registry");
+var output=new List<string>();
+foreach(var p in points){
+ var l=registered.Single(c=>(c.Position-p).sqrMagnitude<.0001f);
+ int id=Array.IndexOf(points,p);
+ var u=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l);
+ if(!u||!u.enabled||!u.programSource)throw new Exception("unbound "+l.name);
+ output.Add(string.Join("\t",l.name,l.RegistryOrder,l.Position,l.Color,l.Intensity,l.LightSourceSize,l.SquaredRange));
+}
+System.IO.File.WriteAllLines(outdir+stage+"Point.tsv",output);
+
+
+  Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");
+  done=true;
+ }catch{Undo.RevertAllDownToGroup(group);throw;}

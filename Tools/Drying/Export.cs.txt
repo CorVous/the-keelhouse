@@ -1,0 +1,25 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Drying/Output/";System.IO.Directory.CreateDirectory(outdir);
+
+var house=roots.Single(o=>o.name=="The waders' road");
+
+if(!System.IO.File.Exists(outdir+"Before.unity"))System.IO.File.Copy(scene.path,outdir+"Before.unity");
+var items=house.GetComponentsInChildren<MeshFilter>().Where(f=>f.sharedMesh&&f.sharedMesh.name.Contains("Clog")).OrderBy(f=>f.sharedMesh.name,StringComparer.Ordinal).ToArray();
+ulong ID(UnityEngine.Object o)=>GlobalObjectId.GetGlobalObjectIdSlow(o).targetObjectId;
+var list=new List<string>();
+foreach(var f in items){
+ var m=f.sharedMesh;var index=list.Count;var col=f.GetComponent<MeshCollider>();
+ list.Add(string.Join("\t",index,m.name,ID(f),f.GetComponents<Collider>().Length,col?col.sharedMesh.name:"-",f.transform.position.ToString("F4"),m.vertexCount,m.GetIndexCount(0)));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+index+".bin"))){
+  var v=m.vertices;var q=m.triangles;w.Write(v.Length);w.Write(q.Length);
+  foreach(var s in v){var p=f.transform.TransformPoint(s);w.Write(p.x);w.Write(p.y);w.Write(p.z);}foreach(int j in q)w.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Input.tsv",list);
+var region=new Bounds(new Vector3(404,2,3795),new Vector3(90,16,26));
+System.IO.File.WriteAllLines(outdir+"Colliders.tsv",roots.SelectMany(o=>o.GetComponentsInChildren<Collider>()).Where(c=>c.enabled&&!c.isTrigger&&c.bounds.Intersects(region)).Select(c=>string.Join("\t",c.name,c.bounds.center.ToString("F2"),c.bounds.size.ToString("F2"),c.transform.root.name)));
+var stage="Before";
+// VIEWS
+return new{n=items.Length,root=ID(house.transform),identity=house.transform.localToWorldMatrix==Matrix4x4.identity,scene.isDirty};

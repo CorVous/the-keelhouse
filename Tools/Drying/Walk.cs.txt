@@ -1,0 +1,69 @@
+var tracks=new List<string>();var motion=new List<string>();
+{
+ var island=roots.SelectMany(r=>r.GetComponentsInChildren<MeshCollider>()).Single(c=>c.name=="Stairs Sea fan 6 islands");var deck=house.GetComponentsInChildren<MeshCollider>().Where(c=>c.name.StartsWith("Wash Clog ")).ToArray();
+ var lineSet=new[]{
+  new[]{new Vector3(441.18f,4.98f,3786.3f),new Vector3(439.7125f,4.997f,3786.517f),new Vector3(425,7.78f,3788.37f),new Vector3(395,7.78f,3792.38f),new Vector3(385.72f,5.46f,3792.13f),new Vector3(384.5f,5.46f,3792.13f),new Vector3(384.5f,5.46f,3795.7f)},
+  new[]{new Vector3(402.75f,1.24f,3795.7f),new Vector3(401.76f,1.249f,3795.7f),new Vector3(388.89f,5.46f,3795.7f),new Vector3(384.5f,5.46f,3795.7f)},
+  new[]{new Vector3(364.72f,1.24f,3798.635f),new Vector3(365.7f,1.249f,3798.45f),new Vector3(380.31f,5.46f,3795.7f),new Vector3(384.5f,5.46f,3795.7f)},
+  new[]{new Vector3(384.5f,5.46f,3795.7f),new Vector3(384.5f,5.46f,3797.5f)},
+  new[]{new Vector3(365.41f,1.24f,3800.62f),new Vector3(365.41f,1.24f,3798.5f),new Vector3(365.7f,1.249f,3798.45f),new Vector3(380.31f,5.46f,3795.7f),new Vector3(384.5f,5.46f,3795.7f)}
+ };
+ var guards=new List<GameObject>();var actor=EditorUtility.CreateGameObjectWithHideFlags("Bath route test",HideFlags.HideAndDontSave);
+ try{
+  var cc=actor.AddComponent<CharacterController>();cc.enabled=false;cc.minMoveDistance=0;cc.radius=.283f;cc.skinWidth=.025f;cc.slopeLimit=45;cc.stepOffset=.19f;
+  Physics.SyncTransforms();
+  // Cast against the actual high handrail and the room rail as well as the walk.
+  foreach(var src in new[]{filters[1],house.GetComponentsInChildren<MeshFilter>().Single(f=>f.name=="Wash Clog rack")}){
+   var guard=EditorUtility.CreateGameObjectWithHideFlags("Visible rail test",HideFlags.HideAndDontSave);
+   guard.transform.SetParent(actor.transform.parent);
+   guard.AddComponent<MeshCollider>().sharedMesh=src.sharedMesh;
+   guards.Add(guard);
+  }
+  Physics.SyncTransforms();
+  int lane=0;
+  foreach(var legs in lineSet){
+   foreach(var dir in new[]{1,-1})foreach(float side in new[]{-.42f,0f,.42f})foreach(float h in new[]{1.05f,1.85f,2.35f}){
+    var path=new List<Vector3>();
+    for(int j=1;j<legs.Length;j++){
+     var a=legs[j-1];var b=legs[j];var t=b-a;
+     var normal=Vector3.Cross(Vector3.up,t).normalized;
+     int count=Mathf.CeilToInt(t.magnitude/.041f);
+     for(int k=0;k<count;k++){
+      float u=k/(float)count;
+      float f=Mathf.Clamp01(Mathf.Min(u,1-u)*t.magnitude/1.4f);
+      var q=Vector3.Lerp(a,b,u)+side*normal*f;
+      if(q.x<365.71f&&island.Raycast(new Ray(q+Vector3.up*1.6f,Vector3.down),out var hit,2f))q.y=Mathf.Max(q.y,hit.point.y);
+      if(lane==2||lane==4){
+       if(q.x>=378.01f&&q.x<=380.31f){
+        float dist=Vector3.Dot(q-new Vector3(380.31f,0,3795.7f),new Vector3(-.98274f,0,.18498f));
+        float end=(380.31f-.185f*(q.z-3795.7f)-379.815f)*.98274f;
+        q.y=Mathf.Max(q.y,Mathf.Lerp(5.46f-2.1f*.28325f,5.46f,Mathf.InverseLerp(2.1f,end,dist)));
+       }
+      }else if(lane==1&&q.x<=390.99f&&q.x>=389f)q.y=Mathf.Lerp(5.46f,4.7729f,Mathf.InverseLerp(389.184f,390.99f,q.x));
+      path.Add(q);
+     }
+    }
+    path.Add(legs.Last());if(dir<0)path.Reverse();
+    cc.height=h;cc.center=Vector3.up*(h*.5f);
+    actor.transform.position=path[0]+Vector3.up*.04f;cc.enabled=true;
+    float dev=0,jump=0,rise=0;var worst=path[0];var prev=path[0]+Vector3.up*.025f;
+    foreach(var v in path){
+     var delta=v-actor.transform.position;delta.y=0;
+     cc.Move(Vector3.ClampMagnitude(delta,.05f));cc.Move(Vector3.down*.083f);
+     var p=actor.transform.position;var d=p-v;
+     var e=d.y;d.y=0;
+     if(d.magnitude>dev){dev=d.magnitude;worst=p;}
+     jump=Mathf.Max(jump,Mathf.Abs(e));
+     rise=Mathf.Max(rise,Mathf.Abs(p.y-prev.y));
+     if(h==1.85f&&side==0)motion.Add(string.Join("\t",lane,dir,v.ToString("F4"),p.ToString("F4")));
+     prev=p;
+    }
+    cc.enabled=false;
+    tracks.Add(string.Join("\t",lane,dir,side,h,path.Count,dev,jump,rise,worst.ToString("F3"),dev<.12f&&jump<.11f&&rise<.08f?"ok":"review"));
+   }
+   lane++;
+  }
+ }finally{foreach(var g in guards)UnityEngine.Object.DestroyImmediate(g);UnityEngine.Object.DestroyImmediate(actor);}
+}
+System.IO.File.WriteAllLines(outdir+stage+"Walk.tsv",tracks);
+System.IO.File.WriteAllLines(outdir+stage+"Motion.tsv",motion);
