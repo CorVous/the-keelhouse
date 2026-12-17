@@ -6,9 +6,9 @@ from pathlib import Path
 
 root=Path("Tools/Tenth")
 import sys
-tag="BeamReorder" if "--reorder" in sys.argv else "BeamFrame"
+tag="BedFrame" if "--beds" in sys.argv else "BeamReorder" if "--reorder" in sys.argv else "BeamFrame"
 data=defaultdict(dict)
-for line in (root/"Output"/("BeamReorder.tsv" if tag=="BeamReorder" else "BeamFrames.tsv")).read_text().splitlines():
+for line in (root/"Output"/("BeamReorder.tsv" if tag=="BeamReorder" else tag+"s.tsv")).read_text().splitlines():
     view,run,arm,i,queued,ms,extra,gc=line.split()
     k=(int(run),arm,int(i))
     assert k not in data[view]

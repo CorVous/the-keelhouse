@@ -1,0 +1,43 @@
+var excluded=new List<MeshRenderer>();
+var sources=new List<MeshRenderer>();var splits=new List<MeshRenderer>();
+// SHIP_SURVEY
+
+// EXPORTED_HULL
+
+ var all=renderers.Concat(pairs.Values).Concat(distant.Cast<MeshRenderer>()).Concat(splits).Where(r=>!r.forceRenderingOff).Distinct().ToArray();
+ var pool=all.Where(r=>r.sharedMaterial&&r.sharedMaterial.shader&&r.sharedMaterial.shader.name.StartsWith("Nightjar/")).ToArray();
+ var lod=gs.SelectMany(g=>g.GetLODs()).SelectMany(x=>x.renderers).ToHashSet();
+ var dynSet=details.Concat(distant).ToHashSet();
+ var records=new List<string>();
+ foreach(var r in pool.Where(r=>!r.isPartOfStaticBatch&&!splits.Contains(r))){
+  var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;var mat=r.sharedMaterial;
+  records.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId,r.name,r.transform.root.name,m.GetInstanceID(),m.vertexCount,mat.name,AssetDatabase.GetAssetPath(mat),mat.enableInstancing,lod.Contains(r),dynSet.Contains(r),GameObjectUtility.GetStaticEditorFlags(r.gameObject),r.shadowCastingMode,r.receiveShadows,r.lightProbeUsage,r.reflectionProbeUsage,r.HasPropertyBlock(),r.transform.localToWorldMatrix==Matrix4x4.identity,r.GetComponentsInParent<MonoBehaviour>(true).Length,r.lightmapIndex,r.gameObject.layer,m.GetVertexBufferStride(0),r.GetComponent<MeshCollider>()!=null,r.bounds.center.ToString("F0"),m.isReadable,mat.shader.name));
+ }
+ System.IO.File.WriteAllLines(outdir+"SounderStock.tsv",records);
+ var labels=new Dictionary<string,MeshRenderer[]>{
+  {"All",Array.Empty<MeshRenderer>()},
+  {"Cars",pool.Where(r=>r.sharedMaterial.name=="Car enamel").ToArray()},
+  {"Soil",pool.Where(r=>r.sharedMaterial.name=="Western silt").ToArray()},
+  {"Harp",pool.Where(r=>r.sharedMaterial.name=="Wick rush").ToArray()},
+  {"Gates",pool.Where(r=>r.sharedMaterial.name=="Indigo"||r.sharedMaterial.name=="Metal").ToArray()},
+  {"Bays",splits.ToArray()},
+  {"Quarter",distant.Cast<MeshRenderer>().ToArray()},
+  {"Rail",pool.Where(r=>r.transform.root.name=="Quay railway"||r.transform.root.name=="Whistling road").ToArray()},
+  {"Small",pool.Where(r=>r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)<=2100).ToArray()}
+ };
+ var fixedView=views.Single(x=>x[0]=="Harp");aim(fixedView,shot);set(host.transform.position,"Harp");
+ for(int i=0;i<3;i++)bench("Harp","Warm",i,10);
+ for(int run=0;run<12;run++){
+  foreach(var k in labels.Keys.OrderBy(x=>rng.Next())){
+   foreach(var r in labels[k]){if(r.forceRenderingOff)throw new Exception("Duplicate");r.forceRenderingOff=true;excluded.Add(r);}
+   bench("Harp",k,run,10);
+   foreach(var r in excluded)r.forceRenderingOff=false;
+   excluded.Clear();
+  }
+  System.IO.File.WriteAllLines(outdir+"Sounder.tsv",results);
+ }
+}finally{
+ foreach(var r in excluded)r.forceRenderingOff=false;
+ foreach(var r in sources)r.forceRenderingOff=false;
+// SHIP_CLEANUP
+return new{scene.isDirty,sources=sources.Count,splits=splits.Count,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};

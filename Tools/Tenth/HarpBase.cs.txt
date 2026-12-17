@@ -1,0 +1,25 @@
+ var type=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelBays")).Single(t=>t!=null);
+ var methods=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+ var select=type.GetMethod("Candidates",methods);
+ var create=type.GetMethod("Section",methods);
+ var install=type.GetMethod("Install",methods);
+ var inputs=(List<MeshRenderer>)select.Invoke(null,new object[]{scene});
+ foreach(var r in inputs){
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  var parts=(List<Mesh>)create.Invoke(null,new object[]{m});
+  if(parts.Count==0)continue;
+  foreach(var part in parts)meshes.Add(part);
+  sources.Add(r);
+  var go=new GameObject(r.name){hideFlags=HideFlags.HideAndDontSave,layer=r.gameObject.layer};
+  go.transform.SetParent(root.transform,false);
+  var f=go.AddComponent<MeshFilter>();f.sharedMesh=m;
+  var standin=go.AddComponent<MeshRenderer>();standin.sharedMaterial=r.sharedMaterial;standin.shadowCastingMode=r.shadowCastingMode;standin.receiveShadows=r.receiveShadows;
+  standin.lightProbeUsage=r.lightProbeUsage;standin.reflectionProbeUsage=r.reflectionProbeUsage;
+  standin.motionVectorGenerationMode=r.motionVectorGenerationMode;standin.allowOcclusionWhenDynamic=r.allowOcclusionWhenDynamic;
+  standin.renderingLayerMask=r.renderingLayerMask;standin.sortingLayerID=r.sortingLayerID;standin.sortingOrder=r.sortingOrder;
+  install.Invoke(null,new object[]{standin,parts});
+  splits.AddRange(go.GetComponentsInChildren<MeshRenderer>());
+  foreach(var part in parts)meshes.Add(part);
+ }
+ if(sources.Count!=41||splits.Count!=198)return "Bays";
+ foreach(var r in sources)r.forceRenderingOff=true;

@@ -1,0 +1,68 @@
+
+ var bedImpl=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelBeds")).Single(t=>t!=null);
+ var beds=(MeshRenderer[])bedImpl.GetMethod("FindBeds",methods).Invoke(null,new object[]{scene});
+ if(beds==null)return "Check beds";
+ var holder=EditorUtility.CreateGameObjectWithHideFlags("Bed copy",HideFlags.HideAndDontSave);
+ holder.transform.SetParent(root.transform,false);
+ var group=(LODGroup)bedImpl.GetMethod("CreateLevel",methods).Invoke(null,new object[]{holder,beds});
+ var levels=group.GetLODs();
+ var fused=levels[1].renderers;
+ foreach(var r in fused)meshes.Add(r.GetComponent<MeshFilter>().sharedMesh);
+ var saved=group.localReferencePoint;float length=group.size;
+ originalBeds.AddRange(beds);
+ if(fused.Length!=9||levels[0].renderers.Length!=117)return "Count";
+ string[] modes={"Authored","Variant"};
+ void mode(string k){
+  bool enabled=k=="Variant";
+  group.SetLODs(enabled?levels:new LOD[0]);
+  group.size=length;group.localReferencePoint=saved;group.enabled=enabled;
+  foreach(var r in fused)r.forceRenderingOff=!enabled;
+ }
+ var errors=new List<string>();
+
+ var records=new List<string>();
+ byte[] payload(Mesh m){
+  var result=new byte[m.GetVertexBufferStride(0)*m.vertexCount];
+  using(var data=Mesh.AcquireReadOnlyMeshData(m))data[0].GetVertexData<byte>(0).CopyTo(result);
+  return result;
+ }
+ foreach(var cell in beds.GroupBy(r=>new Vector2Int(Mathf.FloorToInt((r.bounds.center.x-345)/123f),Mathf.FloorToInt((r.bounds.center.z+735)/123f)))){
+  var output=fused.Single(r=>r.name=="Western beds "+cell.Key.x+" "+cell.Key.y);
+  var dst=output.GetComponent<MeshFilter>().sharedMesh;
+  var raw=payload(dst);var ix=dst.triangles;
+  int start=0,index=0;
+  foreach(var r in cell){
+   var src=r.GetComponent<MeshFilter>().sharedMesh;
+   if(!src.GetVertexAttributes().SequenceEqual(dst.GetVertexAttributes()))return "Layout "+r.name;
+   var bytes=payload(src);
+   for(int i=0;i<bytes.Length;i++)if(bytes[i]!=raw[44*start+i])return "Vertex "+r.name+" "+i;
+   foreach(int v in src.triangles)if(ix[index++]!=v+start)return "Topology "+r.name;
+   start+=src.vertexCount;
+   if(!output.bounds.Contains(r.bounds.min)||!output.bounds.Contains(r.bounds.max))return "Bounds "+r.name;
+  }
+  if(index!=ix.Length||start!=dst.vertexCount)return "Totals";
+  records.Add(string.Join("\t",output.name,cell.Count(),start,index/3,raw.Length+4*index));
+ }
+ System.IO.File.WriteAllLines(outdir+"BedVerifyList.tsv",records);
+ var switches=new List<string>();
+ mode("Variant");
+ foreach(int high in new[]{120,2300}){
+  host.transform.position=saved+new Vector3(0,high,0);
+  host.transform.rotation=Quaternion.Euler(90,0,0);cam.fieldOfView=70;cam.targetTexture=shot;cam.aspect=16f/9;
+  ready=false;set(host.transform.position,"Overhead");
+  Color32[] view(){
+   cam.Render();cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);return pic.GetPixels32();
+  }
+  var full=view();
+  foreach(var tier in levels){
+   foreach(var r in tier.renderers)r.forceRenderingOff=true;
+   var alt=view();int changedPixels=0;
+   foreach(var r in tier.renderers)r.forceRenderingOff=false;
+   for(int i=0;i<full.Length;i++){
+    var c=full[i];var d=alt[i];
+    if(Math.Max(Math.Abs(c.r-d.r),Math.Max(Math.Abs(c.g-d.g),Math.Abs(c.b-d.b)))>12)changedPixels++;
+   }
+   switches.Add(string.Join("\t",high,tier.renderers.Length,changedPixels,length,saved.ToString("F2")));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"BedSwitch.tsv",switches);

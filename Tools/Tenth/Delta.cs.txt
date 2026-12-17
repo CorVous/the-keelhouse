@@ -1,0 +1,72 @@
+var originalBeds=new List<MeshRenderer>();
+var sources=new List<MeshRenderer>();var splits=new List<MeshRenderer>();
+// SHIP_SURVEY
+
+// EXPORTED_HULL
+// CONNECTED_FOLD
+ var lod=gs.SelectMany(g=>g.GetLODs()).SelectMany(x=>x.renderers).ToHashSet();
+ var beds=renderers.Where(r=>r.sharedMaterial&&r.sharedMaterial.name=="Western silt"&&!lod.Contains(r)&&!details.Contains(r)&&!r.forceRenderingOff).ToArray();
+ if(beds.Length!=117||beds.Any(r=>r.transform.localToWorldMatrix!=Matrix4x4.identity||r.sharedMaterial!=beds[0].sharedMaterial))return "Inputs";
+ originalBeds.AddRange(beds);
+ var options=new Dictionary<string,List<MeshRenderer>>();
+ var info=new List<string>();
+ foreach(string tag in new[]{"Joined","Folded"}){
+  var parts=new List<MeshRenderer>();
+  foreach(var group in beds.GroupBy(r=>new Vector2Int(Mathf.FloorToInt((r.bounds.center.x-345)/123f),Mathf.FloorToInt((r.bounds.center.z+735)/123f)))){
+   var chunk=new Mesh{name=tag,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,hideFlags=HideFlags.HideAndDontSave};meshes.Add(chunk);
+   var src=new List<CombineInstance>();
+   foreach(var r in group){
+    Mesh m=r.GetComponent<MeshFilter>().sharedMesh;
+    if(tag=="Folded"){
+     var dst=new Mesh{hideFlags=HideFlags.HideAndDontSave};meshes.Add(dst);
+     if(fold(dst,m,.185f)>0)m=dst;
+    }
+    src.Add(new CombineInstance{mesh=m,transform=Matrix4x4.identity});
+   }
+   chunk.CombineMeshes(src.ToArray(),true,false,false);
+   var b=group.First().bounds;foreach(var r in group)b.Encapsulate(r.bounds);
+   b.Expand(.25f);chunk.bounds=b;chunk.UploadMeshData(false);
+   var go=new GameObject(tag){hideFlags=HideFlags.HideAndDontSave,layer=group.First().gameObject.layer};
+   go.transform.SetParent(root.transform,false);
+   go.AddComponent<MeshFilter>().sharedMesh=chunk;
+   var copy=go.AddComponent<MeshRenderer>();copy.sharedMaterial=beds[0].sharedMaterial;copy.shadowCastingMode=beds[0].shadowCastingMode;copy.receiveShadows=beds[0].receiveShadows;
+   copy.lightProbeUsage=beds[0].lightProbeUsage;copy.reflectionProbeUsage=beds[0].reflectionProbeUsage;
+   copy.forceRenderingOff=true;copy.localBounds=b;parts.Add(copy);
+   info.Add(string.Join("\t",tag,group.Key,group.Count(),chunk.vertexCount,chunk.GetIndexCount(0)/3,chunk.GetVertexBufferStride(0),chunk.bounds));
+  }
+  options.Add(tag,parts);
+ }
+ System.IO.File.WriteAllLines(outdir+"DeltaList.tsv",info);
+ string[] modes={"Authored","Joined","Folded"};
+ void mode(string k){
+  foreach(var r in beds)r.forceRenderingOff=k!="Authored";
+  foreach(var o in options)foreach(var r in o.Value)r.forceRenderingOff=k!=o.Key;
+ }
+ var errors=new List<string>();
+ var paths=new[]{"Harp","Lark","WatchSea","Rail0_9","Rail2_1"};
+ foreach(var key in paths){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  Color32[] snap(string opt){
+    mode(opt);cam.Render();cam.Render();
+    RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);return pic.GetPixels32();
+  }
+  var x=snap("Authored");
+  foreach(var opt in modes.Skip(1)){
+   var y=snap(opt);int peak=0,n12=0,n48=0;
+   for(int i=0;i<x.Length;i++){
+    var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+    if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+   }
+   errors.Add(string.Join("\t",key,opt,peak,n12,n48,built,reverted));
+  }
+  System.IO.File.WriteAllLines(outdir+"DeltaPixels.tsv",errors);
+  for(int run=0;run<14;run++)foreach(var opt in modes.OrderBy(m=>rng.Next())){
+   mode(opt);bench(key,opt,run,10);
+  }
+  System.IO.File.WriteAllLines(outdir+"Delta.tsv",results);
+ }
+}finally{
+ foreach(var r in originalBeds)r.forceRenderingOff=false;
+ foreach(var r in sources)r.forceRenderingOff=false;
+// SHIP_CLEANUP
+return new{scene.isDirty,sources=sources.Count,splits=splits.Count,built,reverted,mgr.Clustering,den,slices,pairs.Count,meshCount=meshes.Count,results=results.Count};
