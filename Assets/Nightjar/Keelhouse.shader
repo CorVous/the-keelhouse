@@ -109,7 +109,7 @@ Shader "Nightjar/Keelhouse Clay"
         washed*=lerp(float3(.81,.86,.98),float3(1.12,1.014,.86),exposed);
         float3 clean=lerp(float3(.12,.109,.075),float3(.52,.36,.13),open);
         washed+=pewter*pow(saturate(dot(normalize(sun+eye),n)),15)*clean;
-        if(range<218)washed*=KeelFinish(i.world,n,i.tint,range,eye);
+        washed*=KeelFinish(i.world,n,i.tint,range,eye);
         color=washed;
      }
      color=BasinColumn(color,range,i.world.y);

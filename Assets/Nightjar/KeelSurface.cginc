@@ -9,18 +9,23 @@ float JointKS(float x,float w,float aa){
 half3 KeelFinishProjected(float3 p,float3 axisNormal,float3 n,float3 tint,float range,float3 v){
  float3 a=abs(axisNormal);
  float2 q=a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy;
+ // Take gradients before the range or finish diverges within a quad.
+ float2 saltUV=q/float2(2.43,3.27)+.24*sin(q.yx*.39);
+ float2 sx=ddx(saltUV),sy=ddy(saltUV);
+ float2 dx=ddx(q),dy=ddy(q);
+ [branch] if(range>=218.)return 1.;
  bool masonry=_FinishKind<1.5 && (_FinishKind>1.1 || (tint.g>.17 && tint.r<tint.g*1.66 && tint.b<tint.r*1.48));
  bool rail=!masonry && tint.r>tint.g*1.45 && tint.r>.12;
- float2 fw=max(fwidth(q),.00001);
+ float2 fw=max(abs(dx)+abs(dy),.00001);
  float fade=1-smoothstep(.011,.145,max(fw.x,fw.y));
  float3 surface;
  float3 l=normalize(float3(-.42,1.,-.295));
- float salt=tex2D(_SaltSkin,q/float2(2.43,3.27)+.24*sin(q.yx*.39)).r;
+ float salt=tex2Dgrad(_SaltSkin,saltUV,sx,sy).r;
  salt=lerp(smoothstep(.27,.48,salt),salt,step(7.5,_NewSkins));
- float spread=tex2D(_VaultSkin,q.yx*.063+q*.022).g;
+ float spread=tex2Dgrad(_VaultSkin,q.yx*.063+q*.022,dx.yx*.063+dx*.022,dy.yx*.063+dy*.022).g;
  float coarse=saturate(.72*spread+.22*cos(p.y*.77+spread)+.31);
- if(masonry){
-    float3 cast=tex2D(_VaultSkin,q*.4).rgb;
+ [branch] if(masonry){
+    float3 cast=tex2Dgrad(_VaultSkin,q*.4,dx*.4,dy*.4).rgb;
     float mortar=dot(cast,float3(.30,.58,.12));
     float raw=clamp((mortar-.75)*2.85+1.,.52,1.42);
     surface=lerp(1.,raw,.74)*(.85+.24*coarse);
@@ -37,8 +42,8 @@ half3 KeelFinishProjected(float3 p,float3 axisNormal,float3 n,float3 tint,float 
     surface*=1+fade*(.12*edgeLight-.39*seam-.63*tie);
     surface+=salt*.71*smoothstep(.2,.81,coarse)*float3(1,.98,.88);
  }else{
-    float3 sampleE=tex2D(_PaintSkin,q*.977).rgb;
-    float3 grip=tex2D(_GripSkin,q*2.857).rgb;
+    float3 sampleE=tex2Dgrad(_PaintSkin,q*.977,dx*.977,dy*.977).rgb;
+    float3 grip=tex2Dgrad(_GripSkin,q*2.857,dx*2.857,dy*2.857).rgb;
     float enamel=dot(sampleE,float3(.28,.59,.13));
     float bronze=dot(grip,float3(.3,.55,.15));
     float wear=rail?bronze:enamel;

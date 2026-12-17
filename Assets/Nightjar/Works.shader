@@ -69,12 +69,17 @@ Shader "Nightjar/Outer Works" {
  float m=noise(uv*.53)+noise(uv*3.1)*.42;
  half3 albedo=i.c.rgb*(.76+.34*m);
  if(_Map.z>0){
- float3 w=pow(abs(axisNormal),6);w/=max(.001,w.x+w.y+w.z);
+ float3 nn=axisNormal*axisNormal; float3 w=nn*nn*nn;w/=max(.001,w.x+w.y+w.z);
  float3 a=grain/_Map.x;
- half3 base=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
+ // Skip zero-weight projections on the axial faces of girders and walls.
+ float3 dx=ddx(a),dy=ddy(a);
+ half3 base=0;
+ [branch] if(w.x>0)base+=tex2Dgrad(_MainTex,a.zy,dx.zy,dy.zy).rgb*w.x;
+ [branch] if(w.y>0)base+=tex2Dgrad(_MainTex,a.xz,dx.xz,dy.xz).rgb*w.y;
+ [branch] if(w.z>0)base+=tex2Dgrad(_MainTex,a.xy,dx.xy,dy.xy).rgb*w.z;
     if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck);
  albedo*=lerp(1,clamp(base*_Map.y,.3,2),_Map.z);}
- if(_FinishKind>.5 && dist<218)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);
+ if(_FinishKind>.5)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);
  if(_Ink>.5)albedo=lerp(i.c.rgb,tex2D(_MainTex,i.uv.xy).rgb*1.23,smoothstep(.19,.83,i.uv.z));
  float3 l=YardBeam(normalize(float3(-.42,1,-.295)));
  float3 sky=lerp(half3(.18,.26,.28),half3(.43,.55,.68),.5+.5*n.y);
