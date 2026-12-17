@@ -1,0 +1,64 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+
+var groups=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(x=>x.enabled&&x.gameObject.activeInHierarchy).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+var rows=System.IO.File.ReadAllLines(outdir+"ShoalGroups.tsv").Select(x=>x.Split('\t')).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Profile comparisons",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.26f,.38f,.43f,0);cam.cullingMask=0;cam.nearClipPlane=.05f;cam.farClipPlane=9000;cam.allowHDR=true;cam.fieldOfView=90;cam.aspect=1;
+const int side=384;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(side,side,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+cam.targetTexture=rt;
+var image=new Texture2D(side,side,TextureFormat.RGBA32,false);
+var cb=new UnityEngine.Rendering.CommandBuffer{name="Long and medium detail"};
+cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.BeforeForwardOpaque,cb);
+var audit=new List<string>();
+try{
+ Color32[] take(Renderer[] list){
+  cb.Clear();
+  foreach(var r in list){
+   var f=r.GetComponent<MeshFilter>();
+   cb.DrawMesh(f.sharedMesh,r.localToWorldMatrix,r.sharedMaterial,0,0);
+  }
+  cam.Render();RenderTexture.active=rt;image.ReadPixels(new Rect(0,0,side,side),0,0,false);
+  return image.GetPixels32();
+ }
+ var blank=take(new Renderer[0])[0];
+ int err(Color32 a,Color32 b)=>Math.Max(Math.Abs(a.r-b.r),Math.Max(Math.Abs(a.g-b.g),Math.Abs(a.b-b.b)));
+ foreach(var t in rows){
+  var g=groups[t[0]];
+  var center=g.transform.TransformPoint(g.localReferencePoint);
+  var s=g.transform.lossyScale;float scale=Mathf.Max(Mathf.Abs(s.x),Mathf.Abs(s.y),Mathf.Abs(s.z));
+  var next=t[6].Split(',').Select(float.Parse).ToArray();
+  var l=g.GetLODs();float want=float.Parse(t[4])*scale;
+  for(int j=0;j<l.Length-1;j++){
+   float cut=want/next[j];float old=g.size*scale/l[j].screenRelativeTransitionHeight;
+   if(cut>=old*.99f)continue;
+   int n=0;
+   foreach(var away in new[]{new Vector3(.6f,.12f,-.8f),new Vector3(-.8f,.07f,-.6f),new Vector3(.32f,.55f,.71f),new Vector3(.92f,.22f,.13f),new Vector3(-.4f,-.15f,.89f)}){
+    host.transform.position=center+away.normalized*cut;
+    host.transform.LookAt(center);
+    var x=take(l[j].renderers);var y=take(l[j+1].renderers);
+    int count=0,high=0,baseArea=0,nextArea=0,edge=0;long sum=0;
+    for(int k=0;k<x.Length;k++){
+     int d=err(x[k],y[k]);sum+=d;
+     if(d>12)count++;if(d>48)high++;
+     bool fg=err(x[k],blank)>8,coarse=err(y[k],blank)>8;
+     if(fg)baseArea++;if(coarse)nextArea++;
+     if(fg!=coarse)edge++;
+    }
+    audit.Add(string.Join("\t",t[0],j,n,old,cut,count,high,baseArea,nextArea,sum,edge,t[1],t[7]));
+    n++;
+   }
+  }
+  if(audit.Count%120==0)System.IO.File.WriteAllLines(outdir+"ShoalReview.tsv",audit);
+ }
+ System.IO.File.WriteAllLines(outdir+"ShoalReview.tsv",audit);
+}finally{
+ cam.RemoveCommandBuffer(UnityEngine.Rendering.CameraEvent.BeforeForwardOpaque,cb);cb.Release();
+ RenderTexture.active=prior;cam.targetTexture=null;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(host);UnityEngine.Object.DestroyImmediate(image);
+}
+return new{views=audit.Count,scene.isDirty,groups=rows.Length};

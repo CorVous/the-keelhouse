@@ -1,0 +1,33 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||BuildPipeline.isBuildingPlayer||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||EditorApplication.isUpdating)return "Busy or dirty";
+var roots=scene.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>()).Single();
+var world=roots.SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var initial=System.IO.File.ReadAllText("Tools/Tenth/Output/ArrivalPreset.txt").Trim();
+if(initial.Length!=d.distant.Length||d.distant.Any(r=>!r||r.enabled)||d.details.Any(r=>!r||!r.enabled))return "Invalid source";
+var cb=new Nightjar.KeelArrival();
+var select=typeof(Nightjar.KeelArrival).GetMethod("Select",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+bool[] test(Transform[] t,float radius)=>(bool[])select.Invoke(null,new object[]{d,t,radius});
+if(select==null)return "No selection method";
+if(test(null,.2f)!=null||test(new Transform[0],0)!=null||test(world.spawns,-1)!=null||test(new Transform[]{null},0)!=null||test(world.spawns,25000).Any(x=>x))return "Safety check failed";
+
+try{
+ int n=initial.IndexOf('1');
+ var second=d.details.Select(x=>x.gameObject).OrderBy(go=>(go.transform.position-d.centers[n]).sqrMagnitude).First();
+ var several=test(new[]{world.spawns[0],second.transform},world.spawnRadius);
+ if(several==null)return new{check="extra spawn",second.scene.path,same=second.scene==scene,spawnSame=world.spawns[0].gameObject.scene==scene};
+ if(several[n]||several.Count(b=>b)>=initial.Count(b=>b=='1'))return "Second spawn not protected";
+ cb.OnProcessScene(scene,null);
+ for(int i=0;i<initial.Length;i++){
+  bool far=initial[i]=='1';
+  if(d.distant[i].enabled!=far)return "Mismatch "+i;
+  for(int j=d.starts[i];j<d.starts[i+1];j++)if(d.details[j].enabled==far)return "Mismatch "+i+" "+j;
+ }
+ if(test(world.spawns,world.spawnRadius)!=null)return "Reapplication guard failed";
+ var groups=d.distant.Count(r=>r.enabled);var reduced=d.details.Count(r=>!r.enabled);
+ return new{groups,reduced,several=several.Count(v=>v),scene.isDirty,cb.callbackOrder};
+}finally{
+ foreach(var r in d.details)if(!r.enabled)r.enabled=true;
+ foreach(var r in d.distant)if(r.enabled)r.enabled=false;
+
+}
