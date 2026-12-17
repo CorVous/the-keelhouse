@@ -1,0 +1,80 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Loquat/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+var hitList=System.IO.File.ReadAllLines(outdir+"OldHits.tsv").Select(r=>ulong.Parse(r.Split('\t')[1])).Distinct().Concat(new ulong[]{692183464,1195289053,1991294541,597215677}).ToHashSet();
+var overlay=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(f=>f.sharedMesh&&(f.name.StartsWith("Rills Bank ")||f.name=="Rain Fern banks"||f.name=="Rain Moraine"||f.name.StartsWith("Flight ")||f.name.StartsWith("Seed run")||f.name=="Stairs High line"||f.name=="Imprint Sound 06 Cloth gate"||f.name=="Rain Alder bridges"||f.name=="Orchard chart")&&hitList.Contains(GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId)).ToArray();
+if(overlay.Length!=hitList.Count)return "Visible "+overlay.Length+"/"+hitList.Count;
+
+var phase="@phase@";bool saved=phase=="Saved",done=false;
+var asset="Assets/Nightjar/Keelhouse/Evenfall/Loquat.asset";
+if(saved!=System.IO.File.Exists(asset))return "Check asset";
+var extras=roots.SelectMany(r=>r.GetComponentsInChildren<MeshFilter>()).Where(q=>q.name=="Flight Alder"||q.name=="Flight South"||q.name=="Flight North"||q.name=="Flight Tow");
+var look=overlay.Concat(extras).Concat(overlay.Where(q=>q.GetComponent<LODGroup>()).SelectMany(q=>q.GetComponent<LODGroup>().GetLODs().Skip(1).SelectMany(k=>k.renderers).Select(r=>r.GetComponent<MeshFilter>()))).ToDictionary(q=>GlobalObjectId.GetGlobalObjectIdSlow(q).targetObjectId.ToString());
+var jobs=System.IO.File.ReadAllLines(outdir+"Work.tsv").Select(r=>r.Split('\t')).GroupBy(r=>r[0]).ToArray();
+var selected=jobs.Select(g=>look[g.Key.TrimStart('c')]).ToArray();
+var src=selected.Select((f,i)=>jobs[i].Key.StartsWith("c")?f.GetComponent<MeshCollider>().sharedMesh:f.sharedMesh).ToArray();var mods=new Mesh[src.Length];
+var signs=new[]{look["1223034318"],look["2020320184"],look["2020320234"],look["2020320244"],look["2020320174"],look["2020320254"]}.Select(f=>f.transform).ToArray();
+var old=signs.Select(t=>t.localPosition).ToArray();
+var target=new[]{new Vector3(90.12f,5.4712f,134),new Vector3(1102.163f,16.5f,770.63f),new Vector3(1247.497f,16.5f,804.34f),new Vector3(1361.399f,16.5f,809.23f),new Vector3(1005.546f,16.5f,784.41f),new Vector3(1458.618f,16.5f,811.92f)};
+var orig=new[]{new Vector3(88.538f,5.4712f,134),new Vector3(1102.163f,16.5f,771.3466f),new Vector3(1247.497f,16.5f,803.6125f),new Vector3(1361.399f,16.5f,808.431f),new Vector3(1005.546f,16.50f,785.0718f),new Vector3(1458.618f,16.50f,811.2795f)};
+if(signs.Where((q,k)=>Vector3.Distance(q.position,(saved?target:orig)[k])>.002f).Any())return "Signs";
+var cols=selected.Select((q,i)=>jobs[i].Key.StartsWith("202032")?null:q.GetComponent<MeshCollider>()).ToArray();
+if(cols.Count(c=>c)!=4||jobs.Length!=49||cols.Where((c,i)=>c&&c.sharedMesh!=src[i]).Any())return "Collision";
+Action<bool> fit=change=>{
+ for(int j=0;j<selected.Length;j++){
+  var m=change?mods[j]:src[j];
+  if(!jobs[j].Key.StartsWith("c"))selected[j].sharedMesh=m;if(cols[j])cols[j].sharedMesh=m;
+ }
+ for(int j=0;j<signs.Length;j++){if(change)signs[j].position=target[j];else signs[j].localPosition=old[j];}
+ Physics.SyncTransforms();
+};
+try{
+ for(int j=0;j<jobs.Length;j++){
+  var g=jobs[j];var basis=src[j];var verts=basis.vertices;
+  bool post=g.Key.TrimStart('c').StartsWith("202032");
+  if(!post&&selected[j].transform.localToWorldMatrix!=Matrix4x4.identity||basis.subMeshCount!=1)return "Source "+g.Key;
+  using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead(outdir+g.Key+".bin"))){
+   if(reader.ReadInt32()!=verts.Length||reader.ReadInt32()!=basis.triangles.Length)return "Count "+g.Key;
+   for(int k=0;k<verts.Length;k++){
+    var v=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());reader.ReadInt32();
+    if(post){
+     var pos=selected[j].transform.TransformPoint(verts[k]);
+     if(!saved&&!pos.Equals(v))return "Post base";
+     if(!saved){if(pos.y>17.6f)verts[k]+=Vector3.up*.535f;}
+     else if(Mathf.Abs(pos.y-v.y-(v.y>17.6f?.535f:0))>.0001f)return "Post height";
+     continue;
+    }
+    if(!saved&&!v.Equals(verts[k]))return "Baseline "+g.Key;
+    verts[k]=v;
+   }
+  }
+  if(!post)foreach(var line in g){
+   var delta=new Vector3(float.Parse(line[3]),float.Parse(line[4]),float.Parse(line[5]));
+   for(int i=int.Parse(line[1]);i<int.Parse(line[2]);i++)verts[i]+=delta;
+  }
+  if(saved){
+   if(AssetDatabase.GetAssetPath(basis)!=asset||!verts.SequenceEqual(basis.vertices))return "Changed "+g.Key;
+  }else{
+   var m=UnityEngine.Object.Instantiate(basis);mods[j]=m;m.name=basis.name+" - river walk";m.vertices=verts;
+   if(g.Key=="1554500727")m.RecalculateNormals();
+   m.RecalculateBounds();
+  }
+ }
+ if(!saved)fit(true);
+ var probes=new List<string>();
+foreach(var sign in signs.Concat(new[]{look["2020320214"].transform,look["2020320224"].transform})){
+ var a=sign.position;
+ var hits=Physics.RaycastAll(a+Vector3.up,Vector3.down,1.35f,~0,QueryTriggerInteraction.Ignore).Where(h=>h.transform!=sign&&h.normal.y>.7f).OrderBy(h=>Mathf.Abs(h.point.y-a.y)).ToArray();
+ probes.Add(string.Join("\t",sign.name,a.ToString("F4"),hits.Length>0?hits[0].collider.name:"Missing",hits.Length>0?hits[0].point.y-a.y:99f));
+}
+System.IO.File.WriteAllLines(outdir+phase+"Anchors.tsv",probes);
+ // WALK
+ // VIEW
+ // SAVE
+ return new{phase,done,scene.isDirty,tracks.Count,bad=tracks.Count(t=>t.EndsWith("review"))};
+}finally{
+ if(!saved&&!done)fit(false);
+ foreach(var m in mods)if(m&&!AssetDatabase.Contains(m))UnityEngine.Object.DestroyImmediate(m);
+}

@@ -1,0 +1,96 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Loquat/Output/";System.IO.Directory.CreateDirectory(outdir);
+var cells=new Dictionary<(int,int),List<int>>();
+var spans=new List<(Vector3 a,Vector3 forward,Vector3 side,Vector3 up,float len,Vector3 lo,Vector3 hi)>();
+var files=System.IO.File.ReadAllLines("Tools/Loquat/Routes.tsv");
+int grid(float n)=>Mathf.FloorToInt(n/8);
+int skipped=0;
+foreach(var row in files){
+ var col=row.Split('\t');
+ Vector3 P(int k)=>new Vector3(float.Parse(col[k]),float.Parse(col[k+1]),float.Parse(col[k+2]));
+ var a=P(3);var b=P(6);var d=b-a;var f=new Vector3(d.x,0,d.z);var length=f.magnitude;
+ var low=Vector3.Min(a,b)+new Vector3(-.92f,.16f,-.92f);
+ var high=Vector3.Max(a,b)+new Vector3(.92f,2.35f,.92f);
+ var id=spans.Count;f=f.normalized;
+ spans.Add((a,f,Vector3.Cross(Vector3.up,f),Vector3.up-f*(d.y/Mathf.Max(.001f,length)),length,low,high));
+ if(length<.02f||Mathf.Abs(d.y)>length*.85f||length>300){skipped++;continue;}
+ for(int x=grid(low.x);x<=grid(high.x);x++)for(int z=grid(low.z);z<=grid(high.z);z++){
+  if(!cells.TryGetValue((x,z),out var list))cells.Add((x,z),list=new List<int>());
+  list.Add(id);
+ }
+}
+var ignore=new HashSet<Renderer>();
+foreach(var g in roots.SelectMany(r=>r.GetComponentsInChildren<LODGroup>()).Where(g=>g.enabled)){
+ var lod=g.GetLODs();
+ foreach(var l in lod.Skip(1))foreach(var r in l.renderers)ignore.Add(r);
+ foreach(var r in lod[0].renderers)ignore.Remove(r);
+}
+var output=new List<string>();var skip=new List<string>();
+Vector3[] clipA=new Vector3[16],clipB=new Vector3[16];
+int clip(int n,int axis,float sign,float cut){
+ int k=0;var last=clipA[n-1];float prev=last[axis]*sign-cut;
+ for(int i=0;i<n;i++){
+  var now=clipA[i];float next=now[axis]*sign-cut;
+  if((prev<0)!=(next<0))clipB[k++]=Vector3.LerpUnclamped(last,now,prev/(prev-next));
+  if(next>=0)clipB[k++]=now;
+  last=now;prev=next;
+ }
+ var temp=clipA;clipA=clipB;clipB=temp;return k;
+}
+var stamp=new int[spans.Count];int triCount=0,meshes=0;
+var vert=new List<Vector3>();var idx=new List<int>();
+foreach(var r in roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>())){
+ if(!r.enabled||r.forceRenderingOff||ignore.Contains(r)||!r.TryGetComponent(out MeshFilter fil)||!fil.sharedMesh||!r.sharedMaterial||r.sharedMaterial.renderQueue>2500)continue;
+ var m=fil.sharedMesh;
+ if(!m.isReadable){skip.Add(r.name);continue;}
+ var bb=r.bounds;var u=bb.min;var w=bb.max;
+ bool any=false;
+ for(int x=grid(u.x);!any&&x<=grid(w.x);x++)for(int z=grid(u.z);!any&&z<=grid(w.z);z++){
+  if(!cells.TryGetValue((x,z),out var list))continue;
+  foreach(var i in list){var sp=spans[i];if(u.y<=sp.hi.y&&w.y>=sp.lo.y&&u.x<=sp.hi.x&&w.x>=sp.lo.x&&u.z<=sp.hi.z&&w.z>=sp.lo.z){any=true;break;}}
+ }
+ if(!any)continue;
+ meshes++;
+ var found=new Dictionary<int,(float a,float b,float y0,float y1,float z0,float z1,int n,int mid,int core)>();
+ var matrix=fil.transform.localToWorldMatrix;
+ m.GetVertices(vert);
+ if(matrix!=Matrix4x4.identity)for(int i=0;i<vert.Count;i++)vert[i]=matrix.MultiplyPoint3x4(vert[i]);
+ for(int sub=0;sub<m.subMeshCount;sub++){
+  if(m.GetTopology(sub)!=MeshTopology.Triangles)continue;
+  m.GetTriangles(idx,sub);
+  for(int j=0;j<idx.Count;j+=3){
+   var a=vert[idx[j]];var b=vert[idx[j+1]];var c=vert[idx[j+2]];
+   var l=Vector3.Min(a,Vector3.Min(b,c));var h=Vector3.Max(a,Vector3.Max(b,c));
+   triCount++;
+   for(int x=grid(l.x);x<=grid(h.x);x++)for(int z=grid(l.z);z<=grid(h.z);z++){
+    if(!cells.TryGetValue((x,z),out var list))continue;
+    foreach(int i in list){
+     if(stamp[i]==triCount)continue;stamp[i]=triCount;
+     var sp=spans[i];
+     if(l.y>sp.hi.y||h.y<sp.lo.y||l.x>sp.hi.x||h.x<sp.lo.x||l.z>sp.hi.z||h.z<sp.lo.z)continue;
+     for(int k=0;k<3;k++){
+      var v=(k==0?a:k==1?b:c)-sp.a;
+      clipA[k]=new Vector3(Vector3.Dot(v,sp.forward),Vector3.Dot(v,sp.up),Vector3.Dot(v,sp.side));
+     }
+     int n=clip(3,0,1,0);
+     if(n==0||(n=clip(n,0,-1,-sp.len))==0||(n=clip(n,1,1,.16f))==0||(n=clip(n,1,-1,-2.35f))==0||(n=clip(n,2,1,-.92f))==0||(n=clip(n,2,-1,-.92f))==0)continue;
+     var p=clipA[0];var q=p;
+     for(int k=1;k<n;k++){p=Vector3.Min(p,clipA[k]);q=Vector3.Max(q,clipA[k]);}
+     if(!found.TryGetValue(i,out var f))f=(1000,-1000,1000,-1000,1000,-1000,0,0,0);
+     bool center=p.z<.04f&&q.z>-.04f;
+     found[i]=(Math.Min(p.x,f.a),Math.Max(q.x,f.b),Math.Min(p.y,f.y0),Math.Max(q.y,f.y1),Math.Min(p.z,f.z0),Math.Max(q.z,f.z1),f.n+1,f.mid+(center?1:0),f.core+(center&&p.y<=1.78f&&q.y>=.27f?1:0));
+    }
+   }
+  }
+ }
+ if(found.Count==0)continue;
+ var id0=GlobalObjectId.GetGlobalObjectIdSlow(fil).targetObjectId;
+ foreach(var item in found){
+  var f=item.Value;
+  output.Add(string.Join("\t",item.Key,id0,r.transform.root.name,r.name,m.name,f.a,f.b,f.y0,f.y1,f.z0,f.z1,f.n,f.mid,f.core));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"@phase@Hits.tsv",output);System.IO.File.WriteAllLines(outdir+"@phase@Skip.tsv",skip);
+return new{scene.isDirty,meshes,triCount,skipped,unreadable=skip.Count,hits=output.Count};

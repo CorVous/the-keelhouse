@@ -1,0 +1,23 @@
+if(phase!="Save"||saved||tracks.Count!=324||tracks.Any(t=>!t.EndsWith("ok"))||mods.Length!=49||!System.IO.File.ReadAllBytes(scene.path).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Before.unity")))return "Preflight";
+foreach(var ext in new[]{"Walk.tsv","Anchors.tsv"})if(!System.IO.File.ReadAllBytes(outdir+"Save"+ext).SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Preview"+ext)))return "Compare "+ext;
+if(probes.Count!=8||probes.Any(q=>Mathf.Abs(float.Parse(q.Split('\t')[3]))>.01f))return "Anchors";
+fit(false);if(scene.isDirty)return "pending";
+var main=mods[0];
+AssetDatabase.StartAssetEditing();
+try{
+ AssetDatabase.CreateAsset(main,asset);
+ foreach(var m in mods.Where(m=>m!=main))AssetDatabase.AddObjectToAsset(m,asset);
+ foreach(var m in mods)EditorUtility.SetDirty(m);
+ AssetDatabase.SaveAssetIfDirty(main);
+}finally{AssetDatabase.StopAssetEditing();}
+var assetMeshes=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToArray();
+if(assetMeshes.Length!=49||mods.Any(m=>!assetMeshes.Contains(m))||scene.isDirty)return "Asset import";
+Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Replant the Alder bridges and clear the river walks");
+try{
+ foreach(var m in selected.Distinct())Undo.RecordObject(m,"River banks");
+ foreach(var m in signs)Undo.RecordObject(m,"Place signs");
+ foreach(var m in cols.Where(c=>c))Undo.RecordObject(m,"Clear walking routes");
+ fit(true);Undo.FlushUndoRecordObjects();Undo.CollapseUndoOperations(group);
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene))throw new Exception("Save failed");done=true;
+}catch{Undo.RevertAllDownToGroup(group);throw;}

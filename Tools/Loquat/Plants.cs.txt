@@ -1,0 +1,30 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Loquat/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+var logs=new List<string>();
+var keys=new HashSet<ulong>(System.IO.File.ReadAllLines(outdir+"OldHits.tsv").Select(r=>ulong.Parse(r.Split('\t')[1])));
+foreach(var f0 in roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>()).Where(q=>q.sharedMesh&&(q.name.StartsWith("Rills Bank ")||q.name=="Rain Fern banks"||q.name=="Reedphone"||q.name.StartsWith("Flight ")||q.name=="Stairs High line"||q.name=="Rain Moraine"||q.name=="Imprint Sound 06 Cloth gate"))){
+ if(f0.name!="Reedphone"&&!keys.Contains(GlobalObjectId.GetGlobalObjectIdSlow(f0).targetObjectId))continue;
+ var l=f0.GetComponent<LODGroup>();
+ var list=l?l.GetLODs().SelectMany(k=>k.renderers).Select(r=>r.GetComponent<MeshFilter>()).ToArray():new[]{f0};
+ foreach(var f in list){
+ var id=GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId;
+ var m=f.sharedMesh;var bb=f.GetComponent<Renderer>().bounds;
+ var col=f.GetComponent<MeshCollider>();
+ logs.Add(string.Join("\t",id,f0.name,m.name,m.vertexCount,bb.center.ToString("F2"),bb.size.ToString("F2"),f.transform.localToWorldMatrix==Matrix4x4.identity,col?GlobalObjectId.GetGlobalObjectIdSlow(col).targetObjectId:0,AssetDatabase.GetAssetPath(m),string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+"/"+a.dimension)),string.Join(",",f.GetComponents<Component>().Select(q=>q.GetType().Name))));
+ if(!m.isReadable)continue;
+ var key=id.ToString();var v=m.vertices;var c=m.colors32;var t=m.triangles;
+  using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+   b.Write(v.Length);b.Write(t.Length);
+   for(int i=0;i<v.Length;i++){var p=f.transform.TransformPoint(v[i]);b.Write(p.x);b.Write(p.y);b.Write(p.z);if(c.Length>i){b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}else b.Write(0);}
+   foreach(int j in t)b.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Plants.tsv",logs);
+{var stage="Before";
+// VIEW
+}
+return logs.Count;

@@ -1,0 +1,25 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||Lightmapping.isRunning)return "Busy "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Loquat/Output/";System.IO.Directory.CreateDirectory(outdir);
+if(scene.isDirty)return "pending";
+var logs=new List<string>();var filters=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.sharedMesh&&(q.name=="Flight South"||q.name=="Flight North")&&q.sharedMesh.isReadable).ToArray();
+foreach(var f in filters){
+var id=GlobalObjectId.GetGlobalObjectIdSlow(f).targetObjectId;
+var m=f.sharedMesh;var bb=f.GetComponent<Renderer>().bounds;
+var col=f.GetComponent<MeshCollider>();
+logs.Add(string.Join("\t",id,f.name,m.name,m.vertexCount,bb.center.ToString("F2"),bb.size.ToString("F2"),f.transform.localToWorldMatrix==Matrix4x4.identity,col?GlobalObjectId.GetGlobalObjectIdSlow(col).targetObjectId:0,AssetDatabase.GetAssetPath(m)));
+
+ foreach(var mesh in new[]{f.sharedMesh,col?col.sharedMesh:null}){
+  if(!mesh)continue;
+  var key=mesh==f.sharedMesh?id.ToString():"c"+id;
+  var v=mesh.vertices;var c=mesh.colors32;var t=mesh.triangles;
+  logs.Add(string.Join("\t",key,f.name,m.name,v.Length,t.Length/3,f.transform.localToWorldMatrix.ToString("F5").Replace("\n"," "),col?GlobalObjectId.GetGlobalObjectIdSlow(col).targetObjectId:0,AssetDatabase.GetAssetPath(m)));
+  using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+   b.Write(v.Length);b.Write(t.Length);
+   for(int i=0;i<v.Length;i++){var p=f.transform.TransformPoint(v[i]);b.Write(p.x);b.Write(p.y);b.Write(p.z);if(c.Length>i){b.Write(c[i].r);b.Write(c[i].g);b.Write(c[i].b);b.Write(c[i].a);}else b.Write(0);}
+   foreach(int j in t)b.Write(j);
+  }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Posts.tsv",logs);return logs.Count;
