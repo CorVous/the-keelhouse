@@ -1,0 +1,6 @@
+
+}finally{
+ if(!retain)configure(false);
+ foreach(var m in created)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);
+}
+return new{scene.isDirty,bakes=bakes.Count,groups=records.Count,errors};

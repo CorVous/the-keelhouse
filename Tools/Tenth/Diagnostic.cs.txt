@@ -1,0 +1,60 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Test crossings",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+
+var shot=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+
+var pic=new Texture2D(1,1,TextureFormat.RGB24,false);
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    host.transform.position=V(1);host.transform.LookAt(V(4));
+ };
+var sw=new System.Diagnostics.Stopwatch();
+var results=new List<string>();
+void sync(){RenderTexture.active=cam.targetTexture;pic.ReadPixels(new Rect(0,0,1,1),0,0,false);}
+void bench(string name,string mode,int pass,int n){
+ cam.Render();cam.Render();sync();
+ sw.Restart();
+ for(int i=0;i<n;i++)cam.Render();
+ double submit=sw.Elapsed.TotalMilliseconds;
+ sync();sw.Stop();
+ results.Add(string.Join("\t",name,mode,pass,n,submit/n,sw.Elapsed.TotalMilliseconds/n));
+}
+var tiny=RenderTexture.GetTemporary(320,180,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var active=renderers.Where(r=>!r.forceRenderingOff).ToArray();
+var rnd=new System.Random(752);
+try{
+ foreach(var a in views.Where(a=>new[]{"Harp","Lark","Reef","Arc","Bank","Nursery"}.Contains(a[0]))){
+  aim(a,shot);
+  var eye=host.transform.position;
+  var far=active.Where(r=>r.bounds.SqrDistance(eye)>800*800).ToArray();
+  var near=active.Except(far).ToArray();
+  var sets=new Dictionary<string,MeshRenderer[]>{
+   {"Full",new MeshRenderer[0]},{"Small",new MeshRenderer[0]},{"NoDepth",new MeshRenderer[0]},
+   {"NearOnly",far},{"FarOnly",near},
+   {"NoWater",active.Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name.StartsWith("Mochie/Water"))).ToArray()},
+   {"NoPlants",active.Where(r=>r.sharedMaterial&&new[]{"Wick rush","Wet copper","Tidal ivory"}.Contains(r.sharedMaterial.name)).ToArray()},
+   {"NoSmallFar",far.Where(r=>r.bounds.size.magnitude<150).ToArray()},
+   {"NoUniqueFar",far.Where(r=>r.sharedMaterial&&!r.sharedMaterial.enableInstancing).ToArray()}
+  };
+  for(int j=0;j<3;j++)foreach(string k in sets.Keys.OrderBy(z=>rnd.Next())){
+   var set=sets[k];foreach(var r in set)r.forceRenderingOff=true;
+   cam.depthTextureMode=k=="NoDepth"?DepthTextureMode.None:DepthTextureMode.Depth;
+   aim(a,k=="Small"?tiny:shot);bench(a[0],k,j,9);
+   foreach(var r in set)r.forceRenderingOff=false;
+  }
+  System.IO.File.WriteAllLines(outdir+"Diagnostic.tsv",results);
+ }
+}finally{
+ foreach(var r in active)if(r.forceRenderingOff)r.forceRenderingOff=false;
+ cam.targetTexture=null;RenderTexture.ReleaseTemporary(tiny);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(shot);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{scene.isDirty,results.Count,QualitySettings.lodBias,SystemInfo.graphicsDeviceName};

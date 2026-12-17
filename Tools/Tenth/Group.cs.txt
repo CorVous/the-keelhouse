@@ -1,0 +1,113 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var outdir="Tools/Tenth/Output/";
+System.IO.Directory.CreateDirectory(outdir);
+var views=System.IO.File.ReadAllLines("Tools/Tenth/Views.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var renderers=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&Enumerable.Range(0,f.sharedMesh.subMeshCount).All(i=>f.sharedMesh.GetTopology(i)==MeshTopology.Triangles)).ToArray();
+
+var roots=scene.GetRootGameObjects();
+var gl=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToDictionary(g=>GlobalObjectId.GetGlobalObjectIdSlow(g).targetObjectId.ToString());
+var skipped=System.IO.File.ReadAllLines(outdir+"Moving.tsv").Select(l=>l.Split('\t')[0]).ToHashSet();
+var plans=System.IO.File.ReadAllLines(outdir+"@PLAN@.tsv").Select(l=>l.Split('\t')).Where(r=>!skipped.Contains("Bank "+r[0])).ToArray();
+var bakes=new List<(string key,LODGroup[] owners,LOD[] levels,MeshRenderer anchor,MeshFilter filter,Mesh original,Mesh merged,Vector3 center,float size)>();
+var records=new Dictionary<LODGroup,(LOD[] levels,Vector3 c,float size)>();
+var created=new List<Mesh>();
+var errors=new List<string>();
+var rejected=new List<string>();var independent=new List<(MeshRenderer[] parts,MeshFilter filter,Mesh original,Mesh merged)>();
+var clear=new LOD[0];
+var audit=new List<string>();
+bool changed=false;
+bool retain=false;
+void configure(bool merged){
+ if(changed==merged)return;
+ changed=merged;
+ foreach(var t in independent){
+  t.filter.sharedMesh=merged?t.merged:t.original;
+  for(int i=1;i<t.parts.Length;i++)t.parts[i].enabled=!merged;
+ }
+ foreach(var b in bakes){
+  foreach(var g in b.owners)g.SetLODs(clear);
+  b.filter.sharedMesh=merged?b.merged:b.original;
+  for(int i=1;i<b.owners.Length;i++){
+   var g=b.owners[i];records[g].levels.Last().renderers[0].enabled=!merged;g.enabled=!merged;
+  }
+  if(merged){
+   var g=b.owners[0];g.SetLODs(b.levels);g.localReferencePoint=b.center;g.size=b.size;
+  }else foreach(var g in b.owners){var x=records[g];g.SetLODs(x.levels);g.localReferencePoint=x.c;g.size=x.size;}
+ }
+}
+try{
+ foreach(var row in plans){
+  var owners=row[5].Split(',').Select(id=>gl[id]).ToArray();
+  var key="Bank "+row[0];
+  var c=new Vector3(float.Parse(row[1]),float.Parse(row[2]),float.Parse(row[3]));
+  float[] range=row[4].Split(',').Select(float.Parse).ToArray();
+  foreach(var g in owners){
+   if(!g.enabled||!g.gameObject.activeInHierarchy||g.fadeMode!=LODFadeMode.None||PrefabUtility.IsPartOfPrefabInstance(g))return "Check group "+key;
+   var l=g.GetLODs();
+   if(l.Length!=range.Length+1||l.Last().screenRelativeTransitionHeight!=0||l.Last().renderers.Length!=1||l.Any(z=>z.renderers.Any(r=>!r||!r.enabled||!r.gameObject.activeInHierarchy)))return "Check levels "+key;
+   records.Add(g,(l,g.localReferencePoint,g.size));
+  }
+  var parts=owners.Select(g=>(MeshRenderer)records[g].levels.Last().renderers[0]).ToArray();
+  var anchor=parts[0];var filter=anchor.GetComponent<MeshFilter>();var original=filter.sharedMesh;
+  var inv=anchor.transform.worldToLocalMatrix;
+  var data=new List<CombineInstance>();
+  long indices=0;int verts=0;float offset=0;
+  foreach(var r in parts){
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   if(r.sharedMaterial!=anchor.sharedMaterial||r.sharedMaterials.Length!=1||r.HasPropertyBlock()||m.subMeshCount!=1||!m.isReadable||r.gameObject.layer!=anchor.gameObject.layer||r.shadowCastingMode!=anchor.shadowCastingMode||r.reflectionProbeUsage!=anchor.reflectionProbeUsage||r.lightProbeUsage!=anchor.lightProbeUsage)return "Incompatible "+key;
+   var mat=r==anchor?Matrix4x4.identity:inv*r.transform.localToWorldMatrix;
+   if(mat.determinant<=0)return "Parity "+key;
+   indices+=m.GetIndexCount(0);verts+=m.vertexCount;
+   data.Add(new CombineInstance{mesh=m,transform=mat});
+   offset=Mathf.Max(offset,Vector3.Distance(r.bounds.center,c)+r.bounds.extents.magnitude);
+  }
+  var mesh=new Mesh{name=key};created.Add(mesh);
+  mesh.CombineMeshes(data.ToArray(),true,true,false);
+  if(mesh.GetIndexCount(0)!=indices)return new{key,verts,mesh.vertexCount,indices,n=mesh.GetIndexCount(0)};
+  // Check transformed triangle positions in index order. Imported meshes may have unused vertices.
+  var pts=mesh.vertices;var ix=mesh.triangles;int ptr=0;
+  foreach(var ci in data){
+   var pp=ci.mesh.vertices;var tx=ci.transform;
+   foreach(var k in ci.mesh.triangles){
+    if((tx.MultiplyPoint3x4(pp[k])-pts[ix[ptr++]]).sqrMagnitude>.000004f)return "Triangle order or displacement "+key;
+   }
+  }
+  var levels=new LOD[range.Length+1];float span=range[0]*.65f;
+  for(int j=0;j<range.Length;j++){
+   levels[j]=new LOD(span/range[j],owners.SelectMany(g=>records[g].levels[j].renderers).ToArray());
+  }
+  levels[range.Length]=new LOD(0,new Renderer[]{anchor});
+  var t=owners[0].transform;
+  float scale=Mathf.Max(Mathf.Abs(t.lossyScale.x),Mathf.Abs(t.lossyScale.y),Mathf.Abs(t.lossyScale.z));
+  bakes.Add((key,owners,levels,anchor,filter,original,mesh,t.InverseTransformPoint(c),span/scale));
+  audit.Add(string.Join("\t",row[0],owners.Length,verts,indices/3,mesh.GetVertexBufferStride(0),row[6],row[7],offset,range[0]));
+ }
+
+ var claimed=new HashSet<Renderer>(gl.Values.SelectMany(g=>g.GetLODs()).SelectMany(z=>z.renderers));
+ var byId=renderers.ToDictionary(r=>GlobalObjectId.GetGlobalObjectIdSlow(r).targetObjectId.ToString());
+ foreach(var row in System.IO.File.ReadAllLines(outdir+"Solo.tsv").Select(x=>x.Split('\t'))){
+  var parts=row[1].Split(',').Select(k=>byId[k]).ToArray();
+  var ci=new List<CombineInstance>();var first=parts[0];
+  var count=0;
+  foreach(var r in parts){
+   if(!r.enabled||r.forceRenderingOff||claimed.Contains(r)||r.HasPropertyBlock()||r.sharedMaterial!=first.sharedMaterial||r.sharedMaterials.Length!=1||PrefabUtility.IsPartOfPrefabInstance(r)||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.gameObject.layer!=first.gameObject.layer||r.shadowCastingMode!=first.shadowCastingMode||r.reflectionProbeUsage!=first.reflectionProbeUsage||r.lightProbeUsage!=first.lightProbeUsage||r.GetComponentsInParent<Animator>().Length!=0||r.GetComponentsInParent<VRC.Udon.UdonBehaviour>().Length!=0){rejected.Add(row[0]+"\t"+r.name);break;}
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   ci.Add(new CombineInstance{mesh=m,transform=Matrix4x4.identity});
+   count+=(int)m.GetIndexCount(0);
+  }
+  if(ci.Count!=parts.Length)continue;
+  var mesh=new Mesh{name="Static "+row[0]};created.Add(mesh);
+  mesh.CombineMeshes(ci.ToArray(),true,true,false);
+  if(mesh.GetIndexCount(0)!=count)return "Lost indices "+mesh.name;
+  var pts=mesh.vertices;var ix=mesh.triangles;int ptr=0;
+  foreach(var item in ci){
+   var pp=item.mesh.vertices;
+   foreach(var k in item.mesh.triangles)if(!pp[k].Equals(pts[ix[ptr++]]))return "Vertex delta "+mesh.name;
+  }
+  var f=first.GetComponent<MeshFilter>();
+  independent.Add((parts,f,f.sharedMesh,mesh));
+  audit.Add(string.Join("\t",mesh.name,parts.Length,mesh.vertexCount,count/3,mesh.GetVertexBufferStride(0),row[2],row[3],0,0));
+ }
+ System.IO.File.WriteAllLines(outdir+"@STAGE@Mesh.tsv",audit);
+ System.IO.File.WriteAllLines(outdir+"@STAGE@Ignored.tsv",rejected);

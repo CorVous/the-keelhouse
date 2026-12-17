@@ -1,0 +1,57 @@
+if(!audit.SequenceEqual(System.IO.File.ReadAllLines(outdir+"SecondMesh.tsv").Where(l=>!skipped.Contains("Bank "+l.Split('\t')[0]))))return "Packing changed";
+if(!rejected.SequenceEqual(System.IO.File.ReadAllLines(outdir+"SecondIgnored.tsv")))return "Excluded set changed";
+if(!System.IO.File.ReadAllBytes(outdir+"Before.unity").SequenceEqual(System.IO.File.ReadAllBytes(scene.path)))return "Check scene snapshot";
+var folder="Assets/Nightjar/Keelhouse/Tenth";
+if(System.IO.Directory.Exists(folder)||AssetDatabase.IsValidFolder(folder))return "Path occupied";
+var edits=new List<UnityEngine.Object>();var manifest=new List<string>();
+var moved=new List<string>();
+void track(UnityEngine.Object ob,string label){
+ edits.Add(ob);
+ manifest.Add(string.Join("\t",GlobalObjectId.GetGlobalObjectIdSlow(ob).targetObjectId,label,ob.name));
+}
+foreach(var b in bakes){
+ foreach(var g in b.owners){
+  track(g,g==b.owners[0]?"Lead":"Joined");
+  var r=records[g].levels.Last().renderers[0];
+  if(r!=b.anchor)track(r,"Covered");
+  if(r.GetComponentsInParent<Animator>().Length>0||r.GetComponentsInParent<VRC.Udon.UdonBehaviour>().Length>0)moved.Add(b.key+"\t"+r.name);
+ }
+ track(b.filter,b.key);
+}
+if(moved.Count>0){System.IO.File.WriteAllLines(outdir+"Moving.tsv",moved);return "Dynamic groups "+moved.Count;}
+foreach(var b in independent){
+ track(b.filter,b.merged.name);
+ foreach(var r in b.parts.Skip(1))track(r,"Packed");
+}
+if(edits.Distinct().Count()!=edits.Count)return "Duplicate edit";
+System.IO.File.WriteAllLines(outdir+"Manifest.tsv",manifest);
+var files=new List<string>();
+if(string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets/Nightjar/Keelhouse","Tenth")))return "Folder creation";
+AssetDatabase.StartAssetEditing();
+try{
+ Mesh first=null;int n=0;
+ foreach(var mesh in created){
+  if(!first||n+mesh.vertexCount>145000){
+   if(first)AssetDatabase.SaveAssetIfDirty(first);
+   files.Add(folder+"/Fold "+files.Count.ToString("00")+".asset");n=0;
+   AssetDatabase.CreateAsset(mesh,files.Last());first=mesh;
+  }else AssetDatabase.AddObjectToAsset(mesh,files.Last());
+  n+=mesh.vertexCount;EditorUtility.SetDirty(mesh);
+ }
+ if(first)AssetDatabase.SaveAssetIfDirty(first);
+}finally{AssetDatabase.StopAssetEditing();}
+var held=files.SelectMany(path=>AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>()).ToDictionary(m=>m.name);
+if(held.Count!=created.Count||created.Any(m=>!m||!held.ContainsKey(m.name)||held[m.name]!=m))return "Asset links";
+if(scene.isDirty)return "Editor changed";
+Undo.IncrementCurrentGroup();
+Undo.RegisterCompleteObjectUndo(edits.ToArray(),"Group fixed distant detail and static surfaces");
+configure(true);
+foreach(var item in edits)EditorUtility.SetDirty(item);
+foreach(var b in bakes){
+ var l=b.owners[0].GetLODs();
+ if(l.Length!=b.levels.Length||l.Last().screenRelativeTransitionHeight!=0||l.Last().renderers.Single()!=b.anchor||b.filter.sharedMesh!=b.merged||!b.anchor.enabled||b.owners.Skip(1).Any(g=>g.enabled||g.lodCount!=0))throw new Exception("Bad links "+b.key);
+ for(int j=0;j<l.Length;j++)if(!l[j].renderers.SequenceEqual(b.levels[j].renderers))throw new Exception("Near renderers "+b.key);
+}
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+retain=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+if(!retain)throw new Exception("Scene save failed");
