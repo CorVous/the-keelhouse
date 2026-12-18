@@ -1,0 +1,59 @@
+ long checkedBytes=0,checkedIndices=0;
+ var usedFormats=new HashSet<string>();
+ var colliders=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Select(c=>c.sharedMesh).ToHashSet();
+ foreach(var entry in buffers){
+  var m=entry.Key;var alt=entry.Value;
+  if(colliders.Contains(m)||alt.name!=m.name||!m.bounds.Equals(alt.bounds)||alt.vertexCount!=m.vertexCount||alt.indexFormat!=m.indexFormat||alt.vertexBufferCount!=2||alt.GetVertexBufferStride(0)!=24||alt.GetVertexBufferStride(1)!=m.GetVertexBufferStride(0)-24)throw new Exception("Layout "+m.name);
+  if(!m.GetIndices(0).SequenceEqual(alt.GetIndices(0))||!m.GetSubMesh(0).Equals(alt.GetSubMesh(0)))throw new Exception("Topology "+m.name);
+  checkedIndices+=m.GetIndexCount(0);
+  foreach(var a in m.GetVertexAttributes()){
+   var attr=a.attribute;
+   int stream=alt.GetVertexAttributeStream(attr);
+   if(alt.GetVertexAttributeFormat(attr)!=a.format||alt.GetVertexAttributeDimension(attr)!=a.dimension||m.GetVertexAttributeOffset(attr)!=alt.GetVertexAttributeOffset(attr)+24*stream)throw new Exception("Attribute "+attr);
+  }
+  int width=m.GetVertexBufferStride(0);
+  using(var src=Mesh.AcquireReadOnlyMeshData(m))
+  using(var dst=Mesh.AcquireReadOnlyMeshData(alt)){
+   var a=src[0].GetVertexData<byte>(0).ToArray();
+   var b=dst[0].GetVertexData<byte>(0).ToArray();
+   var c=dst[0].GetVertexData<byte>(1).ToArray();
+   for(int i=0;i<m.vertexCount;i++){
+    for(int j=0;j<24;j++)if(a[i*width+j]!=b[i*24+j])throw new Exception("Geometry "+m.name);
+    for(int j=0;j<width-24;j++)if(a[i*width+24+j]!=c[i*(width-24)+j])throw new Exception("Shading "+m.name);
+   }
+   checkedBytes+=a.Length;
+  }
+  usedFormats.Add(string.Join(",",m.GetVertexAttributes().Select(q=>q.ToString())));
+ }
+ System.IO.File.WriteAllText(outdir+"SplitCheck.tsv",string.Join("\t",vertices,checkedBytes,checkedIndices,usedFormats.Count,buffers.Count,origBuffers.Count));
+
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+ var paths=new[]{"Right","Harp","WatchSea","ReverseHomes","Pier"};
+ for(int run=0;run<2;run++)foreach(var key in run==0?paths.AsEnumerable():paths.Reverse()){
+  var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int i=-1;i<6;i++)foreach(var k in ((i+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+   setStreams(k);
+   if(i<0){for(int j=0;j<5;j++)cam.Render();sync();continue;}
+   bench(key,k,6*run+i,12);
+  }
+  System.IO.File.WriteAllLines(outdir+"SplitInstalled.tsv",results);
+ }
+
+ foreach(var a in views){
+  aim(a,shot);ready=false;set(host.transform.position,a[0]);
+  Color32[] snap(string k){
+   setStreams(k);cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   return pic.GetPixels32();
+  }
+  var x=snap("Authored");var key="Variant";
+  {
+    var y=snap(key);int peak=0,n12=0,n48=0;
+    for(int i=0;i<x.Length;i++){
+     var c=x[i];var b=y[i];int d=Math.Max(Math.Abs(c.r-b.r),Math.Max(Math.Abs(c.g-b.g),Math.Abs(c.b-b.b)));
+     if(d>12)n12++;if(d>48)n48++;peak=Math.Max(peak,d);
+    }
+    errors.Add(string.Join("\t",a[0],key,peak,n12,n48,built,reverted));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"SplitInstalledPixels.tsv",errors);

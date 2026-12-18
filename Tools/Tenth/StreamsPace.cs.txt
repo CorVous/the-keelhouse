@@ -1,0 +1,36 @@
+ views=views.Concat(new[]{new[]{"Right","0","1.7","-5.65","4.66308","1.7","4.35","80"},new[]{"Pier","0","1.7","-1.15","4.66308","1.7","8.85","80"}}).ToArray();
+
+ if(!SystemInfo.supportsAsyncGPUReadback)return "No asynchronous readback";
+ views=views.Concat(System.IO.File.ReadAllLines("Tools/Tenth/Shore.tsv").Where(x=>x.Length>1).Select(x=>x.Split(' ')).Select(a=>new[]{"Water_"+a[0]}.Concat(a.Skip(1)).ToArray())).ToArray();
+ var seq=new[]{"Pier","Right","Harp","ReverseHomes","WatchSea"};
+ var times=new List<string>();
+ for(int run=0;run<7;run++)for(int at=0;at<seq.Length;at++)foreach(var k in ((at+run)%2==0?modes.AsEnumerable():modes.Reverse())){
+  setStreams(k);
+  var v=views.Single(x=>x[0]==seq[at]);
+  var key=v[0]+"_"+run+"_"+k;
+  aim(v,shot);ready=false;set(host.transform.position,key);
+  var heading=host.transform.rotation;
+  for(int i=0;i<4;i++)cam.Render();
+  sync();
+  const int N=114;
+  var marks=new UnityEngine.Rendering.AsyncGPUReadbackRequest[N];var endAt=new double[N];var startAt=new double[N];var batch=new int[N];var after=new double[N];
+  int done=0;
+  var tick=System.DateTime.Now;
+  sw.Restart();
+  for(int i=0;i<N;i++){
+   host.transform.rotation=Quaternion.AngleAxis((i-56.5f)*.197f,Vector3.up)*heading;
+   startAt[i]=sw.Elapsed.TotalMilliseconds;
+   cam.Render();
+   marks[i]=UnityEngine.Rendering.AsyncGPUReadback.Request(shot,0,0,1,0,1,0,1);
+   after[i]=sw.Elapsed.TotalMilliseconds;
+   while(done<=i && (i-done>=2 || i==N-1)){
+    marks[done].WaitForCompletion();
+    if(marks[done].hasError)return new{key,i,done,why="read error"};
+    endAt[done]=sw.Elapsed.TotalMilliseconds;batch[done]=i;done++;
+   }
+  }
+  sw.Stop();var finish=System.DateTime.Now;sync();
+  times.Add(string.Join("\t",key,tick.ToString("yyyy-MM-dd HH:mm:ss.fff"),finish.ToString("yyyy-MM-dd HH:mm:ss.fff")));
+  for(int i=0;i<N;i++)results.Add(string.Join("\t",key,i,startAt[i],after[i],batch[i],endAt[i],endAt[i]-(i==0?0:endAt[i-1])));
+  if(at==seq.Length-1){System.IO.File.WriteAllLines(outdir+"SplitClocks.tsv",times);System.IO.File.WriteAllLines(outdir+"SplitPace.tsv",results);}
+ }

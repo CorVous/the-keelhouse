@@ -1,0 +1,18 @@
+ var streamType=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelStreams")).Single(t=>t!=null);
+ var scratchType=streamType.GetNestedType("Scratch",System.Reflection.BindingFlags.NonPublic);
+ var work=Activator.CreateInstance(scratchType,true);
+ var copyStream=scratchType.GetMethod("Split",flag);
+ Mesh Split(Mesh source)=>(Mesh)copyStream.Invoke(work,new object[]{source});
+ var selected=streamType.GetMethod("Candidates",methods);
+ IEnumerable<IGrouping<Mesh,MeshFilter>> Candidates(UnityEngine.SceneManagement.Scene s)=>(IEnumerable<IGrouping<Mesh,MeshFilter>>)selected.Invoke(null,new object[]{s});
+
+ foreach(var batch in Candidates(scene)){
+  var m=batch.Key;
+  var alt=Split(m);
+  buffers.Add(m,alt);meshes.Add(alt);
+  vertices+=m.vertexCount;
+  foreach(var f in batch)origBuffers.Add(f,m);
+ }
+ void setStreams(string k){
+  foreach(var kv in origBuffers)kv.Key.sharedMesh=k=="Authored"?kv.Value:buffers[kv.Value];
+ }
