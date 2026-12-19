@@ -52,8 +52,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | VOD shows a full keyboard beside the striped walk. Check Song school against footage before modifying the four residences. |
-| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Footage isolates the pair of gold loops beside the two cups above the steps. Trace their drive before choosing a purpose. |
+| [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | Matched Song school. Four full-size instruments now have pipe mouths and rims, wind chests, bellows, treadles and two ranks. Both sides and all 4 saved meshes checked. Fresh listener identification open. |
+| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Matched Molt yard to the sample book, bottle and two cups at 1:39:58. The three winches carry silk hanks. The rising bar was a visitor inference. Check the whole set from the steps. |
 | [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Open · Upper shop and exterior shelf |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Open · Shell interiors and nursery |
