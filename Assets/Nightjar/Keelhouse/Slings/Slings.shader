@@ -51,14 +51,18 @@ Shader "Nightjar/Shellworks" {
     float3 w=pow(abs(f.local),6);w/=max(.001,w.x+w.y+w.z);
     float3 a=f.u;if(_Finish==0)a.x*=.47;
     float3 g=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
-    if(f.deck.w>40)g=DeckGrain(_MainTex,f.deck);
+    bool fitted=f.deck.w>40;
+    if(fitted)g=DeckGrain(_MainTex,f.deck);
     float grain=dot(g,float3(.299,.587,.114))*_Map.y;
     float3 base=f.c.rgb*lerp(1,clamp(grain,.22,2.1),_Map.z);
-    if(_Finish==0){
+    // The surveyed deck already supplies grain, cross joints and fasteners.
+    // Reserve the original world-aligned seams for unmarked timber.
+    if(_Finish==0&&!fitted){
         float fiber=tex2D(_MainTex,(a.xz+float2(.41,.89)*a.y)*float2(2.2,5)).r;
         base*=clamp(.39+2.78*fiber,.43,1.91)*float3(1,1.025,1.11);
     }
-    if(_Finish==0&&abs(n.y)>.82){
+    if(_Finish==0&&fitted)base*=float3(.73,.72,.71);
+    if(_Finish==0&&!fitted&&abs(n.y)>.82){
         float2 board=float2((p.x+.001)*2.8,(p.z+.017)*.238);
         board.y+=.37*floor(board.x);
         float2 edge=min(frac(board),1-frac(board));
