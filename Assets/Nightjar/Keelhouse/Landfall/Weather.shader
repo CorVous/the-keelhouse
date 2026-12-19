@@ -41,8 +41,32 @@ Shader "Nightjar/Landfall"
     o.dir=v.vertex.xyz;
     return o;
    }
+   // Inverse orthographic view of a stereographic relief chart. The chart
+   // preserves local angles on the sphere, so a small circular crater on
+   // the surface has projected radial/tangential ratio z at the limb.
+   float2 MoonChart(float2 disk,float r2,out float z)
+   {
+    z=sqrt(saturate(1-r2));
+    return disk/(1+z);
+   }
+   float3 MoonRelief(float2 disk,float z,float3 m,float3 east,float3 north,float2 slope)
+   {
+    float3 radial=east*disk.x+north*disk.y;
+    float3 bump=east*slope.x+north*slope.y;
+    // Carry both tangent axes onto the hemisphere, including the component
+    // towards the horizon. No angular seam or singularity at the centre.
+    bump+=(m-radial/(1+z))*dot(slope,disk);
+    return normalize(radial-m*z+bump);
+   }
+   float MoonLight(float light)
+   {
+    // The square root has infinite slope at first light. Bound that
+    // amplification on fine crater rims in the last few degrees of shadow.
+    float a=saturate(light);
+    return a*rsqrt(max(.0324,a));
+   }
    // The distant companion is drawn first. The main moon can cover either.
-   float3 Companion(float3 sky,float3 d,float3 s,float3 m,float angularSin,float ice,float day)
+   float3 Companion(float3 sky,float3 airSky,float3 d,float3 s,float3 m,float angularSin,float ice,float day)
    {
     float3 tangent=cross(float3(0,1,0),m);
     float3 east=tangent*rsqrt(max(1e-9,dot(tangent,tangent)));
@@ -51,16 +75,20 @@ Shader "Nightjar/Landfall"
     float r2=dot(uv,uv);
     float aa=max(fwidth(r2)*.63,.001);
     float cover=(1-smoothstep(1-aa,1+aa,r2))*step(0,dot(d,m))*smoothstep(-.005,.016,d.y);
-    float2 at=float2(.25+.5*ice,.5)+uv*float2(.242,.484);
-    float3 detail=tex2D(_Companions,at).rgb;
-    float3 normal=east*uv.x+north*uv.y-m*sqrt(saturate(1-r2));
-    normal=normalize(normal+.5*((detail.g-.5)*east+(detail.b-.5)*north));
-    float phase=sqrt(saturate(.026+dot(normal,s)));
+    float z;
+    float2 chart=MoonChart(uv,r2,z);
+    // A grazing pixel can span a large part of the chart. Keep both
+    // trilinear levels inside this half of the 1024x512 atlas (mip <= 4).
+    float2 at=float2(.25+.5*ice,.5)+clamp(chart,-1,1)*float2(.242,.484);
+    float2 limit=float2(.010,.020);
+    float3 detail=tex2Dgrad(_Companions,at,clamp(ddx(at),-limit,limit),clamp(ddy(at),-limit,limit)).rgb;
+    float3 normal=MoonRelief(uv,z,m,east,north,.5*(detail.gb-.5));
+    float phase=MoonLight(.026+dot(normal,s));
     float3 oxide=lerp(float3(.36,.086,.047),float3(1.46,.705,.343),detail.r)*(.35+.97*detail.r);
     float3 frost=lerp(float3(.025,.145,.323),float3(.898,1.66,1.96),detail.r*detail.r);
     float3 body=lerp(oxide,frost,ice)*(.048+phase)*lerp(1,.76,day);
     float air=1-exp2(-7.2*saturate(d.y));
-    return lerp(sky,sky*lerp(.09,.766,day)+body*air,cover);
+    return lerp(sky,airSky*lerp(.09,.766,day)+body*air,cover);
    }
    half4 frag(v2f i):SV_Target
    {
@@ -98,7 +126,7 @@ Shader "Nightjar/Landfall"
     sx.x-=round(sx.x);sy.x-=round(sy.x);
     float3 stars=tex2Dgrad(_Stars,starUv,sx,sy).rgb;
     float3 dust=lerp(float3(.044,.108,.18),float3(.209,.094,.133),stars.b)*stars.g;
-    sky+=night*(1-pow(moonMask,19))*smoothstep(.035,.345,y)*(dust+stars.r*stars.r*3.8);
+    float3 starlight=night*(1-pow(moonMask,19))*smoothstep(.035,.345,y)*(dust+stars.r*stars.r*3.8);
     horizon=lerp(lerp(float3(.186,.163,.33)+band*rose,float3(.041,.073,.118),night),horizon,day);
     float3 glow=float3(1,.759,.453);
     float delta=length(d-s);
@@ -110,8 +138,9 @@ Shader "Nightjar/Landfall"
 
     float3 rust=lerp(normalize(float3(-.920,.184,.247)),_Udon_KeelRust.xyz,_Udon_KeelRust.w);
     float3 ice=lerp(normalize(float3(-.739,.481,.547)),_Udon_KeelIce.xyz,_Udon_KeelIce.w);
-    sky=Companion(sky,d,s,ice,.02618,1,day);
-    sky=Companion(sky,d,s,rust,.04972,0,day);
+    float3 airSky=sky;
+    sky=Companion(sky+starlight,airSky,d,s,ice,.02618,1,day);
+    sky=Companion(sky,airSky,d,s,rust,.04972,0,day);
 
     // Disc normal and limb use the same sun direction as the yard.
     float3 east=normalize(cross(float3(0,1,0),m));
@@ -120,12 +149,12 @@ Shader "Nightjar/Landfall"
     float rr=dot(q,q);
     float aa=max(.001,fwidth(rr)*.68);
     float face=(1-smoothstep(1-aa,1+aa,rr))*step(0,dot(d,m));
-    float3 chalk=tex2D(_Chalk,.5+.5*q).rgb;
-    float3 normal=east*q.x+north*q.y-m*sqrt(saturate(1-rr));
-    normal=normalize(normal+.47*((chalk.g-.5)*east+(chalk.b-.5)*north));
-    float phase=saturate(.052+dot(normal,s));
-    float3 stone=chalk.r*(float3(.757,.855,.92)*.074+float3(1.1,1.02,.85)*sqrt(phase));
-    sky=lerp(sky,sky*lerp(.13,.791,day)+stone*lerp(1.26,.875,day)*(1-exp2(-6.35*y)),face);
+    float z;
+    float3 chalk=tex2D(_Chalk,.5+.486*MoonChart(q,rr,z)).rgb;
+    float3 normal=MoonRelief(q,z,m,east,north,.47*(chalk.gb-.5));
+    float phase=MoonLight(.052+dot(normal,s));
+    float3 stone=chalk.r*(float3(.757,.855,.92)*.074+float3(1.1,1.02,.85)*phase);
+    sky=lerp(sky,airSky*lerp(.13,.791,day)+stone*lerp(1.26,.875,day)*(1-exp2(-6.35*y)),face);
 
     // Wrap the derivative at the back meridian so mip choice is continuous.
     float2 uv=float2(.5+atan2(d.x,d.z+1e-7)*.159154943,asin(y)*.636619772);
