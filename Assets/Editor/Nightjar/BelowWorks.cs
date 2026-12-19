@@ -8,6 +8,41 @@ using static UnityEngine.Mathf;
 namespace Nightjar {
  public static class BelowWorks {
     public static void Apply()=>Keelhouse.BuildBelowWorks();
+    // Bake the nearest cuff or siphon lip into the unused two components
+    // of the bronze UV. Strength decays in metres, including down the line.
+    // 21 is the ordinary bronze finish (1) plus the wet-trade flag (20).
+    public static void ReflectLamps(Mesh m){
+        var v=m.vertices;
+        var t=new System.Collections.Generic.List<Vector4>();
+        m.GetUVs(3,t);
+        if(t.Count!=v.Length || t.Exists(u=>u.w!=6f&&u.w!=1f&&u.w!=21f))
+            throw new Exception("Unexpected diver surface "+m.name);
+        var lights=new System.Collections.Generic.List<Vector3>();
+        for(int i=0;i<t.Count;i++){
+            if(t[i].w!=6f)continue;
+            var p=v[i];
+            if(!lights.Exists(a=>(p-a).sqrMagnitude<.035f))lights.Add(p);
+        }
+        if(lights.Count==0)throw new Exception("No lamp geometry on "+m.name);
+        var normals=m.normals;
+        for(int i=0;i<t.Count;i++){
+            if(t[i].w==6f)continue;
+            float nearest=25f;
+            var ray=Vector3.zero;
+            foreach(var l in lights){
+                var a=l-v[i];
+                if(a.sqrMagnitude>=nearest)continue;
+                nearest=a.sqrMagnitude;ray=a;
+            }
+            float facing=Mathf.Abs(Vector3.Dot(ray,normals[i]))/Mathf.Sqrt(.01f+nearest);
+            float irradiance=(.33f+.67f*facing)*Mathf.Clamp01(1-nearest/25f)/(.7f+nearest);
+            t[i]=new Vector4(0,irradiance,0,21);
+        }
+        m.SetUVs(3,t);
+        EditorUtility.SetDirty(m);
+    }
+
+
  }
  internal sealed partial class Keelhouse {
     // Surveyed bed elevation and working collar elevation. Leave the ramps,
@@ -135,6 +170,7 @@ namespace Nightjar {
         }
         SrPart("Divers "+s.name,1,true);
         var filter=root.Find("Wash Divers "+s.name).GetComponent<MeshFilter>();
+        BelowWorks.ReflectLamps(filter.sharedMesh);
         filter.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
     }
     static readonly Vector3[] belowShore={

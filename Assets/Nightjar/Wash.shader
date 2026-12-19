@@ -45,7 +45,7 @@ Shader "Nightjar/Second Wash"{
     float3 n=normalize(i.n);if(dot(n,v)<0)n=-n;
     float3 a=abs(n),color=i.col;
     float2 q=a.y>max(a.z,a.x)?p.xz:a.x>a.z?p.zy:p.xy;
-    float k=i.uv.w;
+    float k=abs(i.uv.w-21)<.1?1:i.uv.w;
     float wear=tex2D(_Salt,q*.431).r;
     float spec=.044;
     float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
@@ -149,6 +149,11 @@ Shader "Nightjar/Second Wash"{
     #endif
     rgb=lerp(rgb,float3(.023,.092,.085),under*.82);
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
+    // Wet-trade bronze carries a static pool from its nearest real lamp.
+    // Keep this term local to the substrate, before sightline extinction.
+    if(abs(i.uv.w-21)<.1)
+       rgb+=YardLocal((color+.064)*float3(.94,.78,.52)*i.uv.y);
+
     if(abs(k-6)<.1&&i.col.r>.58)rgb+=YardLocal(color*float3(2.18,1.39,.64));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.00046));
     #ifdef _SOUNDING_ROOM

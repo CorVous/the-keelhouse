@@ -1,0 +1,9 @@
+SlipA passes 349 of 362. Slowest [(5.171035897435897, 'ReverseCrest', 'Back'), (5.09175350877193, 'Pier_3_4', 'Stress'), (5.091205263157895, 'Pier_7_4', 'Stress'), (5.085480701754387, 'Pier_1_0', 'Stress'), (5.064264102564103, 'Backwash', 'Sweep')]
+SlipB passes 346 of 362. Slowest [(5.201848717948718, 'Backwash', 'Sweep'), (5.198125438596491, 'Pier_7_0', 'Stress'), (5.16550350877193, 'Pier_5_0', 'Stress'), (5.15206923076923, 'ReverseCrest', 'Back'), (5.149889473684211, 'Pier_2_2', 'Stress')]
+SlipC passes 315 of 362. Slowest [(7.326335897435898, 'Lark', 'Sweep'), (5.406475438596492, 'Right_6_1', 'Stress'), (5.378356140350878, 'Pier_5_2', 'Stress'), (5.375910526315789, 'Pier_4_2', 'Stress'), (5.366037719298245, 'Pier_4_4', 'Stress')]
+Areas 121 of 124 under 5 ms
+[('ReverseCrest', 5.083), ('Pier', 5.0328), ('Backwash', 5.0044), ('Water_Backwash', 4.9516), ('Right', 4.9196), ('ReverseReef', 4.844), ('Water_Down', 4.843), ('ReverseYard', 4.806), ('Rain', 4.7885), ('Arc', 4.7876), ('Down', 4.7521), ('Rail0_9', 4.7132)]
+Motions 268 of 274 under 5 ms
+[(('Lark', 'Sweep', 'Forward'), 5.2941), (('ReverseCrest', 'Back', 'Reverse'), 5.1649), (('Right', 'Back', 'Reverse'), 5.1121), (('Backwash', 'Sweep', 'Forward'), 5.0848), (('Pier', 'Stress', 'Forward'), 5.0597), (('ReverseCrest', 'Sweep', 'Forward'), 5.0011), (('Pier', 'Back', 'Reverse'), 4.9644), (('Water_Backwash', 'Sweep', 'Forward'), 4.9623), (('Water_Backwash', 'Back', 'Reverse'), 4.9409), (('Right', 'Stress', 'Forward'), 4.928), (('Backwash', 'Back', 'Reverse'), 4.9241), (('Right', 'Turns', 'Forward'), 4.9232)]
+Intervals, median, p95, max, at least 5 59130 4.4249 5.21359999999999 45.8823 7130
+Renders, weighted mean, turns under 5, all turns 62388 4.208222940309033 1010 1086

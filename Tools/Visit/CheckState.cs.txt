@@ -1,0 +1,2 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();var shader=Shader.Find("Nightjar/Second Wash");
+return new{s.path,s.isDirty,EditorApplication.isUpdating,EditorApplication.isCompiling,EditorApplication.isPlayingOrWillChangePlaymode,method=typeof(Nightjar.BelowWorks).GetMethod("ReflectLamps")!=null,err=ShaderUtil.ShaderHasError(shader),dirty=s.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Transform>(true)).Where(t=>EditorUtility.IsDirty(t)||EditorUtility.IsDirty(t.gameObject)).Select(t=>t.name).Take(8).ToArray()};
