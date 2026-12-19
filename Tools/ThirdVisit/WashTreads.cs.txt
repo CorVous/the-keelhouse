@@ -1,0 +1,24 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var paths=System.IO.File.ReadAllLines("Concepts/Keelhouse/Wash/Paths.tsv").Take(4).Select(row=>row.Split(' ').Select(t=>t.Split(',').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[0],v[1],v[2])).ToArray()).ToArray();
+var set=new[]{"Station descent 1","South bend 1","North bend 6"};
+var axis=new[]{Vector3.forward,Vector3.right,Vector3.right};
+var lips=new[]{paths[3][1],paths[0][1],paths[2][paths[2].Length-2]};
+var up=Vector3.up;
+
+var boardReport=new List<string>();
+foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().sharedMaterial&&f.GetComponent<Renderer>().sharedMaterial.shader.name=="Nightjar/Second Wash")){
+ var m=f.sharedMesh;
+ var uv=new List<Vector4>();m.GetUVs(3,uv);
+ var ns=m.normals;
+ var tops=Enumerable.Range(0,uv.Count).Where(k=>Mathf.Abs(uv[k].w-41)<.1f).ToArray();
+ if(tops.Length==0)continue;
+ var wet=tops.Where(k=>uv[k].z>3.1f&&uv[k].z<3.51f&&Mathf.Abs(f.transform.TransformDirection(ns[k]).y)<.994f).ToArray();
+ boardReport.Add(string.Join("\t",f.name,m.name,tops.Length,wet.Length,tops.Min(k=>uv[k].z),tops.Max(k=>uv[k].z),tops.Min(k=>uv[k].y),tops.Max(k=>uv[k].y),tops.Min(k=>Mathf.Abs(f.transform.TransformDirection(ns[k]).y))));
+}
+System.IO.File.WriteAllLines(directory+"WashTreads.tsv",boardReport);
+var sh=Shader.Find("Nightjar/Second Wash");return new{sc.isDirty,n=boardReport.Count,error=ShaderUtil.ShaderHasError(sh)};

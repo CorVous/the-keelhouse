@@ -1,0 +1,39 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var paths=System.IO.File.ReadAllLines("Concepts/Keelhouse/Wash/Paths.tsv").Take(4).Select(row=>row.Split(' ').Select(t=>t.Split(',').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[0],v[1],v[2])).ToArray()).ToArray();
+var set=new[]{"Station descent 1","South bend 1","North bend 6"};
+var axis=new[]{Vector3.forward,Vector3.right,Vector3.right};
+var lips=new[]{paths[3][1],paths[0][1],paths[2][paths[2].Length-2]};
+var up=Vector3.up;
+
+var audit=new List<string>();
+var faces=new List<string>();
+for(int i=0;i<3;i++){
+ var d=axis[i];var p=lips[i];var h=Vector3.Cross(up,d);
+ var b=new Bounds(p+d*.4f+up*.25f,new Vector3(5,3,5));
+ var todo=new HashSet<Mesh>();
+ foreach(var mf in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(b))){
+   foreach(var m in new[]{mf.sharedMesh,mf.GetComponent<MeshCollider>()?mf.GetComponent<MeshCollider>().sharedMesh:null}){
+     if(!m||!todo.Add(m))continue;
+     var uv=new List<Vector4>();m.GetUVs(3,uv);
+     var verts=m.vertices.Select(v=>mf.transform.TransformPoint(v)-p).Select(v=>new Vector3(Vector3.Dot(v,h),v.y,Vector3.Dot(v,d))).ToArray();
+     var ids=Enumerable.Range(0,verts.Length).Where(k=>Mathf.Abs(verts[k].x)<2.5f&&Mathf.Abs(verts[k].y)<1.5f&&Mathf.Abs(verts[k].z)<3.5f).ToArray();
+     var tris=m.triangles;int count=0;
+     for(int j=0;j<tris.Length;j+=3){
+       var a=verts[tris[j]];var c=verts[tris[j+1]];var e=verts[tris[j+2]];
+       var box=new Bounds(a,Vector3.zero);box.Encapsulate(c);box.Encapsulate(e);
+       if(!box.Intersects(new Bounds(Vector3.zero,new Vector3(3.6f,.6f,3.6f))))continue;
+       if(Mathf.Abs(Vector3.Cross(a-c,a-e).normalized.y)<.6f)continue;
+       count++;
+       faces.Add(string.Join("\t",i,m.name,uv.Count==0?"-":uv[tris[j]].ToString("F2"),a.ToString("F4"),c.ToString("F4"),e.ToString("F4")));
+     }
+     if(count+ids.Length>0)audit.Add(string.Join("\t",i,mf.name,m.name,ids.Length,count,cols[m].Count(),filters.Count(f=>f.sharedMesh==m),m.GetVertexBufferStride(0),string.Join(",",ids.GroupBy(k=>uv.Count==0?-1:uv[k].w).Select(g=>g.Key+":"+g.Count())),AssetDatabase.GetAssetPath(m)));
+   }
+ }
+}
+System.IO.File.WriteAllLines(directory+"JoinSurvey.tsv",audit);System.IO.File.WriteAllLines(directory+"JoinFaces.tsv",faces);
+return audit.Count;
