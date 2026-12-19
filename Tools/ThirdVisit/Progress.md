@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Draft 4.197 ms vs 4.178 baseline. 120/124 under 5. Two long waits did not repeat in eight rotations. Earlier group visit went well on lower-end hardware. Package and populated client checks open. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Coast 4.152 ms vs 4.178 baseline. 124/124 site means and 352/362 turns under 5. Worst turn Pier 5.229. Milane reported staying in the group visit on a slower machine. New package and populated client untested. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -59,7 +59,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Open · Shell interiors and nursery |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Open · Stations and wayfinding |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Open · Work areas and quiet stretches |
-| [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Open · Fork cranes and relief archive |
+| [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Four pairs of charts share distinct socket patterns. Verified from both directions and in the saved geometry. Fork beds and independent visitor reading still open. |
 ## Quality checks
 
 | Cue | Work | Current evidence or next check |

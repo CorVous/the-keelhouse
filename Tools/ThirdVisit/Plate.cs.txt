@@ -1,0 +1,135 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var types=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=types.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var road=types.GetMethod("ByRoad",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float x=0,float y=0)=>(Vector3)walk.Invoke(null,new object[]{z,x,y});
+Vector3 Road(float z,float x=0,float y=0)=>(Vector3)road.Invoke(null,new object[]{z,x,y});
+var castNames=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv").Skip(1).Select(s=>s.Split('\t')[0]).ToArray();
+var shortNames=new[]{"Chartmakers","Long gauge","Tea in the lee","The retired casts"};
+var rooms=new[]{-1497f,-1142f,-801f,-450f};
+var bays=new[]{-1552,-1416,-1274,-1174,-1054,-924,-836,-714,-606,-504,-410};
+
+string tag="PlateCheck";
+bool pilot=tag=="PlatePilot", save=tag=="PlateSave", verify=tag=="PlateCheck";
+var orig=new Dictionary<MeshFilter,Mesh>();var copies=new Dictionary<MeshFilter,Mesh>();
+var report=new List<string>{"name\tkey\tstarts\taddTri\tfeet\trecesses\tseats\tmaxErrorM\tresult"};
+var detail=new List<string>();var before=new Dictionary<string,int>{{"Ochre spit",43616},{"Herring",44600},{"Narrows",42186},{"The bird tide",47012},{"Chartmakers",25716},{"Long gauge",19622},{"Tea in the lee",13655},{"The retired casts",30332}};
+void Copy(Mesh m,Mesh u){
+ m.SetVertices(u.vertices);m.SetNormals(u.normals);m.SetColors(u.colors32);m.SetUVs(0,u.uv);m.SetTriangles(u.triangles,0);m.RecalculateBounds();
+}
+try{
+for(int j=0;j<(pilot?1:4);j++)foreach(bool mini in new[]{false,true}){
+ int cast=4*j+1;var name=mini?shortNames[j]:castNames[cast];
+ var f=filters.Single(g=>g.name=="Soundings "+name);var mesh=f.sharedMesh;var cl=cols[mesh].Single();
+ if(f.transform.localToWorldMatrix!=Matrix4x4.identity||cl.transform.localToWorldMatrix!=Matrix4x4.identity||mesh.subMeshCount!=1||mesh.GetVertexBufferStride(0)!=36||(!verify&&mesh.vertexCount!=before[name]))throw new Exception(name+" "+mesh.vertexCount+" "+mesh.GetVertexBufferStride(0));
+ var row=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv")[cast+1].Split('\t');
+ var co=row[1].Trim('(',')').Split(',').Select(float.Parse).ToArray();var center=new Vector3(co[0],co[1],co[2]);
+ float w=float.Parse(row[2])*.5f,h=float.Parse(row[3])*.5f,angle=float.Parse(row[4])*Mathf.Deg2Rad,bump=h*.178f;
+ var along=Vector3.forward;var n= -Vector3.right*Mathf.Cos(angle)+Vector3.up*Mathf.Sin(angle);var rise=Vector3.right*Mathf.Sin(angle)+Vector3.up*Mathf.Cos(angle);
+ if(mini){center=Walk(rooms[j],-8.90f,1.081f)+(j==2?Vector3.forward*2.93f:Vector3.zero); w=1.254f;h=.68f; n=Vector3.up; rise=-Vector3.right; bump=.255f;}
+ float Rim(float a)=>1+.032f*Mathf.Cos(3*a+cast)+.021f*Mathf.Sin(5*a+.61f*cast)+.006f*Mathf.Sin(a*11);
+ var v=mesh.vertices.ToList();var norms=mesh.normals.ToList();var colors=mesh.colors32.ToList();var uv=mesh.uv.ToList();var tri=mesh.triangles.ToList();
+ int old=tri.Count;
+ void Face(int a,int b,int c,Vector3 normal){
+    if(Vector3.Dot(Vector3.Cross(v[b]-v[a],v[c]-v[a]),normal)<0){int temp=b;b=c;c=temp;}
+    tri.Add(a);tri.Add(b);tri.Add(c);
+ }
+ var seats=new List<Vector3>();var rims=new List<Vector3>();int feet=0,well=0,lip=0;
+ float error=0;
+ foreach(int opposite in new[]{0,180})for(int k=0;k<=j+1;k++){
+    int deg=opposite+45+(k==0?0:10+10*k);
+    float a=deg*Mathf.Deg2Rad;
+    var p=center+along*(Mathf.Cos(a)*w*Rim(a)*1.031f)+rise*(Mathf.Sin(a)*h*Rim(a)*1.031f)+n*(.196f*bump);
+    float r=(k==0?.056f:.042f)*h;
+    seats.Add(p);rims.Add(p+along*r*.64f);detail.Add(string.Join("\t",name,deg,p.ToString("F4"),r));
+    if(verify)continue;
+    if(k>0){
+       // Keep the strap clear of the old rim pins and tuck both ends under the bezels.
+       int span=k==1?20:10,steps=span/2;
+       int start=v.Count;
+       float trim1=(k==1?.036f:.025f)*h,trim2=.025f*h;
+       for(int l=0;l<=steps;l++){
+          float Rate(float b)=>Mathf.Sqrt(Mathf.Pow(w*Mathf.Sin(b),2)+Mathf.Pow(h*Mathf.Cos(b),2));
+          float first=a-span*Mathf.Deg2Rad;
+          float t=Mathf.Lerp(first+trim1/Rate(first),a-trim2/Rate(a),l/(float)steps);
+          var radial=(along*(Mathf.Cos(t)*w)+rise*(Mathf.Sin(t)*h));
+          var dir=radial.normalized;
+          var axis=center+radial*(Rim(t)*1.031f)+n*(.196f*bump);
+          for(int edge=0;edge<6;edge++){
+             int side=edge<3?-1:1;
+             float lift=edge==0||edge==5?-.012f:.0115f;
+             v.Add(axis+h*(dir*side*.0155f+n*lift));norms.Add(edge==2||edge==3?n:dir*side);
+             colors.Add(edge==2||edge==3?new Color32(245,185,84,3):new Color32(118,65,39,2));uv.Add(Vector2.zero);
+          }
+          if(l==0)continue;
+          for(int edge=0;edge<6;edge+=2){
+             int lo=start+6*(l-1)+edge;
+             Face(lo,lo+1,lo+6,norms[lo]);Face(lo+1,lo+6,lo+7,norms[lo]);
+          }
+       }
+    }
+    if(cl.Raycast(new Ray(p+n*h*.06f,-n),out var seat,h*.09f)&&Mathf.Abs(seat.distance-h*.06f)<.003f*h)feet++;
+    else if(mini&&cl.Raycast(new Ray(p-n*h*.015f,n),out var back,h*.04f)&&Mathf.Abs(back.distance-h*.015f)<.003f*h)feet++;
+    else detail.Add("miss "+seat.distance+" "+v.OrderBy(pt=>(p-pt).sqrMagnitude).First().ToString("F5"));
+    int count=k==0?12:8;
+    var ink=new Color32(21,33,39,3);
+    var brass=new Color32(227,163,79,2);
+    var ring=k==0?new Color32(244,78,32,3):new Color32(249,231,177,3);
+    void Band(float ra,float ha,float rb,float hb,Color32 col){
+       int start=v.Count;
+       for(int s=0;s<count;s++){
+         float t=s*2*Mathf.PI/count;
+         var d=along*Mathf.Cos(t)+rise*Mathf.Sin(t);
+         var norm=(d*(hb-ha)+n*(ra-rb)).normalized;
+         v.Add(p+r*(d*ra+n*ha));v.Add(p+r*(d*rb+n*hb));
+         for(int u=0;u<2;u++){norms.Add(norm);colors.Add(col);uv.Add(Vector2.zero);}
+       }
+       for(int s=0;s<count;s++){
+         int x=start+2*s,y=start+2*((s+1)%count);
+         Face(x,x+1,y,norms[x]);Face(y,x+1,y+1,norms[x]);
+       }
+    }
+    Band(1,-.3f,1,.31f,new Color32(84,73,49,2));
+    Band(1,.31f,.83f,.62f,brass);
+    Band(.83f,.62f,.44f,.62f,ring);
+    Band(.44f,.62f,.42f,.16f,ink);
+    int floor=v.Count;v.Add(p+n*.16f*r);norms.Add(n);colors.Add(ink);uv.Add(Vector2.zero);
+    for(int s=0;s<count;s++)Face(floor,floor-count*2+1+2*s,floor-count*2+1+2*((s+1)%count),n);
+ }
+ if(!verify){
+    orig.Add(f,mesh);var u=UnityEngine.Object.Instantiate(mesh);copies.Add(f,u);
+    u.SetVertices(v);u.SetNormals(norms);u.SetColors(colors);u.SetUVs(0,uv);u.SetTriangles(tri,0);u.RecalculateBounds();
+    f.sharedMesh=u;cl.sharedMesh=u;
+ }
+ for(int k=0;k<seats.Count;k++){
+    float r=Vector3.Distance(rims[k],seats[k])/.64f;
+    bool Test(Vector3 p,float depth){
+       if(!cl.Raycast(new Ray(p+n*h*.06f,-n),out var hit,h*.09f))return false;
+       float e=Mathf.Abs(h*.06f-hit.distance-r*depth);error=Mathf.Max(error,e);return e<.001f*h;
+    }
+    if(Test(seats[k],.16f))well++;
+    if(Test(rims[k],.62f))lip++;
+ }
+ bool ok=(verify||feet==seats.Count)&&well==seats.Count&&lip==seats.Count&&v.Count<65535;
+ report.Add(string.Join("\t",name,j+1,before[name],(tri.Count-old)/3,verify?"-":feet.ToString(),well,lip,error,ok?"OK":"CHECK"));
+}
+if(save){
+ if(copies.Count!=8||report.Any(x=>x.EndsWith("CHECK"))||!System.IO.File.ReadAllLines(directory+"PlateTrial.tsv").SequenceEqual(report)||!System.IO.File.ReadAllLines(directory+"PlateTrialKeys.tsv").SequenceEqual(detail))throw new Exception("Need passed trial");
+ foreach(var pair in copies){var m=orig[pair.Key];Copy(m,pair.Value);EditorUtility.SetDirty(m);}
+ foreach(var m in orig.Values)AssetDatabase.SaveAssetIfDirty(m);
+}
+// review
+}finally{
+ foreach(var pair in copies){
+   var m=orig[pair.Key];var cl=cols[m].Single();if(pair.Key.sharedMesh==pair.Value)pair.Key.sharedMesh=m;
+   if(cl.sharedMesh==pair.Value)cl.sharedMesh=m;UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+ Physics.SyncTransforms();
+}
+System.IO.File.WriteAllLines(directory+tag+"Keys.tsv",detail);System.IO.File.WriteAllLines(directory+tag+".tsv",report);return new{sc.isDirty,report};
+
