@@ -527,3 +527,13 @@ Run Cord.cs.txt from 6de41b72 with CordPilot then CordTrial. Use cord.py CordTri
 ### B14 · Rope and signs
 
 [Full course](Evidence/Cordage/CordageTiming.txt) · 20,796 renders, 4.222 ms weighted against 4.178 ms original and 4.187 ms on Plank. 119/124 location means under 5 ms. Arc (5.290), ReverseCrest (5.153), Water_Backwash (5.065), Pier (5.042) and Rain (5.034) missed. P95 interval 5.159 ms, worst 28.517 ms at Harp_3. 333/362 turns under 5 ms. No controlled attribution of the differences. A visitor reported that the uploaded version ran on her lower performing computer. That is a compatibility observation for the previous build only. The current editor run does not measure client memory, frame pacing on her machine, a headset or a group.
+
+## B13 · Read the signs both ways
+
+At [3:13:15](https://www.twitch.tv/videos/2962663559?t=3h13m15s), coming into the nursery from East Lock, the group saw [this side](Evidence/Pass/Before/Entrance.jpg). The panel had a name only when leaving the trees. The iron post also broke through the paint. [Arrival](Evidence/Pass/Saved/Entrance.jpg) · [night](Evidence/Pass/Saved/NightEntrance.jpg) · [departure](Evidence/Pass/Saved/Front5.jpg) · [short panel](Evidence/Pass/Saved/NightFront1.jpg).
+
+Reserved the other five standards for the general rule. Retained the local lettering on departure. Paired it with a seedling, weaver’s shuttle or lock gates. Reused the glyphs for the opposite destination on approach, rotating through 180° without mirroring. The two end panels now point back into the nursery. Capped the post within the enamel body. The far check failed on the first reserved panel. Simplification had flattened boards and removed the shaft entirely from four of six signs. Reinstated their posts and lamps using the close geometry. The first dark render was too dim. Used the existing Shellworks light response on the inlay with reduced intensity. No new light, material, collider or renderer.
+
+[All 36 comparisons](Evidence/Pass/Saved/Check.tsv) passed on the three saved profiles, including pole coverage, face separation and comparison with original script coordinates. [Trial](Evidence/Pass/TrialFaces.tsv) and saved geometry matched byte for byte. The image check counts pixels brighter than 52/255 in a central crop at each lighting phase and only tests basic visibility. Recognition, particularly while moving with a group, needs a fresh visitor. The 03:19 exit and 03:20 landing are separate checks.
+
+Reproduce on abb03ca4 with Pass.cs.txt (tag PassPilot uses the entrance only, PassTrial uses all), passcheck.py PassTrial, PassSave and PassSaved followed by passcheck.py PassSaved. Save requires the exact checked trial. A full rebuild from source meshes would need the fitting step again.
