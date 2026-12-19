@@ -55,7 +55,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | Open · Market • pipe organ |
 | [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Open · Market • lifting rack |
 | [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Open · Upper shop and exterior shelf |
-| [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Open · Suspended shells • load paths |
+| [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Replaced four solid spans with trusses and seated eight pin joints. Need smaller repeat, journey check and timing. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Open · Shell interiors and nursery |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Open · Stations and wayfinding |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Open · Work areas and quiet stretches |

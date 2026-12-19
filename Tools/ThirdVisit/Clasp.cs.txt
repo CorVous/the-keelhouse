@@ -1,0 +1,41 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var f=GameObject.Find("10  Two reef slings and outbound caisson").GetComponent<MeshFilter>();
+var m=f.sharedMesh;var v=m.vertices.Select(p=>f.transform.TransformPoint(p)).ToArray();var t=m.triangles;
+var all=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(a=>a.sharedMesh==m).ToArray();
+var log=new List<string>();var shots=new List<string>();var possible=new List<string>();
+var colliders=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Collider>(true)).Where(c=>c.enabled&&!c.isTrigger&&c.gameObject.activeInHierarchy).ToArray();
+var renderers=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.bounds.size.magnitude>1).ToArray();
+for(int g=0;g<4;g++){
+ var deck=v.Skip(g*360).Take(40).ToArray();var box=new Bounds(deck[0],Vector3.zero);foreach(var p in deck)box.Encapsulate(p);
+ var o=box.center;
+ foreach(int side in new[]{-1,1}){
+  var u=v.Skip(g*360+(side==-1?160:320)).Take(40).ToArray();
+  var p=u.Aggregate(Vector3.zero,(a,b)=>a+b)/u.Length;log.Add(g+" "+side+" "+o.ToString("F4")+" "+p.ToString("F4"));
+  if(side>0){
+   Action<string,Vector3,Vector3,float> C=(k,e,q,a)=>shots.Add(string.Join("\t","G"+g+k,e.x,e.y,e.z,q.x,q.y,q.z,a));
+   C("Shoe",p+new Vector3(74,19,46),p+Vector3.up*13,48);
+   C("Stay",p+new Vector3(160,27,62),p+Vector3.up*(o.y-p.y)*.45f,76);
+   C("Pin",o+new Vector3(117,-78,116),new Vector3(p.x,o.y-8,o.z),51);
+   C("Broad",o+new Vector3(-95,-101,757),o,56);
+   C("Opposite",o+new Vector3(16,-69,-474),o,54);
+   C("Heel",o+new Vector3(562,-75,114),o+Vector3.right*663,56);
+  }
+ }
+ foreach(var c in colliders.Where(c=>c.bounds.Intersects(box)&&c!=f.GetComponent<Collider>())){
+  if(c is MeshCollider mc&&mc.sharedMesh&&mc.sharedMesh.isReadable){
+    var a=mc.sharedMesh.vertices.Select(p=>mc.transform.TransformPoint(p)).ToArray();
+    var ix=mc.sharedMesh.triangles;
+    int n=0;
+    for(int j=0;j<ix.Length;j+=3){
+       var b=new Bounds(a[ix[j]],Vector3.zero);b.Encapsulate(a[ix[j+1]]);b.Encapsulate(a[ix[j+2]]);
+       if(b.Intersects(box))n++;
+    }
+    if(n==0)continue;
+  }
+  possible.Add(g+" "+c.name);
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Meet.txt",possible);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Bearing.txt",log);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",shots);
+return new{sc.isDirty,n=all.Length,colliders=possible.Count,mc=f.GetComponent<MeshCollider>().sharedMesh==m,ld=f.GetComponentInParent<LODGroup>()!=null,layout=m.GetVertexBufferStride(0),transform=f.transform.position.ToString(),axes=f.transform.lossyScale.ToString(),pts=v.Length,tri=t.Length,blocks=t.Select((j,k)=>j/40==(k/60)).All(a=>a)};

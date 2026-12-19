@@ -1,0 +1,174 @@
+// On the retained iron mesh at 6de18e71. All four slings share one renderer and one collider.
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var f=GameObject.Find("10  Two reef slings and outbound caisson").GetComponent<MeshFilter>();
+var original=f.sharedMesh;var coll=f.GetComponent<MeshCollider>();
+var verts=original.vertices;var index=original.triangles;
+var colors0=original.colors32;var normals=original.normals;
+if(verts.Length!=1440||index.Length!=1728||coll.sharedMesh!=original||original.subMeshCount!=1||original.GetVertexBufferStride(0)!=28||EditorUtility.IsDirty(original)||f.transform.localToWorldMatrix!=Matrix4x4.identity)return "Check original mesh";
+int limit=1;bool save=false;
+var vs=new List<Vector3>();var ns=new List<Vector3>();var ids=new List<int>();var cs=new List<Color32>();
+var log=new List<string>();
+var X=Vector3.right;var Y=Vector3.up;var Z=Vector3.forward;
+var blue=new Color32(65,89,99,255);var night=new Color32(33,60,71,255);var dark=new Color32(24,43,54,255);
+var green=new Color32(59,112,114,255);var copper=new Color32(175,82,43,255);
+var iron=new Color32(115,61,42,255);var gold=new Color32(231,156,59,255);
+var ivory=new Color32(219,198,151,255);
+// TURN
+void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 color){
+  int k=vs.Count;var n=Vector3.Cross(b-a,d-a).normalized;
+  if(n.sqrMagnitude<.99f)throw new Exception("Degenerate member");
+  vs.Add(a);vs.Add(b);vs.Add(c);vs.Add(d);
+  for(int j=0;j<4;j++){cs.Add(color);ns.Add(n);}
+  ids.AddRange(new[]{k,k+1,k+2,k,k+2,k+3});
+}
+void Beam(Vector3 a,Vector3 b,float h,float w,Color32 color,float h2=0,float w2=0,bool ends=true){
+  if(h2==0)h2=h;if(w2==0)w2=w;
+  var along=(b-a).normalized;
+  var y=Vector3.Cross(Mathf.Abs(along.z)>.96f?X:Z,along).normalized*.5f;
+  var z=Vector3.Cross(along,y);
+  var l=new[]{a-y*h-z*w,a+y*h-z*w,a+y*h+z*w,a-y*h+z*w};
+  var r=new[]{b-y*h2-z*w2,b+y*h2-z*w2,b+y*h2+z*w2,b-y*h2+z*w2};
+  for(int k=0;k<4;k++){int u=(k+1)%4;Face(l[k],l[u],r[u],r[k],color);}
+  if(ends){Face(l[0],l[3],l[2],l[1],color);Face(r[0],r[1],r[2],r[3],color);}
+}
+void Box(Vector3 c,float x,float y,float z,Color32 col){Beam(c-X*x*.5f,c+X*x*.5f,y,z,col);}
+void Chord(Vector3 start,Vector3 finish){
+  // Adjacent bays share exactly the same vertical section at the bearing.
+  Vector3 h=Y*2.8f,w=Z*4.74f;
+  var p=new[]{-h-w,h-w,h+w,-h+w};
+  for(int i=0;i<4;i++){
+    var j=(i+1)%4;
+    Face(start+p[i],start+p[j],finish+p[j],finish+p[i],night);
+  }
+}
+void Axle(Vector3 p,float length,float radius){
+ float l=length*.5f;float a=radius;
+ turn(p,Z,new[]{-l-.61f*a,-l-.55f*a,-l-.39f*a,-l-.31f*a,-l,-l+.13f*a,l-.13f*a,l,l+.31f*a,l+.39f*a,l+.55f*a,l+.61f*a},
+ new[]{.007f,a*.65f,a*.74f,a*1.22f,a*1.22f,a,a,a*1.22f,a*1.22f,a*.74f,a*.65f,.007f},
+ new[]{gold,iron,dark,blue,night,dark,night,blue,dark,iron,gold},10);
+}
+void Keep(int k){
+ var first=k*40;
+ int offset=vs.Count-first;
+ for(int j=first;j<first+40;j++){vs.Add(verts[j]);ns.Add(normals[j]);cs.Add(colors0[j]);}
+ foreach(int j in index.Skip(k*48).Take(48)){if(j<first||j>=first+40)throw new Exception("Crossing primitives");ids.Add(offset+j);}
+}
+for(int g=0;g<4;g++){
+ int baseK=g*9;
+ if(g>=limit){for(int k=0;k<9;k++)Keep(baseK+k);continue;}
+ Vector3 Centre(int slot){
+   int t=(baseK+slot)*40;
+   var bounds=new Bounds(verts[t],Vector3.zero);
+   for(int j=0;j<40;j++)bounds.Encapsulate(verts[t+j]);
+   return bounds.center;
+ }
+ var o=Centre(0);
+ var shoe=new[]{Centre(4),Centre(8)};
+ // Survey in Pins.cs.txt over the collar width. Maintain a vertical fall
+ // outside the highest nacre ripple, with room for the bearing cheeks.
+ var toe=shoe.ToArray();
+ for(int k=0;k<2;k++)shoe[k]+=X*(k==0?-1:1)*new[]{11,26,19,18,11,13,13,11}[g*2+k];
+ var anchors=new[]{-145f,shoe[0].x,shoe[1].x,1205f};
+ // Paired Warren webs with a continuous compression flange and a swept lower chord.
+ Vector3 Node(float x,float side,bool top){
+   float span=Mathf.Clamp01((x+145f)/1350f);
+   float depth=18.5f+21.5f*Mathf.Sin(Mathf.PI*span);
+   return new Vector3(x,o.y+20-(top?0:depth),o.z+side*17);
+ }
+ foreach(int side in new[]{-1,1}){
+  var u=Node(-145,side,true);var v=Node(1205,side,true);
+  Beam(u,v,6.7f,10.2f,blue);
+  Beam(u+Y*3.49f+X*.55f,v+Y*3.49f-X*.55f,.86f,11.1f,green);
+  for(int segment=0;segment<3;segment++){
+    float xa=anchors[segment],xb=anchors[segment+1];
+    int count=2*Mathf.Max(1,Mathf.RoundToInt((xb-xa)/91f));
+    for(int j=0;j<count;j++){
+      float a=Mathf.Lerp(xa,xb,(float)j/count),b=Mathf.Lerp(xa,xb,(float)(j+1)/count);
+      var lo=Node(a,side,false);var next=Node(b,side,false);
+      Chord(lo,next);
+      bool upward=j%2==0;
+      if(j>0&&upward)Box(lo,5.54f,6.11f,10.23f,blue);
+      Beam(Node(a,side,!upward),Node(b,side,upward),3.04f,upward?4.58f:4.15f,upward?copper:iron,0,0,false);
+      if(j>0&&!upward){
+        Beam(lo,Node(a,side,true),1.41f,3.21f,green,0,0,false);
+        Box(Node(a,side,true)-Y*2,6.44f,9.15f,11.84f,blue);
+      }
+      if(side==1&&j>0){
+        var c=Node(a,-1,false);
+        Beam(c,lo,3.38f,4.12f,blue,0,0,false);
+        if(!upward)Beam(c,next,2.22f,1.95f,green,0,0,false);
+        else Beam(lo,Node(b,-1,false),1.97f,1.95f,green,0,0,false);
+      }
+    }
+  }
+ }
+ foreach(int k in new[]{0,1}){
+   int dir=k==0?-1:1;
+   Keep(baseK+1+k*4);Keep(baseK+2+k*4);
+   var heel=new Vector3(anchors[k*3],o.y,o.z);
+   Beam(heel-Y*5,heel+Y*19,37,42,blue,53,47.6f);
+   Box(heel+Y*16.25f,54.6f,4.1f,47.1f,iron);
+   Box(heel-Y*6.42f,38,6.32f,45.7f,night);
+   Axle(heel+Y*3.6f,48.6f,5.72f);
+   // Double cheeks straddle the lower shell band. Two tension blades join
+   // the lower rocker to a deep yoke seated on both webs, pin axes parallel to Z.
+   var p=shoe[k];var lower=p+Y*8;
+   var upper=new Vector3(p.x,Node(p.x,0,false).y-7.92f,p.z);
+   var contact=toe[k]-X*dir*5.1f;
+   Beam(contact-Y*2.78f,p-Y*4.55f,19.2f,16.8f,iron,12.89f,14.84f);
+   Beam(contact-Y*11.4f,p-Y*6.81f,5.83f,13.9f,night,4.1f,12.3f);
+   Beam(p-Y*11.5f,p+Y*6.8f,12,18,iron,18,22);
+   Box(p-Y*5.5f,17.6f,3.33f,22.8f,copper);
+   foreach(int s in new[]{-1,1}){
+      var plate=Z*s*8.46f;
+      Beam(contact+plate-Y*3.14f,p+plate+Y*.28f,10.63f,2.04f,copper,8.34f,2.23f);
+      Beam(p+plate-Y*6.5f,lower+plate+Y*3.53f,14,4.65f,copper,9.2f,4.65f);
+      var up=upper+Z*s*16.95f;
+      Beam(up-Y*1.03f,Node(p.x,s,true)+Y*3.19f,16,10.94f,iron,10.5f,11.88f);
+      Beam(up+X*11.8f+Y*6.72f,up+Y*22,2.57f,4.21f,copper);
+      Beam(up-X*11.8f+Y*6.72f,up+Y*22,2.57f,3.86f,copper);
+      var blade=Z*s*3.83f;
+      Beam(lower+blade,upper+blade,3.15f,2.85f,night);
+      foreach(var end in new[]{lower,upper}){
+        var d=end==lower?1:-1;
+        Beam(end+blade-Y*d*3,end+blade+Y*d*18,8.9f,3.9f,blue,3.48f,3.32f);
+        Box(end+blade+Y*d*17,4.4f,1.26f,4.09f,gold);
+      }
+      var ear=upper+Z*s*8.42f;
+      Beam(ear-Y*5.61f,ear+Y*10.11f,9.11f,5.6f,green,18,6.22f);
+      Beam(lower+Z*s*10.86f-Y*11,lower+Z*s*10.86f-Y*2.2f,2.4f,1.66f,night);
+   }
+   Box(upper+Y*7.55f,19.5f,8.54f,45.2f,blue);
+   Box(upper+Y*4.19f,21.34f,2.34f,45.95f,iron);
+   Axle(upper,23.1f,4.28f);
+   Axle(lower,23.9f,3.63f);
+   int bridges=Mathf.Max(2,Mathf.RoundToInt((upper.y-lower.y)/58));
+   for(int j=1;j<bridges;j++){
+     var link=Vector3.Lerp(lower,upper,(float)j/bridges);
+     Box(link,3.92f,5.72f,10.88f,blue);
+     Box(link+Y*1.49f,4.24f,.94f,11.11f,ivory);
+   }
+   log.Add(string.Join("\t",g,k,lower.ToString("F3"),upper.ToString("F3"),bridges));
+ }
+}
+if(vs.Count>65000||vs.Count!=cs.Count||vs.Count!=ns.Count||ids.Any(i=>i<0||i>=vs.Count))throw new Exception("Mesh layout");
+var mesh=UnityEngine.Object.Instantiate(original);
+try{
+ mesh.SetVertices(vs);mesh.SetColors(cs);mesh.SetNormals(ns);mesh.SetTriangles(ids,0);mesh.RecalculateBounds();
+ if(mesh.GetVertexBufferStride(0)!=28||mesh.bounds.size.y>original.bounds.size.y+.01f)throw new Exception("Bounds");
+ if(save){
+    if(limit!=4)throw new Exception("Partial");
+    original.SetVertices(vs);original.SetColors(cs);original.SetNormals(ns);original.SetTriangles(ids,0);original.RecalculateBounds();
+    try{coll.sharedMesh=null;}finally{coll.sharedMesh=original;}
+    EditorUtility.SetDirty(original);AssetDatabase.SaveAssetIfDirty(original);
+ }else{
+    f.sharedMesh=mesh;
+    // CAMERAS
+ }
+}finally{
+ if(f.sharedMesh==mesh)f.sharedMesh=original;
+ UnityEngine.Object.DestroyImmediate(mesh);
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Girder"+limit+".tsv",log);
+return new{sc.isDirty,save,limit,n=vs.Count,tri=ids.Count/3};
