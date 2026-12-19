@@ -36,6 +36,8 @@ tree.Compare(new SurfaceTree(test.ToArray()),gap,area,(_,_,_)=>cross++);
 Check(cross==checks*2+test.Length,"cross-mesh count");
 Console.WriteLine($"Geometry tests passed. {checks} pairs matched exhaustive search, {cross} cross-mesh hits.");
 if(args.Length==0)return;
+if(args[0]=="lanes"){World.Lanes(args[1]);return;}
+if(args[0]=="cover"){Cover.Run(args[1]);return;}
 if(args[0]=="world"){World.Scan(args[1],args.Length>2?args[2]:null);return;}
 if(args.Length!=2)throw new ArgumentException("input.bin output.tsv");
 using var input=new BinaryReader(File.OpenRead(args[0]));

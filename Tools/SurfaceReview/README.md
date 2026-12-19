@@ -84,3 +84,23 @@ Unity may leave empty MeshCollider bounds after a forced import. Confirm the bou
 Run `fit_frames.py` on the unmodified frame files with the same pre-repair survey, before and then with `--apply`. The script requires exact source meshes and verifies the axis transforms, serialized subasset IDs, channels and triangle winding. It compares overlap IDs across each affected mesh independently. Cross-mesh contacts, release processing and the existing background of 1,169 same-facing pairs in those meshes need separate assessment.
 
 The angle at the Undermarket is carried through the stringers, posts and double rails. The former island lamp is now the junction post at the deep end of the flare in the local, Horizon and Quarter meshes. Both Moth House approaches and the five Windward ends have cast shoes, terminal posts and brass ferrules, simplified at distance. The arterial end at POOLS follows its actual skew. The combined 27 meshes in 21 files gained 1,248 triangles summed across all levels. No additional within-mesh overlap pairs were detected. All eight affected active collider bounds were refreshed. Unity captures palmseyer, lampcorner, mill1br, paper1br, reefr and pools1br were inspected and all 1,995 floor samples passed again. Some shadow strips on the mill platform remain past the new post positions in editor renders. Check lighting in the release preview.
+
+## Visual clipping and collision checks
+
+Visual clipping is a separate workstream. Include implausible structural and furnishing intersections even where they do not block the player. Review route and off-route cases, intentional bearing connections, and moving assemblies separately.
+
+1. Run `extract.py --current` with a current inventory. To update only known mesh edits after this, append `--changed` and each changed renderer asset path. This variant reuses other meshes, so it is only for a known unchanged scene and inventory. Re-extract for a final check.
+2. Run `lanes.py` then `dotnet run -c Release --project Tools/SurfaceReview -- lanes Tools/SurfaceReview/Output/current`. This clips primary triangles against three 46 cm wide corridors on recognizable spans, 22 cm to 184 cm above the actual tessellated deck. Check visual-lanes.tsv. The two halves follow the deck diagonal. A result is an intersection interval, not a verdict on whether the geometry belongs there.
+3. Run Lanes.cs.txt in the clean Unity editor to sample the same lines with floor rays and body capsules. The output includes differences greater than 75 mm and all contacts. Unpowered lift gates, props on large platforms and some underwater lanes may be intentional. Neither query certifies all stairs or entrances. Loose, complicated and non-Span meshes require separate checks.
+4. The first sweep covered 98 mesh instances and 16.3 km of centre lines, split across 3,408 half runs including side lanes. At 162,037 samples Unity found no missing floor greater than 16 cm, 130 high floor readings and 2,157 contacts, with no hit-buffer truncation. The independent geometry sweep found 317 route segment and mesh pairs.
+
+### Whistling Road
+
+Use bore.py --survey on the original files, then dry-run and finally --apply once. Six files carry four rendered groups, two with independent collision assets. Sixteen steel liners and copper returns continue the roadway through obstructions on eight of ten crossings. Each uses the long span's actual slope. All cut triangles are partitioned with a local area check, then each bore is tested again with a 5.3 m clearance width. The test covers the long runs, skipping 4 m at the ends. The lamps and handrails remain where they were. The visible source meshes gained 7,558 triangles across the four groups.
+
+After reimport and collider refresh the same 292 Whistling Road physics contacts were clear. All 29 visual pairs disappeared. The full suite still flags 1,865 contact samples, 110 high readings and 288 visual pairs elsewhere. Zero low readings and zero full buffers. The direct Unity captures in Output are reed, rain, wind, voice and vault, with suffix b for the result. These are editor checks. Assess the generated build levels separately.
+
+| Reed Beds before | After |
+| --- | --- |
+| ![Beam across the road](Evidence/reed.jpg) | ![Steel sleeve through the web](Evidence/reedb.jpg) |
+| ![Pipe shoe through the Lung crossing](Evidence/wind.jpg) | ![The same view through the new opening](Evidence/windb.jpg) |

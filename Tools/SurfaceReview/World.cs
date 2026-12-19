@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Runtime.InteropServices;
 namespace SurfaceReview;
 
-static class World
+static partial class World
 {
     record Source(int n,long offset,int faces,long[] ids,float[] lo,float[] hi);
     record Instance(long id,string path,string asset,long local,float[] matrix,int zone,long[][] lod)

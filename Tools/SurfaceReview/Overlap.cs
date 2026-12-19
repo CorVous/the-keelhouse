@@ -124,6 +124,21 @@ sealed class SurfaceTree
         nodes[pos]=new(min,max,start,end,l,r);
         return pos;
     }
+    public void VisitBox(Vector3 lo,Vector3 hi,Action<Triangle> emit)
+    {
+        void Visit(int i)
+        {
+            var node=nodes[i];
+            if(Vector3.GreaterThanAny(node.Min,hi)||Vector3.GreaterThanAny(lo,node.Max))return;
+            if(node.Left>=0){Visit(node.Left);Visit(node.Right);return;}
+            for(int j=node.Start;j<node.End;j++)
+            {
+                var t=faces[j];
+                if(!Vector3.GreaterThanAny(t.Min,hi)&&!Vector3.GreaterThanAny(lo,t.Max))emit(t);
+            }
+        }
+        if(faces.Length>0)Visit(0);
+    }
     public void Compare(SurfaceTree other, double gap,double area,Action<int,int,Hit> emit)
     {
         if(faces.Length==0||other.faces.Length==0)return;
