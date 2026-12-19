@@ -1,0 +1,105 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="SillTrial";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+var restore=new Dictionary<MeshFilter,Mesh>();
+var u=new Vector3(-.5f,0,.8660254f);var f=new Vector3(-.8660254f,0,-.5f);var p=new Vector3(125,25,-3250)-f*36.53f;
+Vector3 A(float x,float y,float z)=>p+u*x+Y*y+f*z;
+Vector3 L(Vector3 w)=>new Vector3(Vector3.Dot(w-p,u),w.y-25,Vector3.Dot(w-p,f));
+var helper=EditorUtility.CreateGameObjectWithHideFlags("Sill checks",HideFlags.HideAndDontSave);
+var test=helper.AddComponent<MeshCollider>();
+try{
+var deck=filters.Single(o=>o.name=="Heel deck 25");
+var ring=deck.sharedMesh.vertices.Where(v=>v.y==25&&Mathf.Abs(L(v).x)<10&&L(v).z<.5f&&L(v).z>-1&&Mathf.Abs((v-new Vector3(125,25,-3250)).magnitude-37.4f)<.001f).Distinct().OrderBy(v=>L(v).x).ToArray();
+if(ring.Length!=7)throw new Exception("Ring changed "+ring.Length);
+using(var wr=new System.IO.BinaryWriter(System.IO.File.Open(outdir+"Deck.bin",System.IO.FileMode.Create)))foreach(var a in ring){wr.Write(a.x);wr.Write(a.y);wr.Write(a.z);}
+var main=deck.GetComponent<MeshCollider>();
+if(!main||main.sharedMesh!=deck.sharedMesh)throw new Exception("Missing walking ring");
+for(int n=0;n<2;n++){
+ var root=filters.Single(o=>n==0?o.name=="Shift galley":o.name=="Horizon detail"&&AssetDatabase.GetAssetPath(o.sharedMesh).EndsWith("5258abcc47d969a40b88a31524ef8ae5.asset"));
+ var original=root.sharedMesh;
+ if(cols[original].Count()!=1-n||filters.Count(a=>a.sharedMesh==original)!=1||original.GetVertexBufferStride(0)!=28||original.subMeshCount!=1||root.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Unexpected floor");
+ var m=original;
+ if(tag!="SillBefore"&&tag!="SillSaved"&&tag!="SillRefresh"){
+ var vs=original.vertices.ToList();var ns=original.normals.ToList();var cs=original.colors32.ToList();var tr=original.triangles.ToList();
+ if(vs.Count!=(n==0?4315:1992)||ns[tr[12]].y<.99f||ns[tr[15]].y<.99f)throw new Exception("Slab changed");
+ var a=vs[tr[12]];var b=vs[tr[17]];
+ if(Vector3.Distance(a,A(-9.62f,0,-6.035f))>.001f||Vector3.Distance(b,A(9.62f,0,-6.035f))>.001f)throw new Exception("Back changed");
+ var color=cs[tr[12]];
+ tr.RemoveRange(12,6);
+ for(int j=0;j<7;j++){
+  var edge=ring[j];
+  float x=j==0?L(a).x:j==6?L(b).x:L(edge).x;
+  if(j==0||j==6){var other=ring[j==0?1:5];edge=Vector3.Lerp(edge,other,(x-L(edge).x)/(L(other).x-L(edge).x));}
+  int k=vs.Count;
+  vs.Add(Vector3.Lerp(a,b,(x-L(a).x)/(L(b).x-L(a).x)));vs.Add(edge);
+  cs.Add(color);cs.Add(color);ns.Add(Y);ns.Add(Y);
+  if(j>0)tr.AddRange(new[]{k-2,k-1,k+1,k-2,k+1,k});
+ }
+ m=UnityEngine.Object.Instantiate(original);m.Clear();m.SetVertices(vs);m.SetNormals(ns);m.SetColors(cs);m.SetTriangles(tr,0);m.RecalculateBounds();
+ restore.Add(root,original);root.sharedMesh=m;
+ }
+ var v=m.vertices;var t=m.triangles;
+ using(var wr=new System.IO.BinaryWriter(System.IO.File.Open(outdir+"Floor"+n+".bin",System.IO.FileMode.Create)))foreach(var i in t){var a=v[i];wr.Write(a.x);wr.Write(a.y);wr.Write(a.z);}
+ if(n==0){
+ test.sharedMesh=m;var coll=tag=="SillSaved"?root.GetComponent<MeshCollider>():test;
+ if(!coll||coll.sharedMesh!=m)throw new Exception("Floor collider missing");
+ if(tag=="SillRefresh"){var actual=root.GetComponent<MeshCollider>();if(!actual||actual.sharedMesh!=m)throw new Exception("Wrong collider");actual.sharedMesh=null;actual.sharedMesh=m;coll=actual;}
+ int holes=0,overlap=0,hits=0,tolerance=0;
+ for(int s=0;s<=380;s++){
+  float x=-9.49f+s*.04994f;
+  for(int j=0;j<6;j++)if(x>=L(ring[j]).x&&x<L(ring[j+1]).x){
+   var v1=L(ring[j]);var v2=L(ring[j+1]);float z=Mathf.Lerp(v1.z,v2.z,(x-v1.x)/(v2.x-v1.x));
+   foreach(float dz in new[]{-.65f,-.12f,-.012f,-.001f,.001f,.012f,.12f,.65f}){
+    var ray=new Ray(A(x,.15f,z+dz),-Y);
+    bool H(MeshCollider c)=>c.Raycast(ray,out var hit,.25f)&&Mathf.Abs(hit.point.y-25)<.0005f&&hit.normal.y>.9999f;
+    bool left=H(coll),right=H(main);if(!left&&!right)holes++;if(left&&right){overlap++;if(Mathf.Abs(dz)<.002f)tolerance++;}hits++;
+   }
+  }
+ }
+ report.Add(string.Join("\t",tag,hits,holes,overlap,tolerance));
+ if(tag!="SillBefore"&&(holes!=0||overlap!=tolerance||hits!=3048))throw new Exception(report[0]);
+ }
+ rows.Add(string.Join("\t","Mesh",n,v.Length,t.Length/3,AssetDatabase.GetAssetPath(original)));
+}
+Shot("Entry",A(-11.52f,1.53f,3.19f),A(-4.16f,.78f,.36f),62);
+Shot("Side",A(11.2f,1.44f,2.73f),A(7,.35f,.1f),59);
+Shot("Low",A(-10.6f,.34f,1.83f),A(-5.47f,.05f,.021f),42);
+Shot("Rail",A(-10.28f,1.57f,-3),A(-10.28f,.85f,4),73);
+System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);System.IO.File.WriteAllLines(outdir+"Check.tsv",report);
+if(tag=="SillSave"){
+ if(!System.IO.File.Exists(directory+"SillTrial/Geometry.tsv")||!rows.SequenceEqual(System.IO.File.ReadAllLines(directory+"SillTrial/Views.tsv")))throw new Exception("Different trial");
+ for(int j=0;j<2;j++){string file="Floor"+j+".bin";if(!System.IO.File.ReadAllBytes(outdir+file).SequenceEqual(System.IO.File.ReadAllBytes(directory+"SillTrial/"+file)))throw new Exception("Trial changed");}
+ foreach(var kv in restore){
+  var src=kv.Key.sharedMesh;var dst=kv.Value;dst.Clear();dst.vertices=src.vertices;dst.normals=src.normals;dst.colors32=src.colors32;dst.triangles=src.triangles;dst.RecalculateBounds();
+  EditorUtility.SetDirty(dst);AssetDatabase.SaveAssetIfDirty(dst);
+ }
+}
+}finally{
+ UnityEngine.Object.DestroyImmediate(helper);
+ foreach(var kv in restore){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.First()};
