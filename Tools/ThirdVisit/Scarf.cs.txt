@@ -1,0 +1,187 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="ScarfTrial";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+var island=P(632,104,-952);var lip=P(456,141,-1662);
+
+Vector3 V(float x,float y,float z)=>island+P(x,y,z);
+
+var route=filters.Single(f=>f.name=="Slings From the nursery");
+var join=filters.Single(f=>f.name=="Slings Saddle 6");
+
+var range=GameObject.Find("Long view 1367").GetComponent<LODGroup>();
+var dist=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+int ix=Array.IndexOf(dist.details,route.GetComponent<Renderer>());
+var far=ix<0?null:dist.distant[Enumerable.Range(0,dist.starts.Length-1).First(k=>dist.starts[k]<=ix&&ix<dist.starts[k+1])].GetComponent<MeshFilter>();
+var models=range.GetLODs().SelectMany(a=>a.renderers).Select(r=>r.GetComponent<MeshFilter>()).Where(f=>f.GetComponent<Renderer>().bounds.Contains(V(0,0,16.7f))).ToList();
+if(far)models.Add(far);
+models.Add(join);
+var coll=route.GetComponent<MeshCollider>();
+var msh=models.Select(f=>f.sharedMesh).ToList();
+msh.Add(coll.sharedMesh);
+var filtersHere=models.Concat(new[]{route}).ToArray();
+var restore=new Dictionary<MeshFilter,Mesh>();
+var bins=new List<string>();
+void Dump(string key,Mesh m){
+ bins.Add(key);
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+ b.Write(m.vertexCount);b.Write(m.triangles.Length);
+ foreach(var v in m.vertices.Concat(m.normals)){b.Write(v.x);b.Write(v.y);b.Write(v.z);}
+ foreach(var c in m.colors32){b.Write(c.r);b.Write(c.g);b.Write(c.b);b.Write(c.a);}
+ foreach(var t in m.triangles)b.Write(t);var uv=new List<Vector4>();m.GetUVs(3,uv);foreach(var a in uv){b.Write(a.x);b.Write(a.y);b.Write(a.z);b.Write(a.w);}
+ }}
+
+void Views(){
+ Shot("Aerial",V(0,10,18),V(0,0,18.02f));Shot("Plan",V(0,17,20),V(0,0,20.02f));
+ Shot("Leaving",V(0,1.56f,13),V(0,1,20));
+ Shot("Coming",V(.18f,1.6f,22.2f),V(0,.56f,15.6f));
+ Shot("Foot",V(.66f,1.31f,18.07f),V(.66f,0,16.04f));
+ Shot("Below",V(-5,-1.8f,17.8f),V(0,-.46f,17.25f));
+}
+var oldColl=coll.sharedMesh;var oldJoin=join.GetComponent<MeshCollider>().sharedMesh;
+try{
+
+bool saved=tag=="ScarfSaved";
+string plan=directory+"ScarfTrial/";
+for(int j=0;j<7;j++){
+ var m=msh[j];
+ if(saved)continue;
+ Dump("Base"+j,m);
+ if(!System.IO.File.ReadAllBytes(outdir+"Base"+j+".bin").SequenceEqual(System.IO.File.ReadAllBytes(directory+"ScarfBefore/Mesh"+j+".bin")))throw new Exception("Changed "+j);
+ using(var b=new System.IO.BinaryReader(System.IO.File.OpenRead(plan+"Fit"+j+".bin"))){
+ int nv=b.ReadInt32();int nt=b.ReadInt32();
+ if(nv<=0||nv>=65535||nt<=0||nt>500000)throw new Exception("Shape");
+ var vv=new Vector3[nv];var nn=new Vector3[nv];var cc=new Color32[nv];var tt=new int[nt];
+ foreach(var ab in new[]{vv,nn})for(int k=0;k<nv;k++)ab[k]=P(b.ReadSingle(),b.ReadSingle(),b.ReadSingle());
+ for(int k=0;k<nv;k++)cc[k]=new Color32(b.ReadByte(),b.ReadByte(),b.ReadByte(),b.ReadByte());
+ for(int k=0;k<nt;k++)tt[k]=b.ReadInt32();
+ var uv=new List<Vector4>();if(j<5)for(int k=0;k<nv;k++)uv.Add(new Vector4(b.ReadSingle(),b.ReadSingle(),b.ReadSingle(),b.ReadSingle()));
+ if(tt.Min()<0||tt.Max()>=nv||b.BaseStream.Position!=b.BaseStream.Length)throw new Exception("Data");
+ var tmp=UnityEngine.Object.Instantiate(m);tmp.Clear();tmp.vertices=vv;tmp.normals=nn;tmp.colors32=cc;if(j<5)tmp.SetUVs(3,uv);tmp.triangles=tt;tmp.RecalculateBounds();
+ if(j==6){coll.sharedMesh=tmp;}else{var f=models[j];restore.Add(f,m);f.sharedMesh=tmp;if(j==5)join.GetComponent<MeshCollider>().sharedMesh=tmp;}
+ msh[j]=tmp;
+ }}
+ Physics.SyncTransforms();
+
+var ledger=new List<string>();
+foreach(var f in filters.Where(f=>f.GetComponent<MeshRenderer>().sharedMaterial&&f.GetComponent<MeshRenderer>().sharedMaterial.name=="Elm")){
+ var m=f.sharedMesh;if(!m.isReadable)throw new Exception("Unreadable Elm");
+ var u=new List<Vector4>();m.GetUVs(3,u);var t=m.triangles;var v=m.vertices;
+ int count=0,fold=0;
+ if(u.Count==v.Length)for(int j=0;j<t.Length;j+=3){
+   int a=t[j],b=t[j+1],z=t[j+2];
+   if(Mathf.Min(u[a].w,u[b].w,u[z].w)<41.99f||Mathf.Max(u[a].w,u[b].w,u[z].w)>42.01f)continue;
+   var p=f.transform.TransformPoint(v[a]);var q=f.transform.TransformPoint(v[b]);var h=f.transform.TransformPoint(v[z]);
+   count++;if(Vector3.Cross(q-p,h-p).y<=.000001f)fold++;
+ }
+ ledger.Add(string.Join("\t",f.name,m.name,m.triangles.Length/3,count,fold));}
+System.IO.File.WriteAllLines(outdir+"Atlas.tsv",ledger);
+
+var walk=new List<string>();var drifts=new List<string>();
+var walker=EditorUtility.CreateGameObjectWithHideFlags("Orchard walker",HideFlags.HideAndDontSave);
+try{
+ 
+ var foot=EditorUtility.CreateGameObjectWithHideFlags("Orchard foot",HideFlags.HideAndDontSave);
+ try{
+ var ctl=foot.AddComponent<CharacterController>();ctl.enabled=false;ctl.radius=.245f;ctl.height=1.72f;ctl.center=Y*.86f;ctl.stepOffset=.19f;ctl.minMoveDistance=0;ctl.skinWidth=.018f;
+ Physics.SyncTransforms();
+ void Pathway(string key,Vector3[] path,float offset){
+  foreach(int order in new[]{1,-1}){
+   var trail=(order==1?path:path.Reverse().ToArray());
+   float drift=0,step=0;int n=0,lost=0,still=0;
+   ctl.enabled=false;foot.transform.position=trail[0]+Y*.162f;ctl.enabled=true;ctl.Move(-Y*.37f);
+   for(int j=1;j<trail.Length;j++){
+    int steps=Mathf.CeilToInt((trail[j]-trail[j-1]).magnitude/.056f);
+    for(int i=1;i<=steps;i++){
+      var aim=Vector3.Lerp(trail[j-1],trail[j],(float)i/steps);
+      var last=foot.transform.position;
+      var flagsHit=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(aim-last,Y),.063f)-Y*.055f);n++;
+      var now=foot.transform.position;
+      if(Vector3.ProjectOnPlane(now-aim,Y).magnitude>.0045f)drifts.Add(string.Join("\t",key,offset,order,n,now.ToString("F5"),aim.ToString("F5")));
+      drift=Mathf.Max(drift,Vector3.ProjectOnPlane(now-aim,Y).magnitude);
+      step=Mathf.Max(step,Mathf.Abs(now.y-last.y));
+      if((flagsHit&CollisionFlags.Below)==0)lost++;if(Vector3.ProjectOnPlane(now-last,Y).magnitude<.025f)still++;
+    }
+   }
+   walk.Add(string.Join("\t",key,offset,order,n,lost,still,drift,step));
+  }
+ }
+ foreach(float b in new[]{-.66f,0,.66f}){
+  foreach(int s in new[]{1,-1})Pathway(s==1?"East":"West",new[]{V(b,0,17),V(b,0,12+b),V(s*11.6f+b,0,12+b),V(s*11.6f+b,0,-12+b),V(b,0,-12+b),V(b,0,-17)},b);
+  Pathway("Preserve",new[]{V(-11.6f,0,-10.9f+b),V(-5,0,-12+b),V(.2f,0,-12+b)},b);
+  Pathway("Sample",new[]{V(5.78f,-8.85f,1.3f+b),V(.2f,-8.85f,1.3f+b),V(-1.17f,-8.85f,1.3f+b)},b);
+  Pathway("Outer pots",new[]{V(11.6f,0,-12.5f+b),V(18.22f,0,-12.5f+b)},b);
+ }
+ foreach(float b in new[]{-1.42f,-1.12f,-.75f,-.4f,0,.4f,.75f,1.12f,1.42f}){
+   var line=new List<Vector3>();
+   line.Add(V(b,0,13));line.Add(V(b,0,16));
+   foreach(var e in new[]{P(0,0,1),P(.05f,0,2),P(.135f,0,3),P(.33f,0,4),P(.58f,0,5),P(.92f,0,6),P(1.42f,0,7),P(2.02f,0,8),P(2.79f,0,9),P(3.59f,0,10),P(4.43f,0,11)})line.Add(V(e.x+b,.01f,16+e.z));
+   Pathway("Exit",line.ToArray(),b);
+ }
+ }finally{UnityEngine.Object.DestroyImmediate(foot);}
+}finally{UnityEngine.Object.DestroyImmediate(walker);}
+System.IO.File.WriteAllLines(outdir+"Walk.tsv",walk);
+System.IO.File.WriteAllLines(outdir+"Drifts.tsv",drifts);
+
+for(int j=0;j<msh.Count;j++){
+var f=filtersHere[j];var m=msh[j];Dump("Mesh"+j,m);
+report.Add(string.Join("\t",j,m.name,m.vertexCount,m.triangles.Length/3,AssetDatabase.GetAssetPath(m),m.GetVertexBufferStride(0),f.transform.position.ToString("F7"),cols[m].Count(),f.GetComponent<Renderer>().sharedMaterial.name,f.transform.rotation,f.transform.lossyScale));}
+Views();
+ var near=route.sharedMesh;
+ try{
+  for(int l=1;l<5;l++){
+   var tmp=UnityEngine.Object.Instantiate(msh[l]);
+   try{
+    tmp.vertices=tmp.vertices.Select(v=>models[l].transform.TransformPoint(v)).ToArray();tmp.RecalculateBounds();
+    route.sharedMesh=tmp;
+    Shot("Range"+l,V(.18f,1.6f,22.2f),V(0,.56f,15.6f));
+   }finally{route.sharedMesh=near;UnityEngine.Object.DestroyImmediate(tmp);}
+  }
+ }finally{route.sharedMesh=near;}
+ 
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);
+
+if(tag=="ScarfSave"){
+ if(!System.IO.File.Exists(plan+"Check.tsv")||restore.Count!=6||!walk.SequenceEqual(System.IO.File.ReadAllLines(plan+"Walk.tsv")))throw new Exception("Missing proof");
+ foreach(var key in bins)if(!System.IO.File.ReadAllBytes(plan+key+".bin").SequenceEqual(System.IO.File.ReadAllBytes(outdir+key+".bin")))throw new Exception("Change since trial");
+ for(int j=0;j<7;j++){
+  var m=j==6?oldColl:restore[models[j]];
+  var tmp=msh[j];var uv=new List<Vector4>();tmp.GetUVs(3,uv);
+  m.Clear();m.vertices=tmp.vertices;m.normals=tmp.normals;m.colors32=tmp.colors32;
+  if(j<5)m.SetUVs(3,uv);m.triangles=tmp.triangles;m.RecalculateBounds();
+  if(!m.vertices.SequenceEqual(tmp.vertices)||m.GetVertexBufferStride(0)!=(j<5?44:28))throw new Exception("Copy failed");
+  EditorUtility.SetDirty(m);
+ }
+ foreach(var m in restore.Values.Concat(new[]{oldColl}))AssetDatabase.SaveAssetIfDirty(m);
+}
+}finally{
+ if(coll.sharedMesh!=oldColl){var a=coll.sharedMesh;coll.sharedMesh=oldColl;UnityEngine.Object.DestroyImmediate(a);}
+ join.GetComponent<MeshCollider>().sharedMesh=oldJoin;
+ foreach(var kv in restore){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.FirstOrDefault()};
