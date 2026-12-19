@@ -1,0 +1,49 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var data=new List<string>();var meta=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Road gauge",HideFlags.HideAndDontSave);
+try{
+ var c=host.AddComponent<CharacterController>();c.radius=.25f;c.height=1.7f;c.center=Vector3.up*.85f;c.stepOffset=.3f;c.skinWidth=.03f;c.minMoveDistance=0;
+ var points=new[]{new Vector3(202,25,-3280),new Vector3(202,25,-3110),new Vector3(202,35,-2770),new Vector3(196,111,-2310),new Vector3(206.348f,213,-2056)};
+ var road=GameObject.Find("11  Walking network");
+ var f=road.GetComponent<MeshFilter>();
+ meta.Add(road.name+" "+f.sharedMesh.name+" "+AssetDatabase.GetAssetPath(f.sharedMesh)+" "+road.GetComponent<Renderer>().sharedMaterial.shader.name);
+ var seen=new HashSet<string>();
+ for(int k=1;k<points.Length;k++){
+   var a=points[k-1];var b=points[k];
+   var d=Vector3.ProjectOnPlane(b-a,Vector3.up);var across=Vector3.Cross(Vector3.up,d.normalized);
+   foreach(float x in new[]{0f,2.9f,3.69f,4.56f,4.88f,-4.6f,-3.83f}){
+     int n=(int)(d.magnitude/.075f);
+     float lo=100,hi=-100,jump=0,worst=0,last=0,slope=0;int missed=0;
+     for(int j=0;j<=n;j++){
+       var pos=Vector3.Lerp(a,b,(float)j/n)+x*across;
+       if(!Physics.Raycast(pos+Vector3.up*.44f,Vector3.down,out var hit,1f,~0,QueryTriggerInteraction.Ignore)){missed++;continue;}
+       var diff=hit.point.y-pos.y;
+       if(seen.Add(hit.collider.name))meta.Add(hit.collider.name+" "+hit.point.ToString("F3"));
+       lo=Mathf.Min(lo,diff);hi=Mathf.Max(hi,diff);
+       if(j>0&&Mathf.Abs(diff-last)>jump){jump=Mathf.Abs(diff-last);worst=pos.z;}
+       slope=Mathf.Max(slope,Vector3.Angle(hit.normal,Vector3.up));last=diff;
+     }
+     data.Add(string.Join("\t","ray",k,x,n+1,lo,hi,jump,worst,missed,slope));
+     if(k!=2||Mathf.Abs(x)>4.8f)continue;
+     foreach(int sign in new[]{1,-1}){
+        c.enabled=false;host.transform.position=(sign==1?a:b)+across*x+d.normalized*sign*2+Vector3.up*.08f;c.enabled=true;
+        c.Move(Vector3.down*.25f);var p0=host.transform.position;
+        float pulse=0,error=0;int walls=0,air=0;float location=0;
+        for(int j=0;j<3300;j++){
+           var before=host.transform.position;
+           var flags=c.Move(d.normalized*sign*.1f-Vector3.up*.04f);
+           var p=host.transform.position;
+           if((flags&CollisionFlags.Sides)!=0)walls++;
+           if((flags&CollisionFlags.Below)==0)air++;
+           float dy=p.y-before.y-(p.z-before.z)/34f;
+           if(Mathf.Abs(dy)>pulse){pulse=Mathf.Abs(dy);location=p.z;}
+           error=Mathf.Max(error,Mathf.Abs(p.y-p0.y-(p.z-p0.z)/34f));
+        }
+        data.Add(string.Join("\t","walk",k,x,sign,p0.z,host.transform.position.z,pulse,location,walls,air,error));
+     }
+   }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Road.tsv",data);
+return new{sc.isDirty,meta=meta.Take(9).ToArray(),n=data.Count};

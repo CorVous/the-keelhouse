@@ -97,3 +97,21 @@ The front rail passed. A lateral test found only 11 of 80 hand-height hits at ea
 After refreshing, all 480 side rays hit. The number of blocked capsule paths rose from 834 to 1,170 of 1,170, including starts already occupied by the front guard. All 540 inside points stayed clear. Radii 17, 22 and 30 cm. Rerun the horn checks on a moving client. LOD geometry is present, but the transition timing still needs a moving camera check.
 
 For original v6 assets use corners.py, Jambs, Output/Preview, Output/Fit, Recheck, Rebind and Sides in order. The repair rejects a second application. Unity initially kept old rendering and physics data after saving the native meshes. The first post-save shots and casts failed. Reimport and explicitly refresh vertex buffers and collision mesh references before measuring. The Unity scene remained clean.
+
+## A06 · Towpath toward the lift
+
+[Approach](Evidence/Tow0.jpg) · [road](Evidence/Tow1.jpg) · [lift direction](Evidence/Tow2.jpg) · [opposite road](Evidence/Arm0.jpg) · [drain](Evidence/RoadA.jpg) · [station](Evidence/Ramp1.jpg)
+
+At 02:02:13 the white trees lie left of the yellow edge and the suspended shell is on the right. The tower appears ahead. This matches the road from Lark along X 202 with Z increasing. The harbour arm puts the shell on the other side. The apparently level 340 m section actually climbs 10 m. The Causeways shader draws the slots, paint, rivets, slab seams and expansion plates from fixed course coordinates. Two back-to-back views matched exactly in the left 330 columns. On a later capture the mean absolute difference was 0.005 per colour channel out of 255, with a maximum of 43. No sliding pattern evident.
+
+[Height and normal samples](Evidence/Road.tsv) · [Controller measurements](Evidence/Cadence.tsv). Seven lanes to the lift, with a separate test at the station where the 43 cm height change corresponds to the guarded side of the stair. On the long gentle grade, 24 runs in both directions with step distances of 23, 45 and 79 mm made 151,064 controller moves. The largest vertical deviation per move after subtracting grade was 1.007 mm. Only one exceeded 1 mm. The worst run p95 was 0.011 mm. No loss of contact or side hits. No tuning to the measured lane. Test VRChat on the yellow side near the drain and through the easing curves at Z −3110, −2770 and −2310. The above tests cannot settle client smoothing or aliasing during head motion.
+
+## B09 · Inspection markers
+
+[Old offset](Evidence/OldMarker00.jpg) · [fitted](Evidence/Marker00.jpg) · [evening](Evidence/DuskMarker10.jpg) · [underside](Evidence/DuskMarker21.jpg) · [approach](Evidence/DuskMarker02.jpg)
+
+The lights were on a separate 13 m rhythm with bases 65 mm inboard of the rail. The support pitch changes per span. All 36 now bear on actual post heads. The maximum move was about 1.45 m. The metal gland on the outside feeds the caged lens. The overhanging enamel cap protects the seal. A short trace of verdigris runs below the exposed cable fasteners outboard of the throat. Retained the existing cyan emission and shared material. No extra renderers. The original layout had no independent light transforms at the old coordinates in the surveyed volume.
+
+[Measured offsets](Evidence/LensCheck.txt) · [placement data](Evidence/Beacons.tsv) · [evening sample](Evidence/MarkerDusk.tsv). The Turnmouth preview informed the treatment. The other two walks were checked after fitting, using their existing post geometry. The independent lens check found 72 near and intermediate centres within 0.173 mm of the post heads. The first version grouped by the nearest metre and split six octagons into two at 177.5 m. Clustering contiguous vertices fixed that measurement error. Existing distant simplifications retain only 19 marker stems across their merged meshes. All surviving stems were moved. Check transition visibility on the route. The wider criticism of unrelated bolt weathering remains open.
+
+To reproduce from bf3ec88e use LampSurvey, python -B beacons.py, Output/Trial, Output/Save, LensCheck, Output/Markers, Output/Dusk. These tools target a specific set of original meshes. Do not reapply to fitted lamps.

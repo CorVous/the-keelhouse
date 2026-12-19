@@ -1,0 +1,32 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var data=new List<string>{"x\tsign\tstep\tstart\tend\tn\tpeak\tp95\tabove_mm\tair\tside\tdrift\tmaxPitch"};
+var host=EditorUtility.CreateGameObjectWithHideFlags("Cadence check",HideFlags.HideAndDontSave);
+try{
+ var c=host.AddComponent<CharacterController>();c.radius=.24f;c.height=1.72f;c.center=Vector3.up*.86f;c.stepOffset=.28f;c.skinWidth=.025f;c.minMoveDistance=0;
+ foreach(float x in new[]{205.85f,206.73f,201.24f,197.36f}){
+   foreach(int s in new[]{1,-1}){
+    foreach(float step in new[]{.023f,.045f,.079f}){
+     c.enabled=false;float start=s>0?-3061.31f:-2819.83f;
+     host.transform.position=new Vector3(x,25.03f+(start+3110)/34,start);c.enabled=true;
+     c.Move(Vector3.down*.14f);
+     var p0=host.transform.position;
+     var err=new List<float>();int air=0,wall=0;
+     float drift=0,pitch=0;
+     for(int j=0;j<(int)(241/step);j++){
+        var a=host.transform.position;
+        var flags=c.Move(Vector3.forward*(s*step)-Vector3.up*.012f);
+        var b=host.transform.position;
+        err.Add(Mathf.Abs((b.y-a.y)-(b.z-a.z)/34));
+        if((flags&CollisionFlags.Below)==0)air++;
+        if((flags&CollisionFlags.Sides)!=0)wall++;
+        drift=Mathf.Max(drift,Mathf.Abs(b.y-p0.y-(b.z-p0.z)/34));
+        if(j%12==0&&Physics.Raycast(b+Vector3.up*.15f,Vector3.down,out var h,.28f,~0,QueryTriggerInteraction.Ignore))pitch=Mathf.Max(pitch,Vector3.Angle(Vector3.up,h.normal));
+     }
+     err.Sort();data.Add(string.Join("\t",x,s,step,p0.z,host.transform.position.z,err.Count,err.Last(),err[(int)(.95f*err.Count)],err.Count(d=>d>.001f),air,wall,drift,pitch));
+    }
+   }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Cadence.tsv",data);
+return new{sc.isDirty,n=data.Count,eg=data[1]};

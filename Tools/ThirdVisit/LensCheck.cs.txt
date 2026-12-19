@@ -1,0 +1,31 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var notes=new List<string>();int count=0,wrong=0;float peak=0;
+var all=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+for(int i=0;i<3;i++){
+ string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+ var o=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge").position;
+ var posts=GameObject.Find(tag+" air walk frames").GetComponent<MeshFilter>();
+ var vertices=posts.sharedMesh.vertices.Select(v=>posts.transform.TransformPoint(v)-o).Where(v=>v.x>163&&Mathf.Abs(v.y-1.08f)<.002f).ToArray();
+ foreach(var f in all.Where(q=>q.sharedMesh&&new[]{"Draft "+tag+" hangers","Reach Draft "+tag+" hangers"}.Contains(q.sharedMesh.name))){
+    var m=f.sharedMesh;var colors=m.colors32;
+    var lenses=m.vertices.Select((v,j)=>(p:f.transform.TransformPoint(v)-o,j)).Where(a=>a.p.x>163&&a.p.y>1.25f&&a.p.y<1.44f&&colors[a.j].a==6).ToArray();
+    var groups=new List<List<Vector3>>();
+    foreach(float side in new[]{-1f,1f})foreach(var v in lenses.Where(a=>a.p.z*side>0).Select(a=>a.p).OrderBy(v=>v.x)){
+        if(groups.Count==0||v.z*groups.Last()[0].z<0||v.x-groups.Last()[0].x>.22f)groups.Add(new List<Vector3>());
+        groups.Last().Add(v);
+    }
+    foreach(var pts in groups){
+        // Triangle and octagon sections both use equally spaced angles.
+        var vs=pts.Where(p=>p.y>1.4f).Select(v=>new Vector2(v.x,v.z)).Distinct().ToArray();
+        var axis=vs.Aggregate(Vector2.zero,(a,b)=>a+b)/vs.Length;
+        var top=vertices.Where(v=>Mathf.Abs(v.x-axis.x)<.09f&&Mathf.Abs(v.z-axis.y)<.09f).ToArray();
+        if(top.Length==0){wrong++;continue;}
+        var centre=new Vector2(.5f*(top.Min(v=>v.x)+top.Max(v=>v.x)),.5f*(top.Min(v=>v.z)+top.Max(v=>v.z)));
+        var error=Vector2.Distance(centre,axis);if(error>.001f)wrong++;
+        notes.Add(m.name+" "+axis.ToString("F4")+" "+centre.ToString("F4")+" "+error+" "+vs.Length);
+        count++;peak=Mathf.Max(peak,error);
+    }
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/LensCheck.txt",notes);
+return new{count,wrong,peak,sc.isDirty};
