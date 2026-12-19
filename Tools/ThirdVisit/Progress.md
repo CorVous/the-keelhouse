@@ -54,7 +54,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | Matched Song school. Four full-size instruments now have pipe mouths and rims, wind chests, bellows, treadles and two ranks. Both sides and all 4 saved meshes checked. Fresh listener identification open. |
 | [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Matched all three Molt silk racks, 26 bound hanks and nine bobbins. Original stair and colliders intact. Three saved meshes match. Pair interpretation and client viewing open. |
-| [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Matched the Grease Cup counter and the six Gallery REEF benches. Food and operating connections open. |
+| [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Matched both cues. Cut pie, server and mugs at the Grease Cup. Six rope benches with all 30 shaft contacts verified and hand props intact. Check unprompted recognition with visitors. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Open · Shell interiors and nursery |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Open · Stations and wayfinding |

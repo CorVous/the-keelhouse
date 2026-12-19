@@ -471,3 +471,15 @@ The two rectangular top faces crossed 26.247 m² of the annular deck in each of 
 Original collider checks found 1,891 simultaneous hits in 3,048 rays. The trial gave 762. All 762 were confined to the pair of probes at ±1 mm on every station, with no double hits at ±12, 120 or 650 mm, and no holes. After saving, the live collider still returned the original result even though the triangle dump matched. Reassigning its same mesh refreshed the cached collision. The subsequent independent read returned the trial counts. Scene remained clean. A moving client check and a check of the preceding entrance are open.
 
 Sill.cs.txt from ce86d508 uses SillBefore, SillTrial, SillSave, SillRefresh and SillSaved. Run sill.py SillTrial before saving and sill.py SillSaved to repeat the geometric audit. Check.tsv fields are mode, rays, holes, dual hits and (after the baseline) dual hits within 1 mm.
+
+## D03 · Grease Cup and REEF
+
+[Original counter](Evidence/Trade/Before/Dish.jpg) · [Served](Evidence/Trade/Saved/Cut.jpg) · [Cups](Evidence/Trade/Saved/Cup.jpg) · [Original bench](Evidence/Trade/Before/Use1.jpg) · [Work in progress](Evidence/Trade/Saved/Line3.jpg) · [Coil](Evidence/Trade/Saved/In6.jpg) · [Bound eye](Evidence/Trade/Saved/Eye5.jpg) · [Geometry](Evidence/Trade/Saved/Check.tsv)
+
+HeelCanteen.ShiftCanteen confirmed two urns, a till, fifteen stacked mugs, a sixteenth by the tap, and seven anonymous servings. Kept that arrangement. Replaced the intersecting mug liners with open turned cups. The food now has crimped pastry, a cut fruit filling, the missing quarter on a separate plate and a server. The two-tone mugs and blue dishes help separate food from equipment at the counter.
+
+The REEF posts had no documented operating function. Interpreted them as graduated pins for laying out line under tension below the hull frames. Each table takes a coil around five shafts, through four coloured bindings and out to an eye secured with three turns. Rope gauge, feed direction, coil and binding colour vary. These are stationary examples, with no interaction added. The original hand pieces remain. Kept the four resting benches free of line.
+
+Prototyped bays 1 and 2. Reserved 4, 5, 7 and 8. Initial coil crossed the little shell, and early plate undersides coincided with other surfaces. Rerouted the feed, turned recessed feet, and refitted the cup stack. All 30 shafts now touch their line. Checks include each coil and hand piece, line and bindings, food, counter and both urns, using the D01 tolerances. All seven saved triangle arrays matched the trial in world coordinates. No new renderers, materials, textures or collision. Net increase 22,224 close triangles. The existing four dark leg tops visible at some table corners are a separate B02 issue. A blind visitor test, client and headset checks remain open.
+
+From 09581595, run galley.py and use Trade.cs.txt in TradeBefore, TradePilot, then TradeTrial mode. Run tradecheck.py TradeTrial before TradeSave. Use TradeSaved and tradecheck.py TradeSaved to compare. The original and checked binary dumps are local working files.
