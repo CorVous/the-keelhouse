@@ -1,5 +1,7 @@
 # The Keelhouse · Second visit
 
+See [Cor’s creative brief](Direction.md) for the principles behind this build. The sections below follow the work in order. Earlier open questions are recorded alongside their initial tests. See the closing sections for the release and headset checks.
+
 ## Working order
 
 - [x] **Stable surfaces.** Detect overlap within combined meshes and across renderers, in the scene and build preview. Identify which faces can appear together. Trace repeated problems to the source, then measure changes. Do not treat every overlap as a visible bug.
@@ -166,6 +168,10 @@ The three walkways of the Long Splice have matching stored plank axes on both th
 
 ![Turning at the same spot and forcing a switch](Evidence/YawProof.jpg)
 
+With the deck coordinates deliberately removed from the test meshes, 15 comparisons retained the crosswise plank direction. Grain and colour varied slightly in two of the three bays. [Pixel differences](Evidence/Boards.tsv) are counts out of 42,000 sampled pixels per view.
+
+![Long Splice with and without the authored deck coordinates](Evidence/PlankEvidence.jpg)
+
 Mechanisms.cs.txt swept each of the six actual model functions through 356 instants using temporary transforms. All returned to their start pose and all 1,587 pen samples were finite. The same editor check found zero missing or zero-size enabled non-trigger mesh colliders. Networking, standing comfort and headset audio still need a session with people.
 
 ## Timing
@@ -180,3 +186,13 @@ Across 62,388 timed renders the weighted average was 4.162 ms versus 4.043 ms fo
 - Turn on the Long Splice under the yellow sails. Cross the nursery and the new cut in the inlet at different avatar heights. Check the deck at low grazing angles and the last White Forest switch at the client's own LOD bias.
 - Try the six marks together, watch the rigging at both limits, listen near and away from the three instruments and check the caisson's dry transition and night visibility from the seats.
 
+## Windows SDK build · 19 December 2026
+
+The source checkpoint is `f910a41d` on `revision/second-visit`. The SDK refreshed the Udon synchronization settings, scene network IDs and object references during export. The resulting local scene has Git blob ID `43463fe5e6ae9de224ec90b034aa2fe7d4f81c1a`. These generated changes are separate from the authored checkpoint.
+
+The build hook removed 106,370 covered triangles across 2,976 mesh variants. It trimmed 71,502 partial faces at a cost of 90,149 additional triangles before packing. It adjusted 3,123 detail groups and 1,520 fittings and spillways. These are whole-build counts across distance alternatives. Some overlaps and intentional contacts remain. The tests do not rule out every flicker, clipping error or obstruction.
+
+Unity logged an intermediate build failure while serializing the scene, as it did on the previous export. The VRChat SDK completed BuildWithSignature, restored a clean scene and returned a Windows bundle matching the SDK session by path, timestamp and size. The new file is 595,513,530 bytes (567.9 MiB, up from 548.6 MiB in the previous Unity report). Its SHA-256 is `e6db4436a936e120501b3111f727e5cad0afabb7389674f325f853351faf403a`.
+
+
+The authorized SDK update completed at 11:02:40 UTC. A fresh VRChat world lookup confirmed The Keelhouse on the same world ID, Windows version 4 to 5, still private and under the same owner.
