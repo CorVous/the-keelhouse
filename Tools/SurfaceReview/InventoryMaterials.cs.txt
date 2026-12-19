@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rr=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+using(var f=new System.IO.StreamWriter("Tools/SurfaceReview/Output/current/materials.tsv")){
+ f.WriteLine("id\tname\tmaterial\tshader\tqueue\tflag\tstatic\tbatched\tsubmesh\tproperties\tactive");
+ var ids=new GlobalObjectId[rr.Length];
+ GlobalObjectId.GetGlobalObjectIdsSlow(rr,ids);
+ for(int i=0;i<rr.Length;i++){
+  var r=rr[i];
+  if(!r.sharedMaterial||!r.TryGetComponent(out MeshFilter mf)||!mf.sharedMesh)continue;
+  var m=r.sharedMaterial;
+  f.WriteLine(string.Join("\t",ids[i].targetObjectId,r.name,m.name,m.shader.name,m.renderQueue,m.HasProperty("_KeelSolidCull")?m.GetFloat("_KeelSolidCull"):-1,GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject,StaticEditorFlags.BatchingStatic),r.isPartOfStaticBatch,mf.sharedMesh.subMeshCount,r.HasPropertyBlock(),r.enabled));
+ }
+}
+return rr.Length;

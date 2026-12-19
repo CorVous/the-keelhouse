@@ -137,11 +137,12 @@ namespace Nightjar
         }
 
         static string GeometryHash(Mesh source, SHA256 sha)
+            => GeometryHash(source.vertices, source.triangles, sha);
+
+        internal static string GeometryHash(Vector3[] positions, int[] indices, SHA256 sha)
         {
             // Survey.cs.txt writes float32 XYZ in vertex order, then int32 triangle
             // indices with the base vertex applied. The record header is excluded.
-            var positions = source.vertices;
-            var indices = source.triangles;
             var xyz = new float[positions.Length * 3];
             for (int i = 0; i < positions.Length; i++)
             {

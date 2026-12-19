@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -15,36 +18,171 @@ namespace Nightjar
         readonly List<(MeshRenderer renderer, MeshFilter filter, Mesh mesh, Material material)> originals =
             new List<(MeshRenderer, MeshFilter, Mesh, Material)>();
         readonly Dictionary<Mesh, Mesh> packed = new Dictionary<Mesh, Mesh>();
+        readonly HashSet<Mesh> twoSided = new HashSet<Mesh>();
+        readonly Dictionary<MeshFilter, Mesh> coveredOriginals = new Dictionary<MeshFilter, Mesh>();
+        readonly Dictionary<Mesh, Mesh> coveredOnly = new Dictionary<Mesh, Mesh>();
+        readonly HashSet<Mesh> animated = new HashSet<Mesh>();
+        readonly List<Vector4> flags = new List<Vector4>();
         readonly Dictionary<Material, Material> materials = new Dictionary<Material, Material>();
+        int trimmed, covered;
+
+        // These opaque shaders leave positions alone and draw both sides.
+        // They can lose an enclosed cap but must never inherit the solid material.
+        static readonly HashSet<string> Rigid = new HashSet<string>
+        {
+            "Nightjar/Galleries", "Nightjar/Undercurrent", "Nightjar/Borrowed daylight",
+            "Nightjar/Shellworks", "Nightjar/Shell passage", "Nightjar/Bank nacre",
+            "Nightjar/Swifts", "Nightjar/Spindle", "Nightjar/First light",
+            "Nightjar/Witness", "Nightjar/Almanac", "Nightjar/Mulberry",
+            "Nightjar/Walking Wood", "Nightjar/Saltern", "Nightjar/Shipwright",
+            "Nightjar/Fleece", "Nightjar/Chandler", "Nightjar/Low market",
+            "Nightjar/Pageant", "Nightjar/Undertone"
+        };
+
+        bool CanTrim(string shader, Mesh m)
+        {
+            if (Rigid.Contains(shader)) return true;
+            if (shader!="Nightjar/Last Mat" && shader!="Nightjar/Egg Sieve" &&
+                shader!="Nightjar/Second Wash" && shader!="Nightjar/First Soil") return false;
+            if (animated.Contains(m)) return false;
+            // TEXCOORD3.w identifies wind-driven pieces. A mesh may contain
+            // both rigid metalwork and flexible reeds. Leave those intact.
+            m.GetUVs(3,flags);
+            int code=shader=="Nightjar/First Soil"?4:9;
+            for(int j=0;j<flags.Count;j++)
+                if (Math.Abs(flags[j].w-code)<.11f) { animated.Add(m); return false; }
+            return true;
+        }
+
+        // The coverage proof is local to one actual mesh. Never assume that
+        // today's neighbouring renderer, lod or moving object will be present.
+        // A different vertex position or triangle order invalidates the mask.
+        sealed class Masks
+        {
+            readonly HashSet<(int,int)> sizes = new HashSet<(int,int)>();
+            readonly Dictionary<string,int[]> drops = new Dictionary<string,int[]>();
+            internal bool Candidate(Mesh mesh) =>
+                sizes.Contains((mesh.vertexCount,(int)mesh.GetIndexCount(0)));
+            internal Masks()
+            {
+                const string path = "Tools/SurfaceReview/Covered.indices.gz";
+                using (var file = File.OpenRead(path))
+                using (var zip = new GZipStream(file, CompressionMode.Decompress))
+                using (var reader = new BinaryReader(zip))
+                {
+                    if (reader.ReadUInt32() != 0x31434a4e) throw new InvalidDataException(path);
+                    int count = reader.ReadInt32();
+                    if (count < 1 || count > 100000) throw new InvalidDataException(path);
+                    for (int i=0; i<count; i++)
+                    {
+                        int n=reader.ReadInt32(), m=reader.ReadInt32(), k=reader.ReadInt32();
+                        if (n<3 || m<6 || m%3!=0 || k<1 || k>=m/3 || k>1000000)
+                            throw new InvalidDataException(path);
+                        string key=Convert.ToBase64String(reader.ReadBytes(32));
+                        int[] mask=new int[k];
+                        for (int j=0; j<k; j++)
+                        {
+                            int face=reader.ReadInt32();
+                            if (face<0 || face>=m/3 || (j>0 && face<=mask[j-1]))
+                                throw new InvalidDataException(path);
+                            mask[j]=face;
+                        }
+                        sizes.Add((n,m));
+                        drops.Add(key,mask);
+                    }
+                    if (zip.ReadByte()!=-1) throw new InvalidDataException(path);
+                }
+            }
+
+            internal int[] Remove(Vector3[] positions,int[] indices,SHA256 sha)
+            {
+                if (!sizes.Contains((positions.Length,indices.Length)) ||
+                    !drops.TryGetValue(KeelDistant.GeometryHash(positions,indices,sha),out var skip))
+                    return indices;
+                var result=new int[indices.Length-3*skip.Length];
+                int at=0,head=0;
+                foreach (int face in skip)
+                {
+                    int amount=3*face-head;
+                    Array.Copy(indices,head,result,at,amount);
+                    at+=amount;
+                    head=3*face+3;
+                }
+                Array.Copy(indices,head,result,at,indices.Length-head);
+                return result;
+            }
+        }
 
         internal static IDisposable Apply(IEnumerable<MeshRenderer> renderers)
         {
             var state = new KeelSolids();
             try
             {
-                foreach (var r in renderers.Distinct()) state.Install(r);
-                Debug.Log($"Keelhouse checked solids on {state.originals.Count} renderers.");
+                var masks=new Masks();
+                using (var sha=SHA256.Create())
+                    foreach (var r in renderers.Distinct()) state.Install(r,masks,sha);
+                Debug.Log($"Keelhouse checked solids on {state.originals.Count} renderers and retained two-sided materials on {state.coveredOriginals.Count} cleaned filters. Removed {state.covered} fully covered triangles in {state.trimmed} mesh variants.");
                 return state;
             }
             catch { state.Dispose(); throw; }
         }
 
-        void Install(MeshRenderer r)
+        void Install(MeshRenderer r,Masks masks,SHA256 sha)
         {
             if (!r || r.forceRenderingOff || r.isPartOfStaticBatch || r.additionalVertexStreams ||
                 r.transform.localToWorldMatrix.determinant <= 0 ||
                 GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject, StaticEditorFlags.BatchingStatic)) return;
             var mat = r.sharedMaterial;
-            if (!mat || !mat.HasProperty(Cull) || mat.GetFloat(Cull) != 0 ||
+            if (!mat || mat.renderQueue>2500 ||
                 r.sharedMaterials.Length != 1 || r.HasPropertyBlock() ||
                 !r.TryGetComponent(out MeshFilter filter)) return;
             var mesh = filter.sharedMesh;
             if (!mesh || !mesh.isReadable || mesh.subMeshCount != 1 ||
                 mesh.GetTopology(0) != MeshTopology.Triangles || mesh.blendShapeCount != 0 ||
-                mesh.vertexCount < 256 || mesh.vertexCount > 300000) return;
+                mesh.vertexCount < 3 || mesh.vertexCount > 300000) return;
+            if (!mat.HasProperty(Cull))
+            {
+                if (!masks.Candidate(mesh) || !CanTrim(mat.shader.name,mesh)) return;
+                if (!coveredOnly.TryGetValue(mesh,out var clean))
+                {
+                    var raw=mesh.triangles;
+                    var keep=masks.Remove(mesh.vertices,raw,sha);
+                    if (raw!=keep)
+                    {
+                        clean=Object.Instantiate(mesh);
+                        coveredOnly.Add(mesh,clean);
+                        clean.SetIndices(keep,MeshTopology.Triangles,0,false);
+                        trimmed++;
+                        covered+=(raw.Length-keep.Length)/3;
+                    }
+                    else coveredOnly.Add(mesh,null);
+                }
+                if (clean)
+                {
+                    coveredOriginals.Add(filter,mesh);
+                    filter.sharedMesh=clean;
+                }
+                return;
+            }
+            if (mat.GetFloat(Cull) != 0) return;
             if (!packed.TryGetValue(mesh, out var result))
             {
-                var indices = Exterior(mesh);
+                var positions=mesh.vertices;
+                var source=mesh.triangles;
+                var visible=masks.Remove(positions,source,sha);
+                var indices = positions.Length<256 ? null : Exterior(positions,visible);
+                if (source!=visible)
+                {
+                    trimmed++;
+                    covered+=(source.Length-visible.Length)/3;
+                    // Opened components keep both sides, even if the remaining
+                    // mesh no longer qualifies for the normal solids pass.
+                    if (indices==null)
+                    {
+                        indices=visible;
+                        twoSided.Add(mesh);
+                    }
+                }
                 if (indices != null)
                 {
                     result = Object.Instantiate(mesh);
@@ -54,6 +192,12 @@ namespace Nightjar
                 else packed.Add(mesh, null);
             }
             if (!result) return;
+            if (twoSided.Contains(mesh))
+            {
+                coveredOriginals.Add(filter,mesh);
+                filter.sharedMesh=result;
+                return;
+            }
             if (!materials.TryGetValue(mat, out var copy))
             {
                 copy = new Material(mat) { name = mat.name + " (checked faces)" };
@@ -67,6 +211,9 @@ namespace Nightjar
 
         public void Dispose()
         {
+            foreach (var t in coveredOriginals)
+                if(t.Key)t.Key.sharedMesh=t.Value;
+            foreach (var m in coveredOnly.Values) if(m) Object.DestroyImmediate(m);
             foreach (var t in originals)
             {
                 if (t.filter) t.filter.sharedMesh = t.mesh;
@@ -76,11 +223,9 @@ namespace Nightjar
             foreach (var m in materials.Values) Object.DestroyImmediate(m);
         }
 
-        static int[] Exterior(Mesh mesh)
+        static int[] Exterior(Vector3[] vertices,int[] indices)
         {
             // Relate split vertices by exact position only for the topology test.
-            var vertices = mesh.vertices;
-            var indices = mesh.triangles;
             var byPosition = new Dictionary<Vector3, int>(vertices.Length);
             var ids = new int[vertices.Length];
             var parent = new int[vertices.Length];
