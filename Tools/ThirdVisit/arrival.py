@@ -9,6 +9,10 @@ if sys.argv[2:]==['Draft']:
     keys=['Pier','ReverseHarp','Lark','Ivory','ReverseCrest','Water_Backwash','Water_Down','Arc']
     tag='DraftReturn'
     source='DraftD'
+if sys.argv[2:]==['Stay']:
+    keys=['ReverseFleece','LineReturn','Rail2_2','Lark','Pier','Water_Backwash','ReverseCrest','Arc']
+    tag='StayReturn'
+    source='StayD'
 n=len(keys)
 if sys.argv[1]=='prepare':
     text=(p/'Output'/f'{source}.cs.txt').read_text(encoding='utf8')
@@ -21,7 +25,7 @@ if sys.argv[1]=='prepare':
  for(int run=0;run<{n};run++){{
  var trial=Enumerable.Range(0,{n}).Select(j=>views.Single(x=>x[0]==wheel[(run+j)%{n}])).ToArray();
 '''+text[j:k].replace('var key=repeatTurns?v[0]+"_"+run:v[0];','var key=run+"_"+v[0];')+'  if(results.Count!='+str(n*n*39)+')return "Wrong arrival count";\n }\n'+text[end:]
-    if source=='DraftD':
+    if source in ('DraftD','StayD'):
         code=code.replace('bool reverse=repeatTurns?run%2==1:backwards;', 'bool reverse=run%2==1;')
     (p/'Output'/f'{tag}.cs.txt').write_text(code.replace(source,tag),encoding='utf8')
 else:

@@ -105,12 +105,13 @@ namespace Nightjar {
                 Beam(u+Y*1.97f,u+Y*3.246f+X*t*1.46f,.104f,.13f,gun);
             }
             var p=A(x,3.126f,0);
-            Bar(p-Z*.5f,p+Z*.5f,.236f,bronze,18);
+            // Keep a vertex at the crown where the tensioned yarn turns.
+            Bar(p-Z*.5f,p+Z*.5f,.231f,bronze,16);
             foreach(float dz in new[]{-.21f,.21f})Bar(p+Z*(dz-.032f),p+Z*(dz+.032f),.333f,redT,16);
             foreach(int side in sides)
                 Block(p+X*t*.742f+Y*.149f+Z*.408f*side,1.718f,.14f,.124f,gun);
             var q=A(530+t*25,1.281f,0);
-            Bar(q-Z*.34f,q+Z*.34f,.188f,gun,16);
+            Bar(q-Z*.34f,q+Z*.34f,.191f,gun,16);
             foreach(int r in sides)Beam(q+Z*.274f*r,q+Z*.274f*r-Y*1.21f,.18f,.141f,bronze);
         }
         LayPart("Crossing guide rolls",0,true);

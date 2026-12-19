@@ -26,13 +26,13 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Removed cross-pattern on mapped Slings elm decks. Separate fascia and end grain ongoing. |
 | [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Four roof openings fitted. 129,248 clearance checks, 12,672 rim samples, both lift envelopes and installed camera views passed. Check in client. |
-| [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Open · Long Splice • cable guides |
+| [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Aligned overhead clamps to both cable runs and seated four drums. Measured 172 guide profiles, 24 strand contacts and 132 sleeve axes. Inspect distance transitions in client. |
 | [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Seated 36 caged lights. Lens centres within 0.18 mm at two distances. Check far transitions and exposed fasteners beyond the lamp posts. |
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Coast 4.152 ms vs 4.178 baseline. 124/124 site means and 352/362 turns under 5. Worst turn Pier 5.229. Milane reported staying in the group visit on a slower machine. New package and populated client untested. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Stay 4.192 ms vs 4.178 baseline. 124/124 site means and 348/362 turns under 5. Two waits over 125 ms did not repeat in eight rotating laps. Earlier group visit went well for Milane. Populated client and package checks open. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |

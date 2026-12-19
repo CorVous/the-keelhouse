@@ -1,0 +1,64 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var names=new[]{"Backstays","Crossing guide rolls","The long splice","Strand combs 0","Strand combs 1","Strand combs 2","Laying top"};
+string tag="StayPilot";
+var original=new Dictionary<MeshFilter,Mesh>();var copies=new Dictionary<MeshFilter,Mesh>();var results=new List<string>();
+var root=filters.Single(f=>f.name=="Splice Backstays");
+bool save=tag=="StaySave",trial=tag=="StayPilot";
+try{
+foreach(var f in root.GetComponentsInChildren<MeshFilter>(true)){
+ var m=f.sharedMesh;bool far=f!=root;
+ if(m.vertexCount!=(far?9996:21589)||m.GetVertexBufferStride(0)!=28||m.subMeshCount!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity||cols[m].Count()!=(far?0:1))throw new Exception("Check input "+m.name);
+ var v=m.vertices;var normals=m.normals;var colors=m.colors32;var tr=m.triangles;
+ foreach(int side in new[]{-1,1})for(int j=0;j<=32;j++){
+   if(trial&&(side!=-1||j!=5))continue;
+   Vector3 P(int k)=>new Vector3(328+12.625f*k,587+68*Mathf.Pow(k/16f-1,2),-2526+4.91f*side);
+   var p=P(j);var head=(P(Mathf.Min(32,j+1))-p).normalized;
+   var tail=(p-P(Mathf.Max(0,j-1))).normalized;
+   var tangent=(head+tail).normalized;
+   var rot=Quaternion.FromToRotation(Vector3.right,tangent);
+   var ids=new HashSet<int>();
+   for(int i=0;i<v.Length;i++){
+      var d=v[i]-p;
+      if(Mathf.Abs(Mathf.Abs(d.x)-.69f)>.0002f||d.y*d.y+d.z*d.z>.9f*.9f)continue;
+      if(colors[i].r!=191||colors[i].g!=121||colors[i].b!=72)throw new Exception("collar colour");
+      ids.Add(i);
+   }
+   int count=0;
+   for(int i=0;i<tr.Length;i+=3){
+      int q=(ids.Contains(tr[i])?1:0)+(ids.Contains(tr[i+1])?1:0)+(ids.Contains(tr[i+2])?1:0);
+      if(q==3)count++;
+      else if(q!=0)throw new Exception("shared vertex");
+   }
+   if(count!=(far?20:40))throw new Exception($"Already rotated or missing {m.name} {side} {j} {count}");
+   foreach(int i in ids){v[i]=p+rot*(v[i]-p);normals[i]=rot*normals[i];}
+   float error=ids.Max(i=>Mathf.Abs(Mathf.Abs(Vector3.Dot(v[i]-p,tangent))-.69f));
+   if(error>.00015f)throw new Exception("plane");
+   results.Add(string.Join("\t",m.name,side,j,count,Mathf.Atan2(tangent.y,tangent.x)*Mathf.Rad2Deg,error));
+ }
+ var u=UnityEngine.Object.Instantiate(m);original.Add(f,m);copies.Add(f,u);
+ u.vertices=v;u.normals=normals;u.RecalculateBounds();f.sharedMesh=u;
+ foreach(var cl in cols[m])cl.sharedMesh=u;
+}
+if(save){
+ if(results.Count!=132||!System.IO.File.ReadAllLines(directory+"StayTrial.tsv").SequenceEqual(results))throw new Exception("Preview first");
+ foreach(var pair in copies){
+    var m=original[pair.Key];m.vertices=pair.Value.vertices;m.normals=pair.Value.normals;m.RecalculateBounds();EditorUtility.SetDirty(m);
+ }
+ foreach(var m in original.Values)AssetDatabase.SaveAssetIfDirty(m);
+}
+// review
+}finally{
+ foreach(var pair in copies){
+    var m=original[pair.Key];pair.Key.sharedMesh=m;
+    foreach(var cl in cols[m])cl.sharedMesh=m;
+    UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+ Physics.SyncTransforms();
+}
+System.IO.File.WriteAllLines(directory+tag+".tsv",results);return new{sc.isDirty,n=results.Count,first=results.First()};
+
