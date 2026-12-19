@@ -1,0 +1,35 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+const string path="Assets/Scenes/Keelhouse.unity";
+if(sc.path!=path||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer||UnityEngine.SceneManagement.SceneManager.sceneCount!=1)return "Editor busy";
+bool install=false;
+var all=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<AudioSource>(true)).Where(a=>a.clip!=null).ToArray();
+var a0=all.Single(a=>a.name=="High lip");
+var uid=GlobalObjectId.GetGlobalObjectIdSlow(a0).targetObjectId;
+var others=all.Where(a=>a.clip==a0.clip&&a!=a0).ToArray();
+var before=others.Select(a=>EditorJsonUtility.ToJson(a)).ToArray();
+if(uid!=577759145||a0.clip.name!="High wind"||others.Length!=8||Math.Abs(a0.maxDistance-28)>.001||a0.rolloffMode!=AudioRolloffMode.Linear||!a0.loop||a0.spatialBlend!=1)return "Different source";
+var p=a0.transform.position;var music=all.Single(a=>a.name=="Refrain - At the hem");
+if(Vector3.Distance(p,new Vector3(456,141,-1662))>.01f||!music.clip.name.Contains("Leeward Branch"))return "Check instruments";
+string Sha(){
+ using(var hash=System.Security.Cryptography.SHA256.Create())
+ using(var input=System.IO.File.OpenRead(path))return BitConverter.ToString(hash.ComputeHash(input)).Replace("-","").ToLowerInvariant();
+}
+if(install){
+ if(Math.Abs(a0.volume-.125f)>.0001||Math.Abs(a0.pitch-1.21f)>.0001||a0.minDistance!=7||a0.dopplerLevel!=1||Sha()!="8b8b2273d23a436fa0fe1fd557b10bce2a6955178fb13a1379b57dfea3e816b9")return "Check source state";
+ System.IO.File.Copy(path,"Tools/ThirdVisit/Output/BeforeLip.unity",false);
+ Undo.RecordObject(a0,"Tune the shell lip beneath the wind chest");
+ a0.volume=.064f;
+ a0.pitch=.74916f;
+ a0.minDistance=2.25f;
+ a0.dopplerLevel=0;
+ Undo.FlushUndoRecordObjects();
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sc);
+ if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sc))throw new Exception("Save failed");
+}
+if(others.Where((a,i)=>EditorJsonUtility.ToJson(a)!=before[i]).Any())throw new Exception("Other wind changed");
+var data=new List<string>();
+foreach(var src in others.Concat(new[]{a0,music})){
+ data.Add(string.Join("\t",src.name,src.clip.name,src.volume,src.pitch,src.minDistance,src.maxDistance,src.dopplerLevel,src.transform.position.ToString("F3"),src.loop,src.spatialBlend,src.rolloffMode));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Lip"+(install?"Install":"Check")+".tsv",data);
+return new{sc.isDirty,uid,others=others.Length,a0.volume,a0.pitch,near=a0.minDistance,a0.maxDistance,a0.dopplerLevel,song=music.clip.name,d=Vector3.Distance(p,music.transform.position),sha=Sha()};

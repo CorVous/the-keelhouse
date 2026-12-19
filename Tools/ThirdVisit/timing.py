@@ -11,11 +11,11 @@ assert prefix.isalpha() and prefix.isascii()
 if prefix!='Gust':
     evidence=evidence/prefix
     evidence.mkdir(exist_ok=True)
-tags=[prefix+t for t in 'ABC']
+tags=[prefix+t for t in ('D' if prefix=='Quiet' else 'ABC')]
 base=visit/'Output/bench'
 if sys.argv[1:2]==['prepare']:
     test=(visit/'Course/East.cs.txt').read_text(encoding='utf-8-sig')
-    if prefix=='Spar':
+    if prefix in ('Spar','Bell','Quiet'):
         assert test.count('sources.Count!=41||splits.Count!=199')==1
         test=test.replace('sources.Count!=41||splits.Count!=199',
             'sources.Count!=42||splits.Count!=203||sources.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588||splits.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588')
@@ -32,7 +32,7 @@ for tag in tags:copyfile(base/'Output'/(tag+'.txt'),evidence/(tag+'.txt'))
 def read(f):
     with f.open(encoding='utf-8-sig') as s:return {r['View']:float(r['MeanMs']) for r in csv.DictReader(s,delimiter='\t')}
 before=read(visit/'Evidence/RoundAreas.tsv')
-after=read(evidence/'Areas.tsv')
+after=read(evidence/((tags[0] if len(tags)==1 else '')+'Areas.tsv'))
 assert len(before)==124 and before.keys()==after.keys()
 diff=sorted(((after[k]-before[k],k) for k in after),reverse=True)
 (evidence/'Change.tsv').write_text('View\tv6\tcurrent\tdifference_ms\n'+''.join(f'{k}\t{before[k]:.5f}\t{after[k]:.5f}\t{v:+.5f}\n' for v,k in diff),encoding='utf8')
@@ -48,5 +48,5 @@ for tag in tags:
             groups.setdefault(fields[0],[]).append(float(fields[-1]))
         for k,v in groups.items():
             starts.append(f'{tag}\t{route}\t{k}\t{v[0]:.5f}\t{v[1]:.5f}\t{v[2]:.5f}\t{v[-1]:.5f}')
-assert len(starts)==1087
+assert len(starts)==1+362*len(tags)
 (evidence/'FirstWaits.tsv').write_text('\n'.join(starts)+'\n',encoding='utf8')

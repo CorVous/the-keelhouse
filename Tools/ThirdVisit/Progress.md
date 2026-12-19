@@ -32,15 +32,15 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | Open · Coast archive |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.213 ms overall at eb1d11ab, 121/124 under 5 ms. Repeat ReverseCrest and both Backwash views. Package and client still pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After horns, three runs averaged 4.273 ms with 119/124 under 5. Clean repeat 4.174 ms with 124/124. Investigate Pier 100 ms and Orchard 96 ms. Package and client pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
 | [C01](https://www.twitch.tv/videos/2962663559?t=2h5m21s) | Distinguish a request from arrival | Changed landing event. 2,496 logic checks passed. Listen to both cars together. |
-| [C02](https://www.twitch.tv/videos/2962663559?t=1h30m7s) | Locate the rustle behind the listener | Three ambient loops near spawn. Isolate indoors and outdoors with head turns. |
-| [C03](https://www.twitch.tv/videos/2962663559?t=3h19m49s) | Identify the sound that drove people away | Loft settings reviewed. Isolate cable strain from wind with a listener. |
-| [C04](https://www.twitch.tv/videos/2962663559?t=2h38m53s) | Make the music discoverable while retaining silence | 11 music fields mapped. Test entries at natural walking pace. |
+| [C02](https://www.twitch.tv/videos/2962663559?t=1h30m7s) | Locate the rustle behind the listener | Quay wash rhythm and Vault draft aligned independently in the recording. Check fixed direction and rustle in headphones. |
+| [C03](https://www.twitch.tv/videos/2962663559?t=3h19m49s) | Identify the sound that drove people away | Matched High Lip in later VOD windows. Retuned just that source against The Leeward Branch. Confirm speech over a full cycle with two listeners. |
+| [C04](https://www.twitch.tv/videos/2962663559?t=2h38m53s) | Make the music discoverable while retaining silence | Three instruments visibly present and 20,136 distance checks covered. Check walls, underwater transition and low client volume. |
 | [C05](https://www.twitch.tv/videos/2962663559?t=3h0m5s) | Keep the abyss reveal and fix any daylight below | Reduced night window. 8,667 dry and wet checks passed. Test transition in client. |
 | [C06](https://www.twitch.tv/videos/2962663559?t=2h12m42s) | Let the rope explain what it lifts | Fish travels 0.933 m. Check sightline from arrival. |
 | [C07](https://www.twitch.tv/videos/2962663559?t=2h47m57s) | Make the pen traces legible | Three traces close and align within 2.001 mm. Ask a visitor to read one. |
