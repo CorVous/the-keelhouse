@@ -1,0 +1,45 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var towers=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelCounterlift>().OrderBy(t=>t.name).ToArray();
+var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+var tp=typeof(Nightjar.KeelCounterlift);
+var check=tp.GetMethod("CrossedSill",flags);
+if(check==null||towers.Length==0)return "Refresh first";
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Dry run",HideFlags.HideAndDontSave);
+var report=new List<string>();int passes=0;float maxDist=0;
+try{
+ var tmp=obj.AddComponent<Nightjar.KeelCounterlift>();
+ Func<int,int,float,float,float,bool> hit=(last,leg,local,dt,now)=>{
+   tp.GetField("last",flags).SetValue(tmp,last);
+   return (bool)check.Invoke(tmp,new object[]{leg,local,dt,now});
+ };
+ foreach(var tower in towers){
+   if(tower.riders.Length!=4||tower.markers.Length!=8||tower.markers.Any(x=>!x)||tower.cars.Length!=2||tower.travel<1)throw new Exception("Drive "+tower.name);
+   foreach(var h in tower.riders){
+     if(!h||!h.flag||!h.bell||!h.bell.clip||h.bell.loop||h.bell.playOnAwake||h.bell.spatialBlend<.99f||!UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(h))throw new Exception("Bell "+tower.name);
+   }
+   for(int leg=0;leg<4;leg++){
+    int prev=((leg+3)%4)*3;
+    foreach(float step in new[]{.01111f,.01667f,.03333f,.08f,.201f,.601f}){
+      tp.GetField("quietUntil",flags).SetValue(tmp,0f);
+      if(hit(-1,leg,.01f,step,0)||hit(prev,leg,.05f,2,1)||hit(prev,leg,1.5f,step,2)||hit(leg*3,leg,.01f,step,3)||hit((prev+6)%12,leg,.02f,step,4))throw new Exception("False crossing");
+      if(!hit(prev,leg,step*.6f,step,5)||hit(prev,leg,.001f,step,5.1f)||hit(leg*3,leg,.7f,step,6))throw new Exception("Duplicate or missing");
+      passes+=8;
+    }
+    for(int i=0;i<2;i++){
+      var car=tower.cars[i];int id=leg%2==1?1:(i==0?1:2);
+      var bell=tower.riders[id].bell;
+      var bc=tower.cars[id/2];
+      var p=bc.InverseTransformPoint(bell.transform.position)+Vector3.forward*(bc.localPosition.z-car.localPosition.z);
+      foreach(float x in new[]{-1.69f,1.69f})foreach(float z in new[]{-1.68f,1.68f})foreach(float y in new[]{.85f,2.15f}){
+       float dist=Vector3.Distance(new Vector3(x,y,z),p);
+       if(dist>=bell.maxDistance)throw new Exception("Out of range "+tower.name+" "+dist);
+       maxDist=Mathf.Max(maxDist,dist);
+      }
+    }
+   }
+   report.Add(tower.name+" "+tower.height+"m travel "+tower.travel+"s "+tower.riders[1].bell.clip.name+" range "+tower.riders[1].bell.maxDistance);
+ }
+}finally{UnityEngine.Object.DestroyImmediate(obj);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Lifts.txt",report);
+return new{sc.isDirty,passes,towers=towers.Length,maxDist,first=report.First()};

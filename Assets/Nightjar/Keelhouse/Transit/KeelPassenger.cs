@@ -11,16 +11,14 @@ namespace Nightjar {
     [System.NonSerialized] public bool riding;
     private bool cushion;
     private bool liftBell;
-    public void LiftLanding(bool dock){
+    public void LiftLanding(bool ring){
         if(!liftBell){
             liftBell=true;
-            InteractionText="use";
-            DisableInteractive=false;
-        }
-        if(dock){
-            requested=false;
+            // A scheduled lift always stops. This is its arrival bell.
+            DisableInteractive=true;
             flag.SetActive(false);
         }
+        if(ring)bell.Play();
     }
     private void Start(){cushion=gameObject.name.StartsWith("Seat ");}
     private bool requested;
@@ -34,12 +32,7 @@ namespace Nightjar {
         if(dock&&riding&&(requested||terminal))seat.ExitStation(Networking.LocalPlayer);
     }
     public override void Interact(){
-        if(liftBell){
-            bell.Play();
-            requested=true;
-            flag.SetActive(true);
-            return;
-        }
+        if(liftBell)return;
         if(cushion){
             if(!riding)seat.UseStation(Networking.LocalPlayer);
             else seat.ExitStation(Networking.LocalPlayer);

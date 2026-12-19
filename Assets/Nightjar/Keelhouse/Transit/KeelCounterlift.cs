@@ -21,6 +21,14 @@ namespace Nightjar {
     private int aboard=-1;
     private float clock;
     private float clearance;
+    private float quietUntil;
+    // A landing is a forward crossing of one sill, never a snapshot of
+    // an already open door. Ignore late joins, resyncs and clock jitter.
+    private bool CrossedSill(int leg,float local,float step,float now){
+        if(last<0||leg!=(last/3+1)%4||local>.85f||step<=0f||step>.85f||now<quietUntil)return false;
+        quietUntil=now+2f;
+        return true;
+    }
     // Sample before either car moves. The 3.38 x 3.36 deck is level even
     // in the rotated shafts. A newcomer must be at floor level, while an
     // existing rider may jump. Never pick up someone passing below a car.
@@ -60,9 +68,10 @@ namespace Nightjar {
             if(Mathf.Abs(error)>dt*.1f)
                 t=Mathf.Repeat(clock+dt+Mathf.Clamp(error,-dt*.1f,dt*.1f),period);
         }
-        clock=t;
         int leg=Mathf.Min((int)(t/part),3);
         float local=t-part*leg;
+        bool chime=CrossedSill(leg,local,Mathf.Repeat(t-clock,period),Time.time);
+        clock=t;
         int floor=leg==3?1:leg;
         int state=local<1.51f||local>dwell-1.65f?0:(floor!=1&&local<2.51f?2:1);
         int key=leg*3+state;
@@ -103,9 +112,13 @@ namespace Nightjar {
             motors[i].volume=.158f*speed;motors[i].pitch=.51f+speed*.44f;
             if(markers.Length>=8)markers[6+i].localRotation=Quaternion.AngleAxis(i==0?heading:180f-heading,Vector3.forward);
             if(key!=last){
-                bool arrived=state>0&&(last<0||last%3==0||last/3!=leg);
-                riders[i*2].LiftLanding(arrived);
-                riders[i*2+1].LiftLanding(arrived);
+                // At mid-height the cars share a landing. Sound a single
+                // bell on the inboard jamb, within earshot of both decks.
+                if(last<0){
+                    riders[i*2].LiftLanding(false);
+                    riders[i*2+1].LiftLanding(false);
+                }
+                if(chime&&(i==0||floor!=1))riders[i==0?1:2].LiftLanding(true);
             }
             for(int j=0;j<3;j++){
                 shutters[j*2+i].localPosition=Vector3.up*(j==landing?2.33f*open:0f);

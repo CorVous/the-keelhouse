@@ -19,3 +19,9 @@ The strict one-level RGB tolerance failed on a few channels in the near translat
 ## Open checks
 
 All IDs in Tasks.tsv remain open unless a result here states otherwise. Existing changes are only leads until checked. The 124-location performance comparison comes after the changes. The v6 upload was 599,956,850 bytes. This pass has no new package measurement.
+
+## C01 · Counterlift arrival bells · editor checked, listening test outstanding
+
+At 02:11:59 the requested event was the sill meeting the landing. These cars stop automatically. The old manual cord and flag suggested a request that changed nothing. The existing bell on the inboard jamb now rings on a forward arrival. When both cars meet at the middle only one bell sounds. A join into open doors, clock correction or immediate recrossing should stay silent. No changes to the arrows, seats, player tracking or trolley requests.
+
+[Lift inventory](Evidence/Lifts.txt) · Lift.cs.txt exercised the actual crossing function on 13 shafts, four legs, six intervals and eight decisions per combination. All 2,496 checks passed. The farthest sampled deck corner was 5.62 m from a source with a 9 m range. Check in VRChat by standing on opposite cars with two riders, waiting for the middle crossing, then joining during open doors. Verify one audible cue per landing, no extra cue on join and no interaction prompt on the old cords. A03 and A09 stay separate.
