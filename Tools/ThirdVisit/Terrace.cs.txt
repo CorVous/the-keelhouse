@@ -1,0 +1,46 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var builder=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var method=builder.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float s,float h)=>(Vector3)method.Invoke(null,new object[]{z,s,h});
+var player=EditorUtility.CreateGameObjectWithHideFlags("Archive walker",HideFlags.HideAndDontSave);
+var rows=new List<string>();var cameras=new List<string>();
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45;cc.stepOffset=.22f;
+ Physics.SyncTransforms();
+ foreach(int room in new[]{-1142,-1497,-801,-450}){
+    var o=Walk(room,-8.29f,0);
+    Vector3 V(float x,float z,float y=0)=>o+new Vector3(x,y,z);
+    var eye=V(4.78f,1.53f,1.58f);var aim=V(-.8f,0,1.12f);
+    cameras.Add(string.Join("\t","Archive"+(-room),eye.x,eye.y,eye.z,aim.x,aim.y,aim.z,79));
+    foreach(float h in new[]{1.05f,1.85f,2.22f})foreach(int dir in new[]{-1,1})foreach(float lane in new[]{2.47f,2.83f}){
+        float outer=lane*dir;float inner=-outer;
+        if(room==-801){outer=dir<0?-2.4f:.65f;inner=dir>0?-2.4f:.65f;}
+        var line=new[]{V(8.29f,0),V(5.3f,outer),V(-3.71f,outer),V(-3.71f,inner),V(5.3f,inner),V(8.29f,0)};
+        cc.height=h;cc.center=Vector3.up*(h*.5f);
+        player.transform.position=line[0]+Vector3.up*.08f;cc.enabled=true;
+        float worst=0,up=0;string note="ok";
+        for(int k=1;k<line.Length;k++){
+            float length=Vector3.Distance(line[k-1],line[k]);
+            for(float s=0;s<length+.038f;s+=.038f){
+                var p=Vector3.Lerp(line[k-1],line[k],s/length);
+                var delta=p-player.transform.position;delta.y=0;
+                cc.Move(Vector3.ClampMagnitude(delta,.043f));cc.Move(Vector3.down*.067f);
+                var err=p-player.transform.position;up=Mathf.Max(up,Mathf.Abs(err.y));err.y=0;
+                worst=Mathf.Max(worst,err.magnitude);
+                if(worst>.14f||up>.26f){
+                    var hits=Physics.OverlapCapsule(p+Vector3.up*.37f,p+Vector3.up*(h-.26f),.35f,~0,QueryTriggerInteraction.Ignore);
+                    note="check "+player.transform.position.ToString("F2")+" "+string.Join("/",hits.Select(c=>c.name));break;
+                }
+            }
+            if(note!="ok")break;
+        }
+        cc.enabled=false;
+        rows.Add(string.Join("\t",room,h,dir,lane,worst,up,note));
+    }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Terrace.tsv",rows);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",cameras);
+return new{sc.isDirty,total=rows.Count,failed=rows.Count(r=>!r.EndsWith("ok")),gauge=rows.First()};
+

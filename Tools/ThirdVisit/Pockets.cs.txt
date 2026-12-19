@@ -1,0 +1,43 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var builder=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var method=builder.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float s,float h)=>(Vector3)method.Invoke(null,new object[]{z,s,h});
+var rows=new List<string>();int tests=0;
+Physics.SyncTransforms();
+foreach(int room in new[]{-1142,-1497,-801,-450}){
+ var o=Walk(room,-8.29f,0);
+ foreach(float h in new[]{.86f,1.77f,2.14f}){
+  const int w=180,n=125;
+  var grid=new int[w*n];
+  Vector3 P(int k)=>o+new Vector3(.08f*(k%w)-5.6f,0,.08f*(k/w)-4.96f);
+  for(int i=0;i<w*n;i++){
+    var p=P(i);
+    if(!Physics.Raycast(p+Vector3.up*.14f,Vector3.down,.23f,~0,QueryTriggerInteraction.Ignore)||Physics.CheckCapsule(p+Vector3.up*.292f,p+Vector3.up*(h-.27f),.27f,~0,QueryTriggerInteraction.Ignore))grid[i]=-1;
+    tests++;
+  }
+  var q=new Queue<int>();
+  int fill(int seed){
+    int count=0;
+    q.Enqueue(seed);grid[seed]=1;
+    while(q.Count>0){
+       int k=q.Dequeue();count++;
+       for(int d=0;d<4;d++){
+         int j=k+(d==0?1:d==1?-1:d==2?w:-w);
+         if(j<0||j>=grid.Length||Math.Abs(j%w-k%w)>1||grid[j]!=0)continue;
+         grid[j]=1;q.Enqueue(j);
+       }
+    }
+    return count;
+  }
+  int start=62*w+174;
+  if(grid[start]!=0)throw new Exception("Road blocked "+room);
+  int clear=fill(start);int loose=0,big=0,idx=0;
+  for(int i=0;i<grid.Length;i++)if(grid[i]==0){
+    int a=fill(i);loose+=a;if(a>big){big=a;idx=i;}
+  }
+  rows.Add(string.Join("\t",room,h,clear,loose,big,big>0?P(idx).ToString("F3"):"-"));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Pockets.tsv",rows);
+return new{tests,sc.isDirty,first=rows.First()};

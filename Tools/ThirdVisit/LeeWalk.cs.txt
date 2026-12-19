@@ -1,0 +1,38 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var player=EditorUtility.CreateGameObjectWithHideFlags("Water walker",HideFlags.HideAndDontSave);
+var rows=new List<string>();var tide=UnityEngine.Object.FindObjectOfType<Nightjar.KeelTide>();
+try{
+ var cc=player.AddComponent<CharacterController>();cc.enabled=false;cc.radius=.27f;cc.skinWidth=.025f;cc.minMoveDistance=0;cc.slopeLimit=45;cc.stepOffset=.22f;
+ Physics.SyncTransforms();
+ foreach(var c in sc.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<MeshCollider>()).Where(c=>c.name.StartsWith("Return ")&&c.transform.parent.name.Contains("lee landings"))){
+   var top=c.transform.position;var to=c.bounds.center-top;to.y=0;to.Normalize();var side=Vector3.Cross(Vector3.up,to);
+   foreach(float eye in new[]{.6f,1.2f,1.75f,2.16f})foreach(float lane in new[]{-.48f,0f,.48f})foreach(float angle in new[]{-1f,1f}){
+     float h=eye+.18f;cc.height=h;cc.center=Vector3.up*(h*.5f);
+     Vector3 Point(float t)=>top+t*to+side*(lane+angle*Mathf.Clamp01((t-11.9f)/3.6f)*1.72f);
+     float level=tide.WaterLevel(Point(15.5f)+Vector3.down*2);
+     var p=Point(15.5f);float depth=Mathf.Clamp(eye-.22f,.29f,1.95f);p.y=level-depth;
+     player.transform.position=p;cc.enabled=true;
+     float worst=0;string status="ok";bool swim=true;
+     for(float t=15.5f;t>-.65f;t-=.035f){
+       var goal=Point(t);var delta=goal-player.transform.position;delta.y=0;
+       cc.Move(Vector3.ClampMagnitude(delta,.042f));p=player.transform.position;
+       float buoy=level-depth;
+       if(swim){
+         var ahead=Point(t-.85f);ahead.y=level+.12f;
+         if(Physics.Raycast(ahead,Vector3.down,out var hit,depth+.25f,1|(1<<11),QueryTriggerInteraction.Ignore)&&hit.normal.y>.55f)buoy=Mathf.Max(buoy,Mathf.Min(level-.22f,hit.point.y+.15f));
+         if(Physics.Raycast(new Vector3(p.x,level+.12f,p.z),Vector3.down,out var foot,Mathf.Max(depth+.22f,1.02f),1|(1<<11),QueryTriggerInteraction.Ignore)&&foot.normal.y>.55f&&foot.point.y<=level+.095f&&p.y>foot.point.y-.11f)swim=false;
+       }
+       cc.Move(Vector3.up*(swim?Mathf.Clamp(buoy-p.y,-.075f,.045f):-.078f));
+       p=player.transform.position;var error=goal-p;error.y=0;
+       worst=Mathf.Max(worst,error.magnitude);
+       if(worst>.32f||p.y<level-depth-.6f){status="check "+p.ToString("F2")+" "+t;break;}
+     }
+     if(status=="ok"&&(swim||Mathf.Abs(p.y-top.y)>.22f))status="deck "+p.ToString("F2");
+     cc.enabled=false;
+     rows.Add(string.Join("\t",c.name,eye,lane,angle,level,worst,p.y,status));
+   }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(player);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/LeeWalk.tsv",rows);
+return new{sc.isDirty,tests=rows.Count,findings=rows.Count(r=>!r.EndsWith("ok")),first=rows.First(),reported=rows.First(r=>r.StartsWith("Return 03"))};
