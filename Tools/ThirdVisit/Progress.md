@@ -12,7 +12,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted shoulders, roads and two timber joints. Removed 235 plank intrusions. Added grip on slopes. All 40 timber traversals grounded. Check the tight turn, rest opportunities and VR comfort. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted shoulders, joints, grip and 235 plank corrections. Thinned inner posts. All 40 walks grounded and matched prior heights. Rest stops and VR comfort open. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Deck static. Removed competing diagonal seam grid. All ten traversals grounded. Edge contacts and comfort need a VR retest. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 ## Surfaces, distance and frame pacing
@@ -29,10 +29,10 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Aligned overhead clamps to both cable runs and seated four drums. Measured 172 guide profiles, 24 strand contacts and 132 sleeve axes. Inspect distance transitions in client. |
 | [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Seated 36 caged lights. Lens centres within 0.18 mm at two distances. Check far transitions and exposed fasteners beyond the lamp posts. |
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
-| [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Located Turnmouth lettering. Fitted all 33 signs, 132 brackets, verified rail contacts. Check the repaired station bend against the VOD and rework low Second Wash rope. |
+| [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After gallery fixes 4.187 ms vs 4.178 baseline. 122/124 under 5. ReverseCrest and Rain missed. PEast had a 99.6 ms interval. Client and new package untested. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Cordage 4.222 ms vs 4.178 ms. 119/124 sites below 5 ms, worst site 5.290 ms, largest interval 28.517 ms. Investigate misses and repeat. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
