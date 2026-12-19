@@ -1,0 +1,29 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var names=new[]{"REEF","DRAFT","POOLS","CLAY","BELL","NORTH","COMB","LOOM"};
+Vector3 At(string name){
+ var f=filters.Single(r=>r.name==name+" passage deck");var b=f.GetComponent<Renderer>().bounds;
+ return new Vector3(b.min.x,b.max.y,b.center.z);
+}
+var list=new List<string>();
+var paths=new List<string>();
+foreach(var name in names.Take(5)){
+ var f0=filters.Single(f=>f.name=="Feeder "+name+" deck");
+ var r=f0.GetComponent<Renderer>();var p=new Vector3(r.bounds.min.x,0,r.bounds.center.z);
+ p.y=f0.sharedMesh.vertices.Select(v=>f0.transform.TransformPoint(v)).Where(v=>v.x<p.x+.2f).Max(v=>v.y);
+ var zone=new Bounds(p+Vector3.right*5.5f,new Vector3(14,3.6f,7.8f));
+ foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(zone))){
+    var m=f.sharedMesh;var v=m.vertices;var num=0;var xs=new List<float>();var low=999f;var high=-999f;
+    foreach(var u in v){
+       var pos=f.transform.TransformPoint(u);if(!zone.Contains(pos))continue;var d=pos-p;
+       if(d.x<-.3f||Mathf.Abs(Mathf.Abs(d.z)-3.05f)>.16f)continue;
+       num++;xs.Add((float)Math.Round(d.x,2));low=Mathf.Min(low,d.y);high=Mathf.Max(high,d.y);
+    }
+    if(num>0){list.Add(string.Join("\t",name,f.name,m.name,num,m.vertexCount,low,high,string.Join(",",xs.Distinct().OrderBy(x=>x).Take(26)),AssetDatabase.GetAssetPath(m)));paths.Add(AssetDatabase.GetAssetPath(m));}
+ }
+}
+System.IO.File.WriteAllLines(directory+"PaleBinds.tsv",list);System.IO.File.WriteAllLines(directory+"paleinputs.txt",paths.Distinct());
+return new{sc.isDirty,rows=list.Count};

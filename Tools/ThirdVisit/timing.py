@@ -11,15 +11,16 @@ assert prefix.isalpha() and prefix.isascii()
 if prefix!='Gust':
     evidence=evidence/prefix
     evidence.mkdir(exist_ok=True)
-tags=[prefix+t for t in ('D' if prefix in ('Quiet','Lark','LarkRepeat') else 'ABC')]
+single=('Quiet','Lark','LarkRepeat','Pale')
+tags=[prefix+t for t in ('D' if prefix in single else 'ABC')]
 base=visit/'Output/bench'
 if sys.argv[1:2]==['prepare']:
     test=(visit/'Course/East.cs.txt').read_text(encoding='utf-8-sig')
-    if prefix in ('Spar','Bell','Quiet','Boot','Lark','LarkRepeat'):
+    if prefix in ('Spar','Bell','Boot',*single):
         assert test.count('sources.Count!=41||splits.Count!=199')==1
         test=test.replace('sources.Count!=41||splits.Count!=199',
             'sources.Count!=42||splits.Count!=203||sources.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588||splits.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588')
-    if prefix in ('Boot','Lark','LarkRepeat'):
+    if prefix in ('Boot','Lark','LarkRepeat','Pale'):
         assert test.count('!=983588')==2
         test=test.replace('!=983588','!=996133')
     for t in tags:

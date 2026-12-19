@@ -271,3 +271,31 @@ Top and intermediate rails meet the old posts through brass elbows with a footed
 [Baseline](Evidence/CoveBefore.tsv) · [Reef trial](Evidence/CovePilot.tsv) · [installed checks](Evidence/CoveLive.tsv). Columns are site, attempts to leave across the drop, escapes, through walks, blocked walks, peak floor offset in metres, rail rays, misses and result. Both character heights (0.92 and 1.72 m) could leave at all 360 test positions before the change. Zero could after installation. All 1,520 probes hit at rail height. All 70 through walks passed both before and after, including the two outside lanes. Floor offset unchanged at 20 mm, the controller skin. Sixteen preview versus installed camera pairs differed by at most 0.54 mean absolute RGB levels per image. These checks do not cover jumping, headset scale or group crossings.
 
 From 159abe0a run SillSurvey, generate scripts with cove.py and use CoveBefore, CovePilot, CoveTest, CoveFit and CoveLive in order. Repeat only CoveLive on the fitted assets.
+
+## A07 • Road shoulders at 02:28:34–41
+
+[Reef before](Evidence/PaleBefore/ReefFeed.jpg) · [after](Evidence/PaleLive/ReefFeed.jpg) · [Bell from the bridge](Evidence/PaleLive/BellBack.jpg)
+
+The visible corner of the yellow stripe, two lamps, twin pipes on the sloped wall and the crane matched Harbour Arm at Reef. Level feeder decks projected into inclined roads. The crossing exposed a lip at one edge and buried the opposite one. At Reef, the visible road and its collider also had slightly different slopes. One vertical face inside the join was stopping the controller when returning to the road. Removing the adjacent traffic or feeder collider separately in a temporary trial left the catch in place. Removing the buried side of the road alone cleared all three return catches.
+
+The first 12 m now match the road edge across the bridge width and gradually return to level. A recessed bearing carries the expansion strip, which is part of the top surface. Frame posts, side members and the combined distant surfaces follow the new grade. Four openings trim only the buried upper strip of the road's side collision mesh over 5.98 m of each 6.1 m junction. Aligned the outer pair of collision vertices on either side of each landing to the visible road height. The gate fixtures, actual main road surface, gravity and controller settings in the world remain unchanged.
+
+Tested Reef first. Draft, Clay and Bell were comparison sites. Bell exposed an additional 5.8 mm collision height difference in the first test, so it was part of the final fitting. Reserved a separate set of angled crossings until after correcting that issue. Pools already had a level, fitted joint and stayed unchanged. This is a physics test with simulated controllers.
+
+| Landing | Initial peak error at seam | Installed peak error | Angled crossings failed before | Failed after |
+|---|---:|---:|---:|---:|
+| Reef | 253.2 mm | 0.145 mm | 45 | 0 |
+| Draft | 133.1 mm | 0.065 mm | 27 | 0 |
+| Pools | 0.141 mm | 0.141 mm | 0 | 0 |
+| Clay | 111.1 mm | 0.063 mm | 20 | 0 |
+| Bell | 259.6 mm | 0.122 mm | 35 | 0 |
+
+[Baseline](Evidence/PaleBefore.tsv) and [installed](Evidence/PaleLive.tsv) include 4,275 downward rays, 90 straight walks and 320 angled walks. Columns give site, rays, holes, height error within 5 mm of the join, largest adjacent height change, largest ray normal angle, walks, stalls, airborne trials, largest vertical move, angled walks, failures, maximum position error, maximum vertical move and result. Lengths in metres. The extreme normal at Pools is a ray landing on a side face at the exact seam in both runs. At the other sites the recessed bearing is steeper than the walk. No missing support, stalls or loss of grounding on the installed run. Angled tests vary walking increment (21 or 83 mm), body radius (190 or 320 mm), direction, side and offset. Reject any loss of ground after settling, a jump over 24 mm or a position error over 55 mm. Worst final position error stayed under 0.34 mm.
+
+[Mesh verification](Evidence/PaleVerify.tsv) checked all 22 meshes. The 792 new near and distant positions matched exactly and all 436 successful contact samples on the new grids matched their face heights. [Towpath control](Evidence/PaleRoad.tsv) reran twelve longer walks on the same road collision mesh. No side hits or airborne moves. Peak residual movement stayed at 2.461 mm. Retest comfort in the client.
+
+From 8b98cbf6 use PaleSurvey, PaleBinds and PaleWalls for the inputs. Generate with pale.py, then run PaleBefore, PalePilot, PaleTest, PaleFit, PaleLive and PaleVerify. Only the last two are needed on the saved version. The installation checks source counts, trial results and exact selected assets.
+
+### B14 • After landings
+
+[PaleD](Evidence/Pale/PaleTiming.txt) used the unmodified route and weights after installing both the returns and bridge approaches. Mean 4.16873 ms across 20,796 renders versus 4.17767 at v6. 122/124 locations, 267/274 motions and 344/362 individual turns under 5 ms. Interval p95 5.0584 ms, max 75.9165 ms on the opening Lark sweep. ReverseCrest missed at 5.1759 ms and Water_Backwash at 5.0394 ms. Arc remained borderline at 4.9801 ms. Unity reported restored settings, 42 sources, 203 splits and a clean scene. No new Windows package measurement or VRChat test.

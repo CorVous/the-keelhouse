@@ -1,0 +1,59 @@
+if(mm.name!="Keelson 795"||mm.GetVertexBufferStride(0)!=12||mm.vertexCount!=72964||mm.triangles.Length!=48276*3||mm.subMeshCount!=1||cols[mm].Count()!=1||filters.Any(f=>f.sharedMesh==mm)||EditorUtility.IsDirty(mm)||mc.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Road physics source");
+var physical=mm.vertices.ToList();var before=mm.triangles;var next=new List<int>();
+int changes=0;
+for(int k=0;k<before.Length;k+=3){
+ int id=k/3;int part=(id==6144||id==6145)?0:(id==7042||id==7044||id==7045)?1:(id==7448||id==7449)?3:(id==8660||id==8661)?4:-1;
+ if(part<0||(pilot&&part!=0)){next.Add(before[k]);next.Add(before[k+1]);next.Add(before[k+2]);continue;}
+ changes++;
+ float station=new[]{-2588f,-1338,-832,-103,1748}[part];
+ float baseY=new[]{69.2f,39.47273f,20,30.75683f,122.3532f}[part]-.65f;
+ var tri=new[]{physical[before[k]],physical[before[k+1]],physical[before[k+2]]};
+ var n=Vector3.Cross(tri[1]-tri[0],tri[2]-tri[0]).normalized;
+ if(n.x<.995f||Mathf.Abs(n.y)>.0001f||tri.Min(v=>v.z)>station-3||tri.Max(v=>v.z)<station+3)throw new Exception("Abutment "+id);
+ List<Vector3> Clip(IEnumerable<Vector3> ring,int axis,float level,int sign){
+   var result=new List<Vector3>();
+   if(!ring.Any())return result;
+   var prev=ring.Last();bool inside=sign*(prev[axis]-level)>=0;
+   foreach(var pt in ring){
+    bool keep=sign*(pt[axis]-level)>=0;
+    if(inside!=keep){
+      var u=pt[axis]>prev[axis]?pt:prev;var v=pt[axis]>prev[axis]?prev:pt;
+      var cut=new Vector3();
+      for(int l=0;l<3;l++)cut[l]=(float)(v[l]+((double)u[l]-v[l])*((double)level-v[axis])/((double)u[axis]-v[axis]));
+      cut[axis]=level;result.Add(cut);
+    }
+    if(keep)result.Add(pt);inside=keep;prev=pt;
+   }
+   return result;
+ }
+ void Keep(List<Vector3> ps){
+   int s=physical.Count;if(ps.Count<3)return;
+   physical.AddRange(ps);
+   for(int i=2;i<ps.Count;i++){
+     var cross=Vector3.Cross(ps[i-1]-ps[0],ps[i]-ps[0]);
+     if(cross.sqrMagnitude<1e-13f)continue;
+     if(Vector3.Dot(cross,n)<=0)throw new Exception("Reversed wall");
+     next.Add(s);next.Add(s+i-1);next.Add(s+i);
+   }
+ }
+ Keep(Clip(tri,2,station-2.99f,-1));Keep(Clip(tri,2,station+2.99f,1));
+ Keep(Clip(Clip(Clip(tri,2,station-2.99f,1),2,station+2.99f,-1),1,baseY,-1));
+}
+if(changes!=(pilot?2:9))throw new Exception("Unexpected side count");
+// Align the two existing outer support vertices bracketing each opening to the rendered road edge.
+for(int g=0;g<(pilot?1:5);g++){
+ if(g==2)continue;
+ int t=new[]{6010,6913,0,7313,8509}[g]*3;int face=new[]{9070,10414,0,11450,13353}[g]*3;
+ var start=road.transform.TransformPoint(roadV[roadTris[face+new[]{1,2,0,0,0}[g]]]);
+ var end=road.transform.TransformPoint(roadV[roadTris[face+new[]{2,1,2,2,2}[g]]]);
+ foreach(int u in new[]{g==0?1:0,2}){
+    var v=physical[before[t+u]];var target=start+(end-start)*((v.z-start.z)/(end.z-start.z));
+    if(Mathf.Abs(target.x-v.x)>.03f||Mathf.Abs(target.y-v.y)>.012f)throw new Exception("Road samples "+g+" "+(target-v).ToString("F5"));
+    int changed=0;
+    for(int ii=0;ii<mm.vertexCount;ii++)if((physical[ii]-v).sqrMagnitude<1e-10f){physical[ii]=new Vector3(v.x,target.y,v.z);changed++;}
+    if(changed==0)throw new Exception("No edge");
+ }
+}
+temp.SetVertices(physical);temp.SetTriangles(next,0);temp.RecalculateBounds();
+details.Add(string.Join("\t","road",mm.name,changes,temp.vertexCount,temp.triangles.Length/3,AssetDatabase.GetAssetPath(mm)));
+if(!fit)mc.sharedMesh=temp;

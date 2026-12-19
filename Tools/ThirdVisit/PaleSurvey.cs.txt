@@ -1,0 +1,47 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var names=new[]{"REEF","DRAFT","POOLS","CLAY","BELL","NORTH","COMB","LOOM"};
+Vector3 At(string name){
+ var f=filters.Single(r=>r.name==name+" passage deck");var b=f.GetComponent<Renderer>().bounds;
+ return new Vector3(b.min.x,b.max.y,b.center.z);
+}
+var rows=new List<string>();var faces=new List<string>();var scans=new List<string>();var cameras=new List<string>();
+foreach(string name in names.Take(5)){
+ var fed=filters.Single(f=>f.name=="Feeder "+name+" deck");var r=fed.GetComponent<Renderer>();
+ var p=fed.sharedMesh.vertices.Select(v=>fed.transform.TransformPoint(v)).Where(v=>v.x<r.bounds.min.x+.1f).OrderByDescending(v=>v.y).First();
+ p.z=r.bounds.center.z;
+ var zone=new Bounds(p,new Vector3(5,2.4f,7.8f));
+ rows.Add(name+" "+p.ToString("F5"));
+ var eye=p+new Vector3(-3,1.67f,-2);var goal=p+new Vector3(.3f,0,.3f);
+ cameras.Add(string.Join("\t",name,eye.x,eye.y,eye.z,goal.x,goal.y,goal.z,72));
+ foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(zone))){
+   var m=f.sharedMesh;if(!m.isReadable)continue;var v=m.vertices;var ids=m.triangles;
+   int n=0;
+   for(int i=0;i<v.Length;i++)v[i]=f.transform.TransformPoint(v[i]);
+   for(int i=0;i<ids.Length;i+=3){
+     var a=v[ids[i]];var b=v[ids[i+1]];var c=v[ids[i+2]];
+     var box=new Bounds(a,Vector3.zero);box.Encapsulate(b);box.Encapsulate(c);
+     if(!box.Intersects(zone))continue;n++;
+     if(Vector3.Cross(b-a,c-a).normalized.y>.7f&&box.size.x>.3f&&box.size.z>.2f&&box.max.y>p.y-.7f)
+       faces.Add(string.Join("\t",name,f.name,m.name,i/3,(a-p).ToString("F4"),(b-p).ToString("F4"),(c-p).ToString("F4")));
+   }
+   if(n>0)rows.Add(string.Join("\t",name,f.name,m.name,n,m.vertexCount,m.GetVertexBufferStride(0),cols[m].Count(),filters.Count(x=>x.sharedMesh==m),f.GetComponent<Renderer>().enabled,AssetDatabase.GetAssetPath(m)));
+ }
+ foreach(float z in new[]{-2.8f,-2f,0f,2f,2.8f}){
+  var hits=new List<string>();
+  for(int i=-5;i<=15;i++){
+   var ray=new Ray(p+new Vector3(i*.1f,.8f,z),-Vector3.up);
+   var a=Physics.RaycastAll(ray,2,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.75f).OrderByDescending(h=>h.point.y).ToArray();
+   hits.Add(a.Length==0?"-":string.Join("/",a.Select(h=>Mathf.RoundToInt((h.point.y-p.y)*1000))));
+  }
+  scans.Add(name+" "+z+" "+string.Join(" ",hits));
+ }
+}
+System.IO.File.WriteAllLines(directory+"PaleSurvey.tsv",rows);
+System.IO.File.WriteAllLines(directory+"PaleTops.tsv",faces);
+System.IO.File.WriteAllLines(directory+"PaleLevels.tsv",scans);
+System.IO.File.WriteAllLines(directory+"PaleViews.tsv",cameras);
+return new{sc.isDirty,n=rows.Count};

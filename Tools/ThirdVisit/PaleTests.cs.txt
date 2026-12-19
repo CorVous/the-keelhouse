@@ -1,0 +1,60 @@
+ var debug=new List<string>();int rays=0,missing=0,walks=0,stalls=0,air=0;
+ float worst=0,step=0,maxAngle=0,walkStep=0;
+ for(int i=-47;i<=47;i++){
+    var z=i*.05f;var pt=Lip(z);float prior=0;
+    foreach(float x in new[]{-.16f,-.024f,-.005f,-.001f,0,.001f,.005f,.024f,.16f}){
+       rays++;
+       if(!Physics.Raycast(pt+X*x+Y*.65f,-Y,out var hit,1.4f,~0,QueryTriggerInteraction.Ignore)){missing++;continue;}
+       float delta=hit.point.y-pt.y;
+       if(Mathf.Abs(delta)>.001f&&Mathf.Abs(x)<=.0051f)debug.Add(string.Join("\t","ray",z,x,delta,hit.collider.name,hit.normal.ToString("F4")));
+       if(Mathf.Abs(x)<=.0051f)worst=Mathf.Max(worst,Mathf.Abs(delta));
+       if(x>-.15f)step=Mathf.Max(step,Mathf.Abs(delta-prior));prior=delta;
+       maxAngle=Mathf.Max(maxAngle,Vector3.Angle(hit.normal,Y));
+    }
+ }
+ foreach(float z in new[]{-2.23f,-1.96f,-1.33f,-.63f,0,.63f,1.33f,1.96f,2.23f})foreach(int dir in new[]{1,-1}){
+    var start=dir==1?Lip(z)-X*1.6f:p+X*13+Z*z;
+    ctl.enabled=false;host.transform.position=start+Y*.07f;ctl.enabled=true;
+    int n=Mathf.CeilToInt((p.x+13-Lip(z).x+1.6f)/.047f);
+    var last=host.transform.position;bool lost=false;
+    for(int k=0;k<n;k++){
+       var hit=ctl.Move(X*(dir*.047f)-Y*.065f);
+       var here=host.transform.position;
+       if(k>3){
+          walkStep=Mathf.Max(walkStep,Mathf.Abs(here.y-last.y));
+          if((hit&CollisionFlags.Below)==0)lost=true;
+       }
+       last=here;
+    }
+    if(lost)air++;
+    debug.Add(string.Join("\t","walk",z,dir,last.x-start.x-dir*n*.047f,last.z-start.z,lost));
+    if(Mathf.Abs(last.x-(start.x+dir*n*.047f))>.105f||Mathf.Abs(last.z-start.z)>.065f)stalls++;
+    walks++;ctl.enabled=false;
+ }
+ System.IO.File.WriteAllLines(directory+tag+name+".tsv",debug);
+ // Independent angled starts, variable walking speed and body radius.
+ var angled=new List<string>();
+ int bad=0;float highest=0,drift=0;int trips=0;
+ foreach(float stride in new[]{.021f,.083f})foreach(float radius in new[]{.19f,.32f})foreach(int side in new[]{1,-1})foreach(int dir in new[]{-1,1})foreach(float dz in new[]{-1.52f,-.37f,.23f,1.49f}){
+   var aimPoint=Lip(dz);var direction=(X+side*.27f*Z).normalized*dir;
+   var start=aimPoint-direction*1.64f;int count=Mathf.RoundToInt(3.38f/stride);
+   ctl.enabled=false;ctl.radius=radius;ctl.height=radius<.24f?.97f:1.9f;ctl.center=Y*(ctl.height*.5f);ctl.stepOffset=.14f;
+   if(!Physics.Raycast(start+Y*.62f,-Y,out var floor,1.5f,~0,QueryTriggerInteraction.Ignore))throw new Exception("No approach");
+   host.transform.position=floor.point+Y*.046f;ctl.enabled=true;var last=host.transform.position;bool lifted=false;float motion=0;
+   for(int k=0;k<count;k++){
+      var flags=ctl.Move(direction*stride-Y*.053f);
+      if(k>2){
+       motion=Mathf.Max(motion,Mathf.Abs(host.transform.position.y-last.y));if((flags&CollisionFlags.Below)==0)lifted=true;
+      }
+      last=host.transform.position;
+   }
+   ctl.enabled=false;trips++;
+   float err=Vector3.ProjectOnPlane(last-start-direction*(count*stride),Y).magnitude;
+   bool failed=err>.055f||motion>.024f||lifted;
+   if(failed)bad++;
+   drift=Mathf.Max(drift,err);highest=Mathf.Max(highest,motion);
+   angled.Add(string.Join("\t",stride,radius,side,dir,dz,err,motion,lifted,failed));
+ }
+ ctl.radius=.24f;ctl.height=1.58f;ctl.center=Y*.79f;ctl.stepOffset=.23f;
+ System.IO.File.WriteAllLines(directory+tag+name+"Angles.tsv",angled);
+ survey.Add(string.Join("\t",name,rays,missing,worst,step,maxAngle,walks,stalls,air,walkStep,trips,bad,drift,highest,missing+stalls+air+bad==0&&worst<.002f&&step<.006f&&walkStep<.022f?"OK":"CHECK"));

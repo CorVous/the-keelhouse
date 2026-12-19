@@ -1,0 +1,37 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var names=new[]{"REEF","DRAFT","POOLS","CLAY","BELL","NORTH","COMB","LOOM"};
+Vector3 At(string name){
+ var f=filters.Single(r=>r.name==name+" passage deck");var b=f.GetComponent<Renderer>().bounds;
+ return new Vector3(b.min.x,b.max.y,b.center.z);
+}
+var log=new List<string>();
+foreach(var line in System.IO.File.ReadAllLines(directory+"PaleTestDetails.tsv")){
+ var l=line.Split('\t');var m=AssetDatabase.LoadAllAssetsAtPath(l[5]).OfType<Mesh>().Single(q=>q.name==l[1]);
+ if(m.vertexCount!=int.Parse(l[3])||m.triangles.Length!=3*int.Parse(l[4])||EditorUtility.IsDirty(m))throw new Exception("Size "+m.name);
+ var n=cols[m].Count();
+ if(l[0]=="road"?n!=1:filters.Count(f=>f.sharedMesh==m)!=1)throw new Exception("Bindings "+m.name);
+ log.Add(string.Join("\t",m.name,m.vertexCount,m.triangles.Length/3,n));
+}
+var trial=new[]{0,1,3,4};
+foreach(int k in trial){
+ var f=filters.Single(g=>g.name=="Feeder "+names[k]+" deck");
+ var g=filters.Single(r=>r.sharedMesh.name=="Quarter "+new[]{"019","021","","024","030"}[k]);
+ var a=f.sharedMesh.vertices.Select(x=>f.transform.TransformPoint(x)).Reverse().Take(198).ToArray();
+ var b=g.sharedMesh.vertices.Select(x=>g.transform.TransformPoint(x)).Reverse().Take(198).ToArray();
+ float error=a.Zip(b,(x,y)=>Vector3.Distance(x,y)).Max();
+ float residual=0;int n=0;
+ for(int j=0;j<198;j++){
+   var pt=a[j];
+   if(pt.x<a.Min(x=>x.x)+.5f||Mathf.Abs(pt.z-a.Average(x=>x.z))>2.9f)continue;
+   if(!cols[f.sharedMesh].Single().Raycast(new Ray(pt+Vector3.up*.23f,Vector3.down),out var hit,.45f))continue;
+   residual=Mathf.Max(residual,Mathf.Abs(hit.point.y-pt.y));n++;
+ }
+ if(n<70||error>.0005f||residual>.0005f)throw new Exception(names[k]+" "+n+" "+error+" "+residual);
+ log.Add(names[k]+"\t198\t"+error+"\t"+n+"\t"+residual);
+}
+System.IO.File.WriteAllLines(directory+"PaleVerify.tsv",log);
+return new{sc.isDirty,sites=log.Skip(22).ToArray()};
