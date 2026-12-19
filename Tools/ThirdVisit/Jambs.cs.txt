@@ -1,0 +1,26 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var notes=new List<string>();var cameras=new List<string>();
+for(int i=0;i<3;i++){
+ string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+ var t=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge");
+ var o=t.position+Vector3.right*new[]{245f,222f,254f}[i];
+ var near=GameObject.Find(tag+" air walk frames").GetComponent<MeshFilter>();
+ notes.Add(tag+" "+o.ToString("F4")+" "+near.sharedMesh.name+" "+AssetDatabase.GetAssetPath(near.sharedMesh)+" "+near.GetComponent<Renderer>().sharedMaterial.shader.name);
+ var toward=o+new Vector3(.29f,.58f,-2.02f);
+ foreach(var eye in new[]{o+new Vector3(-1.62f,1.56f,-.88f),o+new Vector3(1.74f,1.12f,-3.29f)}){
+   cameras.Add(string.Join("\t","Corner"+i+(eye.x<o.x?"Inner":"Outer"),eye.x,eye.y,eye.z,toward.x,toward.y,toward.z,59));
+ }
+ if(i>0)continue;
+ foreach(var r in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.bounds.Intersects(new Bounds(toward,new Vector3(1.9f,2,1.4f))))){
+   var f=r.GetComponent<MeshFilter>();
+   if(!f||!f.sharedMesh||!f.sharedMesh.isReadable)continue;
+   var vs=f.sharedMesh.vertices.Select(p=>r.transform.TransformPoint(p)-o).Where(p=>p.x>-.4f&&p.x<1.1f&&p.y>0.05f&&p.y<1.45f&&p.z< -1.35f&&p.z> -2.5f).ToArray();
+   if(vs.Length==0)continue;
+   notes.Add(r.name+" "+f.sharedMesh.name+" "+vs.Length);
+   foreach(var v in vs.Distinct().OrderBy(v=>v.x).Take(110))notes.Add(v.ToString("F4"));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Jambs.tsv",notes);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",cameras);
+return new{sc.isDirty,first=notes.First(),last=notes.Last()};

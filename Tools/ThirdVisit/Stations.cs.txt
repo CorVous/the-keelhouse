@@ -1,0 +1,20 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var notes=new List<string>();
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+for(int i=0;i<3;i++){
+ string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+ var t=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge");
+ var o=t.position+Vector3.right*new[]{245f,222f,254f}[i];
+ foreach(var f in filters){
+    var m=f.sharedMesh;
+    if(!m||!m.isReadable||!f.GetComponent<MeshRenderer>()||!f.GetComponent<MeshRenderer>().bounds.Intersects(new Bounds(o+Vector3.up*.77f,new Vector3(.18f,1,4.35f))))continue;
+    var pts=m.vertices.Select(p=>f.transform.TransformPoint(p)-o).ToArray();
+    var pts0=pts.Where(p=>Mathf.Abs(p.x)<.002f&&Mathf.Abs(Mathf.Abs(p.z)-2.095f)<.08f&&p.y>.41f&&p.y<1.16f).ToArray();
+    if(pts0.Length==0)continue;
+    var group=f.GetComponentInParent<LODGroup>();
+    notes.Add(tag+" "+m.name+" "+m.vertexCount+" x"+filters.Count(q=>q.sharedMesh==m)+" "+m.subMeshCount+" "+pts0.Length+" "+AssetDatabase.GetAssetPath(m)+" LOD "+(group?string.Join(",",group.GetLODs().Select(l=>l.screenRelativeTransitionHeight)):"no"));
+    foreach(var side in new[]{-1,1})notes.Add(string.Join(" ",pts0.Where(p=>p.z*side>0).GroupBy(p=>p.y<.7f).Select(g=>g.Count()+"x"+g.Key)));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Stations.txt",notes);
+return new{sc.isDirty,n=notes.Count,head=notes.Take(8).ToArray()};

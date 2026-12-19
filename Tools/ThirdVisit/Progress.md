@@ -9,10 +9,10 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A01](https://www.twitch.tv/videos/2962663559?t=1h35m26s) | Find the first swim trap | Matched Line House and 03. All 800 continued approaches reached a deck. Reproduce with friends. |
 | [A02](https://www.twitch.tv/videos/2962663559?t=3h27m49s) | Reproduce the last stuck report | Matched Long Gauge. No trapped controller on 108 entries. Check two avatars. |
 | [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Standing carry unchanged. Check during descent and a late join. |
-| [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | All 3 sill and shell sweeps passed. Visible corner gaps on 3 walks. Check moving car and horn in VR. |
+| [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Open · High road by the crane |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Horn corners open. Survey other edges and turns. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Horn corners fitted at all available distances. Separate pale landing, switchback and exterior rail still open. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Open · Suspension bridge |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 ## Surfaces, distance and frame pacing
@@ -27,7 +27,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Open · Timber edges and spans |
 | [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Open · Construction cranes |
 | [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Open · Long Splice • cable guides |
-| [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Visible guard gaps found. Lamp and bracket audit pending. |
+| [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Guard repairs complete. Examine original lamps at working height and below. |
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Open · Exterior • Vault route |
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | Open · Coast archive |

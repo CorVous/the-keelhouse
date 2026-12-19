@@ -87,3 +87,13 @@ The upturned view under the caisson still showed blue daytime light at night. Ke
 [Full sample counts](Evidence/Horns.tsv) · [Turnmouth](Evidence/End0.jpg) · [Lee trumpet](Evidence/End1.jpg) · [Scallop](Evidence/End2.jpg)
 
 All three deck ends returned floor to the outer sill at every sampled point (10,824). All 123 forward guard rays hit. In 44 Turnmouth poses and two fixed horns the shell caught all 9,338 outside probes, with no overhead obstruction detected in the sampled passage. This does not prove moving contact response. Both visible side rails end short of the return on all three walks.
+
+### Six return joints · A04, part of A07
+
+[Before](Evidence/BeforeCorner0Inner.jpg) · [Turnmouth](Evidence/Corner0Inner.jpg) · [Lee trumpet](Evidence/Corner1Inner.jpg) · [Scallop from outside](Evidence/Corner2Outer.jpg) · [Side tests before](Evidence/BeforeSides.txt) · [after](Evidence/Sides.txt) · [All endpoint edits](Evidence/Corners.tsv)
+
+The front rail passed. A lateral test found only 11 of 80 hand-height hits at each end, plus a gap large enough to admit a capsule. Both rails now continue to the existing end posts with close-view sockets and an intermediate stanchion. Ten meshes in nine assets carry the extension, including the grouped distant representations. No additional renderers or materials. The first fit used the two Turnmouth corner cameras. Both other walks and the external angles were checked after fitting. Their wide views and dimensions were already known.
+
+After refreshing, all 480 side rays hit. The number of blocked capsule paths rose from 834 to 1,170 of 1,170, including starts already occupied by the front guard. All 540 inside points stayed clear. Radii 17, 22 and 30 cm. Rerun the horn checks on a moving client. LOD geometry is present, but the transition timing still needs a moving camera check.
+
+For original v6 assets use corners.py, Jambs, Output/Preview, Output/Fit, Recheck, Rebind and Sides in order. The repair rejects a second application. Unity initially kept old rendering and physics data after saving the native meshes. The first post-save shots and casts failed. Reimport and explicitly refresh vertex buffers and collision mesh references before measuring. The Unity scene remained clean.
