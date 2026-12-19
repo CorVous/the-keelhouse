@@ -147,3 +147,23 @@ The initial pilot used the first span of the large shell. Close inspection showe
 [Survey](Evidence/Sockets.tsv) · [endpoints](Evidence/Girder4.tsv) · [clearance](Evidence/Clearance.tsv) · [coplanar check](Evidence/Plate.txt). The first prototype gave 1,568 pairs within 2 mm and over 0.002 square metres, including opposite faces. Sharing chord sections and adjusting intersecting web stock reduced the count to 24 and then zero on the installed mesh. The check is internal to that mesh. Of 7,902,645 vertical clearance samples on overlapping road, salt kerb and Slings colliders, none hit the new assembly. All 6,384 transverse rays caught the tension blades. Each lower shoe had at least two sampled depths intersecting the collar. The checks do not prove all moving vehicle or body clearances.
 
 Run SlingBay, Clasp and Pins on the source. With python -B girder.py the generated GPilot, GAssembly and GTest scripts use temporary meshes. GInstall targets only the original mesh. GCheck and GLive verify the installed geometry. For face overlap use dotnet run --project Plate.csproj --artifacts-path Output/PlateBuild -- Output/Plate.bin from this directory.
+
+## B04 · Slings profiles
+
+[03:08:11](https://www.twitch.tv/videos/2962663559?t=3h8m11s) is a view from the east lock road. The deck just below the trolley was a useful failure case. At close range every one of 1,946 vertical rays hit Between the shells. At its last local and district levels 218 and 522 missed. The test used this span for tuning, with the other nine deck and landing meshes reserved for the first coverage comparison. They were known to the earlier material inventory. The second pass used all ten.
+
+| Forced index | Points | Misses before | Misses installed |
+|---|---:|---:|---:|
+| 0 | 8,610 | 0 | 0 |
+| 1 | 8,610 | 0 | 0 |
+| 2 | 8,610 | 17 | 0 |
+| 3 | 8,498 | 985 | 0 |
+| 4 | 8,498 | 1,614 | 0 |
+
+Each row of [before](Evidence/ElmBefore.tsv) and [installed](Evidence/ElmLive.tsv) records group, source, index, point count, differences above 25 mm, above 180 mm and misses. Both distance counts include misses. Seven points per mapped, upward near triangle. A temporary collider holds the visible mesh at each distance, probed from 27 cm above to 143 cm below the sample. Group 648 has fewer levels. Each level still has two height offsets over 18 cm on Bobbin landing and two over 25 mm on From the nursery where sampled. They also occur on the original near surface. This measures coverage of the rendered decks, not avatar traversal.
+
+Eight intermediate meshes keep their fittings with exact deck faces. Five far groups and two district meshes keep continuous decks and substantial connected braces. The first trial selecting isolated large faces left stray fragments below the deck. The installed version keeps the entire connected brace across split normals. The 736 mixed material faces on the seven merged meshes are gone in the [repeat inventory](Evidence/ElmAfter.tsv). [Mesh changes](Evidence/ChangesInstall.tsv) sum to 9,471 additional triangles across alternate levels. No added renderer. Force each level with BankViews to exaggerate differences. Fine rails still fall away at range. Ordinary moving transitions and the horn approach remain open.
+
+[Side before](Evidence/ProfileBefore/Side4.jpg) · [side after](Evidence/ProfileLive/Side4.jpg) · [road before](Evidence/ProfileBefore/Sight4.jpg) · [road after](Evidence/ProfileLive/Sight4.jpg) · [upper landing](Evidence/ProfileLive/Finish4.jpg)
+
+Run python -B Tools/ThirdVisit/profiles.py to prepare the scratch scripts. ElmInstall requires the previous assets. Run ViewsLive on the current assets.

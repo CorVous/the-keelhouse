@@ -1,0 +1,73 @@
+// Derive proxy decks from the source boundary instead of allowing the simplifier
+// to collapse rail tops, floor, supports and apron into a single point.
+var oldDetail=new Dictionary<MeshFilter,MeshFilter>();
+foreach(var group in groups){
+ var levels=group.GetLODs();
+ if(levels.Length!=4)continue;
+ foreach(var a in levels[0].renderers){
+    var src=a.GetComponent<MeshFilter>();
+    var f=levels[2].renderers.OrderBy(b=>Vector3.Distance(b.bounds.center,a.bounds.center)).First().GetComponent<MeshFilter>();
+    if(Vector3.Distance(f.GetComponent<Renderer>().bounds.center,a.bounds.center)>1.5f)throw new Exception("Intermediate source");
+    oldDetail.Add(f,src);
+ }
+}
+var preserved=new Dictionary<MeshFilter,int>();
+foreach(var pair in map.Concat(oldDetail.Select(e=>new KeyValuePair<MeshFilter,List<MeshFilter>>(e.Key,new List<MeshFilter>{e.Value})))){
+ var f=pair.Key;var orig=f.sharedMesh;
+ bool mid=oldDetail.ContainsKey(f);
+ if(!orig.isReadable||orig.subMeshCount!=1||orig.GetVertexBufferStride(0)!=44||EditorUtility.IsDirty(orig)||f.GetComponent<MeshCollider>())throw new Exception("Check target "+f.name);
+ var mesh=UnityEngine.Object.Instantiate(orig);patches.Add(f,mesh);mesh.name=orig.name;
+ var vs=new List<Vector3>();var ns=new List<Vector3>();var cs=new List<Color32>();
+ var uv=new List<Vector4>();var ids=new List<int>();
+ int restored=0;
+ void Copy(MeshFilter src,bool fromTarget){
+   var m=src.sharedMesh;var v=m.vertices;var z=m.normals;var c=m.colors32;var u=new List<Vector4>();m.GetUVs(3,u);var tri=m.triangles;
+   var vertex=new Dictionary<int,int>();
+   if(u.Count==0)u.AddRange(Enumerable.Repeat(Vector4.zero,v.Length));
+   int Add(int i){
+      if(vertex.TryGetValue(i,out var key))return key;
+      int k=vs.Count;vertex[i]=k;
+      vs.Add(f.transform.InverseTransformPoint(src.transform.TransformPoint(v[i])));
+      ns.Add(f.transform.InverseTransformDirection(src.transform.TransformDirection(z[i])));
+      cs.Add(c[i]);uv.Add(u[i]);return k;
+   }
+   var parent=Enumerable.Range(0,v.Length).ToArray();
+   int Top(int j){while(parent[j]!=j){parent[j]=parent[parent[j]];j=parent[j];}return j;}
+   if(!mid){
+     if(!fromTarget){
+       // Follow the corners of each fabricated part across split normals.
+       // Retain entire braces, never one large triangle of a beam.
+       var first=new Dictionary<Vector3,int>();
+       for(int j=0;j<v.Length;j++){
+          if(first.TryGetValue(v[j],out int a))parent[j]=a;else first[v[j]]=j;
+       }
+     }
+     for(int k=0;k<tri.Length;k+=3)for(int j=0;j<2;j++)parent[Top(tri[k+j])]=Top(tri[k+j+1]);
+   }
+   var decks=new HashSet<int>(Enumerable.Range(0,v.Length).Where(j=>u[j].w>40).Select(j=>Top(j)));
+   var structure=new HashSet<int>(decks);
+   if(!fromTarget&&!mid){
+     for(int j=0;j<tri.Length;j+=3){
+       var a=v[tri[j]];var b=v[tri[j+1]];var c0=v[tri[j+2]];
+       if(Vector3.Cross(b-a,c0-a).magnitude>1.52f)structure.Add(Top(tri[j]));
+     }
+   }
+   for(int j=0;j<tri.Length;j+=3){
+     int x=tri[j],y=tri[j+1],w=tri[j+2];
+     bool tag=u[x].w>40&&u[y].w>40&&u[w].w>40;
+     if(fromTarget){
+       if(mid?tag:decks.Contains(Top(x)))continue;
+     }else if(!tag){
+       if(mid)continue;
+       if(!structure.Contains(Top(x)))continue;
+     }else restored++;
+     ids.Add(Add(x));ids.Add(Add(y));ids.Add(Add(w));
+   }
+ }
+ if(mid||f.name.StartsWith("Quarter"))Copy(f,true);
+ foreach(var source in pair.Value)Copy(source,false);
+ if(restored==0||vs.Count>=65000)throw new Exception("Check span "+f.name);
+ mesh.SetTriangles(Array.Empty<int>(),0);mesh.SetVertices(vs);mesh.SetColors(cs);mesh.SetNormals(ns);mesh.SetUVs(3,uv);mesh.SetTriangles(ids,0);mesh.RecalculateBounds();
+ if(mesh.GetVertexBufferStride(0)!=44)throw new Exception("Format "+f.name);
+ actions.Add(string.Join("\t",orig.name,orig.vertexCount,vs.Count,orig.triangles.Length/3,ids.Count/3,restored,AssetDatabase.GetAssetPath(orig)));
+}

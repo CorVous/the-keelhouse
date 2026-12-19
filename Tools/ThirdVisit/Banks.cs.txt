@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var root=sc.GetRootGameObjects();var d=root.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var mat=GameObject.Find("Slings Between the shells").GetComponent<Renderer>().sharedMaterial;
+var rows=new List<string>();var paths=new HashSet<string>();
+var all=root.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterial==mat).ToArray();
+var gs=root.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled).ToArray();
+var owner=new Dictionary<Renderer,string>();
+foreach(var g in gs){
+ var ls=g.GetLODs();
+ int k=0;
+ foreach(var l in ls){
+  foreach(var r in l.renderers)if(r&&r.sharedMaterial==mat)
+    owner[r]=g.name+"#"+k+"/"+ls.Length+" "+g.size.ToString("F2")+" "+l.screenRelativeTransitionHeight;
+  k++;
+ }
+}
+foreach(var r in all){
+ var k=Array.IndexOf(d.distant,r);int j=Array.IndexOf(d.details,r);bool main=k>=0;
+ if(j>=0)k=Enumerable.Range(0,d.starts.Length-1).First(t=>d.starts[t]<=j&&j<d.starts[t+1]);
+ var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;string path=AssetDatabase.GetAssetPath(m);
+ if(main||r.name.StartsWith("Long view"))paths.Add(path);
+ var uv=new List<Vector4>();m.GetUVs(3,uv);
+ rows.Add(string.Join("\t",r.name,m.name,m.vertexCount,uv.Count(v=>v.w>40),owner.ContainsKey(r)?owner[r]:"-",k,main?"Q":"D",k<0?0:Mathf.Sqrt(d.enterSquared[k]),k<0?0:Mathf.Sqrt(d.leaveSquared[k]),r.bounds.center.ToString("F1"),r.bounds.size.ToString("F1"),m.GetVertexBufferStride(0),m.subMeshCount,path));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Banks.tsv",rows);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/bankpaths.txt",paths);
+return new{sc.isDirty,count=all.Length,paths=paths.Count,lod=QualitySettings.lodBias};

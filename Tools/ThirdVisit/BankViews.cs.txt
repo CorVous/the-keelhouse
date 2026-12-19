@@ -1,0 +1,33 @@
+var forcedLevels=new[]{0,1,2,3,4};
+var shown=map.Keys.Where(f=>f.name.StartsWith("Quarter")).Select(f=>f.GetComponent<Renderer>()).ToArray();
+var remembered=shown.Concat(groups.SelectMany(g=>g.GetLODs().SelectMany(l=>l.renderers))).Where(r=>r).Distinct().ToDictionary(r=>r,r=>r.enabled);
+var go=EditorUtility.CreateGameObjectWithHideFlags("Approach views",HideFlags.HideAndDontSave);
+var cam=go.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(640,360,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(640,360,TextureFormat.RGB24,false);
+try{
+ var dir=output+"Profile"+label+"/";System.IO.Directory.CreateDirectory(dir);
+ foreach(var pair in patches){versions[pair.Key]=pair.Key.sharedMesh;pair.Key.sharedMesh=pair.Value;}
+ cam.targetTexture=rt;cam.aspect=16f/9;
+ foreach(var level in forcedLevels){
+    foreach(var g in groups){
+       var ls=g.GetLODs();
+       g.ForceLOD(Mathf.Min(level,ls.Length-1));
+       foreach(var r in ls.SelectMany(l=>l.renderers))if(r)r.enabled=level!=4||g.name=="Long view 648";
+    }
+    foreach(var r in shown)r.enabled=level==4;
+    foreach(var line in System.IO.File.ReadAllLines("Tools/ThirdVisit/BridgeViews.tsv")){
+       var a=line.Split('\t');Func<int,Vector3> V=k=>new Vector3(float.Parse(a[k]),float.Parse(a[k+1]),float.Parse(a[k+2]));
+       go.transform.position=V(1);go.transform.LookAt(V(4));cam.fieldOfView=float.Parse(a[7]);
+       cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,640,360),0,0);pic.Apply();
+       System.IO.File.WriteAllBytes(dir+a[0]+level+".jpg",pic.EncodeToJPG(96));
+    }
+ }
+}finally{
+ foreach(var pair in remembered)pair.Key.enabled=pair.Value;
+ foreach(var g in groups)g.ForceLOD(-1);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(go);
+}
+

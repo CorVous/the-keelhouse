@@ -22,7 +22,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Changed all three projections. Translated camera test recorded. Headset pending. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Additional 4 cm overlaps removed at both Splice lifts. Revisit nine original cues separately. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Open · Lockwater • White Forest |
-| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Found 736 mixed-tag faces on seven merged Elm meshes. Check in actual distant states. |
+| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 Slings distance meshes. Misses dropped from 2,616 to zero on 42,826 samples. Check horns, cable car and the moving transitions. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Removed cross-pattern on mapped Slings elm decks. Separate fascia and end grain ongoing. |
 | [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Open · Construction cranes |
