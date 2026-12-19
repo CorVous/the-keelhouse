@@ -31,8 +31,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
-| [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Nursery gate repaired, 48 walks and five render levels checked. Bobbin and the loft exit cue remain. Check with a visitor. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Shelter 4.189 ms vs 4.178 ms. 122/124 sites under 5 ms. Investigate Water_Backwash, ReverseCrest, pier and harp stress turns, and one 72.8 ms hitch. |
+| [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Repaired nursery and Bobbin. 84 walks passed, no folds in 6,200 marked triangles. Loft lookout cue and visitor check pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Canopy 4.230 ms vs 4.178 ms. 121/124 sites under 5 ms. ReverseCrest, Pier and LineSound over. 36.08 ms worst interval at ReverseOrchard. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -57,7 +57,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Matched both cues. Cut pie, server and mugs at the Grease Cup. Six rope benches with all 30 shaft contacts verified and hand props intact. Check unprompted recognition with visitors. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Four trees, 40 pots, six suspended trees, drying and packing. All 40 profiles checked. Entry deviation resolved under B13. Visitor identification open. |
-| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Open · Stations and wayfinding |
+| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | 20 platform cases frozen by site. Match the VOD, check walking time, destination and return before any track changes. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Open · Work areas and quiet stretches |
 | [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Four pairs of charts share distinct socket patterns. Verified from both directions and in the saved geometry. Fork beds and independent visitor reading still open. |
 ## Quality checks

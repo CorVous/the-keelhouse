@@ -575,3 +575,19 @@ The [doorway comment](https://www.twitch.tv/videos/2962663559?t=3h13m23s) led to
 Fitted on the near view. Verified five render levels and separate collision deck independently with [8,192 samples each](Evidence/Scarf/Saved/Check.tsv). No hole or double coverage in the sampled walking lanes. The two earlier entry deviations disappeared. [48 traversals](Evidence/Scarf/Saved/Walk.tsv) including the 30 original paths and nine wider lanes both ways, 20,010 moves, no stalls or ground loss. Largest vertical step on the exit 1.39 mm. All [46 Elm renderers](Evidence/Scarf/Saved/Atlas.tsv) scanned for downward or degenerate marked deck faces. Eleven dropped to six. The six remaining faces are another location, Bobbin landing, discovered independently and left intact here. This test only describes marked top surfaces. VR and visitor reading remain open.
 
 From 9092ec4f in the normal Unity editor harness run ScarfBefore.cs.txt as ScarfBefore then ScarfControl. Run scarf.py. Run Scarf.cs.txt as ScarfTrial, scarfcheck.py ScarfTrial, then ScarfSave and ScarfSaved. Run scarfcheck.py ScarfSaved. Only the Save tag writes assets.
+
+## B13 · Across the bobbins
+
+The all-Elm survey caught a second failure between the drafting tables and the rack. The two gates are offset by six metres in five, with a 1.6 m climb. The old constant-width offsets doubled back at both inside corners. [Before](Evidence/Bobbin/Before/Plan.jpg) and [after](Evidence/Bobbin/Saved/Plan.jpg). A wider bend with cross sections running parallel to the gates keeps the deck single-valued. Handrail sockets match the measured 3.78 and 3.81 m openings. [Uphill](Evidence/Bobbin/Saved/Up.jpg) and [downhill](Evidence/Bobbin/Saved/Down.jpg).
+
+The centre curve was the design path. Checked a separate direct diagonal, both directions, and offsets out to 1.29 m either side. [Control](Evidence/Bobbin/Before/Walk.tsv) lost ground 79 times and deviated by over 5 mm on 28 of 36 runs. First fit stayed grounded but displaced the outer diagonals by up to 16 cm on four runs. Starting the flare earlier brought [all 7,722 moves](Evidence/Bobbin/Saved/Walk.tsv) to zero drift, ground loss and stalls. Largest vertical step 15.8 mm. [64,000 coverage probes](Evidence/Bobbin/Saved/Check.tsv), three visual meshes and one collider. [46 Elm profiles](Evidence/Bobbin/Saved/Atlas.tsv), 6,200 triangles marked for deck grain, zero folded. Other materials, unmarked geometry, head clearance of custom avatars and motion comfort in VR remain outside this proof.
+
+From 29d08ced run BobbinBefore.cs.txt as BobbinBefore in the editor harness. Run bobbin.py, Bobbin.cs.txt as BobbinTrial, bobbincheck.py BobbinTrial, then BobbinSave and BobbinSaved, bobbincheck.py BobbinSaved. Only BobbinSave changes assets.
+
+### B14 · Canopy
+
+[124 locations after nursery and bridge changes](Evidence/Canopy/CanopyTiming.txt) · [individual turns](Evidence/Canopy/CanopyDTimes.tsv). Desktop editor course, 20,796 renders, 4.230 ms weighted mean against 4.178 ms v6 and 4.189 ms Shelter. 121 site means passed. ReverseCrest 5.121, Pier 5.092 and LineSound 5.009 missed. 260 of 274 motion averages under budget, 326 of 362 individual tests. Worst interval 36.08 ms on ReverseOrchard, then 31.27 on Right_2. The previous outlier moved, the timing problem remains. Full run p95 interval 5.200 ms. The change between runs alone cannot attribute a cost to either repair. Production simulation restored the same meshes, undo group and clean scene. No package export or upload.
+
+### D06 · Station roster before viewing
+
+[Station split](StationCases.tsv) frozen with stations.py using cases.py and the authored rail data. 20 platforms, 19 sites because the two lines at Crown share a transfer. The initial draw gives Cape, Pools and Clay on Gale. Keep the other sites, including the entirety of Sound and Salt, for the independent check. Record any site already identifiable from a report as a diagnostic example.
