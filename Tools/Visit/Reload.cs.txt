@@ -1,0 +1,5 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(s.path!="Assets/Scenes/Keelhouse.unity"||s.isDirty||EditorApplication.isCompiling||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Editor busy";
+AssetDatabase.ImportAsset("Assets/Nightjar/Wash.shader",ImportAssetOptions.ForceSynchronousImport);
+AssetDatabase.ImportAsset("Assets/Editor/Nightjar/BelowWorks.cs",ImportAssetOptions.ForceUpdate);
+return new{s.isDirty};

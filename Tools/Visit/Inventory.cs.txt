@@ -1,0 +1,14 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Check editor";
+var output="Tools/Visit/Output/";
+var all=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Transform>(false)).ToArray();
+string V(Vector3 v)=>$"{v.x:F3}\t{v.y:F3}\t{v.z:F3}";
+string PathOf(Transform t)=>t.parent? PathOf(t.parent)+"/"+t.name:t.name;
+using(var w=new System.IO.StreamWriter(output+"all.tsv")){
+w.WriteLine("path\tx\ty\tz\tfx\tfy\tfz\tcx\tcy\tcz\tsx\tsy\tsz\tmesh\ttypes\tid");
+foreach(var t in all){
+ var r=t.GetComponent<MeshRenderer>();var m=t.GetComponent<MeshFilter>();var b=r?r.bounds:new Bounds(t.position,Vector3.zero);
+ string kind=string.Join(" ",t.GetComponents<Component>().Where(c=>c&&!(c is Transform)&&!(c is MeshFilter)&&!(c is MeshRenderer)).Select(c=>c.GetType().Name));
+ w.WriteLine($"{PathOf(t).Replace('\t',' ').Replace('\n',' ')}\t{V(t.position)}\t{V(t.forward)}\t{V(b.center)}\t{V(b.size)}\t{(m&&m.sharedMesh?m.sharedMesh.name:"-")}\t{kind}\t{t.GetInstanceID()}");
+}}
+return new {n=all.Length,scene.isDirty};

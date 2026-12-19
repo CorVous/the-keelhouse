@@ -1,0 +1,91 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/Visit/Output/FinalLight/";System.IO.Directory.CreateDirectory(outdir);
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=roots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+var live=roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+patches.AddRange(live.pools);mats.AddRange(live.sources);indices.AddRange(live.slots);
+if(!patches.Any()||patches.Any(r=>!r)||mats.Any(m=>!m)||patches.Count!=indices.Count||mats.Count!=indices.Count)return "Missing water sources";
+for(int k=0;k<patches.Count;k++)if(indices[k]<0||indices[k]>=patches[k].sharedMaterials.Length||patches[k].sharedMaterials[indices[k]]!=mats[k])return new{water=k,renderer=patches[k].name,expected=mats[k].name};
+var watchTitle="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+if(!prog||!sky.HasProperty("_Hours")||!sky.GetTexture("_Hours")||!sky.GetTexture("_Stars")||patches.Count!=live.sources.Length||lod.LightVolumeInstances.Length!=8||lod.LightVolumeInstances.Any(v=>!v||v.IsAdditive||Mathf.Abs(v.Intensity-1)>.001f))return "Check scene sources";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=lod.LightVolumeInstances.ToArray();driver.pools=patches.ToArray();driver.slots=indices.ToArray();driver.sources=mats.ToArray();
+};
+
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Review at sea",HideFlags.HideAndDontSave);
+var d=obj.AddComponent<Nightjar.KeelDaywatch>();
+bind(d);
+var times=new Dictionary<string,float>{{"High",0},{"Afternoon",.18f},{"Sunset",.294f},{"Last",.347f},{"Night",.50f},{"Dawn",.70f}};
+var notes=new List<string>();
+var originalRotation=sun.transform.localRotation;
+var originalIntensity=sun.intensity;
+var originalColor=sun.color;
+var ready=d.GetType().GetField("ready",flags);
+var blocks=new MaterialPropertyBlock();
+try{
+ d.GetType().GetMethod("Bind",flags).Invoke(d,null);
+ foreach(var time in times){
+  var moment=time.Key;
+  if(!new string[]{"High","Night"}.Contains(moment))continue;
+  d.GetType().GetField("paletteAt",flags).SetValue(d,-1f);
+  d.GetType().GetMethod("SetSkyTime",flags).Invoke(d,new object[]{1797379200d+time.Value*7200d});
+  int good=0;
+  for(int k=0;k<patches.Count;k++){
+   patches[k].GetPropertyBlock(blocks,indices[k]);
+   if(blocks.GetColor("_ReflTint").a>.99f&&!blocks.isEmpty)good++;
+  }
+  var signal=Shader.GetGlobalVector("_Udon_KeelSun");
+  var ambient=Shader.GetGlobalVector("_Udon_KeelIrradiance");
+  notes.Add(string.Join("\t",moment,time.Value,signal.ToString("F5"),ambient.ToString("F4"),good,sun.intensity,fog.BottomColor.ToString("F3"),d.chambers[0].Intensity));
+  System.IO.Directory.CreateDirectory(outdir+moment);
+var views=System.IO.File.ReadAllLines("Tools/Visit/Output/Night.tsv").Where(x=>x.Length>1).Select(x=>x.Split('\t')).ToArray();
+var cameraHost=EditorUtility.CreateGameObjectWithHideFlags("Daywatch",HideFlags.HideAndDontSave);
+var cam=cameraHost.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.04f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var priorCam=RenderTexture.active;
+var shot=RenderTexture.GetTemporary(768,432,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(768,432,TextureFormat.RGB24,false);
+try{
+ Action<string[],RenderTexture> aim=(a,rt)=>{
+    Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=float.Parse(a[7]);
+    cameraHost.transform.position=V(1);cameraHost.transform.LookAt(V(4));
+ };
+ foreach(var a in views){
+    aim(a,shot);cam.clearFlags=CameraClearFlags.Skybox;cam.Render();RenderTexture.active=shot;
+    pic.ReadPixels(new Rect(0,0,768,432),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+moment+"/"+a[0]+".jpg",ImageConversion.EncodeToJPG(pic,96));
+    if(moment=="High"&&outdir.Contains("Before")&&new[]{"Reach","Deep","Pier","Gate","Salt","Outside"}.Contains(a[0])){
+      cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.magenta;
+      cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,768,432),0,0,false);pic.Apply();
+      System.IO.File.WriteAllBytes(outdir+a[0]+"-sky.jpg",ImageConversion.EncodeToJPG(pic,95));
+    }
+ }
+}finally{
+ RenderTexture.active=priorCam;cam.targetTexture=null;RenderTexture.ReleaseTemporary(shot);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(cameraHost);
+}
+
+
+ }
+ System.IO.File.WriteAllLines(outdir+"State.tsv",notes);
+}finally{
+ if((bool)ready.GetValue(d))d.GetType().GetMethod("OnDisable",flags).Invoke(d,null);
+ sun.transform.localRotation=originalRotation;sun.color=originalColor;sun.intensity=originalIntensity;
+ UnityEngine.Object.DestroyImmediate(obj);
+}
+
+
+return new{scene.isDirty,slots=patches.Count,notes};
+
+
+

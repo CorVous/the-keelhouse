@@ -1,0 +1,26 @@
+if(!GameObject.Find("/South settling slip")||!GameObject.Find("/West return nosing"))return "Install both returns first";
+Physics.SyncTransforms();
+var file="Tools/SiltReturn/Output/";
+int total=0,gaps=0,blocked=0;float maxError=0;
+var sample=new System.Collections.Generic.List<string>();
+using(var w=new System.IO.StreamWriter(file+"Contacts.tsv")){
+ foreach(string line in System.IO.File.ReadLines(file+"Feet.tsv")){
+  var values=line.Split('\t');
+  float F(int j)=>float.Parse(values[j],System.Globalization.CultureInfo.InvariantCulture);
+  var p=new Vector3(F(2),F(3),F(4));
+  float error=1f;
+  foreach(var hit in Physics.RaycastAll(p+Vector3.up*.15f,Vector3.down,.32f,~0,QueryTriggerInteraction.Ignore)){
+    if(hit.normal.y>.7f)error=Mathf.Min(error,Mathf.Abs(p.y-hit.point.y));
+  }
+  total++;
+  if(error>.069f){gaps++;w.WriteLine(line+"\tFloor "+error);if(sample.Count<8)sample.Add(line+" floor "+error);}
+  else maxError=Mathf.Max(maxError,error);
+  if(Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.67f,.274f,~0,QueryTriggerInteraction.Ignore)){
+    blocked++;
+    foreach(var h in Physics.OverlapCapsule(p+Vector3.up*.39f,p+Vector3.up*1.67f,.274f,~0,QueryTriggerInteraction.Ignore)){
+      w.WriteLine(line+"\t"+h.name);if(sample.Count<8)sample.Add(line+" "+h.name);
+    }
+  }
+ }
+}
+return new {total,gaps,blocked,maxError,sample};

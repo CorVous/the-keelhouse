@@ -1,0 +1,7 @@
+# Harbour visit
+
+Copy HarbourVisit.cs.txt to Assets/Editor/Nightjar as HarbourVisit.cs. Run Nightjar.Keelhouse.BuildHarbourVisit() in the single working scene or use Tools / Nightjar / Build Harbour Visit. The command replaces only its own root and writes named mesh assets under Assets/Nightjar/Keelhouse/HarbourVisit. Save the scene from the host after inspection. Source mesh and material assignments are preserved.
+
+Each household reuses the lamp standard beside the basket. See Views.tsv for the 36 individual shelves, ten market displays and fourteen other settings. Follow the two model egrets at the watch table to the open linkage on the shell bench and the completed puppet at the Long Fish. Both mechanisms are static models. No runtime scripts, lights, colliders or new materials. Each piece uses one renderer and one local cull group. No measured frame-time claim.
+
+From Nightjar run `python -B Tools/HarbourVisit/check.py` to test 150 contacts on 52 scene-referenced meshes and compare the camera list. The script reads original mesh data in the recorded alignment and uses Lockwater manifest offsets. Add --views to regenerate the TSV. The checks sample the supports, excluding precise clearance and moving geometry. Review the shelf braces and lamp edges, loom crank by the pattern cards, stall fronts, footprints and distance transitions at headset eye height. The east work table at the Long Fish should stay clear of the adjacent rope coil. Compare draw calls and timing with the unchanged course.

@@ -1,0 +1,18 @@
+# Hand to hand
+
+Run FoundVisit.cs.txt as one Unity editor MCP snippet in the clean working Keelhouse scene, using the usual System, System.Collections.Generic, UnityEngine and UnityEditor imports. This is a one-time installer. It checks for existing objects and assets, writes 61 Handwork meshes to Spool, uses Hardware from the Menders Loft, creates the Hand to hand root and leaves scene saving to the caller. The snippet compiled offline as an editor method. No runtime scripts, lights, new materials, colliders or stations. There are 24,646 added triangles across the entire set. Each placement has an independent culling group. Verify performance in the integrated scene.
+
+## Follow a repair
+
+1. Start below the enamel sign at Sail patches. The folded cloth has a brass eyelet. The small plate beneath it shows the spindle of Waxed thread. Look diagonally across to the spindle sign to find the wax and spool. The recipient plate there shows a sail.
+2. All sixteen facing pairs exchange goods. A broken roll and hot tea cross the breakfast aisle. One stall has three oranges. The other returns two jars. A bare storm lamp needs the new shade from across the way. Each tag is a scaled version of its recipient’s pictogram in Emblems/Trades.tsv.
+3. Visit the twelve upper rooms. Offcuts and Lessons after work show how two drops and a full set of five change the little lantern screen. Each hangs above the turned collar on the window lamp.
+4. Compare the four watch colours in the Rain Comb bunks with the lockers below. Head down to the mending table for replacement floats. Look for the worn soap dish in the Conch baths and the brass point on the chart at Draft.
+
+## Audit and replay
+
+Views.tsv records each pose. Worktops.json holds the selected outlying supports, local directions and survey camera starts. To rebuild, run python -B Tools/FoundVisit/make.py from Nightjar with NumPy available. This reads the original assets, Emblems/Trades.tsv, the Lace and Drawleaf schedules and Visit/freight.py geometry helpers. It checks the post vertices and exports Found.bin and Views.tsv. Run python -B Tools/FoundVisit/check.py to read back every triangle, compare receiver labels and test the twelve original lamp shafts. With the original SurfaceReview source inventory available it also checks the 17 worktop centre contacts.
+
+The optional audit.py and gather.py use Visit/survey.py and room.py, their original faces.tsv and hands.tsv, and the SurfaceReview current mesh export. Include Tools/Visit in PYTHONPATH. The first screen compared 488 camera targets from six visit lists against reachable surfaces and kept gaps over 2.4 m away. Alcoves, walkable edges, stockades, structural timbers and surfaces inside already visited rooms can all appear. The 32 sign supports and twelve upper lamps were identified independently in the active hierarchy and checked against the original generators. For outlying settings a second screen considered 271 candidate faces and found 86 open patches on the saved mesh inventory. Clear.tsv logs them. I excluded moving vehicles and avoided using bed centres, narrow handrails, sight lines through instruments and ambiguous shelves. The chosen 17 are recorded in Worktops.json. First Soil, the Eleven Voices and the Gills are covered separately.
+
+A camera distance or a sampled contact cannot establish full clearance, visibility or exhaustive coverage. Review the market brackets and sight lines from the two approaches, edge lighting on the folded lamp drops, the chart bench from both seats and the water at the wash rim. The sample cameras at long worktables sometimes move closer than the original standing test. Check the final approach on foot.

@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||!scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Not at authoring step";
+var report=System.IO.File.ReadAllLines("Tools/Visit/Output/second.txt");
+if(report.Last()!="Checked")return "Incomplete install";
+var roots=scene.GetRootGameObjects();
+var comps=roots.SelectMany(o=>o.GetComponentsInChildren<UdonSharp.UdonSharpBehaviour>(true)).Where(o=>o&&new[]{"KeelReader","KeelReaderKey","KeelRigging"}.Contains(o.GetType().Name)).ToArray();
+var udons=comps.Select(o=>UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(o)).ToArray();
+var bad=udons.Count(u=>!u||!u.programSource);
+var broken=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f&&!f.sharedMesh).Select(f=>f.name).ToArray();
+if(comps.Length!=8||bad!=0||udons.Count(u=>u.interactText=="use")<6||broken.Length>0)
+ return new{bad,n=comps.Length,labels=udons.Select(u=>u?u.interactText:"missing").ToArray(),broken=broken.Take(8).ToArray()};
+var files=roots.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f&&f.sharedMesh).Select(f=>new{f.name,m=f.sharedMesh,path=AssetDatabase.GetAssetPath(f.sharedMesh)}).Where(f=>string.IsNullOrEmpty(f.path)).ToArray();
+if(files.Length>0)return new{nonpersistent=files.Length,sample=files.Take(8).Select(t=>t.name).ToArray()};
+AssetDatabase.SaveAssets();
+var saved=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+return new{saved,scene.isDirty,bad,programs=comps.Length,broken=broken.Length};
+
+
