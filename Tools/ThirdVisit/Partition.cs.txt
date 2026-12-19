@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelBays")).Single(t=>t!=null);
+var methods=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+var select=type.GetMethod("Candidates",methods);
+var create=type.GetMethod("Section",methods);
+var inputs=(List<MeshRenderer>)select.Invoke(null,new object[]{scene});
+var rows=new List<string>();int total=0,count=0;
+foreach(var r in inputs){
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  var parts=(List<Mesh>)create.Invoke(null,new object[]{m});
+  if(parts.Count==0)continue;
+  try{
+    int n=parts.Sum(p=>p.triangles.Length/3);
+    if(n!=m.triangles.Length/3)throw new Exception("Lost triangles "+r.name);
+    rows.Add(string.Join("\t",r.name,r.sharedMaterial.name,n,parts.Count));
+    total+=n;count+=parts.Count;
+  }finally{foreach(var part in parts)UnityEngine.Object.DestroyImmediate(part);}
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Partition.tsv",rows);
+return new{scene.isDirty,sources=rows.Count,count,total};

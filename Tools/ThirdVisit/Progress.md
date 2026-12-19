@@ -25,7 +25,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 timber and six copper meshes. 42,826 deck samples covered. At 404 rail and bridge views, the largest measured step fell from 2,483 pixels to 141. Check production thresholds, pier, gearing and client motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Removed cross-pattern on mapped Slings elm decks. Separate fascia and end grain ongoing. |
-| [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Open · Construction cranes |
+| [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Four roof openings fitted. 129,248 clearance checks, 12,672 rim samples, both lift envelopes and installed camera views passed. Check in client. |
 | [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Open · Long Splice • cable guides |
 | [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Seated 36 caged lights. Lens centres within 0.18 mm at two distances. Check far transitions and exposed fasteners beyond the lamp posts. |
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Open · Exterior • Vault route |

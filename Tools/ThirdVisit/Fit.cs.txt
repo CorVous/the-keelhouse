@@ -1,0 +1,38 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var lines=new List<string>();
+var carriers=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.name.Contains("Tow Crane fittings")||r.name=="09  Tow gate and paired derricks"||r.name.StartsWith("Splice Derrick ")||r.transform.parent&&r.transform.parent.name.StartsWith("Splice Derrick ")).ToArray();
+foreach(int s in new[]{-1,1})foreach(int t in new[]{1,-1}){
+ var foot=new Vector3(530+659*s,116,-2480+398*t);var head=new Vector3(530+420*s,512,-2480);
+ var q=(head-foot).normalized;var e=Vector3.Cross(Vector3.up,q).normalized;var u=Vector3.Cross(q,e);
+ var h=e*(-s*t);
+ foreach(var r in carriers){
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   Vector3 Local(Vector3 a){a=r.transform.TransformPoint(a)-foot;return new Vector3(Vector3.Dot(a,h),Vector3.Dot(a,u),Vector3.Dot(a,q));}
+   var p=m.vertices.Select(Local).ToArray();var ids=m.triangles;
+   var samples=new List<Vector3>();
+   for(int i=0;i<ids.Length;i+=3){
+     var part=new List<Vector3>{p[ids[i]],p[ids[i+1]],p[ids[i+2]]};
+     if(part.Any(w=>Mathf.Abs(w.x)>99||Mathf.Abs(w.y)>84))continue;
+     foreach(var lim in new[]{(t==1?124:88,1),(t==1?484:409,-1)}){
+        var next=new List<Vector3>();
+        for(int j=0;j<part.Count;j++){
+          var a=part[j];var b=part[(j+1)%part.Count];
+          bool ia=(a.z-lim.Item1)*lim.Item2>0,ib=(b.z-lim.Item1)*lim.Item2>0;
+          if(ia)next.Add(a);
+          if(ia!=ib)next.Add(Vector3.Lerp(a,b,(lim.Item1-a.z)/(b.z-a.z)));
+        }
+        part=next;
+     }
+     samples.AddRange(part);
+   }
+   if(samples.Count==0)continue;
+   float Dist(Vector3 a){
+      float x=Mathf.Abs(a.x-9),y=Mathf.Abs(a.y);
+      return Mathf.Min(58-x,40-y,(95-x-y)/1.41421356f);
+   }
+   var worst=samples.OrderBy(x=>Dist(x)).First();
+   lines.Add(string.Join("\t",s,t,r.name,samples.Count,Dist(worst),worst.ToString("F3"),samples.Count(x=>Dist(x)<0)));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Fit.tsv",lines);
+return new{sc.isDirty,n=lines.Count,bad=lines.Where(r=>float.Parse(r.Split('\t')[4])<0).Take(5).ToArray()};

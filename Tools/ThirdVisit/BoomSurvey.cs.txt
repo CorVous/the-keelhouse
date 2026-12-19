@@ -1,0 +1,44 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var root=sc.GetRootGameObjects();
+var all=root.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterial&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+var groups=root.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs().SelectMany(l=>l.renderers.Where(r=>r).Select(r=>(r,g.name)))).ToLookup(t=>t.r,t=>t.name);
+var d=root.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var data=new List<string>();var hits=new List<string>();
+bool both=false;
+var host=EditorUtility.CreateGameObjectWithHideFlags("Survey derrick",HideFlags.HideAndDontSave);
+try{
+ var probe=host.AddComponent<MeshCollider>();
+ foreach(int s in both?new[]{-1,1}:new[]{-1})foreach(int t in both?new[]{1,-1}:new[]{1}){
+  var a=new Vector3(530+659*s,116,-2480+398*t);var b=new Vector3(530+420*s,512,-2480);
+  var q=(b-a).normalized;var h=Vector3.Cross(Vector3.up,q).normalized;var v=Vector3.Cross(q,h);
+  var bounds=new Bounds(a,Vector3.one*170);bounds.Encapsulate(new Bounds(b,Vector3.one*170));
+  foreach(var r in all){
+    if(!r.bounds.Intersects(bounds))continue;
+    var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;if(!m.isReadable||m.subMeshCount!=1||m.GetTopology(0)!=MeshTopology.Triangles||m.vertexCount<3)continue;
+    var c=r.GetComponent<MeshCollider>();
+    int j=Array.IndexOf(d.details,r);int k=Array.IndexOf(d.distant,r);
+    if(j>=0)k=Enumerable.Range(0,d.starts.Length-1).First(z=>d.starts[z]<=j&&j<d.starts[z+1]);
+    int count=0;float lo=10000,hi=-1;
+    if(r.enabled&&r.gameObject.activeInHierarchy&&r.bounds.size.magnitude>45){
+      probe.sharedMesh=null;
+      host.transform.position=f.transform.position;host.transform.rotation=f.transform.rotation;host.transform.localScale=f.transform.lossyScale;
+      probe.sharedMesh=m;Physics.SyncTransforms();
+      for(int x=-8;x<=8;x++)for(int y=-6;y<=6;y++)foreach(int z in new[]{1,-1}){
+        var o=(z==1?a:b)+h*x*8+v*y*8;
+        if(probe.Raycast(new Ray(o,q*z),out var hit,(a-b).magnitude)){
+          var u=Vector3.Dot(hit.point-a,q);
+          count++;lo=Mathf.Min(lo,u);hi=Mathf.Max(hi,u);
+          hits.Add(string.Join("\t",s,t,r.name,x*8,y*8,z,u,hit.point.ToString("F2"),hit.normal.ToString("F2")));
+        }
+      }
+    }
+    if(count==0&&!(r.name.Contains("derrick")||r.name.Contains("Derrick")||r.name.Contains("vault ")||r.name.Contains("crane fittings")))continue;
+    data.Add(string.Join("\t",s,t,r.name,count,lo,hi,m.vertexCount,m.triangles.Length/3,m.GetVertexBufferStride(0),c?c.sharedMesh==m:false,r.transform.localToWorldMatrix==Matrix4x4.identity,string.Join(" ",groups[r].Distinct()),k,r.sharedMaterial.name,AssetDatabase.GetAssetPath(m),m.name,r.enabled,r.GetComponentsInParent<MonoBehaviour>(true).Length));
+  }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+string prefix="Tools/ThirdVisit/Output/Boom"+(both?"All":"Pilot");
+System.IO.File.WriteAllLines(prefix+".tsv",data);
+System.IO.File.WriteAllLines(prefix+"Hits.tsv",hits);
+return new{sc.isDirty,n=data.Count,nh=hits.Count};
