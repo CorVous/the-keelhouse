@@ -1,0 +1,2 @@
+var w=UnityEngine.Object.FindObjectOfType<Nightjar.KeelDaywatch>();
+return new{n=w.sources.Length,types=w.sources.GroupBy(m=>m.shader.name+" "+(m.HasProperty("_KeelPalette")?m.GetFloat("_KeelPalette"):-1)+" "+m.GetFloat("_SnellsWindowBrightness")).Select(g=>g.Key+" "+g.Count()).Take(12).ToArray(),covers=w.pools.Where(p=>p.bounds.Contains(new Vector3(1005,p.bounds.center.y,-1459))).Select(p=>p.name).Take(10).ToArray()};

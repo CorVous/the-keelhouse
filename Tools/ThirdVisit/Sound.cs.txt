@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var ear=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelEarshot>().Single();
+var all=sc.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<AudioSource>()).Where(a=>a.clip).ToArray();
+var data=new List<string>();
+var music=all.Where(a=>a.name.StartsWith("Refrain - ")||a.clip.name=="The bronze tide"||a.name=="Tow song"||a.transform.root.name=="Three small performances"||AssetDatabase.GetAssetPath(a.clip).Contains("/Refrain/")).Distinct().ToArray();
+var points=new[]{new Vector3(0,1.65f,-7),new Vector3(-99.155f,3.58f,280.25f),new Vector3(458.7f,142.6f,-1663.43f),new Vector3(626,105.58f,-963.85f),new Vector3(393,156,-1510),new Vector3(397,167,-1450),new Vector3(414,168.6f,-1479)};
+var list=new List<string>();
+int overlaps=0,misbound=0;
+for(int i=0;i<music.Length;i++){
+ var a=music[i];
+ for(int j=0;j<i;j++){
+  var b=music[j];float range=a.maxDistance+b.maxDistance-Vector3.Distance(a.transform.position,b.transform.position);
+  if(range>0){overlaps++;list.Add(a.name+" + "+b.name+" "+range);}
+ }
+}
+foreach(var a in all){
+ int id=Array.IndexOf(ear.sources,a);
+ if(id>=0&&(ear.enterSquared[id]<a.maxDistance*a.maxDistance||ear.leaveSquared[id]<=ear.enterSquared[id]))misbound++;
+ if(id<0&&!a.loop&&!music.Contains(a))continue;
+ var p=a.transform.position;
+ var heard=Enumerable.Range(0,points.Length).Where(j=>(p-points[j]).magnitude<a.maxDistance).Select(j=>j.ToString());
+ data.Add(string.Join("\t",a.transform.root.name,a.name,a.clip.name,p.x,p.y,p.z,a.volume,a.minDistance,a.maxDistance,a.spatialBlend,a.dopplerLevel,a.rolloffMode,id,music.Contains(a),string.Join(" ",heard)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Sound.tsv",data);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Overlap.txt",list);
+return new{sc.isDirty,n=all.Length,ear=ear.sources.Length,misbound,overlaps,tunes=music.Length,first=list.Take(2).ToArray()};

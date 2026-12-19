@@ -55,3 +55,35 @@ Ray0 was the working view. Across [54 mesh filters](Evidence/Weather.tsv), only 
 ## Replay
 
 Use returns.py and routes.py to prepare scripts under Output. Run the .cs.txt checks through the local project bridge with only a clean Keelhouse open. Run Lee then LeeWalk, Recover and Shoulder. Use Terrace, Inside, Pockets and Escape for the chart decks. Run the generated Returns, Sweep, Shells, Spat and Reader checks. For kite renders run Kites, copy RayCameras.tsv to Output/camera.tsv and run generated Lifted and Released on different frames in new output folders. The renderer skips existing captures. Keep earlier evidence to compare.
+
+## B14 · Desktop timing at 20ac09f6
+
+[Three runs](Evidence/GustTiming.txt) · [Area deltas](Evidence/Change.tsv) · [All initial waits](Evidence/FirstWaits.tsv) · [Motion breakdown](Evidence/Motions.tsv)
+
+Same 1920 × 1080 desktop course as the 4.17767 ms v6 result. No new export. Each run returned 22,244 built objects, zero reverts, restored visibility and a clean scene. Over 62,388 renders the weighted mean was 4.20171 ms, up 0.02404 ms or 0.58%. 122 of 124 areas were below 5 ms, the same count as v6. ReverseCrest rose from 5.032 to 5.082 ms, Water_Backwash from 4.998 to 5.040 ms. Backwash moved down from 5.544 to 4.996 ms. 265 of 274 motion means and 1,020 of 1,086 individual turns were below 5 ms. The steady interval p95 rose from 5.097 to 5.152 ms. Slow frames remain.
+
+Lark starts every sweep. Initial readback waits of 47.0, 55.9 and 56.0 ms are included. Even the next two reads took 35.6 and 41.2 ms in A and 40.8 and 36.4 ms in C. The last intervals at that view were 4.14, 3.91 and 3.88 ms. Keep this startup cost separate in diagnosis. The first two runs averaged 4.168 and 4.178 ms and C was slower across the course. No causal attribution to the shader changes yet. Revisit ReverseCrest, Water_Backwash and the opening turn after the remaining repairs. Run timing.py prepare, execute Output/GustA, GustB and GustC through the bridge, then timing.py. Record the revision with every run.
+
+## C02 to C04 · Scene audio audit, client listening open
+
+[Sound positions, gains and listener coverage](Evidence/Sound.tsv) · 378 clip-bearing sources checked. The report records loops, music and the 151 managed sources. All managed thresholds include the audible radius and a wider release radius. No pair of the 11 identified music fields overlaps. Radius alone cannot establish the perceived mix. The final column is the list of matching listener indices in Sound.cs.txt.
+
+Only Quay wash, Vault draft and Weather side cover listener 0 near spawn in the recorded set. The awake watch room source targets the seaward pile and does not use head rotation. Listeners 1 to 3 pick up Apron Strings, The Leeward Branch and Plum Stones respectively. Check the change through a doorway with one friend outside. All eight managed wind fields at the Loft use reduced settings. There is also a separate Wind source playing Cable strain at (421.517, 156.81, −1491), radius 16 m. Check the mechanism and the other loops separately before reducing more volume.
+
+## C06 to C08 · Physical connections
+
+[Inspection results](Evidence/Rig.tsv) · [Fish in its basket](Evidence/Well.jpg) · [Pens](Evidence/Bench.jpg) · [Contact](Evidence/Pen0.jpg) · [Shuttle](Evidence/Pin.jpg)
+
+Rig.cs.txt reads live meshes and fields, then replays the production equations. The weight raises the fish 0.933 m across the 66 s cycle. The near-side slot and the arm are visible. The three paper drums each carry 528 segments. The maximum sampled distance between the closest tip vertex and the centre of its 11 mm ink band is 2.001 mm. All three trace ends meet the start. The 2.48 m connecting rod stays within 0.028 mm of that length at 2,001 positions, and the calculated thread ends on the next pin. Check legibility from the arrival path, the knot comparison and the stitch result with two visitors. These calculations do not test Udon execution, network timing or subjective clarity.
+
+## C05 · Night light at the water surface
+
+[Day before](Evidence/OldDayBelow.jpg) · [day after](Evidence/DayBelow.jpg) · [night before](Evidence/OldNightBelow.jpg) · [night after](Evidence/NightBelow.jpg) · [cape](Evidence/NightCape.jpg) · [linen](Evidence/NightLinen.jpg) · [conditions](Evidence/Dive.tsv)
+
+The upturned view under the caisson still showed blue daytime light at night. KeelDaywatch now sets the full-night multiplier for the underwater sky window to 0.055, previously 0.56. Full day remains 1. The mean RGB level on the 8-bit rendered view at night fell from 71.58 to 29.00. In daylight it changed from 111.94 to 112.07. Water moves between captures, so individual pixels differ. Checked 13 camera positions by day and night. The cape and linen dock were secondary checks. At the gallery 6,825 dry and 1,842 immersed evaluations matched expectations. This checks the production inputs in the editor. Verify the waterline in motion, in both eyes and in the client.
+
+## A04 · Horns
+
+[Full sample counts](Evidence/Horns.tsv) · [Turnmouth](Evidence/End0.jpg) · [Lee trumpet](Evidence/End1.jpg) · [Scallop](Evidence/End2.jpg)
+
+All three deck ends returned floor to the outer sill at every sampled point (10,824). All 123 forward guard rays hit. In 44 Turnmouth poses and two fixed horns the shell caught all 9,338 outside probes, with no overhead obstruction detected in the sampled passage. This does not prove moving contact response. Both visible side rails end short of the return on all three walks.

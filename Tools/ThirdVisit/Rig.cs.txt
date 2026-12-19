@@ -1,0 +1,83 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rig=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelRigging>().Single();
+var data=new List<string>();var views=new List<string>();
+Action<string,Vector3,Vector3,float> view=(key,eye,aim,angle)=>views.Add(string.Join("\t",key,eye.x,eye.y,eye.z,aim.x,aim.y,aim.z,angle));
+int n=rig.marks.Length/3-1;
+for(int i=0;i<3;i++){
+ var roll=rig.rolls[i];var pen=rig.pens[i];var pivot=roll.parent;
+ if(pivot!=pen.parent)throw new Exception("Wrong frame");
+ var v=roll.GetComponent<MeshFilter>().sharedMesh.vertices;
+ var points=pen.GetComponent<MeshFilter>().sharedMesh.vertices;
+ var tip=new Vector3(0,0,-.346f);
+ var nearest=points.OrderBy(p=>(p-tip).sqrMagnitude).First();
+ var ink=v.Where(p=>Mathf.Abs(new Vector2(p.x,p.z).magnitude-.346f)<.00015f).ToArray();
+ int offset=i*(n+1);
+ float gap=0,worst=0;
+ for(int j=0;j<=n;j++){
+    float a=j*360f/n;
+    var inv=Quaternion.AngleAxis(-a,Vector3.up);
+    var where=inv*tip+Vector3.up*rig.marks[offset+j];
+    foreach(float w in new[]{-.0055f,.0055f}){
+      var target=where+Vector3.up*w;
+      float err=ink.Min(x=>(x-target).sqrMagnitude);
+      gap=Mathf.Max(gap,Mathf.Sqrt(err));
+    }
+    if(j==n)break;
+    var next=Quaternion.AngleAxis(-(j+1)*360f/n,Vector3.up)*tip+Vector3.up*rig.marks[offset+j+1];
+    for(int step=0;step<16;step++){
+       float t=step/16f;
+       var mark=Quaternion.AngleAxis((j+t)*360f/n,Vector3.up)*Vector3.Lerp(where,next,t);
+       var end=nearest+Vector3.up*Mathf.Lerp(rig.marks[offset+j],rig.marks[offset+j+1],t);
+       worst=Mathf.Max(worst,(mark-end).magnitude);
+    }
+ }
+ data.Add(string.Join("\t","Quill",i,ink.Length,nearest.ToString("F5"),gap,worst,Mathf.Abs(rig.marks[offset]-rig.marks[offset+n])));
+ view("Pen"+i,pivot.TransformPoint(new Vector3(.73f,.84f,-1.14f)),pivot.TransformPoint(tip+Vector3.up*.4f),49);
+ if(i==1)view("Bench",pivot.TransformPoint(new Vector3(-.16f,1.52f,-3.9f)),pivot.TransformPoint(tip+Vector3.up*.44f),56);
+}
+var start=rig.pair.position+rig.wrist;
+float maxRod=0,maxLead=0,minLength=100,small=100,large=0;
+for(int j=0;j<=2000;j++){
+ float travel=j*2.46f/2000;
+ Vector3 a=start+travel*Vector3.up;
+ float h=rig.railHeight-a.y;
+ float x=rig.rodLength*rig.rodLength-h*h;
+ if(x<=0)throw new Exception("Rod binding");
+ var forward=Mathf.Sqrt(x);
+ small=Mathf.Min(small,forward);large=Mathf.Max(large,forward);
+ Vector3 b=a+rig.track*forward+Vector3.up*h;
+ maxRod=Mathf.Max(maxRod,Mathf.Abs((b-a).magnitude-rig.rodLength));
+ Vector3 d=rig.lead-b;
+ maxLead=Mathf.Max(maxLead,(b+Quaternion.LookRotation(d)*Vector3.forward*d.magnitude-rig.lead).magnitude);
+ minLength=Mathf.Min(minLength,d.magnitude);
+}
+data.Add(string.Join("\t","Shuttle",rig.rodLength,small,large,minLength,maxRod,maxLead));
+var ctr=(start+rig.shoe.position)*.5f;
+view("Loom",ctr+new Vector3(-3,2,4.1f),ctr,57);
+view("Pin",rig.shoe.position+new Vector3(1.4f,.75f,2),rig.shoe.position,48);
+foreach(var lay in UnityEngine.Object.FindObjectsOfType<Nightjar.KeelLay>()){
+ if(!lay.weight)continue;
+ var fish=lay.weight.GetComponentsInChildren<MeshFilter>().FirstOrDefault(f=>f.name.Contains("Flying fish"));
+ var cage=lay.weight.parent.GetComponentsInChildren<MeshFilter>().FirstOrDefault(f=>f.name.Contains("Creel"));
+ if(!fish||!cage){data.Add("Other "+lay.name);continue;}
+ var fv=fish.sharedMesh.vertices;
+ var aim=fish.transform.TransformPoint(new Vector3(.359f,.36f,0));
+ view("Catch",aim+fish.transform.TransformDirection(new Vector3(1.6f,.54f,-1.34f)),aim,48);
+ view("Well",aim+fish.transform.TransformDirection(new Vector3(.83f,1.5f,.29f)),aim,46);
+ float minY=100,maxY=-100;
+ for(int k=0;k<=3960;k++){
+   float phase=k/60f;
+   bool load=phase<32;
+   float f=Mathf.SmoothStep(0,1,Mathf.Clamp01((load?phase:phase-32)/12f));
+   float a=(load?f:1-f)*20*Mathf.PI*.042f;
+   float y=4.2f-Mathf.Sqrt(4.2f*4.2f-a*a);
+   minY=Mathf.Min(minY,y);maxY=Mathf.Max(maxY,y);
+ }
+ var inside=fv.Where(v=>v.x>.235f&&v.y>.02f).Select(v=>new Vector2(v.x-.359f,v.z).magnitude).Max();
+ data.Add(string.Join("\t","Catch",lay.name,fish.name,cage.name,minY,maxY,inside,fish.transform.position.ToString("F3")));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Rig.tsv",data);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",views);
+return new{sc.isDirty,data};
+

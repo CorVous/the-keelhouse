@@ -10,3 +10,5 @@ for a,b in zip(['lod.LightVolumeInstances','patches','indices','mats'],['chamber
 t=t.replace('Tools/Syzygy/Output/','Tools/ThirdVisit/Output/').replace('// PHOTOS',(src/'Plates.cs.txt').read_text(encoding='utf-8-sig'))
 (here/'Output').mkdir(exist_ok=True)
 (here/'Output/Orbit.cs.txt').write_text(t,encoding='utf8')
+dive=t[:t.index('string phase="Sky"')]+(here/'Dive.cs.txt').read_text(encoding='utf8')+t[t.index(' System.IO.File.WriteAllLines(outdir+"Clock.tsv"'):]
+(here/'Output/Dive.cs.txt').write_text(dive.replace('Clock.tsv','Dive.tsv'),encoding='utf8')

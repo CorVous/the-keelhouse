@@ -1,0 +1,47 @@
+var sea=UnityEngine.Object.FindObjectOfType<Nightjar.KeelTide>();
+var wash=UnityEngine.Object.FindObjectOfType<Nightjar.KeelWash>();
+if(wash.sea!=sea||!wash.swellFilter||!wash.chamberFilter||!wash.draftFilter)throw new Exception("Wash bindings");
+int dry=0,wet=0,wetFailures=0,dryFailures=0;
+for(int i=0;i<=454;i++){
+ float z=-1444.24f-.04f*i;
+ float deck=.329f-6*Mathf.Clamp01((-1444.2f-z)/13);
+ foreach(float lane in new[]{-.91f,0,.91f}){
+  foreach(float y in new[]{.02f,.55f,1.32f,1.78f,2.26f}){
+    var p=new Vector3(998+lane,deck+y,z);
+    dry++;
+    if(!sea.InDryGallery(p)||sea.WaterLevel(p)>-900)dryFailures++;
+  }
+  foreach(float y in new[]{-1.5f,4.5f}){
+    var p=new Vector3(998+lane,deck+y,z);
+    if(p.y>=-.65f)continue;
+    wet++;
+    if(sea.InDryGallery(p)||sea.WaterLevel(p)<p.y)wetFailures++;
+  }
+ }
+}
+notes.Add("Gallery dry "+dry+" failed "+dryFailures+" wet "+wet+" failed "+wetFailures);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Caisson preview",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prev=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(640,360,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(640,360,TextureFormat.RGB24,false);
+try{
+  cam.targetTexture=rt;cam.aspect=16f/9;
+  foreach(int offset in new[]{-3600,0}){
+    d.GetType().GetField("paletteAt",flags).SetValue(d,-1f);
+    put(origin+offset);
+    notes.Add("Window "+offset+" "+Shader.GetGlobalVector("_Udon_KeelWaterPalette").w);
+    foreach(var line in System.IO.File.ReadAllLines("Tools/GlassDive/Views.tsv").Concat(new[]{"Cape\t1165.5\t-5\t-3684\t1166\t1\t-3682\t73","Linen\t142\t-4\t112\t143\t3\t114\t84","Below\t1005\t-12\t-1459\t1007\t0\t-1461\t74","Outside\t1004\t-4\t-1468\t998\t-4.5\t-1459\t70"})){
+      var a=line.Split('\t');if(a.Length!=8)continue;
+      Func<int,Vector3> V=k=>new Vector3(float.Parse(a[k]),float.Parse(a[k+1]),float.Parse(a[k+2]));
+      host.transform.position=V(1);host.transform.LookAt(V(4));cam.fieldOfView=float.Parse(a[7]);
+      cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,640,360),0,0);pic.Apply();
+      string key=(offset==0?"Night":"Day")+a[0];
+      System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(96));
+      notes.Add(key+" "+sea.WaterLevel(V(1))+" "+direction("Sun").ToString("F3"));
+    }
+  }
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(host);UnityEngine.Object.DestroyImmediate(pic);
+}

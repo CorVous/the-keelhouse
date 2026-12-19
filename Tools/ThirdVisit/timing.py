@@ -1,0 +1,43 @@
+"""Audit the normal 124-view route in an isolated report directory."""
+from pathlib import Path
+from shutil import copyfile
+import csv, sys, subprocess
+here=Path(__file__).resolve().parent
+visit=here.parent/'Visit'
+out=here/'Output'
+evidence=here/'Evidence'
+tags=['GustA','GustB','GustC']
+base=visit/'Output/bench'
+if sys.argv[1:]==['prepare']:
+    test=(visit/'Course/East.cs.txt').read_text(encoding='utf-8-sig')
+    for t in tags:
+        (out/(t+'.cs.txt')).write_text(test.replace('East',t),encoding='utf8')
+    sys.exit(0)
+audit=(visit/'Course/audit.py').read_text(encoding='utf-8-sig')
+# Only redirect the report destinations. Keep the timing calculations intact.
+assert audit.count('save(base/')==2
+(out/'audit.py').write_text(audit.replace('save(base/', 'save(Path("Tools/ThirdVisit/Evidence")/'),encoding='utf8')
+report=subprocess.check_output([sys.executable,'-B',str(out/'audit.py'),*tags],text=True)
+(evidence/'GustTiming.txt').write_text(report,encoding='utf8')
+for tag in tags:copyfile(base/'Output'/(tag+'.txt'),evidence/(tag+'.txt'))
+def read(f):
+    with f.open(encoding='utf-8-sig') as s:return {r['View']:float(r['MeanMs']) for r in csv.DictReader(s,delimiter='\t')}
+before=read(visit/'Evidence/RoundAreas.tsv')
+after=read(evidence/'Areas.tsv')
+assert len(before)==124 and before.keys()==after.keys()
+diff=sorted(((after[k]-before[k],k) for k in after),reverse=True)
+(evidence/'Change.tsv').write_text('View\tv6\tcurrent\tdifference_ms\n'+''.join(f'{k}\t{before[k]:.5f}\t{after[k]:.5f}\t{v:+.5f}\n' for v,k in diff),encoding='utf8')
+print(report[report.index('Areas '):])
+print('Largest increases',diff[:4])
+starts=['run\troute\tview\tfirst_wait_ms\tsecond_ms\tthird_ms\tlast_ms']
+for tag in tags:
+    for route in ('Sweep','Back','Turns','Stress','Revisit'):
+        table=base/'Output'/tag/('Normal'+route+'.tsv')
+        groups={}
+        for line in table.read_text(encoding='utf-8-sig').splitlines():
+            fields=line.split('\t')
+            groups.setdefault(fields[0],[]).append(float(fields[-1]))
+        for k,v in groups.items():
+            starts.append(f'{tag}\t{route}\t{k}\t{v[0]:.5f}\t{v[1]:.5f}\t{v[2]:.5f}\t{v[-1]:.5f}')
+assert len(starts)==1087
+(evidence/'FirstWaits.tsv').write_text('\n'.join(starts)+'\n',encoding='utf8')
