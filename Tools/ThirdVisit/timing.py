@@ -11,7 +11,7 @@ assert prefix.isalpha() and prefix.isascii()
 if prefix!='Gust':
     evidence=evidence/prefix
     evidence.mkdir(exist_ok=True)
-single=('Quiet','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef')
+single=('Quiet','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt')
 tags=[prefix+t for t in ('D' if prefix in single else 'ABC')]
 base=visit/'Output/bench'
 if sys.argv[1:2]==['prepare']:
@@ -20,14 +20,32 @@ if sys.argv[1:2]==['prepare']:
         assert test.count('sources.Count!=41||splits.Count!=199')==1
         test=test.replace('sources.Count!=41||splits.Count!=199',
             'sources.Count!=42||splits.Count!=203||sources.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588||splits.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588')
-    if prefix in ('Boot','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef'):
+    if prefix in ('Boot','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt'):
         assert test.count('!=983588')==2
-        test=test.replace('!=983588','!=996917' if prefix in ('Draft','Coast','Stay','Grove','Tine','Reef') else '!=996133')
+        test=test.replace('!=983588','!=996917' if prefix in ('Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt') else '!=996133')
+    if prefix=='Shunt':
+        # Diagnostic only, preserve every location and move Rain to the first slot.
+        anchor='var renderers=scene.GetRootGameObjects()'
+        assert test.count(anchor)==1
+        test=test.replace(' var trial=repeatTurns?', ' if (views.Length!=124)return "Full course changed"; var trial=repeatTurns?')
+        test=test.replace(anchor,'''if(views[0][0]!="Lark"||views.Length!=111)return "Route changed";
+int alternate=Array.FindIndex(views,x=>x[0]=="Rain");
+if(alternate<=0)return "Rain missing";
+var firstPose=views[0];views[0]=views[alternate];views[alternate]=firstPose;
+'''+anchor)
+
     for t in tags:
         (out/(t+'.cs.txt')).write_text(test.replace('East',t),encoding='utf8')
     sys.exit(0)
 audit=(visit/'Course/audit.py').read_text(encoding='utf-8-sig')
-# Only redirect the report destinations. Keep the timing calculations intact.
+# Match the two swapped positions without changing the scoring or any other route.
+if prefix=='Shunt':
+    line='assert len(course)==len(set(course))==124'
+    assert audit.count(line)==1
+    audit=audit.replace(line,line+"""
+assert course[0]=='Lark'
+other=course.index('Rain')
+course[0],course[other]=course[other],course[0]""")
 assert audit.count('save(base/')==2
 (out/'audit.py').write_text(audit.replace('save(base/', f'save(Path("{evidence.as_posix()}")/'),encoding='utf8')
 report=subprocess.check_output([sys.executable,'-B',str(out/'audit.py'),*tags],text=True)

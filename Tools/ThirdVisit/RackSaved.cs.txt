@@ -1,0 +1,67 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="RackSaved";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+try{
+string[] names={"Last rinse","First wash","Long staple"};
+for(int n=0;n<(tag=="RackBefore"?1:3);n++){
+ string title="Wash Lace Molt "+names[n];
+ var root=filters.Single(x=>x.name==title+" hanks");var bench=filters.Single(x=>x.name==title+" trestles");
+ var u=n==2?-Z:X;var f=n==2?X:Z;float span=n==2?7.35f:4.5f;
+ var p=n==2?new Vector3(115.25f,8.57f,221.35f):new Vector3(124.3f,8.57f,n==1?213.15f:217.05f);
+ int count=n==2?13:n==1?7:6;float height=n==2?4.18f:n==1?3.61f:2.86f;
+ Vector3 A(float x,float y,float z)=>p+u*x+Y*y+f*z;
+ foreach(var mf in new[]{root,bench}){
+  var m=mf.sharedMesh;
+  report.Add(string.Join("\t",n,mf.name,m.name,m.vertexCount,m.triangles.Length/3,filters.Count(r=>r.sharedMesh==m),cols[m].Count(),mf.transform.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(m),string.Join(",",mf.GetComponents<Component>().Select(c=>c.GetType().Name))));
+ }
+ var next=root.sharedMesh;
+ Vector3 L(Vector3 x)=>new Vector3(Vector3.Dot(x-p,u),x.y-p.y,Vector3.Dot(x-p,f));
+
+ void Export(string s,Mesh mesh){
+  var v=mesh.vertices;var t=mesh.triangles;
+  using(var writer=new System.IO.BinaryWriter(System.IO.File.Open(outdir+s+n+".bin", System.IO.FileMode.Create))){
+   foreach(var j in t){
+    var point=L(v[j]);writer.Write(point.x);writer.Write(point.y);writer.Write(point.z);
+   }
+  }
+ }
+ Export("Final",next);
+ if(!System.IO.File.ReadAllBytes(directory+"RackTrial/Final"+n+".bin").SequenceEqual(System.IO.File.ReadAllBytes(outdir+"Final"+n+".bin")))throw new Exception("Saved geometry differs "+n);
+ Shot("Swatch"+n,A(span-1.52f,height-.6f,1.41f),A(span-.42f,height-.41f,.265f),46);
+ Shot("Spools"+n,A(span-.882f,1.39f,1.67f),A(span-.19f,1.171f,.693f),54);
+ 
+ Shot("Axle"+n,A(.85f,1.54f,1.39f),A(.1f,1.6f,.32f),61);
+ Shot("Front"+n,A(-1.55f,1.58f,3.21f),A(1.93f,1.91f,0),73);
+ Shot("Back"+n,A(span-.65f,1.64f,-2.48f),A(span*.45f,1.99f,0),81);
+ Shot("Close"+n,A(span-.54f,1.49f,1.66f),A(span-1.21f,1.17f,.12f),69);
+}
+Shot("Steps",new Vector3(121.12f,10.13f,224.89f),new Vector3(126.6f,10.26f,217.25f),68);
+Shot("Samples",new Vector3(123.86f,10.09f,220.29f),new Vector3(124.44f,9.34f,220.85f),70);
+System.IO.File.WriteAllLines(outdir+"Info.tsv",report);
+System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.First()};

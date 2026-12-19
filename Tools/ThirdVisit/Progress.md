@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.252 and 4.228 ms vs 4.178 baseline. 118 and 121 of 124 sites under 5. Backwash, Water_Backwash, ReverseCrest and opening Lark stalls remain. New package and client untested. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.234 ms vs 4.178 baseline, 121/124 under 5. Swapped opening diagnostic 4.202, 121/124. ReverseCrest missed both. 194 ms interval did not repeat. Slower client and new package untested. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -53,8 +53,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | Cue | Work | Current evidence or next check |
 |---|---|---|
 | [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | Matched Song school. Four full-size instruments now have pipe mouths and rims, wind chests, bellows, treadles and two ranks. Both sides and all 4 saved meshes checked. Fresh listener identification open. |
-| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Matched Molt yard to the sample book, bottle and two cups at 1:39:58. The three winches carry silk hanks. The rising bar was a visitor inference. Check the whole set from the steps. |
-| [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Open · Upper shop and exterior shelf |
+| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Matched all three Molt silk racks, 26 bound hanks and nine bobbins. Original stair and colliders intact. Three saved meshes match. Pair interpretation and client viewing open. |
+| [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Identified five capped pieces on each of six Gallery REEF benches. Match snack counter from 1:49:33 and revisit the corridor patch. Both fixes open. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Open · Shell interiors and nursery |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Open · Stations and wayfinding |
