@@ -1,0 +1,62 @@
+# The Keelhouse · Second visit
+
+## Working order
+
+- [ ] **Stable surfaces.** Detect overlap within combined meshes and across renderers, in the scene and build preview. Identify which faces can appear together. Trace repeated problems to the source, then measure changes. Do not treat every overlap as a visible bug.
+- [ ] **Distance.** Compare the same view on both sides of each transition. Protect White Forest openings, horn profiles, bridge spans and cable supports. Revisit the covered promenade with fixed feet and changing gaze to isolate the apparent rotation of its planks.
+- [ ] **Footing.** Walk through the shell bridge without flying. Check the horn platform to its visible rim, gaps in the rails, switchbacks, relief maps and return routes. Resolve bouncing in lifts, confusing bell controls and station access.
+- [ ] **Discovery.** Follow the rope to a visible load, the instrument trace to a real event and the fabric of each shell to a distinct use. Bring the writing, history and a discoverable translation tool together. Model joints and lived-in objects at hand height. Preserve the depth surprise through a submerged observation point, match night lighting and extend the score and sound sources.
+- [ ] **Proof.** Compare before and after images and grade independent examples. Repeat the desktop course in Tools/Fifth. Record cost and size changes, remaining VR checks and any licensed sources. Keep this revision local.
+
+## Playback samples
+
+Use the original clock of [Towing Song](https://www.twitch.tv/videos/2962663559). The full 54-cue review is local to the recording in Exports/Named/World hop feedback.md. Time labels identify the reported views. Verify the actual surfaces in Unity.
+
+| Development cases | Independent checks |
+| --- | --- |
+| Market approach 1:36:24, stall 1:37:36 | Shop 1:49:29, landing 2:12:37 |
+| Clock canopy and steps 1:59:44 | Exterior drain 2:33:36, shell machinery 3:17:33 |
+| White Forest 1:41:50, horn approach 2:35:52 | Exterior crossing 2:29:42, suspended shells 3:08:11 |
+
+Keep the second column out of tuning. Test the same detectors on the whole ship. Inspect pairs of deliberate opposite windings from KeelSolids separately from same-facing overlaps. Repairs must preserve walking and collision geometry, material boundaries and the visible outline.
+
+
+## Reproduce the offline survey
+
+From Nightjar use Python 3 with NumPy and the .NET 10 SDK. Run locally without Unity. No scene assets are rewritten.
+
+```powershell
+python Tools/SurfaceReview/inventory.py --refresh
+python Tools/SurfaceReview/extract.py
+dotnet run -c Release --project Tools/SurfaceReview -- world Tools/SurfaceReview/Output
+python Tools/SurfaceReview/summarize.py
+```
+
+Running the .NET program without arguments exercises the geometry tests. An optional third argument after the output path limits the scan to pairs where at least one renderer path contains that string. For example, use `Market`, then run the summary with `focus.tsv`. The separate two-argument mode accepts an earlier survey file such as Tools/Seventh/Output/FarForms.bin and a new TSV output file. This mode compares faces only within each individual local mesh.
+
+The inventory tracks serialized active mesh renderers and distance-controlled alternatives, including separate subassets. The offline pass reconstructs transforms and indexes Unity box primitives with synthetic triangle IDs. It excludes distinct levels of a single native LOD group and the corresponding near and far members of a single KeelDistance slot. Different groups may be flagged even when no camera would see both. Check that result in the build preview. Prefab overrides, animated poses, shader displacement, generated geometry, actual visibility and hardware depth precision require additional checks.
+
+Each bounding hierarchy is tested against itself and potentially overlapping neighbours. Candidate normals must satisfy cos² ≥ 0.999999. The common footprint must exceed 0.00001 m². Its maximum separation from the second plane must be at most 0.5 mm. Exact in the report means below 0.0001 mm. These are inspection thresholds. The largest same-facing hit per renderer pair supplies the point and face indices, falling back to the opposite-facing hit if necessary. Area summaries exclude peaks smaller than 1 cm². The summary counts all same-facing pairs in each qualifying renderer pair. Keep opposite-facing surfaces separate and never delete both faces merely because they match.
+
+The remaining cases include nearly coplanar surfaces at greater separation viewed from far away, and moving pieces sharing depth only at certain times. A hit can be concealed or have indistinguishable material on both sides. A clean result alone cannot certify a scene.
+
+## Distance pass 1
+
+The world-hop checkpoint is `e302ec60`. The new editor table preserves the original coarse indices, then appends original triangles only for fully dropped, disconnected pieces. The component search welds exact positions across split normals and UVs. The first trial selects spans at least 12 local units long or with a bounding rectangle of at least 36 square local units. This admits narrow supports and broad panels. Scale, visibility, transition timing, partially collapsed components and actual projected loss still need checking.
+
+Run after the survey, with meshoptimizer 0.25.0 installed in Tools/Seventh/Output as for the original reduction. The generated cache stays in Output. The reproducible build input is Connected.indices.gz. The original table remains under Tools/Seventh.
+
+```powershell
+python Tools/SurfaceReview/distance.py
+node Tools/SurfaceReview/refine.cjs islands 12
+python Tools/SurfaceReview/restore.py
+python Tools/SurfaceReview/compare.py
+```
+
+The packer validates every restored triangle against source positions and indices and reopens its output. [Orthographic mesh comparisons](Output/comparison.html) include the East Lock profile (412 to 424 triangles), the horn frames (654 to 668), the bronze supports (50 to 234) and a case where small timber still disappears. The revised table changed 732 of 2,627 entries, adding 110,156 triangles across those entries. A renderer can use a shape more than once or never select its replacement. These totals cannot predict GPU cost. The 35 unmatched shapes stay unchanged. Verify with the actual preview before deciding which changes to retain.
+
+## Cases observed in the serialized working scene
+
+- The Undermarket, Along the open palms deck and Port Dry 234 deck. Renderer IDs 471770451 and 1671877454 have four pairs of same-facing faces at an identical elevation of 68.588 m. The largest intersection is 6.29 m². These are in separate distance slots 50 and 24. Keep one continuous landing when either or both switch.
+- First Soil, Pontoons and Work tables. IDs 1209288205 and 1815824930 share slot 295 and a common LOD. Their long vertical faces coincide at x = 647. Check water occlusion before prioritizing.
+- Lockwater, Yera. Renderer 1327129253 has intersecting diagonal members with flush faces. The same pattern is present in the authored secondary renderer 970397494. The two levels were tested separately.

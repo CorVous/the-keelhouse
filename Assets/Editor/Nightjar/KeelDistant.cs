@@ -13,7 +13,9 @@ namespace Nightjar
     // returned scope to restore shared filters, including disabled arrival proxies.
     internal sealed class KeelDistant : IDisposable
     {
-        const string TablePath = "Tools/Seventh/Distant.indices.gz";
+        // Keep entire detached spans that the coarse pass removed. Generated
+        // from the Seventh baseline by Tools/SurfaceReview/restore.py.
+        const string TablePath = "Tools/SurfaceReview/Connected.indices.gz";
         readonly Dictionary<MeshFilter, Mesh> originals = new Dictionary<MeshFilter, Mesh>();
         readonly List<Mesh> temporary = new List<Mesh>();
 
