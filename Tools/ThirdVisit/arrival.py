@@ -13,6 +13,10 @@ if sys.argv[2:]==['Stay']:
     keys=['ReverseFleece','LineReturn','Rail2_2','Lark','Pier','Water_Backwash','ReverseCrest','Arc']
     tag='StayReturn'
     source='StayD'
+if sys.argv[2:]==['Grove']:
+    keys=['West','ReverseCrest','Backwash','Arc','Orchard','Water_Backwash','Pier','Homes']
+    tag='GroveReturn'
+    source='GroveD'
 n=len(keys)
 if sys.argv[1]=='prepare':
     text=(p/'Output'/f'{source}.cs.txt').read_text(encoding='utf8')
@@ -25,8 +29,21 @@ if sys.argv[1]=='prepare':
  for(int run=0;run<{n};run++){{
  var trial=Enumerable.Range(0,{n}).Select(j=>views.Single(x=>x[0]==wheel[(run+j)%{n}])).ToArray();
 '''+text[j:k].replace('var key=repeatTurns?v[0]+"_"+run:v[0];','var key=run+"_"+v[0];')+'  if(results.Count!='+str(n*n*39)+')return "Wrong arrival count";\n }\n'+text[end:]
-    if source in ('DraftD','StayD'):
+    if source in ('DraftD','StayD','GroveD'):
         code=code.replace('bool reverse=repeatTurns?run%2==1:backwards;', 'bool reverse=run%2==1;')
+    if source=='GroveD':
+        code=code.replace(' var wheel=new[]', ''' var checks=new List<string>{"run_view\\tangle\\tdistrict_active\\tintersecting_bounds"};
+ var trunks=gs.Where(g=>g.name.StartsWith("Bloom White trunks")).ToArray();
+ var wheel=new[]''').replace('  for(int i=0;i<4;i++)cam.Render();','''  foreach(int yaw in new[]{-11,0,11}){
+    host.transform.rotation=Quaternion.AngleAxis(yaw,Vector3.up)*heading;
+    var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+    int n=distant[236].enabled?(GeometryUtility.TestPlanesAABB(planes,distant[236].bounds)?1:0):
+        trunks.Count(g=>g.GetLODs().SelectMany(l=>l.renderers).Any(r=>GeometryUtility.TestPlanesAABB(planes,r.bounds)));
+    checks.Add(string.Join("\\t",key,yaw,distant[236].enabled,n));
+  }
+  host.transform.rotation=heading;
+  for(int i=0;i<4;i++)cam.Render();''').replace('if(results.Count!=2496)', '''System.IO.File.WriteAllLines(outdir+"TrunkViews.tsv",checks);
+ if(results.Count!=2496)''')
     (p/'Output'/f'{tag}.cs.txt').write_text(code.replace(source,tag),encoding='utf8')
 else:
     data=p.parent/'Visit/Output/bench/Output'/tag

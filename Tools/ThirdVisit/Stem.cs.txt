@@ -1,0 +1,50 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+var dd=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var rows=new List<string>();
+var parts=new List<string>();var spans=new List<string>();
+using(var sink=new System.IO.BinaryWriter(System.IO.File.Open(directory+"Stem.bin",System.IO.FileMode.Create))){
+ void Dump(string id,MeshFilter f){
+ var m=f.sharedMesh;var v=m.vertices;var norm=m.normals;var c=m.colors32;var uv=m.uv;var tr=m.triangles;var mat=f.transform.localToWorldMatrix;
+ rows.Add(string.Join("\t",id,f.name,m.name,tr.Length/3,v.Length,m.GetVertexBufferStride(0),m.subMeshCount,mat==Matrix4x4.identity,AssetDatabase.GetAssetPath(m)));
+ foreach(var k in tr){var p=mat.MultiplyPoint3x4(v[k]);sink.Write(p.x);sink.Write(p.y);sink.Write(p.z);}
+ }
+ foreach(var f in filters.Where(z=>z.name.StartsWith("Bloom White trunks")||z.name.StartsWith("Bloom Joined branches")||z.name=="Bloom White Forest shelves")){
+    var g=f.GetComponent<LODGroup>();int i=0;
+    foreach(var l in g.GetLODs()){
+       foreach(var r in l.renderers)Dump(f.name.Split(' ').Last()+"."+i,r.GetComponent<MeshFilter>());
+       i++;
+    }
+ }
+ var gs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>1&&g.gameObject.activeInHierarchy).ToArray();
+ var families=new Dictionary<Mesh,int>();
+ foreach(var g in gs){
+   var levels=g.GetLODs();var rr=levels[0].renderers;
+   if(!rr.Any(r=>r&&r.name=="Living shell"))continue;
+   int k=0;
+   foreach(var l in levels){
+     foreach(var r in l.renderers){
+       var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;
+       if(!families.TryGetValue(m,out int ix)){ix=families.Count;families.Add(m,ix);}
+       int idx=Array.IndexOf(dd.details,r);int bucket=-1;
+       for(int q=0;q<dd.distant.Length;q++)if(idx>=dd.starts[q]&&idx<dd.starts[q+1])bucket=q;
+       parts.Add(string.Join("\t",g.name,k,r.name,r.transform.parent.name,ix,m.name,m.triangles.Length/3,bucket,f.transform.position.ToString("F3")));
+     }k++;
+   }
+ }
+ for(int j=0;j<dd.distant.Length;j++){
+   var range=dd.details.Skip(dd.starts[j]).Take(dd.starts[j+1]-dd.starts[j]).ToArray();
+   if(!range.Any(r=>r.name=="Living shell"||r.name.StartsWith("Bloom White trunks")||r.name.StartsWith("Bloom Joined branches")))continue;
+   var f=dd.distant[j].GetComponent<MeshFilter>();
+   Dump("D"+j,f);
+   spans.Add(string.Join("\t",j,range.Length,range.Count(r=>r.name=="Living shell"),string.Join(",",range.Select(r=>r.name).Distinct())));
+ }
+}
+System.IO.File.WriteAllLines(directory+"Stem.tsv",rows);System.IO.File.WriteAllLines(directory+"StemParts.tsv",parts);System.IO.File.WriteAllLines(directory+"StemRanges.tsv",spans);
+return new{sc.isDirty,n=rows.Count,p=parts.Count,z=spans.Count};
+
