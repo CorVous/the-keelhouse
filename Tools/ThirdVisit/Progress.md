@@ -21,7 +21,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Changed all three projections. Translated camera test recorded. Headset pending. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and eight other cues. Splice lift overlaps also addressed. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt all 84 central trunk profiles through the district switch. Lower outline error on all 124 angular comparisons. Outer whorls, connecting arches, the first pier remark and client thresholds remain open. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trunks and 605 shoreline trees revised. 5,346 outline comparisons and 15,476 contact checks passed on shoreline profiles. Arches, pier identification and client viewing remain open. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 timber and six copper meshes. 42,826 deck samples covered. At 404 rail and bridge views, the largest measured step fell from 2,483 pixels to 141. Check production thresholds, pier, gearing and client motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Removed cross-pattern on mapped Slings elm decks. Separate fascia and end grain ongoing. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Grove 4.199 ms vs 4.178 baseline. 120/124 sites and 332/362 turns under 5. Of 64 rotating checks 59 passed. Arc and Pier recovered. Backwash and ReverseCrest still occasionally exceed budget. New package and populated client untested. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.252 and 4.228 ms vs 4.178 baseline. 118 and 121 of 124 sites under 5. Backwash, Water_Backwash, ReverseCrest and opening Lark stalls remain. New package and client untested. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -52,8 +52,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | Open · Market • pipe organ |
-| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Open · Market • lifting rack |
+| [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | VOD shows a full keyboard beside the striped walk. Check Song school against footage before modifying the four residences. |
+| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Footage isolates the pair of gold loops beside the two cups above the steps. Trace their drive before choosing a purpose. |
 | [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Open · Upper shop and exterior shelf |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Open · Shell interiors and nursery |

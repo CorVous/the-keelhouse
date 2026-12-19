@@ -1,0 +1,78 @@
+
+var records=new List<string>{"id\tname\tlevel\trange\tx\ty\tz\tsize\ttris\tmesh\tpath\tstream\tmaterial\tproxy"};
+var indexList=new List<string>();var mark=new HashSet<int>();
+using(var sink=new System.IO.BinaryWriter(System.IO.File.Open(outdir+"Tree.bin",System.IO.FileMode.Create))){
+void Export(string id,MeshRenderer rr,Mesh m,Matrix4x4 mx,int sub,Mesh original){
+ var idx=m.GetTriangles(sub);var v=m.vertices;
+ indexList.Add(string.Join("\t",id,rr.name,m.name,idx.Length/3,original.name,original.triangles.Length/3,AssetDatabase.GetAssetPath(original),sub,rr.isPartOfStaticBatch));
+ var buf=new float[idx.Length*3];int off=0;
+ foreach(int k in idx){var p=mx.MultiplyPoint3x4(v[k]);buf[off++]=p.x;buf[off++]=p.y;buf[off++]=p.z;}
+ var bytes=new byte[buf.Length*4];Buffer.BlockCopy(buf,0,bytes,0,bytes.Length);sink.Write(bytes);
+}
+int serial=0;
+foreach(var tree in gs){
+ var ll=tree.GetLODs();
+ if(!tree.enabled||ll.Length<2||ll[0].renderers.Length<1||!ll[0].renderers[0])continue;
+ var first=ll[0].renderers[0];var title=first.name;
+ var center=tree.transform.TransformPoint(tree.localReferencePoint);
+ var scale=tree.transform.lossyScale;float diameter=tree.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+ if(title!="Living shell")continue;
+ string index=tree.name;
+ for(int k=0;k<ll.Length;k++){
+   float at=k==0?0:diameter*QualitySettings.lodBias/(2*Mathf.Tan(35*Mathf.Deg2Rad)*ll[k-1].screenRelativeTransitionHeight);
+   foreach(var r in ll[k].renderers.OfType<MeshRenderer>()){
+     var rr=pairs.TryGetValue(r,out var clone)?clone:r;
+     var mf=rr.GetComponent<MeshFilter>();var m=mf.sharedMesh;
+     var src=r.GetComponent<MeshFilter>();var original=origBuffers.TryGetValue(src,out var raw)?raw:src.sharedMesh;
+     if(title.StartsWith("Bloom White")||title.StartsWith("Bloom Joined")||title=="Living shell"||title=="11 Growth bands"||title=="Bloom Spat inlet"||title.Contains("Pearl arcade")||title.StartsWith("Bank s0")){
+       var pre=pairs.FirstOrDefault(kv=>kv.Value==rr).Key;
+       if(pre)original=pre.GetComponent<MeshFilter>().sharedMesh;
+       int sub=rr.isPartOfStaticBatch?rr.subMeshStartIndex:0;
+       Export(index+"."+k,rr,m,rr.isPartOfStaticBatch?Matrix4x4.identity:rr.localToWorldMatrix,sub,original);
+       int h=Array.IndexOf(details,rr);
+       if(h>=0)for(int l=0;l<distant.Length;l++)if(starts[l]<=h&&starts[l+1]>h)mark.Add(l);
+     }
+     records.Add(string.Join("\t",index,title,k,at,center.x,center.y,center.z,diameter,m.triangles.Length/3,m.name,AssetDatabase.GetAssetPath(original),m.GetVertexBufferStride(0),rr.sharedMaterial.name,Array.IndexOf(details,r)));
+   }
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Trees.tsv",records);
+
+foreach(int j in mark.OrderBy(z=>z)){
+ var f=distant[j].GetComponent<MeshFilter>();var original=driver.distant[j].GetComponent<MeshFilter>().sharedMesh;
+ Export("D"+j,(MeshRenderer)distant[j],f.sharedMesh,f.transform.localToWorldMatrix,0,original);
+ records.Add(string.Join("\t","D"+j,original.name,0,Mathf.Sqrt(enterSquared[j]),centers[j].x,centers[j].y,centers[j].z,Mathf.Sqrt(leaveSquared[j]),f.sharedMesh.triangles.Length/3,"proxy",starts[j],starts[j+1]));
+}
+}
+System.IO.File.WriteAllLines(outdir+"Tree.tsv",indexList);System.IO.File.WriteAllLines(outdir+"Trees.tsv",records);
+var pics=new List<string>();
+var rt=RenderTexture.GetTemporary(768,432,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(768,432,TextureFormat.RGB24,false);
+try{
+ void Shot(string key,Vector3 pos,Vector3 look,float yaw=0){
+    cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=70;
+    host.transform.position=pos;host.transform.LookAt(look);host.transform.rotation=Quaternion.AngleAxis(yaw,Vector3.up)*host.transform.rotation;
+    ready=false;set(pos,key);
+    cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,768,432),0,0);img.Apply();
+    System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+    pics.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),yaw,distant[265].enabled));
+ }
+ Shot("Rail",new Vector3(207,21.7f,101),new Vector3(-110,60,-165));
+ Shot("Approach",new Vector3(207,17.6f,74),new Vector3(-155,50,-170));
+ Shot("Slings",new Vector3(204,25,-236),new Vector3(-166,72,-152));
+ Shot("Pier",new Vector3(0,1.7f,-1.15f),new Vector3(-49,9,65));
+ Shot("Cranes",new Vector3(160,38,-330),new Vector3(-202,61,-215));
+ var subjects=gs.Where(g=>g.GetLODs()[0].renderers.FirstOrDefault()?.name=="Living shell").ToArray();
+ foreach(var family in new[]{"Catchments","Split lips","Spray","Pipes"}){
+    var sample=subjects.Where(g=>g.name.StartsWith(family+" ")&&g.GetLODs()[0].renderers.Length==1).OrderBy(g=>Mathf.Abs(g.transform.position.z)).First();
+    var center=sample.transform.TransformPoint(sample.localReferencePoint);
+    var levelsNow=sample.GetLODs();
+    for(int k=0;k<2;k++){
+      float d=sample.size*Mathf.Max(sample.transform.lossyScale.x,sample.transform.lossyScale.y,sample.transform.lossyScale.z)*QualitySettings.lodBias/(2*Mathf.Tan(35*Mathf.Deg2Rad)*levelsNow[k].screenRelativeTransitionHeight);
+      var approach=new Vector3(center.x>600?-1:1,-.051f,.37f).normalized;
+      foreach(int sign in new[]{-1,1})Shot(sample.name.Replace(" ","")+"_"+k+"_"+sign,center+approach*d*(1+.003f*sign),center);
+    }
+ }
+ System.IO.File.WriteAllLines(outdir+"Cameras.tsv",pics);
+}finally{cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);}
+
