@@ -12,7 +12,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted six horn corners, ten gallery shoulders and four road joints. All 360 side exits blocked, 70 gallery and 410 road crossings clear. Winding descent and client retest remain. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Six horn corners, ten gallery shoulders and four sloping road joints fitted. 410 road crossings passed. Second Wash profiled on four routes. Fix timber ends, address grip and runoff, then retest in client. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Deck static. Removed competing diagonal seam grid. All ten traversals grounded. Edge contacts and comfort need a VR retest. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 ## Surfaces, distance and frame pacing
