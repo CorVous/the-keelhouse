@@ -1,0 +1,134 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+string tag="ArchPilot";
+bool edit=tag!="ArchBefore"&&tag!="ArchAfter",save=tag=="ArchSave",pilot=tag=="ArchPilot";
+var f=filters.Single(y=>y.name=="08  Gallery corbels");
+var cl=f.GetComponent<MeshCollider>();var visual=f.sharedMesh;var physical=cl.sharedMesh;
+var names=new[]{"Lee trumpet","Turnmouth","Scallop"};
+var ducts=new[]{1,0,2}.Select(i=>filters.Single(q=>q.name=="Draft Sleeve "+i).GetComponent<Renderer>().bounds).ToArray();
+var manifest=new List<string>();var proof=new List<string>();
+var tmp=new Dictionary<Mesh,Mesh>();
+try{
+foreach(var m in new[]{visual,physical}){
+ if(m==null||m.subMeshCount!=1||m.GetVertexBufferStride(0)!=28||EditorUtility.IsDirty(m)||filters.Count(r=>r.sharedMesh==m)+cols[m].Count()!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Check gallery bindings");
+ var vs=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var old=m.triangles;var tr=new List<int>();
+ int count=pilot?1:3;
+ int rerouted=0,raised=0;
+ if(edit){
+   if(m.vertexCount!=(m==visual?22224:21871))throw new Exception("Already changed");
+   for(int t=0;t<old.Length;t+=3){
+     var face=new[]{old[t],old[t+1],old[t+2]};
+     var a=vs[face[0]];var b=vs[face[1]];var c=vs[face[2]];var ext=new Bounds(a,Vector3.zero);ext.Encapsulate(b);ext.Encapsulate(c);
+     if(ext.min.x<1200||ext.max.y<85||ext.max.z< -1470||ext.min.z> -1101){tr.AddRange(face);continue;}
+     var color=cs[face[0]];
+     bool brace=color.r==206&&color.g==190;
+     bool main=color.r==174&&color.g==171||color.r==28&&color.g==57;
+     if(!main&&!brace){tr.AddRange(face);continue;}
+     var srcN=Vector3.Cross(b-a,c-a);float handed=Vector3.Dot(srcN,ns[face[0]])<0?-1:1;
+     void Face(Vector3 p,Vector3 u,Vector3 v){
+        var n=Vector3.Cross(u-p,v-p);
+        if(n.sqrMagnitude<1e-12f)return;
+        var normal=handed*n.normalized;
+        int start=vs.Count;
+        foreach(var pt in new[]{p,u,v}){tr.Add(vs.Count);vs.Add(pt);cs.Add(color);ns.Add(normal);}
+     }
+     if(brace){
+       // Move the low bearing along the wall if its cross section lies within a duct.
+       Vector3 Toe(Vector3 v){
+         foreach(var duct in ducts.Take(count)){
+           if(v.y>=duct.center.y||Mathf.Abs(v.z-duct.center.z)>duct.extents.z+2||v.y<83)continue;
+           float run=duct.extents.z+11;
+           return v-new Vector3(.151f*run,0,run);
+         }
+         return v;
+       }
+       var h=Toe(a);var j=Toe(b);var l=Toe(c);
+       if(h==a&&j==b&&l==c)tr.AddRange(face);
+       else{rerouted++;Face(h,j,l);}
+       continue;
+     }
+     var which=Array.FindIndex(ducts,0,count,o=>ext.max.z>o.center.z-o.extents.z-10&&ext.min.z<o.center.z+o.extents.z+10);
+     if(which<0){tr.AddRange(face);continue;}
+     var ductB=ducts[which];float r=ductB.extents.z,z=ductB.center.z;
+     float rise=ductB.max.y+2.85f-123;
+     var bands=new[]{-r-10,-r,-r*.72f,-r*.33f,r*.33f,r*.72f,r,r+10};
+     var factors=new[]{0,.48f,.85f,1,1,.85f,.48f,0};
+     float Lift(float zz){
+       for(int u=1;u<bands.Length;u++)if(zz<=z+bands[u])
+          return rise*Mathf.Lerp(factors[u-1],factors[u],Mathf.InverseLerp(z+bands[u-1],z+bands[u],zz));
+       return 0;
+     }
+     void Emit(List<Vector3> verts){
+       if(verts.Count<3)return;
+       var p=verts.Select(u=>u+Vector3.up*Lift(u.z)).ToArray();
+       for(int h=2;h<p.Length;h++)Face(p[0],p[h-1],p[h]);
+     }
+     raised++;
+     var poly=new List<Vector3>{a,b,c};
+     foreach(float station in bands.Select(u=>u+z)){
+       if(poly.Count<3)break;
+       if(poly.All(v=>v.z>=station))continue;
+       var low=new List<Vector3>();var high=new List<Vector3>();
+       var prev=poly.Last();
+       foreach(var v in poly){
+          if((prev.z<station)!=(v.z<station)){
+            var from=prev.z<v.z?prev:v;var to=prev.z<v.z?v:prev;
+            var mid=Vector3.Lerp(from,to,(station-from.z)/(to.z-from.z));mid.z=station;low.Add(mid);high.Add(mid);
+          }
+          if(v.z<station)low.Add(v);else high.Add(v);
+          prev=v;
+       }
+       Emit(low);poly=high;
+     }
+     Emit(poly);
+   }
+   var temp=UnityEngine.Object.Instantiate(m);tmp[m]=temp;
+   temp.SetVertices(vs);temp.SetNormals(ns);temp.SetColors(cs);temp.SetTriangles(tr,0);temp.RecalculateBounds();
+   manifest.Add(string.Join("\t",AssetDatabase.GetAssetPath(m),m.vertexCount,vs.Count,old.Length/3,tr.Count/3,raised,rerouted));
+   if(!save){if(m==visual)f.sharedMesh=temp;else cl.sharedMesh=temp;}
+ }else tr=old.ToList();
+ for(int i=0;i<count;i++){
+    var duct=ducts[i];float radius=duct.extents.z;
+    float min=999;int overlaps=0,examined=0;
+    float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
+    Vector2 Project(int k){var p=vs[k]-duct.center;return new Vector2(p.y,p.z);}
+    float Len(Vector2 a,Vector2 b){
+       var d=b-a;return (a+d*Mathf.Clamp01(-Vector2.Dot(a,d)/Mathf.Max(.0000001f,d.sqrMagnitude))).magnitude;
+    }
+    for(int k=0;k<tr.Count;k+=3){
+       var a=vs[tr[k]];var u=vs[tr[k+1]];var v=vs[tr[k+2]];
+       var ext=new Bounds(a,Vector3.zero);ext.Encapsulate(u);ext.Encapsulate(v);
+       if(ext.min.x>duct.max.x||ext.max.x<duct.min.x||Mathf.Abs(ext.center.z-duct.center.z)>ext.extents.z+45)continue;
+       var x=Project(tr[k]);var y=Project(tr[k+1]);var w=Project(tr[k+2]);
+       float ab=Cross(x,y),bc=Cross(y,w),ca=Cross(w,x);
+       bool inside=ab>0&&bc>0&&ca>0||ab<0&&bc<0&&ca<0;
+       float ds=inside?0:Mathf.Min(Len(x,y),Mathf.Min(Len(y,w),Len(w,x)));
+       examined++;min=Mathf.Min(min,ds-radius);if(ds<radius)overlaps++;
+    }
+    proof.Add(string.Join("\t",m==visual?"view":"solid",names[i],examined,overlaps,min,min>=1&&min<5&&overlaps==0?"OK":"CHECK"));
+ }
+}
+Physics.SyncTransforms();
+if(save){
+ if(!System.IO.File.ReadAllLines(directory+"ArchTrialMeshes.tsv").SequenceEqual(manifest)||!System.IO.File.ReadAllLines(directory+"ArchTrial.tsv").SequenceEqual(proof)||proof.Any(row=>!row.EndsWith("\tOK")))throw new Exception("Trial required");
+ foreach(var m in tmp.Keys){
+   var p=tmp[m];m.SetVertices(p.vertices);m.SetNormals(p.normals);m.SetColors(p.colors32);m.SetTriangles(p.triangles,0);m.RecalculateBounds();
+   EditorUtility.SetDirty(m);
+ }
+ try{cl.sharedMesh=null;}finally{cl.sharedMesh=physical;}
+ foreach(var m in tmp.Keys)AssetDatabase.SaveAssetIfDirty(m);
+}
+// review
+}finally{
+ if(f.sharedMesh!=visual)f.sharedMesh=visual;
+ if(cl.sharedMesh!=physical)cl.sharedMesh=physical;
+ foreach(var m in tmp.Values)UnityEngine.Object.DestroyImmediate(m);
+ Physics.SyncTransforms();
+}
+System.IO.File.WriteAllLines(directory+tag+"Meshes.tsv",manifest);
+System.IO.File.WriteAllLines(directory+tag+".tsv",proof);
+return new{sc.isDirty,proof,manifest};

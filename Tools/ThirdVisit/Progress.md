@@ -28,11 +28,11 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Four roof openings fitted. 129,248 clearance checks, 12,672 rim samples, both lift envelopes and installed camera views passed. Check in client. |
 | [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Open · Long Splice • cable guides |
 | [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Seated 36 caged lights. Lens centres within 0.18 mm at two distances. Check far transitions and exposed fasteners beyond the lamp posts. |
-| [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Open · Exterior • Vault route |
+| [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | Open · Coast archive |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After timber fixes 4.167 ms vs 4.178 baseline. 121/124 under 5. Water_Backwash, ReverseCrest and Water_Down high. A player on lower-end hardware reported no immediate crash on the earlier group visit. Confirm package, headset and loaded client. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Draft 4.197 ms vs 4.178 baseline. 120/124 under 5. Two long waits did not repeat in eight rotations. Earlier group visit went well on lower-end hardware. Package and populated client checks open. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
