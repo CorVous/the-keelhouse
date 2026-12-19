@@ -27,7 +27,7 @@ Shader "Nightjar/Fleece" {
     o.p=mul(unity_ObjectToWorld,a.pos).xyz;o.n=UnityObjectToWorldNormal(a.norm);
     o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.col=half4(GammaToLinearSpace(a.color.rgb),a.color.a);return o;
  }
- float exposure(float2 uv,float y){return smoothstep(-.447,-.047,y-(tex2D(_Field,uv).r*289+818));}
+ float exposure(float2 uv,float y,float2 gx,float2 gy){return smoothstep(-.447,-.047,y-(tex2Dgrad(_Field,uv,gx,gy).r*289+818));}
  half4 frag(Out i):SV_Target{
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
     float3 p=i.p,v=_WorldSpaceCameraPos-p;float d=length(v);v/=max(d,.0001);
@@ -40,8 +40,9 @@ Shader "Nightjar/Fleece" {
     float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
     float2 st=(p.xz+float2(.42,.295)*p.y+float2(-460,-1322))/float2(462,416);
     float2 b=float2(.00043,0);
-    float sun=(exposure(st+b,p.y)+exposure(st-b,p.y)+exposure(st+b.yx*.56,p.y)+exposure(st-b.yx*.56,p.y))*.25;
-    if(any(st<0)||any(st>1))sun=1;
+    float sun=1;
+    float2 gx=ddx(st),gy=ddy(st);
+    [branch] if(all(st>=0)&&all(st<=1))sun=(exposure(st+b,p.y,gx,gy)+exposure(st-b,p.y,gx,gy)+exposure(st+b.yx*.56,p.y,gx,gy)+exposure(st-b.yx*.56,p.y,gx,gy))*.25;
     float sky=n.y*.5+.5;
     float lambert=saturate(dot(n,L));
     if(k==8||k==9){
@@ -67,7 +68,7 @@ Shader "Nightjar/Fleece" {
     }
     float3 light=lerp(float3(.17,.218,.253),float3(.57,.676,.79),sky)*(.73+.27*sun);
     light+=float3(1.36,1.07,.76)*(sun*lambert);
-    if(d<42)light+=YardLocal(min(.66,KeelLocalL0(p,n*.021,n,2))*saturate(1-d/42));
+    [branch] if(d<42)light+=YardLocal(min(.66,KeelLocalL0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     if(k==8){
@@ -84,6 +85,6 @@ Shader "Nightjar/Fleece" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
 }

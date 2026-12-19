@@ -39,5 +39,6 @@ Shader "Nightjar/Station enamel"
    }
    ENDCG
   }
+ UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
  }
 }

@@ -112,7 +112,7 @@ Shader "Nightjar/Wind scoop" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

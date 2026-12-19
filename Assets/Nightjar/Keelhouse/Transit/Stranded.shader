@@ -49,6 +49,7 @@ Shader "Nightjar/Stranded pearl" {
  }
  ENDCG
  }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  Fallback Off
 }

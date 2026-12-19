@@ -1,0 +1,37 @@
+var list=renderers.Concat(root.GetComponentsInChildren<MeshRenderer>(true)).Distinct().ToArray();
+var allGroups=gs.Concat(root.GetComponentsInChildren<LODGroup>(true)).ToArray();
+var towers=new Dictionary<Renderer,(LODGroup g,int level,float dist,bool last)>();
+foreach(var g in allGroups){
+ var sc=g.transform.lossyScale;var size=g.size*Mathf.Max(Mathf.Abs(sc.x),Mathf.Max(Mathf.Abs(sc.y),Mathf.Abs(sc.z)));
+ var l=g.GetLODs();
+ for(int j=0;j<l.Length;j++)foreach(var r in l[j].renderers)if(r)towers[r]=(g,j,j==0?0:size/l[j-1].screenRelativeTransitionHeight,j==l.Length-1);
+}
+var proxyIndex=distant.Select((r,i)=>(r,i)).ToDictionary(e=>e.r,e=>e.i);
+var zone=details.ToHashSet();
+var exclude=sources.Concat(originalBeds).ToHashSet();
+var report=new List<string>();
+using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Forms.bin"))){
+ for(int i=0;i<list.Length;i++){
+  var r=list[i];if(!r||r.isPartOfStaticBatch||exclude.Contains(r)||r.sharedMaterials.Length!=1||!r.sharedMaterial||r.sharedMaterial.renderQueue>2500||!r.sharedMaterial.shader.name.StartsWith("Nightjar/"))continue;
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  if(!m.isReadable||m.subMeshCount!=1||m.GetIndexCount(0)<180||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+  var t=r.transform;var sc=t.lossyScale;
+  float scale=Mathf.Max(Mathf.Abs(sc.x),Mathf.Max(Mathf.Abs(sc.y),Mathf.Abs(sc.z)));
+  float radius=r.bounds.extents.magnitude;
+  string k="ind";float entry=0;
+  if(proxyIndex.TryGetValue(r,out int j)){k="proxy";entry=Mathf.Sqrt(enterSquared[j])-Vector3.Distance(r.bounds.center,centers[j])-radius;}
+  else if(towers.TryGetValue(r,out var z)){
+   k=z.last?"last":z.level==0?"first":"mid";
+   entry=z.dist-Vector3.Distance(r.bounds.center,z.g.transform.TransformPoint(z.g.localReferencePoint))-radius;
+  }else if(zone.Contains(r))k="control";
+  if(!r.enabled&&k!="proxy")continue;
+  if(k=="ind"&&(r.GetComponentsInParent<Component>(true).Any(c=>c is MonoBehaviour||c is Animator||c is Animation)||r.HasPropertyBlock()||PrefabUtility.IsPartOfPrefabInstance(r)))k="mobile";
+  var vs=m.vertices;var ids=m.triangles;
+  report.Add(string.Join("\t",i,k,m.name,r.sharedMaterial.name,vs.Length,ids.Length/3,scale,radius,entry,r.name,r.shadowCastingMode));
+  file.Write(i);file.Write(vs.Length);file.Write(ids.Length);
+  var a=new float[vs.Length*3];for(int h=0;h<vs.Length;h++){a[h*3]=vs[h].x;a[h*3+1]=vs[h].y;a[h*3+2]=vs[h].z;}
+  var bytes=new byte[a.Length*4];Buffer.BlockCopy(a,0,bytes,0,bytes.Length);file.Write(bytes);
+  bytes=new byte[ids.Length*4];Buffer.BlockCopy(ids,0,bytes,0,bytes.Length);file.Write(bytes);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Forms.tsv",report);

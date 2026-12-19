@@ -91,7 +91,7 @@ Shader "Nightjar/First Voice" {
  return half4(rgb,1);}
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

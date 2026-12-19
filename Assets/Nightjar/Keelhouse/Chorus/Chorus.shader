@@ -1,5 +1,6 @@
 Shader "Nightjar/Chorus" {
  Properties {
+ [HideInInspector] _KeelSolidCull ("Checked faces", Float) = 0
  _MainTex ("Surface",2D)="white"{}
  _Center ("Deck",Vector)=(0,0,0,0)
  _Tint ("Reflected light",Color)=(.3,.6,.55,1)
@@ -10,7 +11,7 @@ Shader "Nightjar/Chorus" {
  Tags{"RenderType"="Opaque" "Queue"="Geometry"}
  Pass {
  Tags{"LightMode"="ForwardBase"}
- Cull Off
+ Cull [_KeelSolidCull]
  CGPROGRAM
  #pragma vertex vert
  #pragma fragment frag
@@ -78,7 +79,7 @@ Shader "Nightjar/Chorus" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Solid Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

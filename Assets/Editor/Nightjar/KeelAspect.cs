@@ -1,0 +1,396 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace Nightjar
+{
+    // Operate only on the build copy, after KeelBeds, KeelBays, KeelArrival and KeelStreams.
+    // The desktop comparison uses the same Apply method and restores it with Dispose.
+    public sealed class KeelAspect : IProcessSceneWithReport
+    {
+        public int callbackOrder => -398;
+
+        const string Option = "Nightjar/Keelhouse/Real-time Sun Shadows in Builds";
+        static string Preference => "Nightjar.SunShadows." + Application.dataPath;
+        internal static bool Realtime => EditorPrefs.GetBool(Preference, false);
+
+        [MenuItem(Option)]
+        static void ToggleSun()
+        {
+            EditorPrefs.SetBool(Preference, !Realtime);
+            Menu.SetChecked(Option, Realtime);
+            Debug.Log("Keelhouse real-time sun shadows for subsequent builds are " + (Realtime ? "on." : "off."));
+        }
+
+        [MenuItem(Option, true)]
+        static bool ShowSetting()
+        {
+            Menu.SetChecked(Option, Realtime);
+            return !BuildPipeline.isBuildingPlayer;
+        }
+
+        public void OnProcessScene(Scene scene, BuildReport report)
+        {
+            if (scene.path != "Assets/Scenes/Keelhouse.unity" ||
+                (EditorApplication.isPlayingOrWillChangePlaymode && !BuildPipeline.isBuildingPlayer))
+                return;
+            var roots = scene.GetRootGameObjects();
+            var driver = roots.SelectMany(r => r.GetComponentsInChildren<KeelDistance>(true)).SingleOrDefault();
+            if (!driver || driver.distant == null || driver.details == null ||
+                driver.distant.Any(r => !r) || driver.details.Any(r => !r)) return;
+
+            var controlled = driver.details.ToHashSet();
+            var groups = roots.SelectMany(r => r.GetComponentsInChildren<LODGroup>(true))
+                .Where(g => g.enabled && g.lodCount >= 2 && g.gameObject.activeInHierarchy).ToArray();
+            var renderers = roots.SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(true))
+                .Where(r => r.gameObject.activeInHierarchy && (r.enabled || controlled.Contains(r)) &&
+                    r.TryGetComponent(out MeshFilter f) && f.sharedMesh).ToArray();
+            var root = new GameObject("Keelhouse sun silhouettes");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            Apply(groups, driver, driver.distant, renderers, Array.Empty<MeshRenderer>(),
+                new Dictionary<MeshRenderer, MeshRenderer>(), new Dictionary<Renderer, LODGroup>(), root);
+        }
+
+        internal static IDisposable Apply(LODGroup[] groups, KeelDistance driver, Renderer[] distant,
+            MeshRenderer[] renderers, MeshRenderer[] sections, Dictionary<MeshRenderer, MeshRenderer> pairs,
+            Dictionary<Renderer, LODGroup> mirrors, GameObject root)
+        {
+            var state = new Changes();
+            try
+            {
+                var key = driver.gameObject.scene.GetRootGameObjects()
+                    .SelectMany(o => o.GetComponentsInChildren<Light>(true))
+                    .SingleOrDefault(l => l.type == LightType.Directional && l.name == "Directional Light");
+                if (!Realtime && key)
+                {
+                    state.sun = key;
+                    state.previous = key.shadows;
+                    key.shadows = LightShadows.None;
+                }
+                else
+                    state.shadow = KeelShadows.Apply(groups, driver, distant, renderers, sections, pairs, root);
+                state.models = KeelDistant.Apply(groups, distant);
+                var used = new HashSet<Renderer>();
+                var singles = driver.gameObject.scene.GetRootGameObjects()
+                    .SelectMany(o => o.GetComponentsInChildren<LODGroup>(true))
+                    .Where(g => g.enabled && g.gameObject.activeInHierarchy && g.lodCount == 1).ToArray();
+                foreach (var g in groups.Concat(singles).Distinct())
+                {
+                    var levels = g.GetLODs();
+                    var members = levels.SelectMany(x => x.renderers).Where(r => r).ToArray();
+                    used.UnionWith(members);
+                    if (g.fadeMode != LODFadeMode.None || (levels.Length > 1 && levels.Last().screenRelativeTransitionHeight != 0) ||
+                        levels.Any(x => x.renderers.Length == 0) ||
+                        members.Any(r => !r.sharedMaterial || r.sharedMaterial.renderQueue > 2500)) continue;
+                    if (!(levels[0].renderers[0] is MeshRenderer first) || !first) continue;
+                    var center = g.transform.TransformPoint(g.localReferencePoint);
+                    var size = g.size * LargestScale(g.transform);
+                    if (size < .01f) continue;
+                    var adjusted = levels.ToArray();
+                    float ratio = levels.Length == 1 ? 1f : Transitions(levels, adjusted, first, center, size);
+                    float radius = Radius(members, center);
+                    if (radius <= 120f)
+                    {
+                        int endLevel = adjusted.Length - 1;
+                        // Keep the close level past the entire bounds plus 38 m
+                        // whenever the existing level extends that far.
+                        if (endLevel > 0)
+                            ratio *= Mathf.Clamp((38 + radius) * adjusted[0].screenRelativeTransitionHeight /
+                                (size * ratio), .8f, 1f);
+                        float limit = size * ratio / Range(radius);
+                        if (endLevel > 0)
+                            limit = Mathf.Min(limit, adjusted[endLevel - 1].screenRelativeTransitionHeight * .97f);
+                        adjusted[endLevel].screenRelativeTransitionHeight =
+                            Mathf.Max(limit, levels[endLevel].screenRelativeTransitionHeight);
+                    }
+                    if (ratio == 1 && levels.Select(l => l.screenRelativeTransitionHeight)
+                        .SequenceEqual(adjusted.Select(l => l.screenRelativeTransitionHeight))) continue;
+                    state.Replace(g, adjusted, ratio);
+                    // In the editor test, static batch levels are mirrored on separate temporary groups.
+                    if (levels.Last().renderers.Length == 1 && levels.Last().renderers[0] is MeshRenderer last &&
+                        pairs.TryGetValue(last, out var batch) && mirrors.TryGetValue(batch, out var mirror))
+                        state.Replace(mirror, adjusted, ratio);
+                }
+                foreach (var r in renderers.Concat(sections).Concat(distant.OfType<MeshRenderer>()).Distinct())
+                {
+                    if (!r || used.Contains(r) || r.forceRenderingOff || !r.sharedMaterial ||
+                        r.sharedMaterial.renderQueue > 2500 || r.GetComponent<LODGroup>() ||
+                        !r.sharedMaterial.shader.name.StartsWith("Nightjar/", StringComparison.Ordinal)) continue;
+                    var radius = r.bounds.extents.magnitude;
+                    if (radius > 500 || r.transform.lossyScale.y < .0001f || r.isPartOfStaticBatch) continue;
+                    state.Fitting(r, root, radius);
+                }
+                state.Runoff(renderers, used, root);
+                state.solids = KeelSolids.Apply(renderers.Concat(sections).Concat(distant.OfType<MeshRenderer>()));
+                var districts = distant.ToHashSet();
+                state.horizon = new Changes();
+                foreach (var g in groups.Concat(mirrors.Values).Concat(state.added).Distinct())
+                    AdjustHorizon(g, districts, state.horizon);
+                Debug.Log($"Keelhouse adjusted {state.original.Count} detail groups and {state.added.Count} fittings and spillways.");
+                return state;
+            }
+            catch { state.Dispose(); throw; }
+        }
+
+        static float LargestScale(Transform t)
+        {
+            var s = t.lossyScale;
+            return Mathf.Max(Mathf.Abs(s.x), Mathf.Max(Mathf.Abs(s.y), Mathf.Abs(s.z)));
+        }
+
+        static readonly HashSet<string> Structure = new HashSet<string>
+        {
+            "Piers", "Chalk", "Raised coast", "Limestone", "Shell sands", "Caissons", "Bed channels", "Promenade"
+        };
+
+        // Start from the per-material limits so an already short near level
+        // never grows longer. Protect the volume occupied by the whole group.
+        static void AdjustHorizon(LODGroup g, HashSet<Renderer> districts, Changes horizon)
+        {
+            if (!g || !g.enabled || !g.gameObject.activeInHierarchy || g.fadeMode != LODFadeMode.None) return;
+            var levels = g.GetLODs();
+            var members = levels.SelectMany(l => l.renderers).Where(r => r).ToArray();
+            if (members.Length == 0 || members[0].name == "Living shell" ||
+                members.Any(r => !r.sharedMaterial || r.sharedMaterial.renderQueue > 2500)) return;
+            var first = members[0];
+            float size = g.size * LargestScale(g.transform);
+            if (size <= .0001f) return;
+            var center = g.transform.TransformPoint(g.localReferencePoint);
+            float radius = members.Max(r => Vector3.Distance(r.bounds.center, center) + r.bounds.extents.magnitude);
+            int last = levels.Length - 1;
+            float previous = 0;
+            for (int j = 0; j < last; j++)
+            {
+                float old = size / levels[j].screenRelativeTransitionHeight;
+                float keep = Mathf.Max(previous + 4, radius + 15 + 7 * j);
+                if (j == last - 1 && last > 1) keep = Mathf.Max(keep, radius + 33);
+                previous = Mathf.Min(old, Mathf.Max(keep, old * .20f));
+                levels[j].screenRelativeTransitionHeight = size / Mathf.Max(.001f, previous);
+            }
+            float ratio = last > 0 ? Mathf.Min(1, .96f / levels[0].screenRelativeTransitionHeight) : 1;
+            if (radius <= 500)
+            {
+                // Nominal diameter at 1080p, 90 degree vertical field and bias 2.
+                // Preserve the ribs, piers and tall shafts well beyond small fittings.
+                float pixels = districts.Contains(first) ? 180 : 200;
+                if (radius > 120) pixels *= .88f;
+                string material = first.sharedMaterial.name.Replace(" (checked faces)", "");
+                if (Structure.Contains(material)) pixels = 75;
+                if (material == "Tidal ivory" && radius > 120) pixels *= .75f;
+                var extent = first.bounds.size;
+                if (extent.y > 90 && extent.y > extent.x + extent.z) pixels = Mathf.Min(pixels, 64);
+                float range = Mathf.Max(142, 1080 * radius / pixels);
+                levels[last].screenRelativeTransitionHeight = Mathf.Max(levels[last].screenRelativeTransitionHeight,
+                    Mathf.Min(size / range, .95f / ratio));
+            }
+            if (last > 0)
+                levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight,
+                    levels[last - 1].screenRelativeTransitionHeight * .96f);
+            for (int j = 0; j <= last; j++)
+            {
+                levels[j].screenRelativeTransitionHeight *= ratio;
+                if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
+            }
+            horizon.Replace(g, levels, ratio);
+        }
+
+        // Nominal screen diameter at 1080p, 90 degree vertical field and desktop detail bias two.
+        static float Range(float radius)
+        {
+            // Larger fittings use the longer distance limit. Retain the
+            // previous limits for tiny fittings and short rail sections.
+            float limit = Mathf.Max(780, radius * 1080 / 24f);
+            if (radius <= 46) limit = Mathf.Min(limit, Mathf.Max(500, radius * 1080 / 13f));
+            if (radius <= 23) limit = Mathf.Min(limit, Mathf.Max(260, radius * 1080 / 6f));
+            return limit;
+        }
+
+        static float Radius(IEnumerable<Renderer> members, Vector3 center)
+        {
+            float radius = 0;
+            foreach (var r in members)
+            {
+                if (!r) continue;
+                var bounds = r.bounds;
+                var d = bounds.center - center;
+                var corner = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + bounds.extents;
+                radius = Mathf.Max(radius, corner.magnitude);
+            }
+            return radius;
+        }
+
+        // The authored thresholds vary by construction. Protect walking surfaces,
+        // lanterns, workshop windows and the ridged shell profiles on approach.
+        static float Transitions(LOD[] levels, LOD[] adjusted, MeshRenderer first, Vector3 center, float size)
+        {
+            string mat = first.sharedMaterial.name;
+            if (first.name == "Living shell" || first.name.StartsWith("Bloom Breathing eyes", StringComparison.Ordinal)
+                || first.name == "Bloom Shoal sea fan") return 1;
+            bool quay = mat == "Lockwater daylight";
+            bool below = mat == "Submerged banks" || mat == "Drowned supports";
+            bool timber = mat == "Tide marks" || mat == "Indigo" || mat == "oak" || mat == "Rope walk";
+            bool work = mat == "Polished steps" || mat == "The Exchange" || mat == "Byssus" || mat == "Pale bank"
+                || mat == "Watch" || mat == "Window light" || mat == "Sedge and alder";
+            bool sea = mat == "Tidal ivory" || mat == "Wick rush" || mat == "Salt";
+            var radius = Radius(levels[0].renderers, center);
+            var cuts = new float[levels.Length - 1];
+            bool changed = false;
+            for (int j = 0; j < cuts.Length; j++)
+            {
+                float old = size / levels[j].screenRelativeTransitionHeight;
+                bool last = j == cuts.Length - 1;
+                float keep = last ? (quay ? 143 : timber ? 96 : sea ? 35 : 69) : j == 0 ? (timber ? 36 : 17) : 32;
+                if (below) keep = last ? 16 : 9;
+                if (work) keep = last ? (mat == "Window light" ? 62 : 48) : 12;
+                float factor = last ? (quay ? .63f : timber ? .48f : .22f) : .19f;
+                if (!last && (quay || mat == "Watch")) factor = .82f;
+                float lower = Mathf.Max(keep + radius * (below ? .75f : work ? .74f : .98f), j == 0 ? 0 : cuts[j - 1] + 7);
+                cuts[j] = Mathf.Min(old, Mathf.Max(lower, old * factor));
+                if (cuts[j] < old - .1f) changed = true;
+            }
+            if (!changed) return 1;
+            float span = Mathf.Min(size, cuts[0] * .959f);
+            for (int j = 0; j < cuts.Length; j++) adjusted[j].screenRelativeTransitionHeight = span / cuts[j];
+            return span / size;
+        }
+
+        sealed class Changes : IDisposable
+        {
+            internal readonly List<(LODGroup group, LOD[] levels, Vector3 center, float size)> original =
+                new List<(LODGroup, LOD[], Vector3, float)>();
+            internal readonly List<LODGroup> added = new List<LODGroup>();
+            internal IDisposable shadow, models, solids;
+            internal Changes horizon;
+            internal Light sun;
+            internal LightShadows previous;
+            readonly Dictionary<MeshRenderer, Material[]> changedWater = new Dictionary<MeshRenderer, Material[]>();
+            readonly List<Material> sharedWater = new List<Material>();
+            readonly List<GameObject> spills = new List<GameObject>();
+
+            // Both desktop water shaders use the same shading code. The second
+            // capture is useful where a sheet of falling water overlaps a pool.
+            // Keep that layer nearby and reuse the pool grab for distant spray.
+            internal void Runoff(MeshRenderer[] renderers, HashSet<Renderer> used, GameObject root)
+            {
+                var runoff = Shader.Find("Mochie/Water (Keelhouse runoff)");
+                var pool = Shader.Find("Mochie/Water (Keelhouse pools)");
+                if (!pool || !runoff || !pool.isSupported) return;
+                bool preview = (root.hideFlags & HideFlags.DontSaveInEditor) != 0;
+                var slots = new List<Material>();
+                foreach (var r in renderers)
+                {
+                    if (!r || !r.enabled || r.isPartOfStaticBatch || !r.sharedMaterial ||
+                        r.sharedMaterial.renderQueue <= 2500 || r.HasPropertyBlock()) continue;
+                    r.GetSharedMaterials(slots);
+                    int slot = slots.FindIndex(m => m && m.shader == runoff);
+                    if (slot < 0) continue;
+                    var source = slots[slot];
+                    // KeelDaywatch sends the tint for these neutral materials globally.
+                    if (!source.HasProperty("_KeelPalette") || source.GetFloat("_KeelPalette") <= .5f ||
+                        source.GetColor("_ReflTint") != Color.white) continue;
+                    bool share = source.name == "Broken water" || source.name == "Harp returns" ||
+                        source.name == "Spill - Draft Spray return far";
+                    if (!share && (used.Contains(r) || r.GetComponent<LODGroup>() ||
+                        !source.name.StartsWith("Spill", StringComparison.Ordinal))) continue;
+                    var materials = r.sharedMaterials;
+                    var copy = new Material(source) { shader = pool, shaderKeywords = source.shaderKeywords,
+                        renderQueue = source.renderQueue, name = source.name + " (pool refraction)" };
+                    sharedWater.Add(copy);
+                    if (preview) copy.hideFlags = HideFlags.HideAndDontSave;
+                    if (share)
+                    {
+                        changedWater.Add(r, r.sharedMaterials);
+                        materials[slot] = copy;
+                        r.sharedMaterials = materials;
+                        continue;
+                    }
+
+                    // Reuse the full mesh, including any non-water submeshes. Only
+                    // the refraction source changes between the two exclusive LODs.
+                    var go = new GameObject("Distant " + r.name) { layer = r.gameObject.layer };
+                    spills.Add(go);
+                    if (preview) go.hideFlags = HideFlags.HideAndDontSave;
+                    go.transform.SetParent(preview ? root.transform : r.transform, false);
+                    if (preview)
+                    {
+                        go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+                        go.transform.localScale = r.transform.lossyScale;
+                    }
+                    go.AddComponent<MeshFilter>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh;
+                    var far = go.AddComponent<MeshRenderer>();
+                    EditorUtility.CopySerialized(r, far);
+                    materials[slot] = copy;
+                    far.sharedMaterials = materials;
+                    var g = (preview ? go : r.gameObject).AddComponent<LODGroup>();
+                    added.Add(g);
+                    float range = Mathf.Max(150, r.bounds.extents.magnitude * 32);
+                    g.SetLODs(new[] { new LOD(1 / range, new Renderer[] { r }), new LOD(0, new Renderer[] { far }) });
+                    g.localReferencePoint = g.transform.InverseTransformPoint(r.bounds.center);
+                    g.size = 1 / LargestScale(g.transform);
+                }
+            }
+
+            internal void Replace(LODGroup g, LOD[] reference, float ratio)
+            {
+                var old = g.GetLODs();
+                var updated = old.ToArray();
+                for (int i = 0; i < updated.Length; i++)
+                    updated[i].screenRelativeTransitionHeight = reference[i].screenRelativeTransitionHeight;
+                var center = g.localReferencePoint;
+                float size = g.size;
+                original.Add((g, old, center, size));
+                g.SetLODs(updated);
+                g.localReferencePoint = center;
+                g.size = size * ratio;
+            }
+
+            internal void Fitting(MeshRenderer r, GameObject root, float radius)
+            {
+                bool preview = (root.hideFlags & HideFlags.DontSaveInEditor) != 0;
+                var go = r.gameObject;
+                var center = r.bounds.center;
+                if (preview)
+                {
+                    go = new GameObject("Fittings") { hideFlags = HideFlags.HideAndDontSave, layer = r.gameObject.layer };
+                    go.transform.SetParent(root.transform, false);
+                    go.transform.position = center;
+                }
+                var g = go.AddComponent<LODGroup>();
+                added.Add(g);
+                g.SetLODs(new[] { new LOD(1 / Range(radius), new Renderer[] { r }) });
+                g.localReferencePoint = go.transform.InverseTransformPoint(center);
+                g.size = 1 / LargestScale(go.transform);
+            }
+
+            public void Dispose()
+            {
+                horizon?.Dispose();
+                if (sun) sun.shadows = previous;
+                foreach (var g in added)
+                {
+                    g.SetLODs(Array.Empty<LOD>());
+                    if (g.gameObject.hideFlags == HideFlags.HideAndDontSave) Object.DestroyImmediate(g.gameObject);
+                    else Object.DestroyImmediate(g);
+                }
+                foreach (var entry in original)
+                {
+                    entry.group.SetLODs(entry.levels);
+                    entry.group.localReferencePoint = entry.center;
+                    entry.group.size = entry.size;
+                }
+                foreach (var entry in changedWater) entry.Key.sharedMaterials = entry.Value;
+                foreach (var go in spills) if (go) Object.DestroyImmediate(go);
+                foreach (var mat in sharedWater) Object.DestroyImmediate(mat);
+                solids?.Dispose();
+                models?.Dispose();
+                shadow?.Dispose();
+            }
+        }
+    }
+}

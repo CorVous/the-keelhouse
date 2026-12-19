@@ -1,0 +1,55 @@
+var sixPix=new List<string>{"View\tArm\tPeak\tOver12\tOver48\tOver1\tMeanMaxRGB"};
+Color32[] sixFrame(){
+ cam.Render();cam.Render();RenderTexture.active=shot;
+ pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+ return pic.GetPixels32();
+}
+void sixDelta(string title,string arm,Color32[] reference,Color32[] sample){
+ int peak=0,over12=0,over48=0,over1=0;long total=0;
+ for(int i=0;i<sample.Length;i++){
+  var a=sample[i];var b=reference[i];
+  int d=Math.Max(Math.Abs(a.r-b.r),Math.Max(Math.Abs(a.g-b.g),Math.Abs(a.b-b.b)));
+  peak=Math.Max(peak,d);if(d>12)over12++;if(d>48)over48++;if(d>1)over1++;total+=d;
+ }
+ sixPix.Add(string.Join("\t",title,arm,peak,over12,over48,over1,(double)total/sample.Length));
+}
+void sixSwap(Dictionary<MeshRenderer,Material[]> mats){
+ foreach(var kv in mats)kv.Key.sharedMaterials=kv.Value;
+}
+
+var sixWet = scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<MeshRenderer>(true)).Concat(shadowRoot.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterials.Any(m=>m&&(m.shader.name=="Mochie/Water (Keelhouse runoff)"||m.name.EndsWith("(pool refraction)")))).Distinct().ToArray();
+var sixRows=new List<string>();
+foreach(var r in sixWet){
+ var g=r.GetComponent<LODGroup>();
+ sixRows.Add(string.Join("\t",r.name,string.Join(", ",r.sharedMaterials.Select(m=>m.name)),r.bounds.center,r.bounds.size,g?g.lodCount:-1,r.enabled));
+ if(g&&r.name.StartsWith("Distant ")){
+ var a=g.GetLODs();var near=a[0].renderers[0];var far=a[1].renderers[0];
+ if(near.bounds!=far.bounds||near.GetComponent<MeshFilter>().sharedMesh!=far.GetComponent<MeshFilter>().sharedMesh||near.sharedMaterials.Length!=far.sharedMaterials.Length||a[1].screenRelativeTransitionHeight!=0)throw new Exception("Bad match "+r.name);
+ }
+}
+System.IO.File.WriteAllLines(outdir+"WetCheck.tsv",sixRows);
+
+var modified=sixWet.Where(r=>r.sharedMaterials.Any(m=>m.name.EndsWith("(pool refraction)"))).ToDictionary(r=>r,r=>r.sharedMaterials);
+if(modified.Count!=7||modified.Keys.Count(r=>r.name.StartsWith("Distant "))!=4)
+ throw new Exception("Unexpected shared count "+modified.Count);
+Material originalMaterial(Material m){
+ const string suffix=" (pool refraction)";
+ if(!m.name.EndsWith(suffix))return m;
+ var title=m.name.Substring(0,m.name.Length-suffix.Length);
+ var path="Assets/Nightjar/Keelhouse/"+(title=="Harp returns"?"Flow":"Lace")+"/Water/"+title+".mat";
+ var asset=AssetDatabase.LoadAssetAtPath<Material>(path);
+ if(!asset||asset.shader.name!="Mochie/Water (Keelhouse runoff)")throw new Exception(path);
+ return asset;
+}
+var baseline=modified.ToDictionary(k=>k.Key,k=>k.Value.Select(originalMaterial).ToArray());
+try{
+var trials=new[]{"Harp","Pier","Right","ReverseCrest","ReverseHomes","Lark","WatchRoof","LineReturn","Intake"};
+foreach(var v in views.Where(x=>x[0].StartsWith("Water_")||trials.Contains(x[0]))){
+ var key=v[0];aim(v,shot);ready=false;set(host.transform.position,key);
+ sixSwap(baseline);var a=sixFrame();sixSwap(modified);sixDelta(key,"Shared",a,sixFrame());
+ System.IO.File.WriteAllBytes(outdir+key+"WetC.png",pic.EncodeToPNG());
+ sixSwap(baseline);sixDelta(key,"Repeat",a,sixFrame());
+}
+ System.IO.File.WriteAllLines(outdir+"WetCompare.tsv",sixPix);
+}finally{sixSwap(modified);}
+

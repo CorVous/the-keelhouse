@@ -154,6 +154,7 @@ Shader "Nightjar/Forewater" {
  }
  ENDCG
  }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

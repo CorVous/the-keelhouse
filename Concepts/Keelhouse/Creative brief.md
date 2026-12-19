@@ -18,6 +18,10 @@ Give the world a melody people can carry with them. Let local instruments, rhyth
 
 **Build the landing with the path.** Cut the boards to a shared edge and support it. Make the walking surface continuous across the whole width. Keep the detail in the visible planks and use smooth collision beneath them. Measure the center and both sides of each incline in both directions, including the approach and departure. Run a moving character controller over the same lines at two heights. Check for sudden changes in vertical motion even when every test walk reaches the end. Verify comfort in a headset.
 
+**Keep the camera fixed when comparing a design with its reference.** Pick a distant silhouette, a route through the space and something close enough to touch. Block each in three dimensions. Save the matching Unity views and compare them with the concepts before adding detail. When texturing a model, send matching clay views, a scale cue and one clearly named prompt per output. Check the result on the moving model, along the grain and across UV seams. Record the source, creator, license and use of each borrowed asset in the [asset ledger](Asset%20ledger.md).
+
+**Agree on what finished means.** Track the world build, client testing and optional additions separately. Count a fix once the saved scene passes the same check that caught it. When one line snags, test the whole width at several heights. Report which routes changed, which failed and which still need people in headsets.
+
 ## For the Keelhouse
 
 Keep Lockwater as a small, loved part of a much larger whole. Preserve normal gravity, jumping and diegetic navigation. Use full desktop Mochie water and RED_SIM light volumes. Reuse textures intelligently, credit catalog assets and verify the VRChat build against the 1 GB budget. Use the available space for richer textures and details people can inspect up close. Check texture memory and performance separately from the upload size. Keep design and modelling with the lead or another 6.3 Astra agent. Specify the model when delegating routine work.

@@ -21,7 +21,7 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 2000
   stringTagMap:
-    MochieWaterMap: 878a96d3a18330c0|b89810d709dd6aecb2b34791fb79438a
+    MochieWaterMap: be878daa6940e22b|3f48bf396cdfd41f1ceaad8ef034ba64
     RenderType: Opaque
   disabledShaderPasses:
   - GRABPASS
@@ -330,7 +330,7 @@ Material:
     - _VertexOffsetMaskStrength: 1
     - _VisualizeFlowmap: 0
     - _VolumetricLighting: 0
-    - _WaterMapHeight: -0.608
+    - _WaterMapHeight: -0.57799995
     - _WaterMapSize: 512
     - _WaterlineStencilComp: 3
     - _WaveDirection0: 0
@@ -400,7 +400,7 @@ Material:
     - _WaterArea: {r: -1000000, g: -1000000, b: 1000000, a: 1000000}
     - _WaterMapHeightsUV: {r: 0, g: 0, b: 0, a: 0}
     - _WaterMapMomentsInfo: {r: 1, g: 0, b: 0, a: 0}
-    - _WaterMapShoreFixUV: {r: 0.009984015, g: 0.016396, b: 0.31336567, a: -0.376298}
-    - _WaterMapUV: {r: 0.008073011, g: 0.0071092024, b: 0.36959645, a: 0.14836298}
+    - _WaterMapShoreFixUV: {r: 0.018059794, g: 0.23822778, b: -0.24050751, a: -5.450977}
+    - _WaterMapUV: {r: 0.010994643, g: 0.021846214, b: 0.15028442, a: 0.24030349}
     - _WaterSunMapDir: {r: 0.63022256, g: 0.52991927, b: -0.56745493, a: 1}
   m_BuildTextureStacks: []

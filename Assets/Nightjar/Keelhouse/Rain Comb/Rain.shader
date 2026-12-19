@@ -1,5 +1,6 @@
 Shader "Nightjar/Catchment" {
  Properties{
+ [HideInInspector] _KeelSolidCull ("Checked faces", Float) = 0
  _MainTex ("Material",2D)="white"{}
  _Feet ("House ambient",2D)="black"{}
  _Field ("Net shadow",2D)="black"{}
@@ -10,7 +11,7 @@ Shader "Nightjar/Catchment" {
  Tags{"RenderType"="Opaque" "Queue"="Geometry"}
  Pass{
  Tags{"LightMode"="ForwardBase"}
- Cull Off
+ Cull [_KeelSolidCull]
  CGPROGRAM
  #pragma vertex vert
  #pragma fragment frag
@@ -101,7 +102,7 @@ Shader "Nightjar/Catchment" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Solid Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

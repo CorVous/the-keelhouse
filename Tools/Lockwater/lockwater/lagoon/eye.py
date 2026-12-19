@@ -25,18 +25,31 @@ def batch(name,origin,test):
 def edge(a,b,w,h,c):
  along=(b-a).unit()
  box((a+b)*.5,Y.cross(along)*(.5*w),Y*(.5*h),(b-a)*.5,c)
-def compass(p,r):
- # Flush metal ring and eight independently cut spears, with a dominant tide direction.
- rod(p-Y*.009,p+Y*.003,r,brass,36)
- rod(p+Y*.002,p+Y*.005,r*.921,blue,36)
- for k in range(8):
-  u=Z*cos(k*pi/4)+X*sin(k*pi/4);v=Y.cross(u)
-  a=p+Y*.007;tip=a+u*r*(.866 if not k%2 else .58)
-  for s in sides:
-   m=a+u*.199*r+v*.113*r*s
-   if s==1:face(gold,a,m,tip)
-   else:face(copper,a,tip,m)
- rod(p+Y*.005,p+Y*.01,r*.11,brass,10)
+def compass(p,r,far=False):
+ # Every sector ends at the same spoke as the next one. The enamel, rays,
+ # rim and centre share their cut edges, including on the distant mesh.
+ center=p+Y*.009
+ steps=1 if far else 3
+ def point(i,radius):
+  a=(i%16)*pi/8
+  return center+(Z*cos(a)+X*sin(a))*(r*radius)
+ for i in range(16):
+  j=(i+1)%16
+  tip=lambda k:point(k,.236 if k%2 else .58 if k%4 else .866)
+  a,b=point(i,.11),point(j,.11)
+  m,n=tip(i),tip(j)
+  face(brass,center,b,a)
+  face(gold if i%2==0 else copper,a,b,n,m)
+  face(blue,m,n,point(j,.921))
+  for k in range(steps):
+   u=i+k/steps;v=i+(k+1)/steps
+   m0,m1=point(u,.921),point(v,.921)
+   b0,b1=point(u,1),point(v,1)
+   face(blue,m,m1,m0)
+   face(brass,m0,m1,b1,b0)
+   if not far:
+    face(brass,b0,b1,b1-Y*.023,b0-Y*.023)
+    face(brass,p-Y*.014,b0-Y*.023,b1-Y*.023)
 def station():
  begin()
  # Join around the exterior walls and align along the watch room threshold.
@@ -46,7 +59,7 @@ def station():
  for z in (-12.82,-3.79,3.75):
   cube(V(0,.004,z),11.39,.01,.049,brass)
  for s in sides:
-  cube(V(s*1.68,.002,1.19),.112,.014,5.59,copper)
+  cube(V(s*1.68,.001,1.19),.112,.012,5.59,copper)
   cube(V(s*1.643,.009,1.19),.019,.003,5.585,gold)
  compass(V(0,0,.6),.94)
  for k in [0,1,2]:

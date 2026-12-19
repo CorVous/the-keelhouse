@@ -8,14 +8,8 @@ Properties {
 }
 SubShader {
     Tags { "Queue"="Geometry" "RenderType"="Opaque" "DisableBatching"="True" }
-    Pass {
-        Cull Off
-        CGPROGRAM
-        #pragma vertex vert
-        #pragma fragment frag
-        #pragma target 3.5
-        #pragma multi_compile_instancing
-        #include "UnityCG.cginc"
+    CGINCLUDE
+ #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
         float4 _StationsA, _StationsB;
         float _End, _Half, _Count;
@@ -57,6 +51,14 @@ SubShader {
             o.n=UnityObjectToWorldNormal(n);o.rgb=rgb;
             return o;
         }
+ ENDCG
+ Pass {
+        Cull Off
+        CGPROGRAM
+        #pragma vertex vert
+        #pragma fragment frag
+        #pragma target 3.5
+        #pragma multi_compile_instancing
         half4 frag(Varying i):SV_Target {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
             float3 V=_WorldSpaceCameraPos-i.world;
@@ -74,5 +76,20 @@ SubShader {
         }
         ENDCG
     }
+ Pass {
+  Name "ShadowCaster"
+  Tags { "LightMode"="ShadowCaster" }
+  Cull Off ZWrite On ZTest LEqual
+  CGPROGRAM
+  #pragma target 4.5
+  #pragma vertex vert
+  #pragma fragment depthFrag
+  #pragma multi_compile_instancing
+  float4 depthFrag(Varying i):SV_Target {
+   UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+   return 0;
+  }
+  ENDCG
+ }
 }
 }

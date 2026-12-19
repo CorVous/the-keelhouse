@@ -109,6 +109,7 @@ Shader "Nightjar/Ropewalk" {
  }
  ENDCG
  }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

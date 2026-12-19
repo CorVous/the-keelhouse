@@ -100,6 +100,7 @@ Shader "Nightjar/Swifts" {
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

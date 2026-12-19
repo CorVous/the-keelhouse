@@ -4,7 +4,7 @@ Nightjar’s contributors built the Keelhouse and Lockwater in Unity and Blender
 
 ## Music and sound
 
-The theatre’s *Tow Song* supplies the melody for six Refrain arrangements. The team synthesized the arrangements without external samples. The Cantor instruments use timing data derived from the same scores. The project also generated the bell notes, wind harp, hearth sounds and immersion effect locally.
+The theatre’s *Tow Song* supplies the melody for six Refrain arrangements. The new performances were made in Image-Line FL Studio 2026 using Sytrus and FL Studio effects, with project files in `Music/Lockwater/Second take` and `Music/Across the Keel`. The Cantor instruments use timing data derived from the same scores. The project also generated the bell notes, wind harp, hearth sounds and immersion effect locally.
 
 ## Artwork and references
 

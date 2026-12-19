@@ -1,0 +1,34 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||EditorApplication.isUpdating||BuildPipeline.isBuildingPlayer)return "Busy";
+var src=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>()).Single();
+var world=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>()).Single();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Check arrival serialization",HideFlags.HideAndDontSave);
+var liveNear=src.enterSquared.ToArray();var liveFar=src.leaveSquared.ToArray();
+var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+try{
+ var c=UnityEngine.Object.Instantiate(src,host.transform);
+ var backing=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(c);
+ if(!backing||backing==UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(src))return "Invalid clone";
+ var ranges=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",flags).Invoke(null,new object[]{c});
+ c.enterSquared=ranges[0];c.leaveSquared=ranges[1];
+ UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(c);
+ if(!backing.publicVariables.TryGetVariableValue(nameof(c.enterSquared),out float[] near)||
+ !backing.publicVariables.TryGetVariableValue(nameof(c.leaveSquared),out float[] far)||
+ !near.SequenceEqual(c.enterSquared)||!far.SequenceEqual(c.leaveSquared)||
+ !backing.publicVariables.TryGetVariableValue("details",out Renderer[] parts)|| !parts.SequenceEqual(c.details))
+  return "Wrong serialization";
+ // The clone validates Udon serialization. Check spawn membership with
+ // the real same-scene renderer references. Swap only the managed arrays
+ // for this pure function, without copying anything to the scene backing.
+ var priorEnter=src.enterSquared;var priorLeave=src.leaveSquared;
+ bool[] initial;
+ try{
+  src.enterSquared=near;src.leaveSquared=far;
+  initial=(bool[])typeof(Nightjar.KeelArrival).GetMethod("Select",flags).Invoke(null,new object[]{src,world.spawns,world.spawnRadius});
+ }finally{src.enterSquared=priorEnter;src.leaveSquared=priorLeave;}
+ if(initial==null)return "Invalid spawns";
+ return new{scene.isDirty,spawns=world.spawns.Length,groups=near.Length,changed=near.Where((v,i)=>v<liveNear[i]).Count(),atSpawn=initial.Count(x=>x),details=parts.Length};
+}finally{
+ UnityEngine.Object.DestroyImmediate(host);
+ if(!src.enterSquared.SequenceEqual(liveNear)||!src.leaveSquared.SequenceEqual(liveFar)||scene.isDirty)throw new Exception("Source changed");
+}

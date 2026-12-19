@@ -142,7 +142,7 @@ Shader "Nightjar/Last Fire" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

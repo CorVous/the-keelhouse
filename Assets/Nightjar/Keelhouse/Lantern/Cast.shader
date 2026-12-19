@@ -2,14 +2,7 @@ Shader "Nightjar/Cast silk" {
  Properties {_MainTex("Grain",2D)="white"{}}
  SubShader {
  Tags{"RenderType"="Opaque" "Queue"="Geometry+2"}
- Pass{
- Cull Off
- Offset -1,-1
- CGPROGRAM
- #pragma vertex vert
- #pragma fragment frag
- #pragma multi_compile_instancing
- #pragma target 4.5
+ CGINCLUDE
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
  sampler2D _MainTex;
@@ -30,6 +23,15 @@ Shader "Nightjar/Cast silk" {
     p.z=base.z+(_WorldSpaceCameraPos.z>base.z?.004:-.004);
     f.clip=mul(UNITY_MATRIX_VP,float4(p,1));return f;
  }
+ ENDCG
+ Pass{
+ Cull Off
+ Offset -1,-1
+ CGPROGRAM
+ #pragma vertex vert
+ #pragma fragment frag
+ #pragma multi_compile_instancing
+ #pragma target 4.5
  half4 frag(vf f):SV_Target{
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(f);
     clip(min(3.595-abs(f.at.x),min(f.at.y-.143,3.555-f.at.y)));
@@ -43,6 +45,22 @@ Shader "Nightjar/Cast silk" {
     return half4(c,1);
  }
  ENDCG
+ }
+ Pass {
+  Name "ShadowCaster"
+  Tags { "LightMode"="ShadowCaster" }
+  Cull Off ZWrite On ZTest LEqual
+  CGPROGRAM
+  #pragma target 4.5
+  #pragma vertex vert
+  #pragma fragment depthFrag
+  #pragma multi_compile_instancing
+  float4 depthFrag(vf i):SV_Target {
+   UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+   clip(min(3.595-abs(i.at.x),min(i.at.y-.143,3.555-i.at.y)));
+   return 0;
+  }
+  ENDCG
  }
  }
 }
