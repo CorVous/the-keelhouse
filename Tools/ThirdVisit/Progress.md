@@ -31,8 +31,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
-| [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Fixed six two-sided standards through all three profiles. Day and midnight captured. Check the exit and landing separately. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Cordage 4.222 ms vs 4.178 ms. 119/124 sites below 5 ms, worst site 5.290 ms, largest interval 28.517 ms. Investigate misses and repeat. |
+| [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. 36 face checks, 15 sill combinations and ten crossings passed. The loft exit needs an earlier lookout cue and a fresh visitor. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Shelter 4.189 ms vs 4.178 ms. 122/124 sites under 5 ms. Investigate Water_Backwash, ReverseCrest, pier and harp stress turns, and one 72.8 ms hitch. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |

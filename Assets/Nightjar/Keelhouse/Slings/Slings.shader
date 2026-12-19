@@ -3,6 +3,7 @@ Shader "Nightjar/Shellworks" {
  _Growth ("Nacre relief",2D)="gray"{}
  _Pearl ("Lustre",Float)=0
  _MainTex ("Grain",2D)="white"{}
+ _StageOak ("Timber under canvas",2D)="white"{}
  _Bench ("Rafters",2D)="black"{}
  _Leaf ("Canopy",2D)="black"{}
  _Roots ("Root feet",2D)="black"{}
@@ -27,6 +28,7 @@ Shader "Nightjar/Shellworks" {
  sampler2D _Growth;
  float _Pearl;
  sampler2D _MainTex,_Bench,_Feet,_Leaf,_Roots;
+ sampler2D _StageOak;
  float4 _Map;
  float _Finish;
  struct vi{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -52,8 +54,12 @@ Shader "Nightjar/Shellworks" {
     float3 a=f.u;if(_Finish==0)a.x*=.47;
     float3 g=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
     bool fitted=f.deck.w>40;
-    if(fitted)g=DeckGrain(_MainTex,f.deck);
-    float grain=dot(g,float3(.299,.587,.114))*_Map.y;
+    // Platforms and their canopies share the Flax material. Only the
+    // surveyed boards carry deck coordinates. Keep the fabric on the rest.
+    bool stage=fitted&&_Finish==2;
+    if(stage)g=DeckGrain(_StageOak,f.deck);
+    else if(fitted)g=DeckGrain(_MainTex,f.deck);
+    float grain=dot(g,float3(.299,.587,.114))*(stage?2.72:_Map.y);
     float3 base=f.c.rgb*lerp(1,clamp(grain,.22,2.1),_Map.z);
     // The surveyed deck already supplies grain, cross joints and fasteners.
     // Reserve the original world-aligned seams for unmarked timber.
@@ -61,7 +67,7 @@ Shader "Nightjar/Shellworks" {
         float fiber=tex2D(_MainTex,(a.xz+float2(.41,.89)*a.y)*float2(2.2,5)).r;
         base*=clamp(.39+2.78*fiber,.43,1.91)*float3(1,1.025,1.11);
     }
-    if(_Finish==0&&fitted)base*=float3(.73,.72,.71);
+    if((_Finish==0&&fitted)||stage)base*=float3(.73,.72,.71);
     if(_Finish==0&&!fitted&&abs(n.y)>.82){
         float2 board=float2((p.x+.001)*2.8,(p.z+.017)*.238);
         board.y+=.37*floor(board.x);
