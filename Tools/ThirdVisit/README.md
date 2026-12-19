@@ -167,3 +167,11 @@ Eight intermediate meshes keep their fittings with exact deck faces. Five far gr
 [Side before](Evidence/ProfileBefore/Side4.jpg) · [side after](Evidence/ProfileLive/Side4.jpg) · [road before](Evidence/ProfileBefore/Sight4.jpg) · [road after](Evidence/ProfileLive/Sight4.jpg) · [upper landing](Evidence/ProfileLive/Finish4.jpg)
 
 Run python -B Tools/ThirdVisit/profiles.py to prepare the scratch scripts. ElmInstall requires the previous assets. Run ViewsLive on the current assets.
+
+## B14 · After Slings, eb1d11ab
+
+[Timing](Evidence/Spar/SparTiming.txt) · [changes from v6](Evidence/Spar/Change.tsv) · [first waits](Evidence/Spar/FirstWaits.tsv) · [42 large surfaces](Evidence/Spar/Bays.tsv)
+
+Three editor passes at 1920 × 1080 with 4× MSAA. The original 41/199 precondition correctly stopped the first attempts before measurement. The four trusses increased the Chalk source from 576 to 18,640 triangles, crossing the 6,500 threshold. KeelBays now sections 42 sources into 203 parts. The updated guard verifies 983,588 triangles both before and after sectioning. Run timing.py prepare Spar then the three generated Spar scripts in order and timing.py audit Spar from the project root. All three restored bindings and visibility. The scene stayed clean.
+
+Weighted mean 4.21265 ms over 62,388 timed renders including waits. Changes of +0.03498 ms from the 4.17767 baseline and +0.01094 from the previous Gust runs combine edits and system variability. Of 124 locations 121 averaged under 5 ms. ReverseCrest measured 5.106 ms, Water_Backwash 5.087 and Backwash 5.082. Backwash crossed back over since Gust, though improved from 5.544 in v6. The worst individual turn mean was 5.376 ms at ReverseCrest in reverse. 1,018 of 1,086 turns passed. Of 59,130 steady intervals 6,571 took at least 5 ms. The 95th percentile was 5.123 and the longest was 32.272. Worst first wait separately was 27.212 at Sound. Last known Windows bundle was 599,956,850 bytes. No fresh build, upload, headset or group result.

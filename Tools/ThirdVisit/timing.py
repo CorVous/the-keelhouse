@@ -6,19 +6,28 @@ here=Path(__file__).resolve().parent
 visit=here.parent/'Visit'
 out=here/'Output'
 evidence=here/'Evidence'
-tags=['GustA','GustB','GustC']
+prefix=sys.argv[2] if len(sys.argv)==3 else 'Gust'
+assert prefix.isalpha() and prefix.isascii()
+if prefix!='Gust':
+    evidence=evidence/prefix
+    evidence.mkdir(exist_ok=True)
+tags=[prefix+t for t in 'ABC']
 base=visit/'Output/bench'
-if sys.argv[1:]==['prepare']:
+if sys.argv[1:2]==['prepare']:
     test=(visit/'Course/East.cs.txt').read_text(encoding='utf-8-sig')
+    if prefix=='Spar':
+        assert test.count('sources.Count!=41||splits.Count!=199')==1
+        test=test.replace('sources.Count!=41||splits.Count!=199',
+            'sources.Count!=42||splits.Count!=203||sources.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588||splits.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588')
     for t in tags:
         (out/(t+'.cs.txt')).write_text(test.replace('East',t),encoding='utf8')
     sys.exit(0)
 audit=(visit/'Course/audit.py').read_text(encoding='utf-8-sig')
 # Only redirect the report destinations. Keep the timing calculations intact.
 assert audit.count('save(base/')==2
-(out/'audit.py').write_text(audit.replace('save(base/', 'save(Path("Tools/ThirdVisit/Evidence")/'),encoding='utf8')
+(out/'audit.py').write_text(audit.replace('save(base/', f'save(Path("{evidence.as_posix()}")/'),encoding='utf8')
 report=subprocess.check_output([sys.executable,'-B',str(out/'audit.py'),*tags],text=True)
-(evidence/'GustTiming.txt').write_text(report,encoding='utf8')
+(evidence/(prefix+'Timing.txt')).write_text(report,encoding='utf8')
 for tag in tags:copyfile(base/'Output'/(tag+'.txt'),evidence/(tag+'.txt'))
 def read(f):
     with f.open(encoding='utf-8-sig') as s:return {r['View']:float(r['MeanMs']) for r in csv.DictReader(s,delimiter='\t')}
