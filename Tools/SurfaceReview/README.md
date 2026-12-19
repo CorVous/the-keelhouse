@@ -60,3 +60,13 @@ The packer validates every restored triangle against source positions and indice
 - The Undermarket, Along the open palms deck and Port Dry 234 deck. Renderer IDs 471770451 and 1671877454 have four pairs of same-facing faces at an identical elevation of 68.588 m. The largest intersection is 6.29 m². These are in separate distance slots 50 and 24. Keep one continuous landing when either or both switch.
 - First Soil, Pontoons and Work tables. IDs 1209288205 and 1815824930 share slot 295 and a common LOD. Their long vertical faces coincide at x = 647. Check water occlusion before prioritizing.
 - Lockwater, Yera. Renderer 1327129253 has intersecting diagonal members with flush faces. The same pattern is present in the authored secondary renderer 970397494. The two levels were tested separately.
+
+## First floor repair
+
+The offline scene scan evaluated 540,573 candidate combinations, excluding 41,686 mutually exclusive pairs. It covered 19,090 renderers with 53,643,844 triangle instances, including distance alternatives. It found 17,060 renderer combinations with at least one candidate (including opposing faces). Of those, 1,283 had a same-facing result between different primary renderers. Run `python Tools/SurfaceReview/joints.py` for a conservative horizontal shortlist. Its initial 364 entries require inspection. The report includes only peak intersections and does not prove visibility.
+
+Five Windward feeds into the REEF, DRAFT, POOLS, CLAY and BELL passages used a 1.1 m overlap across their full 6.1 m width. Their top edges now meet exactly. The underside continues 25 mm into the receiving sill to keep the hidden caps off the same plane. This is reflected in both the serialized geometry and the Span generator. The deck assets remain shared with their original MeshColliders.
+
+The before/after test reads the source vertices of each feed paired with its passage. There were ten same-facing intersections. Ending the whole profile flat would introduce 55 opposite-facing contact pairs. With the bearing, all 600 triangles across the five pairs retest with zero intersections in either direction. This test is confined to the passage ends. The opposite entrance at POOLS joins an oblique arterial and remains open for review. Walk these joins in Unity, check the trim and inspect each transition to the quarter meshes. The baseline in Output still reflects the original scene until the next extraction.
+
+Remaining limitations include 51 explicit renderers with incomplete offline parent chains, asset replacements performed by the build, and the difference between a topology comparison and a VRChat frame. No claims about current build speed or in-headset comfort follow from this survey.
