@@ -1,0 +1,28 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var names=new[]{"REEF","DRAFT","POOLS","CLAY","BELL","NORTH","COMB","LOOM"};
+Vector3 At(string name){
+ var f=filters.Single(r=>r.name==name+" passage deck");var b=f.GetComponent<Renderer>().bounds;
+ return new Vector3(b.min.x,b.max.y,b.center.z);
+}
+var rows=new List<string>();var pts=new List<string>();var nodes=new List<string>();
+foreach(var name in names){
+ var p=At(name);var zone=new Bounds(p,new Vector3(1.5f,3,16));
+ nodes.Add(name+" "+p.ToString("F5"));
+ foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(zone))){
+    var m=f.sharedMesh;if(!m.isReadable)continue;var v=m.vertices;var box=f.GetComponent<Renderer>().bounds;
+    int n=0;
+    for(int i=0;i<v.Length;i++){
+      var d=f.transform.TransformPoint(v[i])-p;if(!zone.Contains(d+p))continue;n++;
+      if(name=="REEF"&&d.z>1)pts.Add(string.Join("\t",m.name,d.x.ToString("F4"),d.y.ToString("F4"),d.z.ToString("F4")));
+    }
+    if(n>0)rows.Add(string.Join("\t",name,f.name,m.name,n,m.vertexCount,m.GetVertexBufferStride(0),cols[m].Count(),filters.Count(x=>x.sharedMesh==m),f.GetComponent<Renderer>().enabled,box.min.x,box.max.x,AssetDatabase.GetAssetPath(m)));
+ }
+}
+System.IO.File.WriteAllLines(directory+"SillSurvey.tsv",rows);
+System.IO.File.WriteAllLines(directory+"SillEnds.tsv",pts.Distinct());
+System.IO.File.WriteAllLines(directory+"SillNodes.tsv",nodes);
+return new{sc.isDirty,nodes,count=rows.Count};
