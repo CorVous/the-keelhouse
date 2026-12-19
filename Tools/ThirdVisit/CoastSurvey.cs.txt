@@ -1,0 +1,45 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var types=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=types.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var road=types.GetMethod("ByRoad",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float x=0,float y=0)=>(Vector3)walk.Invoke(null,new object[]{z,x,y});
+Vector3 Road(float z,float x=0,float y=0)=>(Vector3)road.Invoke(null,new object[]{z,x,y});
+var castNames=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv").Skip(1).Select(s=>s.Split('\t')[0]).ToArray();
+var shortNames=new[]{"Chartmakers","Long gauge","Tea in the lee","The retired casts"};
+var rooms=new[]{-1497f,-1142f,-801f,-450f};
+var bays=new[]{-1552,-1416,-1274,-1174,-1054,-924,-836,-714,-606,-504,-410};
+
+var info=new List<string>();var cam=new List<string>();var geo=new List<string>();
+void CameraRow(string name,Vector3 a, Vector3 b,float fov)=>cam.Add(string.Join("\t",name,a.x,a.y,a.z,b.x,b.y,b.z,fov));
+var s=filters.Where(f=>f.GetComponent<Renderer>().sharedMaterial&&f.GetComponent<Renderer>().sharedMaterial.name=="Chart brass").ToArray();
+foreach(var f in s){
+ var m=f.sharedMesh;var b=f.GetComponent<Renderer>().bounds;var cl=f.GetComponent<MeshCollider>();var tx=f.transform;
+ info.Add(string.Join("\t",f.name,m.name,tx.parent?tx.parent.name:"-",m.vertexCount,m.triangles.Length/3,m.GetVertexBufferStride(0),b.center.ToString("F2"),b.size.ToString("F2"),cl&&cl.sharedMesh?cl.sharedMesh.name:"-",tx.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(m)));
+}
+for(int k=0;k<4;k++){
+ var q=Walk(rooms[k],-8.90f,1.081f)+(k==2?Vector3.forward*2.93f:Vector3.zero);
+ CameraRow("Study"+k,q+new Vector3(1.09f,.746f,-.28f),q,73);
+ CameraRow("StudyOther"+k,q+new Vector3(-1.18f,.783f,.04f),q,73);
+}
+for(int k=0;k<castNames.Length;k++){
+ var row=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv")[k+1].Split('\t');
+ var q=row[1].Trim('(',')').Split(',').Select(float.Parse).ToArray();var origin=new Vector3(q[0],q[1],q[2]);
+ CameraRow("Coast"+k,Walk(q[2]-5,-1.5f,1.67f),origin,83);
+ CameraRow("Return"+k,Walk(q[2]+10,-1.2f,1.58f),origin,84);
+}
+for(int i=1;i<bays.Length;i++){
+ float start=bays[i-1],end=bays[i];
+ int n=Mathf.Max(1,Mathf.RoundToInt(Vector3.Distance(Walk(start),Walk(end))/23));
+ for(int j=0;j<n;j++){
+    var z=Mathf.Lerp(start,end,(j+.5f)/n);var p=Walk(z);var r=Road(z,-8.45f,-.86f);
+    geo.Add(string.Join("\t",i,j,p.x,p.y,p.z,r.x,r.y));
+ }
+ CameraRow("Bay"+i,Walk(start+4,-.6f,1.58f),Walk(start+24,0,.3f),76);
+ CameraRow("BayBack"+i,Walk(end-4,.77f,1.66f),Walk(end-22,0,.35f),71);
+}
+System.IO.File.WriteAllLines(directory+"CoastMeshes.tsv",info);System.IO.File.WriteAllLines(directory+"CoastViews.tsv",cam);System.IO.File.WriteAllLines(directory+"CoastStations.tsv",geo);return new{sc.isDirty,n=s.Length,geo=geo.Count};
