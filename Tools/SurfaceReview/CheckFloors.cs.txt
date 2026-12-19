@@ -1,0 +1,29 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var results=new List<string>();
+Action<string,Vector3,Vector3,Vector3> check=(name,a,b,along)=>{
+ int tested=0,holes=0,snags=0;
+ float maxError=0f;
+ for(int j=1;j<20;j++){
+  Vector3 p=Vector3.Lerp(a,b,j/20f);
+  for(int k=-10;k<=10;k++){
+   Vector3 q=p+along*(k*.025f);
+   float expected=q.y;
+   if(name=="loft"&&k>0)expected+=.025f*k*5.7f/18f;
+   var hits=Physics.RaycastAll(q+Vector3.up*.6f,Vector3.down,1.1f,~0,QueryTriggerInteraction.Ignore);
+   tested++;
+   if(hits.Length==0){holes++;continue;}
+   float error=Mathf.Abs(hits.Max(h=>h.point.y)-expected);
+   if(error>.005f)snags++;
+   maxError=Mathf.Max(maxError,error);
+  }
+ }
+ results.Add(name+" samples "+tested+" missing "+holes+" >5mm "+snags+" peak "+maxError.ToString("F5"));
+};
+check("palms",new Vector3(-352.75085f,68.588f,-559.8884f),new Vector3(-346.41052f,68.588f,-554.9875f),Vector3.right);
+check("kite",new Vector3(1515,146.62f,904.8f),new Vector3(1515,146.62f,911.2f),Vector3.right);
+check("paper",new Vector3(1515,146.62f,828.5f),new Vector3(1515,146.62f,833.5f),Vector3.right);
+check("loft",new Vector3(1564.585f,146.62f,846),new Vector3(1567.415f,146.62f,846),Vector3.forward);
+Func<float,Vector3> arterial=z=>new Vector3(885.989f+(846.98047f-885.989f)*(z+959.60315f)/(959.60315f-369.47345f),20,z);
+check("pools",arterial(-835.05f),arterial(-828.95f),Vector3.right);
+return results.ToArray();
