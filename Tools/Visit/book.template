@@ -14,16 +14,21 @@ input{flex:1;min-width:150px}#item{margin-top:10px;width:100%}section{margin:16p
 <input type="search" id="query" placeholder="Search places, materials, crafts…" aria-label="Search">
 <button id="back" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button></nav>
 <select id="item" aria-label="View"></select>
-<article><h2 id="name"></h2><p id="note"></p>
+<nav id="stories" style="margin-top:12px" aria-label="Follow a trade"></nav><article><h2 id="name"></h2><p id="note"></p>
 <nav id="mode"></nav><section id="views"></section>
 <footer><output id="pos"></output><output id="key"></output></footer></article>
-<p id="tip">Use the arrow keys to browse. Open an image for its full resolution. Day and night pairs are available at 50 views. Coordinates mark the camera in Unity.</p>
+<p id="tip">Use the arrow keys to browse. Open an image for its full resolution. Each trade has seven stages. Day and night pairs are available at 50 views. Coordinates mark the camera in Unity.</p>
 </main>
 <script>
 const data=/*DATA*/;
 const el=s=>document.getElementById(s),group=el('group'),item=el('item'),query=el('query');
 let rows=[],idx=0,mode='Compare';
 for(const g of new Set(data.map(d=>d[1])))group.add(new Option(g,g));
+for(const name of ['Red sail','Choir fish','Spat basket']){
+ const b=document.createElement('button');b.textContent='Follow · '+name;
+ b.onclick=()=>{group.value=name;query.value='';mode='Closer look';filter()};
+ el('stories').append(b);
+}
 function filter(key){
  const words=query.value.trim().toLowerCase().split(/\s+/);
  rows=data.filter(d=>(!group.value||group.value===d[1])&&words.every(w=>d.slice(0,5).join(' ').toLowerCase().includes(w)));
@@ -38,7 +43,8 @@ function render(){
  location.hash=id;
  el('name').textContent=title;el('note').textContent=note;el('key').textContent=g+' · '+id;el('pos').textContent=xyz;
  const opts={'Compare':['Before','After'],'After':['After']};
- if(paths.Detail)opts.Detail=['Detail'];
+ if(paths.Detail){opts.Detail=['Detail'];opts['Closer look']=['After','Detail']}
+ if(paths.Side)opts['Second angle']=['After','Side'];
  if(paths.Night)opts['Day and night']=['Day','Night'];
  if(paths['Earlier night'])opts['Lamp spill']=['Earlier night','Night'];
  const active=Object.hasOwn(opts,mode)?mode:'Compare';
@@ -61,3 +67,4 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))retu
 window.addEventListener('hashchange',()=>{const key=location.hash.slice(1);if(data.some(d=>d[0]===key)&&rows[idx]?.[0]!==key){query.value=group.value='';filter(key)}});
 filter(location.hash.slice(1));
 </script></html>
+

@@ -5,7 +5,7 @@ base=Path('Tools/Visit')
 def lines(path):
  return list(csv.reader(open(path,encoding='utf-8-sig'),delimiter='\t'))
 rows=[]
-for sub in ['Visit','HarbourVisit','InlayVisit','BelowWorks','PierVisit','UpperVisit','FleeceVisit','SiltReturn','KeeperVisit','FoundVisit','Mending']:
+for sub in ['Visit','HarbourVisit','InlayVisit','BelowWorks','PierVisit','UpperVisit','FleeceVisit','SiltReturn','KeeperVisit','FoundVisit','Mending','EndsLife','HeightLife','ShoreLife','LinesLife']:
  for name in ['Views.tsv','Sites.tsv']:
   src=Path('Tools')/sub/name
   if sub=='Mending' and name=='Views.tsv':src=base/'Mending.tsv'
@@ -17,6 +17,7 @@ for sub in ['Visit','HarbourVisit','InlayVisit','BelowWorks','PierVisit','UpperV
    site=r[0] if name=='Views.tsv' else r[0]+' - '+r[1]
    v=r[1:7] if name=='Views.tsv' else r[2:8]
    angle=r[7] if name=='Views.tsv' and len(r)>7 else '51'
+   if sub=='HeightLife' and i==100:v=['244.1218','535.300','-198.4968',*v[3:]];angle='54'
    note=r[-1] if len(r)>8 else ''
    rows.append([sub+str(i).zfill(3),sub,site,*v,angle,note])
 with open(base/'Sites.tsv','w',encoding='utf8',newline='') as f:
@@ -26,4 +27,6 @@ with open(base/'Sites.tsv','w',encoding='utf8',newline='') as f:
 with open(base/'Output/camera.tsv','w',encoding='utf8',newline='') as f:
  for r in rows:print(r[0],*r[3:10],sep='\t',file=f)
 print(len(rows))
+
+
 

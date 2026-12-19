@@ -8,7 +8,7 @@ out=here/'Output'
 v=list(csv.DictReader(open(here/'Sites.tsv',encoding='utf8'),delimiter='\t'))
 def img(s,phase):
  with Image.open(out/phase/(s+'.jpg')) as im:return im.convert('RGB')
-def sheets(keys,cols,w,count,name,both=False):
+def sheets(keys,cols,w,count,name,both=False,previous=None):
  h=w*9//16
  for start in range(0,len(keys),count):
   sub=keys[start:start+count]
@@ -16,7 +16,8 @@ def sheets(keys,cols,w,count,name,both=False):
   for i,label in enumerate(sub):
    x=(i%cols)*w*(1+both);y=(i//cols)*(h+18)
    for phase in (['PRE','POST'] if both else ['POST']):
-    canvas.paste(img(label,phase).resize((w,h)),(x,y))
+    source=img(previous[label],'POST') if phase=='PRE' and previous and label in previous else img(label,phase)
+    canvas.paste(source.resize((w,h)),(x,y))
     draw.text((x+4,y+h+1),label+'  '+phase,fill='white')
     x+=w
   canvas.save(out/(name+str(start//count)+'.jpg'),quality=93)

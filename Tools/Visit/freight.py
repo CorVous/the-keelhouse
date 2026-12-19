@@ -78,6 +78,9 @@ def notebook(x,z,a,c):
  box(x-.021*cos(a),.035,z-.021*sin(a),.008,.005,.194,brass,a)
 ochre='DF9B3D'
 def bundle(kind,serial):
+ if __name__=='__main__' and len(notes)+1 in stages:
+  make(sys.modules[__name__],len(notes)+1)
+  return
  c=pal[serial%len(pal)];u=pal[(serial+3)%len(pal)]
  flip=1 if serial%2 else -1
  if kind=='pair':
@@ -308,15 +311,24 @@ def finish():
   outw=csv.writer(w,delimiter='\t',lineterminator='\n');outw.writerow('site eyeX eyeY eyeZ aimX aimY aimZ fov what'.split());outw.writerows(notes)
  print(len(groups),'groups',len(notes),'settings',sum(len(g[-1])//3 for g in groups),'triangles')
 if __name__=='__main__':
+ import sys
+ from trades import stages,make
  transfers();hearths()
  by=collections.defaultdict(list)
  for d,*item in fixtures():by[d].append(item)
  for k,items in by.items():
   begin('On duty '+str(k),items[0][0])
   for pos,front,kind,i,name,eye in items:
+   if i in (30955,30449,58761,657):pos=pos+A([0,0,.174])
    coord(pos,front);bundle(kind,i)
    mark(str(i)+' '+name,eye,pos+Y*.058,kind)
+ assert len(notes)==253
+ for index,(route,step,desc) in stages.items():
+  notes[index-1][-1]=f'{route} {step} · {desc}'
  finish()
+
+
+
 
 
 

@@ -1,5 +1,7 @@
 # The Keelhouse, individual places
 
+[Continue to the 19 December 2026 pass on trades and equipment](Walks.md). The counts and timings below refer to the earlier revision 75a71838.
+
 Local continuation from private Windows version 5. The working scene is [Keelhouse.unity](../../Assets/Scenes/Keelhouse.unity). See [Cor's direction](../SurfaceReview/Direction.md) and the [second visit report](../SurfaceReview/README.md) for the earlier construction, traversal, LOD and surface work.
 
 [Open the searchable fieldbook](Fieldbook.html)

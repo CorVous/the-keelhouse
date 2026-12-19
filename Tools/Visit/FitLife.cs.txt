@@ -1,0 +1,51 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer||EditorApplication.isUpdating||EditorApplication.isCompiling||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1)return "Check editor";
+var mat=GameObject.Find("The Menders Loft").transform.Find("Slings Facing ends").GetComponent<MeshRenderer>().sharedMaterial;
+if(!mat||mat.name!="Hardware"||ShaderUtil.ShaderHasError(mat.shader))return "Check Hardware";
+var folder="Assets/Nightjar/Keelhouse/Spool/";var jobs=new List<Action>();
+var tags=new[]{"EndsLife","HeightLife","ShoreLife","LinesLife"};
+int count=0,triangles=0;
+foreach(var tag in tags){
+ var title="Overlook "+tag;
+ if(GameObject.Find("/"+title))return "Already installed "+title;
+ var project="Tools/"+tag+"/Life.bin";
+ var labels=new HashSet<string>();
+ Transform root=null;
+ jobs.Add(()=>{root=new GameObject(title).transform;});
+ using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead(project))){
+  Vector3 Point()=>new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+  int n=reader.ReadInt32();
+  for(int i=0;i<n;i++){
+   string name=reader.ReadString();
+   var label=tag+" "+name;
+   var path=folder+label+".asset";
+   if(label.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0||!labels.Add(name)||System.IO.File.Exists(path)||AssetDatabase.LoadMainAssetAtPath(path))return path+" invalid";
+   var origin=Point();int l=reader.ReadInt32(),k=reader.ReadInt32();
+   var v=new Vector3[l];var t=new int[k];var c=new Color32[l];
+   for(int j=0;j<l;j++)v[j]=Point();
+   for(int j=0;j<l;j++)c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),255);
+   for(int j=0;j<k;j++)t[j]=reader.ReadUInt16();
+   if(v.Any(a=>float.IsNaN(a.sqrMagnitude)||a.sqrMagnitude>900)||t.Any(j=>j>=l)||k%3!=0)return label+" invalid data";
+   triangles+=k/3;count++;
+   jobs.Add(()=>{
+    var m=new Mesh{name=label,vertices=v,triangles=t,colors32=c};m.RecalculateNormals();m.RecalculateBounds();
+    AssetDatabase.CreateAsset(m,path);
+    var go=new GameObject(label);go.transform.SetParent(root,false);go.transform.position=origin;
+    go.AddComponent<MeshFilter>().sharedMesh=m;
+    var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
+    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    var g=go.AddComponent<LODGroup>();g.SetLODs(new[]{new LOD(.021f,new Renderer[]{r})});
+    g.localReferencePoint=m.bounds.center;g.size=Mathf.Clamp(m.bounds.size.magnitude*.28f,1.58f,6.8f);
+   });
+  }
+  if(reader.BaseStream.Position!=reader.BaseStream.Length)return "Invalid stream";
+ }
+}
+if(count!=313)return new{count,triangles};
+foreach(var work in jobs)work();
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sc);
+AssetDatabase.SaveAssets();
+var fs=tags.SelectMany(tag=>GameObject.Find("/Overlook "+tag).GetComponentsInChildren<MeshFilter>()).ToArray();
+if(fs.Length!=count||fs.Any(f=>!f.sharedMesh||!AssetDatabase.Contains(f.sharedMesh)||f.GetComponent<MeshRenderer>().sharedMaterial!=mat))return "Check installed meshes";
+var saved=UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sc);
+return new{saved,sc.isDirty,count,triangles};

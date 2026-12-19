@@ -1,0 +1,30 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var output="Tools/Visit/Output/";
+var points=System.IO.File.ReadAllLines(output+"life.tsv");output+="PRE/";System.IO.Directory.CreateDirectory(output);
+var data=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Surface review camera",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(512,288,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(512,288,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=16f/9;
+ foreach(var line in points){
+  var a=line.Split('\t');if(a.Length!=8)continue;
+  Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  cam.fieldOfView=float.Parse(a[7]);host.transform.position=V(1);host.transform.LookAt(V(4));
+  cam.Render();
+  RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,512,288),0,0);pic.Apply();
+  System.IO.File.WriteAllBytes(output+a[0]+".jpg",pic.EncodeToJPG(94));
+  var hits=Physics.RaycastAll(V(4)+Vector3.up*1.0f,Vector3.down,3f,~0,QueryTriggerInteraction.Ignore);
+  data.Add(a[0]+" "+string.Join(" / ",hits.Select(h=>h.collider.name+" "+h.point.y.ToString("F4"))));
+ }
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(pic); UnityEngine.Object.DestroyImmediate(host);
+}
+System.IO.File.WriteAllLines(output+"life-floor.tsv",data);return new{scene.isDirty,n=data.Count};
+
+
+

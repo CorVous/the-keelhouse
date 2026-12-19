@@ -13,7 +13,7 @@ const location={hash:'#BelowWorks021'}
 const ctx={document,window:{addEventListener(){}},location,Image:Element,Option:Element}
 vm.runInNewContext(source,ctx)
 const e=elements
-assert.equal(e.item.children.length,647)
+assert.equal(e.item.children.length,989)
 assert.equal(e.item.value,'BelowWorks021')
 assert.equal(e.views.children.length,2)
 e.mode.children.find(x=>x.textContent==='Lamp spill').onclick()
@@ -27,3 +27,15 @@ e.mode.children.find(x=>x.textContent==='Detail').onclick()
 assert.match(e.views.children[0].children[0].href,/DetailBVisit239/)
 console.log('OK · index, dive lighting, next and previous, piers, no matches, search and alternate angles')
 
+
+for(const button of e.stories.children){
+ button.onclick()
+ assert.equal(e.item.children.length,7)
+ for(let i=1;i<=7;i++){
+  assert.ok(e.name.textContent.startsWith(i+' of 7'))
+  assert.equal(e.views.children.length,2)
+  assert.match(e.views.children[1].children[0].href,/Craft\d+/)
+  e.next.onclick()
+ }
+}
+console.log('OK · 21 craft stages')

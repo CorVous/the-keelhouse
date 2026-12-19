@@ -20,7 +20,7 @@ foreach(var source in new[]{"Freight","Mending"}){
     for(int j=0;j<n;j++)c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),255);
     for(int j=0;j<k;j++)t[j]=reader.ReadUInt16();
     var m=AssetDatabase.LoadAssetAtPath<Mesh>(path);var go=root.Find(label);
-    if(!m||!go||m!=go.GetComponent<MeshFilter>().sharedMesh||t.Any(j=>j>=n)||Vector3.Distance(go.position,origin)>(label.StartsWith("Mending Between turns ")?1f:.001f))return "Verify mesh "+label;
+    if(!m||!go||m!=go.GetComponent<MeshFilter>().sharedMesh||t.Any(j=>j>=n)||Vector3.Distance(go.position,origin)>(label.StartsWith("Mending Between turns ")||new[]{"Carried On duty 43","Carried On duty 45","Carried On duty 47","Carried On duty 49"}.Contains(label)?1f:.001f))return "Verify mesh "+label;
     total+=k/3;
     if(Vector3.Distance(go.position,origin)<.0001f&&m.vertices.SequenceEqual(v)&&m.colors32.SequenceEqual(c)&&m.triangles.SequenceEqual(t))continue;
     var g=go.GetComponent<LODGroup>();if(!g)return label;
@@ -38,4 +38,5 @@ if(jobs.Count>0){
  AssetDatabase.SaveAssets();if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sc))return "Save failed";
 }
 return new{changed=jobs.Count,total,lamps=placed.Length,sc.isDirty};
+
 
