@@ -48,6 +48,16 @@ namespace Nightjar {
     // The submerged gallery has a walkable air space under a swimmable roof.
     // Follow the two ramp grades and keep the exterior of the tube wet.
     public bool InDryGallery(Vector3 p){
+        // Second Wash inspection caisson. Keep the water around and below it.
+        if(p.z< -1444.19f&&p.z> -1462.52f){
+            float dx=Mathf.Abs(p.x-998f);
+            float run=-1444.2f-p.z;
+            if(run<13f&&dx<1.32f){
+                float deck=.329f-run*(6f/13f);
+                return p.y>=deck-.19f&&p.y<=deck+3.09f;
+            }
+            if(run>=13f&&dx<2.65f)return p.y>=-5.86f&&p.y<=-2.57f;
+        }
         if(p.x<218.72f||p.x>225.28f||p.z<225f||p.z>521f)return false;
         float floor=-12f+Mathf.Max(0f,Mathf.Max((274f-p.z)*(11.5f/44f),(p.z-470f)*(14f/58f)));
         return p.y>=floor-.55f && p.y<floor+4.39f;
