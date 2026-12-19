@@ -49,7 +49,7 @@ change('foreach(var key in keys){',r'''
     float at=diameter*QualitySettings.lodBias/(2*Mathf.Tan(35*Mathf.Deg2Rad)*ll[k].screenRelativeTransitionHeight);
     if(at<8||at>850||at<rr.bounds.extents.magnitude*1.35f)continue;
     var n=triangles(ll[k]);var m=triangles(ll[k+1]);
-    if(n>250&&m>0&&n>m*1.4f)candidates.Add((rr.name,k,n,m,pivot,at,rr.bounds.extents.magnitude,gg));
+    if(n>250&&m>0&&(n>m*1.4f||k==1&&rr.name=="Bloom White Forest shelves"))candidates.Add((rr.name,k,n,m,pivot,at,rr.bounds.extents.magnitude,gg));
    }
   }
   foreach(var key in allKeys){''')
@@ -114,3 +114,24 @@ change('}finally{scope?.Dispose();',r'''
   System.IO.File.WriteAllLines(outdir+"Settled.tsv",settle);
  }finally{scope?.Dispose();''')
 (root/'Output/preview.cs.txt').write_text(template,encoding="utf8")
+change('Output/verified/','Output/snapshot/')
+change('  var hand=',(root/'Snapshot.cs.txt').read_text(encoding='utf-8-sig')+'\n  var hand=')
+(root/'Output/snapshot.cs.txt').write_text(template,encoding='utf8')
+change('Output/snapshot/','Output/yaw/')
+change('Selected.tsv','Yaw.tsv')
+change('var allKeys=keys.Concat(hand.Select(x=>x[0])).ToArray();','var allKeys=hand.Select(x=>x[0]).ToArray();')
+change('   for(int i=0;i<5;i++)cam.Render();','''   int slot=key.StartsWith("Yaw2")?202:201;
+   var yawSlot=live[slot];
+   settle.Add(key+" slot "+slot+" distant "+yawSlot.r.enabled);
+   for(int i=0;i<5;i++)cam.Render();''')
+change('System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(95));','''System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(95));
+   if(key.EndsWith("0")){
+    bool old=yawSlot.r.enabled;
+    yawSlot.r.enabled=!old;
+    foreach(var member in yawSlot.p)member.forceRenderingOff=!old;
+    try{ Frame(key+"Alternate"); }
+    finally{yawSlot.r.enabled=old;foreach(var member in yawSlot.p)member.forceRenderingOff=old;}
+   }''')
+template=template[:template.index('  var retained=new HashSet<string>();')]+template[template.index('  System.IO.File.WriteAllLines(outdir+"Settled.tsv"'):]
+(root/'Output/yaw.cs.txt').write_text(template,encoding='utf8')
+

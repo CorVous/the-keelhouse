@@ -1,0 +1,44 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var shader=Shader.Find("Nightjar/Ropewalk");
+if(!shader||ShaderUtil.ShaderHasError(shader))return "Shader error";
+var filters=UnityEngine.Object.FindObjectsOfType<MeshFilter>().Where(f=>f.name.StartsWith("Splice Boardwalk ")).ToArray();
+if(filters.Length!=3)return "Board count "+filters.Length;
+var orig=filters.Select(f=>f.sharedMesh).ToArray();
+var copies=orig.Select(m=>UnityEngine.Object.Instantiate(m)).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Board survey",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;var results=new List<string>();
+var rt=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(960,540,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.aspect=16f/9;
+ foreach(var m in copies)m.SetUVs(3,new List<Vector4>());
+ foreach(var line in System.IO.File.ReadAllLines("Tools/SurfaceReview/Yaw.tsv")){
+  var a=line.Split('\t');
+  Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+  cam.fieldOfView=float.Parse(a[7]);host.transform.position=V(1);host.transform.LookAt(V(4));
+  Color32[] baseline=null;
+  for(int k=0;k<2;k++){
+   for(int j=0;j<3;j++)filters[j].sharedMesh=k==0?orig[j]:copies[j];
+   for(int j=0;j<4;j++)cam.Render();
+   RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,960,540),0,0);pic.Apply();
+   if(a[0].EndsWith("0"))System.IO.File.WriteAllBytes("Tools/SurfaceReview/Output/board"+a[0]+k+".jpg",pic.EncodeToJPG(95));
+   var px=pic.GetPixels32();
+   if(k==0){baseline=px;continue;}
+   int errors=0,count=0;
+   for(int y=45;y<195;y++)for(int x=340;x<620;x++){
+    var f=px[y*960+x];var b=baseline[y*960+x];
+    if(Math.Abs(f.r-b.r)+Math.Abs(f.g-b.g)+Math.Abs(f.b-b.b)>36)errors++;
+    count++;
+   }
+   results.Add(a[0]+"\t"+errors+"\t"+count);
+  }
+ }
+}finally{
+ for(int j=0;j<3;j++){filters[j].sharedMesh=orig[j];UnityEngine.Object.DestroyImmediate(copies[j]);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+System.IO.File.WriteAllLines("Tools/SurfaceReview/Output/Boards.tsv",results);
+return new{sc.isDirty,error=ShaderUtil.ShaderHasError(shader),results};

@@ -2,11 +2,11 @@
 
 ## Working order
 
-- [ ] **Stable surfaces.** Detect overlap within combined meshes and across renderers, in the scene and build preview. Identify which faces can appear together. Trace repeated problems to the source, then measure changes. Do not treat every overlap as a visible bug.
-- [ ] **Distance.** Compare the same view on both sides of each transition. Protect White Forest openings, horn profiles, bridge spans and cable supports. Revisit the covered promenade with fixed feet and changing gaze to isolate the apparent rotation of its planks.
-- [ ] **Footing.** Walk through the shell bridge without flying. Check the horn platform to its visible rim, gaps in the rails, switchbacks, relief maps and return routes. Resolve bouncing in lifts, confusing bell controls and station access.
-- [ ] **Discovery.** Follow the rope to a visible load, the instrument trace to a real event and the fabric of each shell to a distinct use. Bring the writing, history and a discoverable translation tool together. Model joints and lived-in objects at hand height. Preserve the depth surprise through a submerged observation point, match night lighting and extend the score and sound sources.
-- [ ] **Proof.** Compare before and after images and grade independent examples. Repeat the desktop course in Tools/Fifth. Record cost and size changes, remaining VR checks and any licensed sources. Keep this revision local.
+- [x] **Stable surfaces.** Detect overlap within combined meshes and across renderers, in the scene and build preview. Identify which faces can appear together. Trace repeated problems to the source, then measure changes. Do not treat every overlap as a visible bug.
+- [x] **Distance.** Compare the same view on both sides of each transition. Protect White Forest openings, horn profiles, bridge spans and cable supports. Revisit the covered promenade with fixed feet and changing gaze to isolate the apparent rotation of its planks.
+- [x] **Footing.** Walk through the shell bridge without flying. Check the horn platform to its visible rim, gaps in the rails, switchbacks, relief maps and return routes. Resolve bouncing in lifts, confusing bell controls and station access.
+- [x] **Discovery.** Follow the rope to a visible load, the instrument trace to a real event and the fabric of each shell to a distinct use. Bring the writing, history and a discoverable translation tool together. Model joints and lived-in objects at hand height. Preserve the depth surprise through a submerged observation point, match night lighting and extend the score and sound sources.
+- [x] **Proof.** Compare before and after images and grade independent examples. Repeat the desktop course in Tools/Fifth. Record cost and size changes, remaining VR checks and any licensed sources. Only update the existing VRChat world on Cor’s explicit authorization after local tests.
 
 ## Playback samples
 
@@ -129,3 +129,54 @@ The raised crossing in the 02:20:43 VOD still had a crosspiece over the high rol
 ## First assembly
 
 Programs.cs.txt creates any missing Udon program assets for the reader and the rigging. Install.cs.txt applies all seven generators to an open, clean editor session. Check Output/Install.txt before Save.cs.txt. The first scene install compiled 49 Udon scripts, checked 8 new machinery and reader behaviours, and saved with no missing meshes. The three horns passed 7,500 wall tests over 25 positions, including the gallery sill and bridge. The caisson descent passed 117 walkability probes and two station exits. The listening system now holds 151 sources. Evidence/visNew.jpg and visSea.jpg show the first scene inspection before the night lighting and motion review. See the individual tool folders for other offline evidence. The controlling source after integration lives in Assets/Editor/Nightjar and Assets/Nightjar/Keelhouse.
+
+## Night visit and east descent
+
+Watches.cs.txt uses the two actual Daywatch phases with the cameras in Rooms.tsv. The submerged room now uses eleven light sources at the lamps, a local dry interior and shaded glass. The cable sample starts with its carriage extended. The earlier scene had already wound up the rope. No new external textures or recordings were used.
+
+![The caisson and bench before and after](Evidence/lights2.jpg)
+
+WalkShells.cs.txt calls the original Catmull-Rom path code for the two entries, suspended crossing, nursery, Orchard, descent and loom. Sampling straight through the waypoint chords gave false gaps. The full descent really was blocked in both directions. Run spat.py on the original inlet and its authored low tier. The bore is through the double wall and the same near mesh is used for physics. It removes wall triangles locally and connects the cut boundary to a rolled inner lip. Saddles.cs.txt installs six contoured, collidable thresholds in the existing scene. They are computed from the actual slopes on both sides. Run bench.py after the initial inventory to shorten both drafting surfaces and their supports in all five representations. Each Python mesh repair runs dry without --apply.
+
+The new editor walk covered 23,628 positions in three lanes, including both side lines 72 cm from the middle. Zero lost floors, zero rises above 148 mm, zero capsule contacts. This is a geometrical test of the named routes. The large initial survey had other contacts in furnished rooms, on broad spans and at gates. It is not an all-world guarantee.
+
+![Mouth of the living bank](Evidence/spatProof.jpg)
+
+## Coast archive and derrick
+
+See ArchiveCradles.cs. Use FitCradles(false) on the previous saved set before FitCradles(true). It locates the original girders even in welded assets via their exact corners, then follows earlier face subdivisions. There are 53 bracket stations across ten bays and 21 mesh variants. The new trusses put the outboard load under the walkway and return to the railway below the casts. Soffit.cs.txt also seats the tops against the underside of the changing grade. Compare MapsBefore.jpg and JointsFinal.jpg. The line past the chart faces was physically open before the visual repair too.
+
+![Refitted desk and the raised walk](Evidence/JointsFinal.jpg)
+
+The first production mesh survey includes paired reverse windings, the restored distant profiles, proxy replacements and transient sections. Snapshot.cs.txt uses source geometry for static batch members to avoid counting every neighbour in each combined mesh. Of 539,706 candidate combinations, 41,628 were excluded as mutually exclusive. 16,653 had a contact within tolerance in either direction. This is a screening result. Internal surfaces, same-material intersections, intentionally doubled faces and different groups that cannot simultaneously be seen from the same camera all affect it. One mesh was unreadable.
+
+The largest same-facing peak across separate objects was 1,232.5 square metres at the caps of each Long Splice derrick. The stone ended at exactly the same plane as its external steel jacket. Run heel.py before cores.py on the original export. The first inset cleared 240 pairs in the two fine and two distant pairings. The second step addresses the remaining mast caps, boom cheeks and roller runners. The smaller trim is retained on the visible side. The build uses the saved meshes, and its digest checks skip old recipes if a source changes.
+
+## Runtime geometry and motion checks
+
+Final in-editor production preview before the upload uses 10,779 mesh variants representing 52,271,129 triangles across 19,558 readable instances and all levels. This is not an on-screen count. The final gate-only test in Evidence/TowFinal.tsv leaves 34 same-facing pairs within the original housing, down from 223 in the intermediate check including adjacent pieces. No remaining matched faces between the gate and another renderer in that test.
+
+Run preview.py, then Output/snapshot.cs.txt and Output/yaw.cs.txt. Those generate large local files including two geometry inventories. Each of the 12 monitored transitions was taken from either side of the actual threshold in the build preview. See Evidence/Cuts.tsv. The White Forest shelf changed from 2,530 to 523 triangles at the old last switch. The medium and final levels now share one mesh at 2,530 triangles. The sampled contribution moved from 68 to 67 in the final camera pair. The old 320 to 74 sample used a different camera and is not a direct comparison.
+
+![Twelve transition probes, selected pairs](Evidence/ShellSwitches.jpg)
+
+![Market, shop, loom, drain, pier and enclosed crossings](Evidence/Spotchecks.jpg)
+
+The three walkways of the Long Splice have matching stored plank axes on both the close and district-level meshes. Looking both ways at fixed feet in the production preview did not change the selected district. A forced switch kept the transverse axis. The VOD shows long boards, so this is still a headset check. Lay.shader has a backup for missing TEXCOORD3 on this deck, using 1,049 cross boards per bay. Boards.cs.txt removes the coordinates from disposable copies and compares their appearance with the authored originals.
+
+![Turning at the same spot and forcing a switch](Evidence/YawProof.jpg)
+
+Mechanisms.cs.txt swept each of the six actual model functions through 356 instants using temporary transforms. All returned to their start pose and all 1,587 pen samples were finite. The same editor check found zero missing or zero-size enabled non-trigger mesh colliders. Networking, standing comfort and headset audio still need a session with people.
+
+## Timing
+
+From the project root, run timing.py and execute the three editor files East, South and West in Output separately. Then run python Tools/SurfaceReview/Output/audit.py East South West. The test uses the same 1080p, HDR, 4× MSAA and LOD bias 2 as Fifth. All three checks restored scene state. Every light-cluster test succeeded, with depth and desktop water active and the real-time sun shadow switch off.
+
+Across 62,388 timed renders the weighted average was 4.162 ms versus 4.043 ms for Fifth, a cost of 0.119 ms. 121 of 124 location means, 269 of 274 distinct motions and 1,030 of 1,086 individual turns were under 5 ms. ReverseCrest averaged 5.053 ms, Backwash 5.047 and Water_Backwash 5.027. The Lark sweep included a 7.201 ms turn. The 95th percentile completion interval was 5.099 ms. Full tables in Evidence. The tiny missing-UV fallback was added after timing. The cost includes the new geometry and profile corrections. No client or headset numbers are inferred from this benchmark.
+
+### Headset follow-up
+
+- Ride a lift standing and walking with a second person. Look back while it changes speed, cross the sill and ring the bell. Check late joining and desync.
+- Turn on the Long Splice under the yellow sails. Cross the nursery and the new cut in the inlet at different avatar heights. Check the deck at low grazing angles and the last White Forest switch at the client's own LOD bias.
+- Try the six marks together, watch the rigging at both limits, listen near and away from the three instruments and check the caisson's dry transition and night visibility from the seats.
+

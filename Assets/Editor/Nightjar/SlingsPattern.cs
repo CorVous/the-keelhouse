@@ -27,8 +27,8 @@ namespace Nightjar {
                 Bar(q+X*.21f,q+X*.27f,r+.009f,navyM,14);
             }
         }
-        WorkTable(LookM(-4,4),7,.91f,.494f,dryOak);
-        WorkTable(LookM(-4,5.34f),7,.91f,.83f,dryOak);
+        WorkTable(LookM(-4.58f,4),5.84f,.91f,.494f,dryOak);
+        WorkTable(LookM(-4.58f,5.34f),5.84f,.91f,.83f,dryOak);
         foreach(int s in sides){
             var p=LookM(9.81f,s*4.71f);
             for(int i=0;i<6;i++){

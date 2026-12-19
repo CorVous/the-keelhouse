@@ -6,6 +6,7 @@ Shader "Nightjar/Second Wash"{
  _Salt("Wear",2D)="black"{}
  _Stone("Lichen",2D)="white"{}
  _Field("Sun",2D)="black"{}
+ [Toggle(_SOUNDING_ROOM)] _SoundingRoom("Dry inspection room", Float)=0
  }
  SubShader{
  Tags{"RenderType"="Opaque"}
@@ -22,6 +23,7 @@ Shader "Nightjar/Second Wash"{
  #pragma vertex vert
  #pragma fragment frag
  #pragma multi_compile_instancing
+ #pragma shader_feature_local _SOUNDING_ROOM
  sampler2D _MainTex,_Bronze,_Linen,_Salt,_Stone,_Field;
  struct Input{float4 pos:POSITION;float3 norm:NORMAL;float4 color:COLOR;float4 uv:TEXCOORD3;float4 anchor:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
@@ -121,10 +123,38 @@ Shader "Nightjar/Second Wash"{
     if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     float under=saturate((-p.y-.59)*.76);
+    #ifdef _SOUNDING_ROOM
+    // Only the dry side of the pressure case. A swimmer still sees the
+    // hull through water. Keep the long optical path through each window.
+    float run=-1444.2-p.z;
+    float floorY=.329-saturate(run/13.)*6.;
+    float eyeRun=-1444.2-_WorldSpaceCameraPos.z;
+    float eyeAbove=_WorldSpaceCameraPos.y-(.329-saturate(eyeRun/13.)*6.);
+    bool inRoom=eyeRun>=-.02 && eyeRun<18.32 && eyeAbove>-.19 && eyeAbove<3.10 &&
+       abs(_WorldSpaceCameraPos.x-998.)<(eyeRun<13.?1.32:2.65);
+    bool interior=run>=-.12 && run<=18.28 && p.y>floorY-.15 && p.y<floorY+3.09 &&
+       abs(p.x-998.)<(run<12.88?1.27:2.56);
+    if (interior) {
+       // The seven successive lamps along the handrail, then the two on
+       // the seat wall. Nearest lamp and a soft fill for brass and wood.
+       float station=clamp(round(run/2.2)*2.2,.14,12.91);
+       float3 v1=float3(996.996,2.819-station*(6./13.),-1444.2-station)-p;
+       float3 v2=float3(995.72,-3.801,-1444.2-(run<15.625?14.12:17.13))-p;
+       float3 toLamp=dot(v1,v1)<dot(v2,v2)?v1:v2;
+       float r2=dot(toLamp,toLamp);
+       float bounce=(.20+.80*saturate(dot(n,toLamp)*rsqrt(.025+r2)))/(.55+r2);
+       rgb=color*(light*.58+YardLocal(float3(.032,.043,.055)+float3(1.68,.87,.32)*bounce));
+       under=0.;
+    }
+    #endif
     rgb=lerp(rgb,float3(.023,.092,.085),under*.82);
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
     if(abs(k-6)<.1&&i.col.r>.58)rgb+=YardLocal(color*float3(2.18,1.39,.64));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.00046));
+    #ifdef _SOUNDING_ROOM
+    if(inRoom&&interior)rgb=YardLit(rgb);
+    else
+    #endif
     rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);

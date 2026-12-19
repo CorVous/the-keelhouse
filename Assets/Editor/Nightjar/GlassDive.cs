@@ -61,7 +61,14 @@ namespace Nightjar {
         DiveWater();
         var old=GameObject.Find("/"+DiveName);
         if(old)UnityEngine.Object.DestroyImmediate(old);
-        var k=new Keelhouse{root=new GameObject(DiveName).transform,srCoat=wash.GetComponent<MeshRenderer>().sharedMaterial};
+        var paint=wash.GetComponent<MeshRenderer>().sharedMaterial;
+        var path=Dir+"/Ripple/Dry lacquer.mat";
+        var coat=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(!coat){coat=new Material(paint);AssetDatabase.CreateAsset(coat,path);}
+        if(!coat.HasProperty("_SoundingRoom")||ShaderUtil.ShaderHasError(coat.shader))
+            throw new Exception("Check the dry-room finish");
+        coat.SetFloat("_SoundingRoom",1);coat.EnableKeyword("_SOUNDING_ROOM");EditorUtility.SetDirty(coat);
+        var k=new Keelhouse{root=new GameObject(DiveName).transform,srCoat=coat};
         k.DiveRoom(sea);
         Physics.SyncTransforms();
         k.DiveCheck();
@@ -70,7 +77,6 @@ namespace Nightjar {
     // x east from centre, s south from the entrance. h above the walking surface.
     static Vector3 DV(float x,float s,float h=0)=>P(998+x,.329f-Clamp(s,0,13)*(6f/13)+h,-1444.2f-s);
     void DiveRoom(KeelTide water){
-        const float end=18.2f;
         // Dock ties into the free end of the thinning boards. A half-submerged
         // grating at the western end lets a swimmer stand up before climbing.
         Block(DV(1,-1.21f,-.15f),6, .30f,2.42f,srPine);
@@ -223,8 +229,8 @@ namespace Nightjar {
         }
         WetTag(0);
         foreach(float s in new[]{14.91f,16.29f}){
-            Block(DV(-1.75f,s,.5f),.618f,.107f,1.256f,srRed);
-            Block(DV(-1.75f,s,.543f),.621f,.019f,1.26f,srCloth);
+            Block(DV(-1.75f,s,.49f),.618f,.085f,1.256f,srRed);
+            Block(DV(-1.75f,s,.541f),.626f,.023f,1.265f,srCloth);
             var chair=ChildAt(root,s<15?"Left cushion":"Right cushion",DV(-1.75f,s,.554f),90);
             var target=chair.gameObject.AddComponent<BoxCollider>();
             target.size=P(1.19f,.16f,.59f);target.isTrigger=true;
@@ -244,6 +250,24 @@ namespace Nightjar {
         WetTag(4);
         foreach(var p in bulbs)Bar(p-Y*.139f,p+Y*.14f,.094f,H("FFD483"),12);
         SrPart("Sounding lamps and knees",6);
+        var manager=UnityEngine.Object.FindObjectOfType<VRCLightVolumes.LightVolumeManager>();
+        var lights=manager.PointLightVolumeInstances.Where(l=>l&&!l.transform.IsChildOf(root)).ToList();
+        foreach(var p in bulbs){
+            var obj=ChildAt(root,"Brass lamp "+lights.Count,p).gameObject;
+            var l=UdonSharpUndo.AddComponent<VRCLightVolumes.PointLightVolumeInstance>(obj);
+            l.LightVolumeManager=manager;l.RegistryOrder=lights.Count;
+            l.SetParametric();l.SetPointLight();l.SetLightSourceSize(.107f);
+            l.SetColorAndIntensity(new Color(1f,.54f,.21f),1.65f);
+            l.UpdateTransform();lights.Add(l);
+            UdonSharpEditorUtility.CopyProxyToUdon(l);
+            EditorUtility.SetDirty(l);
+        }
+        manager.PointLightVolumeInstances=lights.ToArray();
+        UdonSharpEditorUtility.CopyProxyToUdon(manager);EditorUtility.SetDirty(manager);
+        if(PrefabUtility.IsPartOfPrefabInstance(manager)){
+            PrefabUtility.RecordPrefabInstancePropertyModifications(manager);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(UdonSharpEditorUtility.GetBackingUdonBehaviour(manager));
+        }
     }
     void DiveCheck(){
         int samples=0;

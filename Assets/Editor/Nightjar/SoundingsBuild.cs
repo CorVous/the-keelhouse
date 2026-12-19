@@ -437,16 +437,7 @@ namespace Nightjar {
                 for(int j=0;j<brackets;j++){
                     float f=(j+.5f)/brackets;
                     float z=Lerp(start,end,f);
-                    var p=D(z,-width,-.86f);var d=ByRoad(z,-8.45f,-.86f);
-                    var toe=d-Y*23.3f;var mid=Vector3.Lerp(p,d,.57f);
-                    Beam(p,d,1.14f,1.47f,byOx);Beam(p,toe,.95f,1.17f,byOx);Beam(toe,d,1.5f,1.54f,byInk);
-                    if(!far){
-                        var knee=Vector3.Lerp(p,toe,.57f);
-                        Beam(knee,mid,.73f,.74f,byEdge);
-                        Beam(knee,d,.69f,.66f,byOx);Beam(knee,Vector3.Lerp(p,d,.25f),.47f,.57f,byOx);
-                        foreach(int sign in sides)Beam(knee,D(Clamp(z+sign*9,start,end),width,-.59f),.45f,.48f,byInk);
-                        Beam(p+Y*.36f,d+Y*.36f,1.38f,.264f,byEdge);
-                    }
+                    ByCradle(z,start,end,far);
                 }
             }else if(section>=5){
                 foreach(int sign in sides){

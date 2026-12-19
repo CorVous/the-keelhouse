@@ -356,13 +356,14 @@ namespace Nightjar
                 for(int i=0;i<5;i++){
                     float px=x+s*(i*31-101);
                     Box(px,84,-3357,22,202,41,stone);
-                    Box(px,84,-3358,9,149,46,deep);
+                    Box(px,84,-3358,8.58f,149,46,deep);
                 }
                 // Inclined gate jacks, two tall triangular legs and a deep sheave.
                 var head=P(C+s*420,512,-2480);
                 foreach(int j in sides){
                     var foot=P(C+s*659,116,-2480+j*398);
-                    Beam(foot,head,81,64,copper);
+                    var inset=(head-foot).normalized*.48f;
+                    Beam(foot+inset,head-inset,81,64,copper);
                     Beam(foot+X*(s*52),head+X*(s*41),20,44,slate);
                     for(int i=1;i<9;i++){
                         var k=Vector3.Lerp(foot,head,i/9f);
@@ -370,9 +371,9 @@ namespace Nightjar
                     }
                 }
                 Box(head.x,511,-2480,132,62,161,deep);
-                Beam(head+Y*33,head+Y*33-X*s*246,55,35,copper);
+                Beam(head+Y*33,head+Y*33-X*s*246,54.52f,35,copper);
                 Beam(head+Y*37-X*s*238,head+Y*140,14,16,slate);
-                Beam(head,head+Y*144,48,42,stone);
+                Beam(head,head+Y*143.54f,48,42,stone);
                 Beam(head+Y*141,head+Y*45+X*s*188,14,16,slate);
                 Beam(head+Y*36,head+Y*36+X*s*208,52,31,copper);
                 Box(head.x+s*179,503,-2480,75,99,58,slate);

@@ -133,6 +133,22 @@ namespace Nightjar
                 }
                 if (gzip.ReadByte() != -1) throw new InvalidDataException("Trailing data in " + TablePath);
             }
+            // A whole shelf was disappearing within sight of the promenade.
+            // Keep that final tier on the medium profile, including its holes.
+            foreach (var group in gs)
+            {
+                if (!group || group.name != "Bloom White Forest shelves") continue;
+                var levels = group.GetLODs();
+                if (levels.Length != 3 || levels[1].renderers.Length != 1 || levels[2].renderers.Length != 1) continue;
+                var from = levels[1].renderers[0];
+                var to = levels[2].renderers[0];
+                if (!from || !to || from.sharedMaterial != to.sharedMaterial ||
+                    from.localToWorldMatrix != to.localToWorldMatrix ||
+                    !from.TryGetComponent(out MeshFilter src) || !to.TryGetComponent(out MeshFilter dst) ||
+                    !src.sharedMesh || !dst.sharedMesh || src.sharedMesh.GetIndexCount(0) > 15000) continue;
+                if (!originals.ContainsKey(dst)) originals.Add(dst, dst.sharedMesh);
+                dst.sharedMesh = src.sharedMesh;
+            }
             Debug.Log($"Keelhouse distant detail: {temporary.Count} meshes, {originals.Count} filters, {before} to {after} triangles.");
         }
 

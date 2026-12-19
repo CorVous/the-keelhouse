@@ -1,0 +1,69 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+Physics.SyncTransforms();
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+var y=Vector3.up;var x=Vector3.right;
+Vector3 Deck(float z){
+ float t=(z+1720)/620;
+ return Physics.RaycastAll(P(310.9f-40*t,96+175*t,z),-y,55).Where(h=>h.collider.name.StartsWith("11  Walking")).OrderByDescending(h=>h.point.y).First().point;
+}
+var a=Deck(-1510);var b=Deck(-1450);
+var runs=new Dictionary<string,Vector3[]>{
+ {"Lower",new[]{a-x*2,a,a+x*8,P(335,148,-1510),P(363,148.45f,-1510),P(405,153.92f,-1510),P(425,154,-1510),P(430,154,-1510)}},
+ {"Upper",new[]{b-x*2,b,b+x*9,P(347,166,-1450),P(399,165,-1450),P(420,165,-1450),P(428,165,-1450)}},
+ {"Tow",new[]{P(431,165,-1446),P(431,165,-1443),P(431,164.7f,-1437),P(442,159,-1413),P(438,150,-1385),P(458,143,-1369),P(458,139,-1351),P(486,130,-1332),P(491,128,-1327),P(491,128,-1316)}},
+ {"Flying",new[]{P(491,128,-1316),P(491,128,-1300),P(499,127,-1279),P(543,118,-1216),P(567,113,-1176),P(615,114,-1103),P(621,115,-1081),P(621,115,-1061)}},
+ {"Seed",new[]{P(621,115,-1061),P(621,115,-1047),P(608,115,-1022),P(613,108,-999),P(632,104,-978),P(632,104,-963)}},
+ {"Orchard",new[]{P(632,104,-938),P(632,104,-931),P(650,105,-903),P(647,112,-866),P(640,112,-851),P(640,112,-832)}},
+ {"HighRoad",new[]{P(640,112,-832),P(647.44f,112,-832),P(663,111,-832),P(688,105,-837),P(715,94,-864),P(735,83,-897),P(749,74,-934),P(780,57,-968),P(827,39,-976),P(859,25,-961),P(875,20,-960)}},
+ {"Loom",new[]{P(1603,146.5f,890),P(1606.795f,146.5f,890),P(1608.375f,146.545f,890),P(1612.995f,145.085f,890),P(1674.795f,130.524f,890)}}
+};
+var builder=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var host=Activator.CreateInstance(builder,true);
+var curve=builder.GetMethod("Curve",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+void Follow(string name,int skip,int tail,Vector3 first,Vector3 last){
+ var src=runs[name];var points=src.Skip(skip).Take(src.Length-tail-skip).ToArray();
+ var stem=points[0];var tip=points.Last();points[0]=first;points[points.Length-1]=last;
+ var p=((Vector3[])curve.Invoke(host,new object[]{points})).ToList();
+ if(first!=stem)p.Insert(0,stem);
+ if(last!=tip)p.Add(tip);
+ runs[name]=src.Take(skip).Concat(p).Concat(src.Skip(src.Length-tail)).ToArray();
+}
+Follow("Lower",1,1,a,P(425.08f,154,-1510));
+Follow("Upper",1,1,b,P(420.07f,165,-1450));
+Follow("Tow",1,0,P(431,165,-1443.06f),P(491,128,-1322.92f));
+Follow("Flying",0,0,P(491,128,-1309.06f),P(621,115,-1067.93f));
+Follow("Seed",0,0,P(621,115,-1054.04f),P(632,104,-967.96f));
+Follow("Orchard",0,0,P(632,104,-936.07f),P(640,112,-837.94f));
+var road=Physics.RaycastAll(P(875,26,-960),-y,21).Where(h=>h.collider.name.StartsWith("11  Walking")).OrderBy(h=>h.distance).First().point;
+runs["HighRoad"][runs["HighRoad"].Length-1]=road;
+Follow("HighRoad",1,0,P(647.44f,112,-832),road);
+var seen=new Dictionary<string,int>();int count=0,gaps=0,jumps=0;
+var hits=new RaycastHit[96];var checks=new Collider[96];
+using(var output=new System.IO.StreamWriter("Tools/SurfaceReview/Output/Shells.tsv")){
+ output.WriteLine("route\tlane\tpart\tx\ty\tz\tstep\tfloor\tcontacts");
+ foreach(var run in runs)foreach(float lane in new[]{0f,-.72f,.72f}){
+  var nodes=run.Value;float prev=-500;
+  for(int k=1;k<nodes.Length;k++){
+   Vector3 Edge(int n)=>nodes[n]+Vector3.Cross(y,nodes[Math.Min(n+1,nodes.Length-1)]-nodes[Math.Max(n-1,0)]).normalized*lane;
+   var u=Edge(k-1);var v=Edge(k);
+   int nSteps=Mathf.CeilToInt(Vector3.Distance(u,v)/.18f);
+   for(int j=0;j<nSteps;j++){
+    var m=Vector3.Lerp(u,v,(j+.5f)/nSteps);
+    var qty=Physics.RaycastNonAlloc(m+y*.64f,-y,hits,1.25f,~0,QueryTriggerInteraction.Ignore);
+    float diff=-3;string label="";
+    for(int w=0;w<qty;w++)if(hits[w].normal.y>.58&&hits[w].point.y-m.y>diff){diff=hits[w].point.y-m.y;label=hits[w].collider.name;}
+    count++;if(diff==-3){gaps++;diff=0;}else m+=y*diff;
+    var step=prev==-500?0:Mathf.Abs(m.y-prev);prev=m.y;
+    if(step>.148f)jumps++;
+    var q=Physics.OverlapCapsuleNonAlloc(m+y*.43f,m+y*1.6f,.23f,checks,~0,QueryTriggerInteraction.Ignore);
+    if(q==96||qty==96)throw new Exception("Overflow");
+    if(label!=""&&step<=.148f&&q==0)continue;
+    var issue=q==0?(label==""?"gap":"step"):string.Join("|",checks.Take(q).Select(h=>h.name).Distinct());
+    var key=run.Key+" "+issue;seen[key]=seen.TryGetValue(key,out int c)?c+1:1;
+    output.WriteLine(string.Join("\t",run.Key,lane,k,m.x,m.y,m.z,step,label,issue));
+   }
+  }
+ }
+}
+return new{a,b,count,gaps,jumps,seen,scene.isDirty};
