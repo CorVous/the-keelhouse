@@ -548,7 +548,7 @@ The whole 14 by 12 m deck used the material of the awning, with two top triangle
 
 [Saved surface checks](Evidence/Cove/Saved/Check.tsv) cross all three platforms with [five bridge profiles](Evidence/Cove/Before/Joints.tsv) over the same 35,000 seeded XZ samples per combination. No gap or double coverage observed. The largest corner discrepancy was under 0.01 mm against the exported coordinates. [Ten controller runs and three surface grids](Evidence/Cove/Saved/Walk.tsv) on saved geometry passed with 2,500 moves, no stalls or ground losses, maximum step during travel 3.76 mm or less. The controller used a 230 mm radius and walked from 4.5 m inside the platform to 2 m onto the bridge and back in five lanes. The trial had a temporary collider over the original. The saved walk used the active scene colliders. The alternate levels were tested as surfaces, independently of actual runtime switches. Night and day images are editor captures. Client transitions, group wayfinding and headset comfort remain open.
 
-Reproduce from a750a8a8 with this revision’s Slings.shader and Flax.mat. Use CoveStart.cs.txt, Cove.cs.txt with tag CovePilot or CoveTrial, cove.py CoveTrial, then CoveSave, CoveSaved and cove.py CoveSaved. Save compares all three mesh dumps with the tested trial. The fitting step would need repeating after regenerating assets.
+Reproduce from a750a8a8 with this revision’s Slings.shader and Flax.mat. Use CoveStart.cs.txt, HighLip.cs.txt with tag CovePilot or CoveTrial, highlip.py CoveTrial, then CoveSave, CoveSaved and highlip.py CoveSaved. Save compares all three mesh dumps with the tested trial. The fitting step would need repeating after regenerating assets.
 
 ### B14 · Shelter
 
