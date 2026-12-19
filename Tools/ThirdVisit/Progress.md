@@ -20,7 +20,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | Cue | Work | Current evidence or next check |
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Changed all three projections. Translated camera test recorded. Headset pending. |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Additional 4 cm overlaps removed at both Splice lifts. Revisit nine original cues separately. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and eight other cues. Splice lift overlaps also addressed. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Open · Lockwater • White Forest |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 timber and six copper meshes. 42,826 deck samples covered. At 404 rail and bridge views, the largest measured step fell from 2,483 pixels to 141. Check production thresholds, pier, gearing and client motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | Open · Coast archive |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After horns, three runs averaged 4.273 ms with 119/124 under 5. Clean repeat 4.174 ms with 124/124. Investigate Pier 100 ms and Orchard 96 ms. Package and client pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After derrick and Lark, two full passes averaged 4.171 and 4.188 ms. 123 and 121 of 124 under 5. Isolate first-view stalls and inspect ReverseCrest, Water_Backwash and Arc. Lower-spec visitor report encouraging. Client, memory and package checks open. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |

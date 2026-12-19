@@ -235,3 +235,25 @@ Of 129,248 two-way probes through the apertures, 32,984 hit roof or reinforcemen
 [Overlap comparison](Evidence/BearingAudit.txt) uses the detailed roof, seam, arch and transverse meshes in the crane region. At 2 mm tolerance and 0.002 square metres, 3,884 earlier pairs became 3,506. All 278 pairs involving changed triangles came from cuts through pre-existing transverse or arch contacts. At 1 mm containment tolerance every remaining pair is within an earlier pair. Retain those pre-existing contacts for B02 triage. The visible triangle stream in the installed test was byte-identical to the trial. KeelBays preserved all 996,133 triangles across 42 sources and 203 sections.
 
 From this directory run derrick.py. ThroatBefore and ThroatPilot need the d92027ad inputs. ThroatTest previews the new geometry and ThroatInstall guards the original counts. ThroatLive, Fit and Partition check the current assets. Use Plate on the Before and Live binary snapshots, then bearing_delta.py Live and bearing_match.py Live.
+
+## B02 • Lark rescue pier, 01:59:44 through 02:00:15
+
+Cor points out the ceiling and stairs as the camera descends beside the clock and orange life jackets. Matched all three landmarks. Compared the central flight and roof against the cue, then extended the check to the opposite approach, six lower flights and the flight entering the water. Their source dimensions were available while fitting the fix. The separate market, drain, wheel and shell sites were left out of tuning. The lower flights count as a family check. A blind playtest is still outstanding.
+
+- [Before](Evidence/LarkBefore/Trim.jpg) and [installed](Evidence/LarkLive/Trim.jpg) show the brass edge competing with the timber and then staying continuous. All 182 edges now stand 12 mm forward and 7 mm above each board. Single posts replace overlapping pairs at 34 landings in both detail tiers. No collider, lamp, material, transform or scene edit.
+- [Ceiling](Evidence/LarkLive/Rake.jpg), [ridge](Evidence/LarkLive/Peak.jpg) and [approach](Evidence/LarkLive/Wide.jpg). Two opposite faces shared the same plane in all 72 panels of a two-sided shader. The skins are now 42 mm apart and the ribs meet at 161 mitres. The distant deck had a second 207 m² top face just 2 mm above 300 m² of boards. Interpolating the shade on the deck itself retains a single 300 m² floor.
+- [Installed measurements](Evidence/LarkReport.tsv) come from world-space geometry exported after saving. The near and distant triangle positions match the trial byte for byte. The changes remove 1,224 detailed and 412 simplified triangles across eight meshes in five assets. The regional scan still finds 272 same-direction close pairs near and 333 far. That count includes incidental fittings, overlaps inside solids and neighboring meshes. It cannot establish how many still flicker. Keep those candidates, the other eight B02 cues, further distance tiers and headset motion open.
+- Reproduce from a9c52bc2 with watch.py and run the generated LarkBefore and LarkTest scripts, then Plate on both sets of near and Far .bin files and watch_audit.py Test. After LarkInstall, export LarkLive and repeat Plate and watch_audit.py Live. Rung and Watch record original owners. Joints is the regional exporter shared by those generated scripts.
+
+## B14 • After the derrick and Lark
+
+Milane reported that the large world ran on her lower-performing computer without crashing on entry. That applies to the version she visited. Preserve this as a visitor outcome alongside the desktop timing checks. No hardware specification, memory measurement or frame timing on her machine is available.
+
+| Run | Mean ms incl. first waits | Locations under 5 | Turns under 5 | Interval p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|---:|
+| [LarkD](Evidence/Lark/LarkTiming.txt) | 4.17142 | 123/124 | 351/362 | 5.0065 | 97.134 Water_Foam_2_1 |
+| [LarkRepeatD](Evidence/LarkRepeat/LarkRepeatTiming.txt) | 4.18757 | 121/124 | 346/362 | 5.0382 | 101.777 Harp_4 |
+
+20,796 renders per run. Combined 4.17950 ms against v6 at 4.17767. The editor confirmed 42 sources, 203 splits, 996,133 source and partition triangles and restored both times with a clean scene. The first pass missed ReverseCrest at 5.135 ms. On the repeat it measured 4.998 ms, with 27/36 reverse intervals above threshold. Diving measured 5.132 ms after a single 83.945 ms interval. Water_Backwash averaged 5.084 ms with 46/72 intervals at least 5 ms, Arc 5.004 ms with 24/36 reverse intervals at least 5 ms.
+
+The course starts on Lark. Its opening three waits were 63.221, 33.207 and 89.175 ms, then 30.569, 3.977 and 52.159 ms in the repeat. Both return passes were below 5 ms throughout. Rotate the first site in a diagnostic run to separate initial work from a location effect. Keep the unchanged course as the comparison. Editor readback waits do not establish client stalls. No new package, upload, client, headset or multiuser check. Last known v6 Windows package was 599,956,850 bytes.

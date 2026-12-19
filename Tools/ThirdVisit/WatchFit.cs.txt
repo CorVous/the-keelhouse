@@ -1,0 +1,105 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var tag="LarkTest";var output="Tools/ThirdVisit/Output/";
+bool install=tag=="LarkInstall",edit=install||tag=="LarkTest";
+var root=scene.GetRootGameObjects();
+var all=root.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).ToArray();
+var colls=root.SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Select(c=>c.sharedMesh).ToHashSet();
+var old=new Dictionary<MeshFilter,Mesh>();var store=new Dictionary<MeshFilter,Mesh>();var report=new List<string>();
+var count=new[]{19196,13960,5844,9424};var labels=new[]{"Upper gates and bridge","Six tides stair","Bathing steps and sunshade","Inverted hull lantern"};
+try{
+for(int h=0;h<8;h++){
+ int k=h%4;bool far=h>=4;int ntri=far?new[]{2600,3412,1972,5184}[k]:count[k];
+ var f=all.Single(x=>x.name==labels[k]);if(far)f=all.Single(x=>x.name=="Long view"&&x.transform.parent==f.transform);var orig=f.sharedMesh;
+ if(colls.Contains(orig)||all.Count(x=>x.sharedMesh==orig)!=1||orig.subMeshCount!=1||orig.GetVertexBufferStride(0)!=28||EditorUtility.IsDirty(orig)||AssetDatabase.GetAssetPath(orig)!=(far?"Assets/Nightjar/Keelhouse/Evenfall/Railspan.asset":"Assets/Nightjar/Keelhouse/Lark/"+labels[k]+".asset")||f.GetComponent<Renderer>().sharedMaterial.GetFloat("_KeelSolidCull")!=0)throw new Exception("Binding "+f.name);
+ if(!edit)continue;
+ if(orig.triangles.Length!=3*ntri)throw new Exception("Wrong input "+orig.name);
+ var m=UnityEngine.Object.Instantiate(orig);m.name=orig.name;old[f]=orig;store[f]=m;
+ var v=m.vertices;var source=m.vertices;var t=m.triangles;var included=new HashSet<int>();
+ void Map(int start,int len,Func<Vector3,Vector3> x){
+   var ix=t.Skip(start*3).Take(len*3).Distinct().ToArray();
+   foreach(int j in ix){var q=x(source[j]);if(!included.Add(j)&&(v[j]-q).magnitude>.0001f)throw new Exception("Reused vertex "+j+" at "+start);v[j]=q;}
+ }
+ if(k<3){
+  var drop=new HashSet<int>();var steps=0;var posts=0;
+  Bounds Box(int idx){var b=new Bounds(v[t[idx*3]],Vector3.zero);for(int i=idx*3+1;i<(idx+12)*3;i++)b.Encapsulate(v[t[i]]);return b;}
+  bool Size(Bounds b,float x,float y,float z)=>(b.size-new Vector3(x,y,z)).magnitude<.0002f;
+  for(int i=0;i<=ntri-12;i+=2){
+   var b=Box(i);
+   if(!far&&Size(b,2.98f,.054f,.046f)){
+    var wood=Box(i-12);var dir=Mathf.Sign(b.center.z-wood.center.z);
+    if(!Size(wood,3,.212f,k==0?.35f:k==1?.38f:8f/22)||Mathf.Abs(b.center.z+dir*.023f-wood.center.z-dir*wood.extents.z)>.0001f||Mathf.Abs(wood.max.y+.003f-b.max.y)>.0001f)throw new Exception("Tread "+i);
+    Map(i,12,p=>p+new Vector3(0,.004f,.012f*dir));steps++;i+=10;
+   }else if(Size(b,far?.106f:.099f,1.14f,far?.106f:.099f)&&Mathf.Abs(Mathf.Abs(b.center.x-(k==0?10.5f:k==1?20.5f:25f))-1.408f)<.0002f){
+    float z=Mathf.Abs(b.center.z);
+    bool join=k==0?Mathf.Abs(z-17)<.001f||Mathf.Abs(z-10)<.001f:k==1?Enumerable.Range(0,6).Any(n=>Mathf.Abs(z-(10+11.8f*n))<.001f||Mathf.Abs(z-(17.6f+11.8f*n))<.001f):Mathf.Abs(z-124)<.001f;
+    if(!join)continue;
+    if(!far&&(!Size(Box(i+12),.15f,.18f,.15f)||!Size(Box(i+24),.141f,.09f,.141f)))throw new Exception("Rail end "+i);
+    for(int j=i;j<i+(far?12:36);j++)drop.Add(j);
+    posts++;i+=far?10:34;
+   }
+  }
+  if(steps!=(far?0:new[]{40,120,22}[k])||posts!=new[]{8,24,2}[k])throw new Exception(f.name+" "+steps+" "+posts);
+  if(far&&k==0){
+   // Reuse the shadow box vertices to interpolate shade across the actual deck.
+   if(!Size(Box(1968),14.79f,.022f,14)||!Size(Box(1956),15,.126f,20))throw new Exception("Deck changed");
+   var ix=t.Skip(1968*3).Take(36).Distinct().ToArray();
+   if(ix.Length<12||t.Take(1968*3).Concat(t.Skip(1980*3)).Any(j=>ix.Contains(j)))throw new Exception("Deck sharing");
+   var colors=m.colors32;var normals=m.normals;var sun=colors[t[1958*3]];var shade=colors[t[1970*3]];
+   for(int i=0;i<12;i++){
+    var j=ix[i];v[j]=new Vector3(i%2==0?8:23,-3.4f,new[]{-10f,-7.8f,-6f,6f,7.8f,10f}[i/2]);colors[j]=i>=4&&i<8?shade:sun;normals[j]=Vector3.up;
+   }
+   int a=1968*3;
+   for(int i=0;i<10;i+=2)foreach(int b in new[]{0,2,1,1,2,3})t[a++]=ix[i+b];
+   foreach(int i in new[]{1958,1959,1978,1979})drop.Add(i);
+   m.SetColors(colors);m.SetNormals(normals);
+  }
+  m.SetVertices(v);m.SetTriangles(t.Where((j,i)=>!drop.Contains(i/3)).ToArray(),0);
+  report.Add(orig.name+"\tnosings\t"+steps+"\tpaired posts removed\t"+posts);
+ }else{
+  // Offset the two skins along the bisector. Mitre all seven ribs at the same stations.
+  var rail=new Vector3[25];var normals=new Vector3[24];var mitre=new Vector3[25];
+  for(int i=0;i<=24;i++){
+    float a=Mathf.PI*i/24;
+    rail[i]=new Vector3(15.45f+3.69f*Mathf.Cos(a),-.28f+2.76f*Mathf.Sin(a)+.83f*Mathf.Max(0,1-Mathf.Abs(i-12)/5f),0);
+    if(i>0)normals[i-1]=Vector3.Cross(rail[i]-rail[i-1],Vector3.forward).normalized;
+  }
+  for(int i=0;i<=24;i++){
+    var u=normals[Mathf.Min(i,23)];var w=normals[Mathf.Max(i-1,0)];
+    mitre[i]=(u+w)/(1+Vector3.Dot(u,w));
+  }
+  for(int i=0;i<24;i++){
+    int q=96*i+(far?12:28)*((i+2)/3);
+    for(int r=0;r<6;r++)Map(q+2*r,2,p=>{
+      var a=new Vector3(p.x,p.y,0);int j=(a-rail[i]).magnitude<.001f?i:i+1;
+      if((a-rail[j]).magnitude>.001f)throw new Exception("Panel "+i);
+      return rail[j]+mitre[j]*(r%2==0?-.021f:.021f)+Vector3.forward*p.z;
+    });
+    Map(q+12,84,p=>{
+      var a=new Vector3(p.x,p.y,0);int j=(a-rail[i]).magnitude<.12f?i:i+1;
+      float off=Vector3.Dot(a-rail[j],normals[i]);
+      if(Mathf.Abs(Mathf.Abs(off)-(i<5||i>18?.09f:.085f))>.0001f||(a-rail[j]).magnitude>.091f)throw new Exception("Rib "+i);
+      return rail[j]+mitre[j]*Mathf.Sign(off)*.0875f+Vector3.forward*(Mathf.Round(p.z*2)*.5f+Mathf.Sign(p.z-Mathf.Round(p.z*2)*.5f)*.0875f);
+    });
+  }
+  m.SetVertices(v);report.Add("canopy\t72 panels\t42 mm\t161 mitres");
+ }
+ m.RecalculateBounds();
+ if(m.GetVertexBufferStride(0)!=28||m.vertexCount!=orig.vertexCount||(m.bounds.size-orig.bounds.size).magnitude>.09f)throw new Exception("Bounds");
+}
+if(install){
+ if(store.Count!=8||!System.IO.File.Exists(output+"LarkApproved.tsv"))throw new Exception("Test first");
+ foreach(var kv in store){
+   var orig=old[kv.Key];orig.SetVertices(kv.Value.vertices);orig.SetNormals(kv.Value.normals);orig.SetColors(kv.Value.colors32);orig.SetTriangles(kv.Value.triangles,0);orig.RecalculateBounds();
+   EditorUtility.SetDirty(orig);AssetDatabase.SaveAssetIfDirty(orig);
+ }
+}else{
+ foreach(var kv in store)kv.Key.sharedMesh=kv.Value;
+ // SURVEY
+ // CAMERA
+}
+}finally{
+ foreach(var kv in store){if(kv.Key.sharedMesh==kv.Value)kv.Key.sharedMesh=old[kv.Key];UnityEngine.Object.DestroyImmediate(kv.Value);}
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/"+tag+".tsv.log",report);
+return new{scene.isDirty,tag,report};

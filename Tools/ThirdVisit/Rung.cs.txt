@@ -1,0 +1,3 @@
+var fs=UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.transform.parent&&f.transform.parent.parent&&f.transform.parent.parent.name.StartsWith("Lark")).ToArray();
+var rows=new List<string>();foreach(var f in fs){var m=f.sharedMesh;rows.Add(string.Join("\t",f.transform.parent.name,m.name,m.vertexCount,m.triangles.Length/3,m.GetVertexBufferStride(0),f.transform.position.ToString("F3"),m.bounds.center.ToString("F2")));}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Rung.tsv",rows);return rows.Count;
