@@ -77,7 +77,7 @@ namespace Nightjar {
             var leg=p+X*i*(span*.5f-.28f);
             foreach(int j in sides){
                 var q=leg+Z*j*w*.33f;
-                Beam(q-Y*.065f,q+Y*h,.102f,.105f,gcIron);
+                Beam(q-Y*.065f,q+Y*(h-.06f),.102f,.105f,gcIron); // Seat the leg inside the planks at both distances.
             }
             Beam(leg-Z*w*.46f+Y*(h-.102f),leg+Z*w*.46f+Y*(h-.102f),.14f,.115f,gcDark);
         }

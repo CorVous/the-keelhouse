@@ -20,7 +20,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | Cue | Work | Current evidence or next check |
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Changed all three projections. Translated camera test recorded. Headset pending. |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and other cues. Splice lift overlaps also addressed. Galley floor remade on both tiers. 3,048 probes, no gaps. Exact VOD target uncertain. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and other cues. Splice lift overlaps also addressed. Galley floor remade on both tiers. 3,048 probes, no gaps. Exact VOD target uncertain. All 159 gallery benches refitted in two profiles. 5,622 cap/plank overlaps fell to zero. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trunks and 605 shoreline trees revised. 5,346 outline comparisons and 15,476 contact checks passed on shoreline profiles. Arches, pier identification and client viewing remain open. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 timber and six copper meshes. 42,826 deck samples covered. At 404 rail and bridge views, the largest measured step fell from 2,483 pixels to 141. Check production thresholds, pier, gearing and client motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Open · Exterior sign and bars |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Open · Shell landing and doors |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.234 ms vs 4.178 baseline, 121/124 under 5. Swapped opening diagnostic 4.202, 121/124. ReverseCrest missed both. 194 ms interval did not repeat. Slower client and new package untested. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After gallery fixes 4.187 ms vs 4.178 baseline. 122/124 under 5. ReverseCrest and Rain missed. PEast had a 99.6 ms interval. Client and new package untested. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |

@@ -483,3 +483,19 @@ The REEF posts had no documented operating function. Interpreted them as graduat
 Prototyped bays 1 and 2. Reserved 4, 5, 7 and 8. Initial coil crossed the little shell, and early plate undersides coincided with other surfaces. Rerouted the feed, turned recessed feet, and refitted the cup stack. All 30 shafts now touch their line. Checks include each coil and hand piece, line and bindings, food, counter and both urns, using the D01 tolerances. All seven saved triangle arrays matched the trial in world coordinates. No new renderers, materials, textures or collision. Net increase 22,224 close triangles. The existing four dark leg tops visible at some table corners are a separate B02 issue. A blind visitor test, client and headset checks remain open.
 
 From 09581595, run galley.py and use Trade.cs.txt in TradeBefore, TradePilot, then TradeTrial mode. Run tradecheck.py TradeTrial before TradeSave. Use TradeSaved and tradecheck.py TradeSaved to compare. The original and checked binary dumps are local working files.
+
+## B02 · Post ends on seats and worktables
+
+[Dark corners](Evidence/Leg/Before/Reverse.jpg) · [Same view](Evidence/Leg/Saved/Reverse.jpg) · [Coil](Evidence/Leg/Saved/Cord.jpg) · [Sloped gallery](Evidence/Leg/Saved/LOOM.jpg) · [Baths](Evidence/Leg/Saved/POOLS.jpg) · [All checks](Evidence/Leg/Saved/Check.tsv)
+
+The D03 test exposed the post-through-slab defect reported after the visit. Used the REEF boatyard as the example, with the other seven galleries reserved. The GcBench builder terminated all four legs exactly at plank height. End the legs 60 mm lower, inside the 80 mm near or 100 mm distant boards. Left the surface and walk heights, cross beams, normals and triangle counts unchanged. Updated GalleryBuild.cs so future authoring uses the same joint.
+
+Inspected the 198 Passage enamel renderers. Identified 159 instances, each with four posts modelled twice, in 77 close meshes and 77 distant meshes. The first template checked 18 top vertices per leg. It skipped 30 meshes because the slope at LOOM uses 13 and the distant CLAY meshes use 24. Verified each still had the same five unique positions, four cap triangles and a matching plank over the centre. Updated the guard and reran. LOOM needed a camera on the aisle side of the fabric. [Original LOOM](Evidence/Leg/Before/LOOM.jpg) is occluded.
+
+Legs.cs.txt from 1b28dce2 uses LegPilot, LegBefore and LegTrial. Run legcheck.py LegTrial before LegSave, which compares all edited triangle dumps to the trial and refreshes the 55 colliders sharing those meshes. LegSaved and legcheck.py LegSaved repeat the comparison on the loaded assets. Physically stored y and the unsloped height attribute were both checked. All 1,272 ends moved together with their sides. 5,622 coplanar cap/plank triangle pairs became zero at the 0.55 mm tolerance. Scope is this specific joint on both profiles. Other unrelated contacts, compressed views without intact bench geometry, moving cameras in the client and headset tests remain outside that result.
+
+## B14 · Post-gallery repeat
+
+[Original order](Evidence/Plank/PlankTiming.txt) · [All passes](Evidence/Plank/PlankDTimes.tsv) · [Against v6](Evidence/Plank/Change.tsv)
+
+Weighted mean 4.187 ms, compared with 4.178 ms for v6. The same 20,796 renders gave 122/124 sites, 265/274 motions and 340/362 passes under 5 ms. ReverseCrest at 5.225 and Rain at 5.031 missed the site goal. ReverseCrest missed on both approaches. P95 across 19,710 interior intervals was 5.099 ms. 1,461 reached 5 ms. PEast saw a single 99.623 ms stall on approach, with a 2.637 ms median. Lark started with waits of 48.387, 40.488 and 37.335 ms. Water_Foam_2_1 peaked at 4.090 ms after its initial wait. Keep all samples. No cause established for the isolated waits. Total variation between runs exceeds the mean difference from v6. The editor reported restored state and a clean scene. No headset, multiplayer or new package measurements.
