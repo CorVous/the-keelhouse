@@ -1,0 +1,115 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var paths=System.IO.File.ReadAllLines("Concepts/Keelhouse/Wash/Paths.tsv").Take(4).Select(row=>row.Split(' ').Select(t=>t.Split(',').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[0],v[1],v[2])).ToArray()).ToArray();
+var set=new[]{"Station descent 1","South bend 1","North bend 6"};
+var axis=new[]{Vector3.forward,Vector3.right,Vector3.right};
+var lips=new[]{paths[3][1],paths[0][1],paths[2][paths[2].Length-2]};
+var up=Vector3.up;
+
+string tag="OakPilot";
+bool save=tag=="OakSave",pilot=tag=="OakPilot";
+var changes=new List<string>();
+var copies=new Dictionary<MeshFilter,Mesh>();var src=new Dictionary<MeshFilter,Mesh>();
+void Apply(Mesh to, Mesh from){
+ var u=new List<Vector4>();from.GetUVs(3,u);
+ to.SetVertices(from.vertices);to.SetNormals(from.normals);to.SetUVs(3,u);to.SetColors(from.colors32);to.SetTriangles(from.triangles,0);to.RecalculateBounds();
+}
+try{
+foreach(var r in filters.Where(x=>x.name.StartsWith("Wash ")&&x.GetComponent<MeshCollider>()&&new[]{"South bend","Station descent","North bend","The piles"}.Any(k=>x.name.StartsWith("Wash "+k+" ")))){
+ if(pilot&&!r.name.StartsWith("Wash South bend "))continue;
+ var m=r.sharedMesh;var uv=new List<Vector4>();m.GetUVs(3,uv);
+ if(!uv.Any(q=>q.w==41))continue;
+ var tr=m.triangles.ToList();var vs=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var world=vs.Select(x=>r.transform.TransformPoint(x)).ToArray();
+ int affected=0,panels=0;
+ // Find deck quads by material and both transverse widths. Skip the bottom skin.
+ var quads=new List<int>();
+ for(int k=0;k<tr.Count-5;k+=3){
+    int i=tr[k];
+    if(uv[i].w!=1||tr[k+3]!=i||tr[k+4]!=tr[k+2])continue;
+    var a=world[i];var b=world[tr[k+1]];var c=world[tr[k+2]];var e=world[tr[k+5]];
+    if(Mathf.Abs((a-e).magnitude-3.62f)>.002f||Mathf.Abs((b-c).magnitude-3.62f)>.002f||Vector3.Cross(b-a,e-a).normalized.y<.75f)continue;
+    quads.Add(k);
+ }
+ foreach(int k in quads.AsEnumerable().Reverse()){
+   int ia=tr[k],ib=tr[k+1],ic=tr[k+2],ie=tr[k+5];
+   var a=world[ia];var b=world[ib];var c=world[ic];var e=world[ie];
+   // Vertical separation of diagonals at their projected crossing. Positive means a high central ridge.
+   float Cross(Vector3 x,Vector3 y)=>x.x*y.z-x.z*y.x;
+   float denom=Cross(c-a,e-b);if(Mathf.Abs(denom)<.0001f)throw new Exception("Folded "+r.name);
+   float ridge=(a+(c-a)*(Cross(b-a,e-b)/denom)-b-(e-b)*(Cross(b-a,c-a)/denom)).y;
+   if(ridge<.009f)continue;
+   int limit=quads.FirstOrDefault(next=>next>k);
+   int first=Math.Min(Math.Min(ia,ib),Math.Min(ic,ie)),last=limit>0?tr[limit]:m.vertexCount;
+   int boards=Enumerable.Range(first,last-first).Count(i=>uv[i].w==41)/4;
+   if(boards<1||boards>15)throw new Exception("Pitch "+m.name+" "+boards);
+   int Split(int u,int v,float t){
+     vs.Add(Vector3.Lerp(vs[u],vs[v],t));ns.Add(Vector3.Lerp(ns[u],ns[v],t).normalized);cs.Add(cs[u]);uv.Add(uv[u]);
+     return vs.Count-1;
+   }
+   int left=ia,right=ie;var faces=new List<int>();
+   for(int n=1;n<=boards;n++){
+      float t=(float)n/boards;
+      int l=n==boards?ib:Split(ia,ib,t),rr=n==boards?ic:Split(ie,ic,t);
+      // Use the same diagonal as the oak top, including the narrow end of a fan.
+      faces.AddRange(new[]{left,l,right,l,rr,right});left=l;right=rr;
+   }
+   tr.RemoveRange(k,6);tr.InsertRange(k,faces);
+   panels+=boards;affected++;
+ }
+ if(affected==0)continue;
+ if(!m.isReadable||m.vertexBufferCount!=1||m.GetVertexBufferStride(0)!=44||m.subMeshCount!=1||EditorUtility.IsDirty(m)||cols[m].Count()!=1||filters.Count(g=>g.sharedMesh==m)!=1||r.GetComponent<MeshCollider>().sharedMesh!=m)throw new Exception("Binding "+m.name);
+ var temp=UnityEngine.Object.Instantiate(m);copies.Add(r,temp);src.Add(r,m);
+ temp.SetVertices(vs);temp.SetNormals(ns);temp.SetUVs(3,uv);temp.SetColors(cs);temp.SetTriangles(tr,0);temp.RecalculateBounds();
+ changes.Add(string.Join("\t",m.name,quads.Count,affected,panels,vs.Count-m.vertexCount,AssetDatabase.GetAssetPath(m)));
+ if(!save){r.sharedMesh=temp;foreach(var cl in cols[m])cl.sharedMesh=temp;}
+}
+Physics.SyncTransforms();
+if(save){
+  if(changes.Count<1||!System.IO.File.ReadAllLines(directory+"OakTrialMeshes.tsv").SequenceEqual(changes)||System.IO.File.ReadAllLines(directory+"OakTrialDetail.tsv").Length>0)throw new Exception("Need clean trial");
+  foreach(var pair in copies){
+      var m=src[pair.Key];Apply(m,pair.Value);
+      foreach(var cl in cols[m]){try{cl.sharedMesh=null;}finally{cl.sharedMesh=m;}}
+      EditorUtility.SetDirty(m);
+  }
+  foreach(var m in src.Values)AssetDatabase.SaveAssetIfDirty(m);
+}else{
+
+var data=new List<string>();var wrong=new List<string>();
+foreach(var f in filters.Where(x=>x.name.StartsWith("Wash ")&&x.GetComponent<MeshCollider>()&&new[]{"South bend","Station descent","North bend","The piles"}.Any(k=>x.name.StartsWith("Wash "+k+" ")))){
+ if(pilot&&!f.name.StartsWith("Wash South bend "))continue;var m=f.sharedMesh;var uv=new List<Vector4>();m.GetUVs(3,uv);var verts=m.vertices.Select(a=>f.transform.TransformPoint(a)).ToArray();var tri=m.triangles;
+ var boards=Enumerable.Range(0,uv.Count).Where(i=>uv[i].w==41).GroupBy(i=>Mathf.FloorToInt(uv[i].y)).ToArray();if(boards.Length==0)continue;
+ int rays=0,holes=0,bad=0,odd=0;float worst=0;Vector3 where=Vector3.zero;
+ foreach(var g in boards){
+    if(g.Count()!=4){odd++;continue;}
+    var ids=g.ToArray();
+    float high=0;int above=0;Vector3 fault=Vector3.zero;
+    foreach(float u in new[]{.06f,.17f,.29f,.41f,.5f,.59f,.71f,.83f,.94f})foreach(float v in new[]{.09f,.34f,.68f,.91f}){
+       var a=verts[ids[0]];var b=verts[ids[1]];var c=verts[ids[2]];var e=verts[ids[3]];
+       var q=u>=v?a*(1-u)+b*(u-v)+c*v:a*(1-v)+c*u+e*(v-u);
+       rays++;
+       if(!Physics.Raycast(q+up*.23f,-up,out var hit,.4f,~0,QueryTriggerInteraction.Ignore)){holes++;continue;}
+       float excess=hit.point.y-q.y;
+       if(excess>.0015f){bad++;above++;if(excess>high){high=excess;fault=q;}}
+    }
+    if(above>0)wrong.Add(string.Join("\t",f.name,g.Key,above,high,fault.ToString("F4")));
+    if(high>worst){worst=high;where=fault;}
+ }
+ data.Add(string.Join("\t",f.name,boards.Length,odd,rays,holes,bad,worst,where.ToString("F4")));
+}
+System.IO.File.WriteAllLines(directory+tag+".tsv",data);System.IO.File.WriteAllLines(directory+tag+"Detail.tsv",wrong);
+
+}
+System.IO.File.WriteAllLines(directory+tag+"Meshes.tsv",changes);
+}finally{
+ foreach(var pair in copies){
+    var m=src[pair.Key];if(pair.Key.sharedMesh==pair.Value)pair.Key.sharedMesh=m;
+    foreach(var cl in cols[m])if(cl.sharedMesh==pair.Value)cl.sharedMesh=m;
+    UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+ Physics.SyncTransforms();
+}
+return new{sc.isDirty,tag,n=copies.Count};

@@ -59,6 +59,19 @@ Shader "Nightjar/Second Wash"{
     if(k>40){
         color*=clamp(DeckGrain(_MainTex,i.uv)*2.94,.24,1.74);
         spec=.119;
+        // Flush strips of grit in pitch. Leave the fasteners and water paths clear.
+        float footprint=fwidth(i.uv.y);
+        if(abs(k-41)<.1 && abs(i.uv.z-3.49)<.045 && a.y<.994 && d<16){
+            float along=min(i.uv.x,i.uv.z-i.uv.x);
+            float across=abs(frac(i.uv.y)-.5);
+            float groove=abs(across-.21);
+            float aa=max(.006,.56*footprint);
+            float pitch=1-smoothstep(.044-aa,.044+aa,groove);
+            float runoff=smoothstep(.24,.265,along)*smoothstep(.022,.041,abs(along-.89));
+            float mask=pitch*runoff*(1-smoothstep(.05,.18,footprint))*(1-smoothstep(8,16,d));
+            color=lerp(color,color*.27+float3(.04,.046,.04)*wear,mask);
+            spec*=1-.82*mask;
+        }
     }else if(k<.5){
         color*=clamp(tex2D(_MainTex,q*float2(.39,.84)).rgb*2.65,.38,1.45);
     }else if(k<1.5){

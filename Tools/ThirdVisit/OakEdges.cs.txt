@@ -1,0 +1,36 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var paths=System.IO.File.ReadAllLines("Concepts/Keelhouse/Wash/Paths.tsv").Take(4).Select(row=>row.Split(' ').Select(t=>t.Split(',').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[0],v[1],v[2])).ToArray()).ToArray();
+var set=new[]{"Station descent 1","South bend 1","North bend 6"};
+var axis=new[]{Vector3.forward,Vector3.right,Vector3.right};
+var lips=new[]{paths[3][1],paths[0][1],paths[2][paths[2].Length-2]};
+var up=Vector3.up;
+
+var data=new List<string>();var wrong=new List<string>();
+foreach(var f in filters.Where(x=>x.name.StartsWith("Wash ")&&x.GetComponent<MeshCollider>()&&new[]{"South bend","Station descent","North bend","The piles"}.Any(k=>x.name.StartsWith("Wash "+k+" ")))){
+ var m=f.sharedMesh;var uv=new List<Vector4>();m.GetUVs(3,uv);var verts=m.vertices.Select(a=>f.transform.TransformPoint(a)).ToArray();var tri=m.triangles;
+ var boards=Enumerable.Range(0,uv.Count).Where(i=>uv[i].w==41).GroupBy(i=>Mathf.FloorToInt(uv[i].y)).ToArray();if(boards.Length==0)continue;
+ int rays=0,holes=0,bad=0,odd=0;float worst=0;Vector3 where=Vector3.zero;
+ foreach(var g in boards){
+    if(g.Count()!=4){odd++;continue;}
+    var ids=g.ToArray();
+    float high=0;int above=0;Vector3 fault=Vector3.zero;
+    foreach(float u in new[]{.014f,.044f,.13f,.24f,.333f,.448f,.535f,.673f,.77f,.889f,.957f,.986f})foreach(float v in new[]{.021f,.177f,.4f,.599f,.824f,.973f}){
+       var a=verts[ids[0]];var b=verts[ids[1]];var c=verts[ids[2]];var e=verts[ids[3]];
+       var q=u>=v?a*(1-u)+b*(u-v)+c*v:a*(1-v)+c*u+e*(v-u);
+       rays++;
+       if(!Physics.Raycast(q+up*.23f,-up,out var hit,.4f,~0,QueryTriggerInteraction.Ignore)){holes++;continue;}
+       float excess=hit.point.y-q.y;
+       if(excess>.0015f){bad++;above++;if(excess>high){high=excess;fault=q;}}
+    }
+    if(above>0)wrong.Add(string.Join("\t",f.name,g.Key,above,high,fault.ToString("F4")));
+    if(high>worst){worst=high;where=fault;}
+ }
+ data.Add(string.Join("\t",f.name,boards.Length,odd,rays,holes,bad,worst,where.ToString("F4")));
+}
+System.IO.File.WriteAllLines(directory+"OakEdges.tsv",data);System.IO.File.WriteAllLines(directory+"OakEdgesDetail.tsv",wrong);
+return new{sc.isDirty,count=data.Count,n=wrong.Count};
