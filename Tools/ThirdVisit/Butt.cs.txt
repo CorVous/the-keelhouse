@@ -1,0 +1,31 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var fs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var fix=new Dictionary<MeshFilter,Vector3[]>();
+var notes=new List<string>();
+foreach(var path in System.IO.File.ReadAllLines("Tools/ThirdVisit/apron-paths.txt")){
+ foreach(var m in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>()){
+  var f=fs.FirstOrDefault(q=>q.sharedMesh==m);
+  if(!f||!m.isReadable||!f.GetComponent<Renderer>()||f.GetComponent<Renderer>().sharedMaterial.shader.name!="Nightjar/Ropewalk")continue;
+  var vs=m.vertices;
+  int n=0;
+  for(int j=0;j<vs.Length;j++){
+    var p=f.transform.TransformPoint(vs[j]);
+    if(Mathf.Abs(p.z+2523.04f)>.001f||Mathf.Abs(p.y-575)>.0005f||Mathf.Abs(Mathf.Abs(Mathf.Abs(p.x-560)-262f)-5.5f)>.001f)continue;
+    p.z=-2523f;vs[j]=f.transform.InverseTransformPoint(p);n++;
+  }
+  if(n==0)continue;
+  if(EditorUtility.IsDirty(m)||m.subMeshCount!=1||n<2)throw new Exception("Unexpected layout "+m.name);
+  fix.Add(f,vs);notes.Add(f.name+" "+m.name+" "+n);
+ }
+}
+if(fix.Count!=6)throw new Exception("Profiles "+fix.Count);
+bool save=false;
+if(save)foreach(var pair in fix){
+  var f=pair.Key;var m=f.sharedMesh;
+  m.vertices=pair.Value;m.RecalculateBounds();
+  var coll=f.GetComponent<MeshCollider>();
+  if(coll&&coll.sharedMesh==m){try{coll.sharedMesh=null;}finally{coll.sharedMesh=m;}}
+  EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+}
+return new{sc.isDirty,save,notes};

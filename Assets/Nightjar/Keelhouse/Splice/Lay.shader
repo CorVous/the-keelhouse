@@ -46,11 +46,15 @@ Shader "Nightjar/Ropewalk" {
     b.c.rgb=GammaToLinearSpace(b.c.rgb);
     #endif
     b.deck=a.deck;
-    // A combined mesh without TEXCOORD3 must still run the boards across
-    // the span. Use one continuous phase across the three 280 m bays.
-    if(_Grade.w==1 && a.deck.w<40 && abs(b.n.y)>.999 &&
-       abs(b.p.y-575)<.012 && abs(b.p.z+2526)<3.012 && abs(b.p.x-530)<420.012)
-        b.deck=float4(b.p.z+2529,(b.p.x-110)*(1049.0/280.0),6,42);
+    // The three 280 m bays share four end sections. Keep one phase even
+    // when a combined mesh drops the locally numbered board coordinates.
+    // The lift aprons meet this edge at the same elevation. Tagging only
+    // their two inner vertices interpolated a false board axis across them.
+    float bay=(b.p.x-110)/280.0;
+    if(_Grade.w==1 && abs(b.n.y)>.999 &&
+       abs(b.p.y-575)<.012 && abs(abs(b.p.z+2526)-3)<.012 &&
+       abs(b.p.x-530)<420.012 && abs(bay-round(bay))<.00005)
+        b.deck=float4(b.p.z+2529,round(bay)*1049,6,42);
     return b;
  }
  half4 frag(B i):SV_Target{
