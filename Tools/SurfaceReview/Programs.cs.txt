@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+int added=0;
+foreach(var name in new[]{"KeelReader","KeelReaderKey","KeelRigging"}){
+ var path="Assets/Nightjar/Keelhouse/Transit/"+name;
+ var src=AssetDatabase.LoadAssetAtPath<MonoScript>(path+".cs");
+ if(!src||src.GetClass()==null)throw new Exception("Missing "+name);
+ var prev=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>(path+".asset");
+ if(prev){if(prev.sourceCsScript!=src)throw new Exception("Wrong program");continue;}
+ var program=ScriptableObject.CreateInstance<UdonSharp.UdonSharpProgramAsset>();
+ program.sourceCsScript=src;
+ AssetDatabase.CreateAsset(program,path+".asset");
+ added++;
+}
+UdonSharp.UdonSharpProgramAsset.CompileAllCsPrograms(true);
+AssetDatabase.SaveAssets();
+return new{added,scene.isDirty};

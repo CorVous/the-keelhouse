@@ -39,9 +39,18 @@ namespace Nightjar
             "Nightjar/Pageant", "Nightjar/Undertone"
         };
 
-        bool CanTrim(string shader, Mesh m)
+        bool CanTrim(Material mat, Mesh m)
         {
+            string shader=mat.shader.name;
             if (Rigid.Contains(shader)) return true;
+            if (shader=="Nightjar/Ropewalk")return Mathf.Abs(mat.GetVector("_Grade").w-5)>.1f;
+            if (shader=="Nightjar/Cloth district")
+            {
+                // Type four is an open net. Never use it as an occluder.
+                if(mat.GetFloat("_Return")>.5f)return Mathf.Abs(mat.GetFloat("_Return")-5)>.5f;
+                m.GetUVs(3,flags);
+                return !flags.Any(f=>Mathf.Abs(f.w-4)<=.5f);
+            }
             if (shader!="Nightjar/Last Mat" && shader!="Nightjar/Egg Sieve" &&
                 shader!="Nightjar/Second Wash" && shader!="Nightjar/First Soil") return false;
             if (animated.Contains(m)) return false;
@@ -59,12 +68,14 @@ namespace Nightjar
         // A different vertex position or triangle order invalidates the mask.
         sealed class Masks
         {
+            internal readonly KeelPanels panels;
             readonly HashSet<(int,int)> sizes = new HashSet<(int,int)>();
             readonly Dictionary<string,int[]> drops = new Dictionary<string,int[]>();
             internal bool Candidate(Mesh mesh) =>
                 sizes.Contains((mesh.vertexCount,(int)mesh.GetIndexCount(0)));
             internal Masks()
             {
+                panels=new KeelPanels(sizes);
                 const string path = "Tools/SurfaceReview/Covered.indices.gz";
                 using (var file = File.OpenRead(path))
                 using (var zip = new GZipStream(file, CompressionMode.Decompress))
@@ -94,11 +105,16 @@ namespace Nightjar
                 }
             }
 
-            internal int[] Remove(Vector3[] positions,int[] indices,SHA256 sha)
+            internal int[] Remove(Mesh mesh,ref Vector3[] positions,int[] indices,SHA256 sha,out Mesh built,out int count)
             {
-                if (!sizes.Contains((positions.Length,indices.Length)) ||
-                    !drops.TryGetValue(KeelDistant.GeometryHash(positions,indices,sha),out var skip))
-                    return indices;
+                built=null;count=0;
+                if (!sizes.Contains((positions.Length,indices.Length)))return indices;
+                string key=KeelDistant.GeometryHash(positions,indices,sha);
+                if(!drops.TryGetValue(key,out var skip))skip=Array.Empty<int>();
+                count=skip.Length;
+                var clipped=panels.Fit(key,mesh,ref positions,indices,skip,out built);
+                if(clipped!=null)return clipped;
+                if(count==0)return indices;
                 var result=new int[indices.Length-3*skip.Length];
                 int at=0,head=0;
                 foreach (int face in skip)
@@ -122,6 +138,7 @@ namespace Nightjar
                 using (var sha=SHA256.Create())
                     foreach (var r in renderers.Distinct()) state.Install(r,masks,sha);
                 Debug.Log($"Keelhouse checked solids on {state.originals.Count} renderers and retained two-sided materials on {state.coveredOriginals.Count} cleaned filters. Removed {state.covered} fully covered triangles in {state.trimmed} mesh variants.");
+                Debug.Log($"Keelhouse fitted {masks.panels.fitted} partial faces with {masks.panels.extra} additional triangles and {masks.panels.added} new vertices.");
                 return state;
             }
             catch { state.Dispose(); throw; }
@@ -142,18 +159,19 @@ namespace Nightjar
                 mesh.vertexCount < 3 || mesh.vertexCount > 300000) return;
             if (!mat.HasProperty(Cull))
             {
-                if (!masks.Candidate(mesh) || !CanTrim(mat.shader.name,mesh)) return;
+                if (!masks.Candidate(mesh) || !CanTrim(mat,mesh)) return;
                 if (!coveredOnly.TryGetValue(mesh,out var clean))
                 {
                     var raw=mesh.triangles;
-                    var keep=masks.Remove(mesh.vertices,raw,sha);
+                    var points=mesh.vertices;
+                    var keep=masks.Remove(mesh,ref points,raw,sha,out var fitted,out int count);
                     if (raw!=keep)
                     {
-                        clean=Object.Instantiate(mesh);
+                        clean=fitted?fitted:Object.Instantiate(mesh);
                         coveredOnly.Add(mesh,clean);
                         clean.SetIndices(keep,MeshTopology.Triangles,0,false);
                         trimmed++;
-                        covered+=(raw.Length-keep.Length)/3;
+                        covered+=count;
                     }
                     else coveredOnly.Add(mesh,null);
                 }
@@ -169,12 +187,14 @@ namespace Nightjar
             {
                 var positions=mesh.vertices;
                 var source=mesh.triangles;
-                var visible=masks.Remove(positions,source,sha);
-                var indices = positions.Length<256 ? null : Exterior(positions,visible);
+                var visible=masks.Remove(mesh,ref positions,source,sha,out var fitted,out int count);
+                int[] indices;
+                try {indices = positions.Length<256 ? null : Exterior(positions,visible);}
+                catch { if(fitted) Object.DestroyImmediate(fitted); throw; }
                 if (source!=visible)
                 {
                     trimmed++;
-                    covered+=(source.Length-visible.Length)/3;
+                    covered+=count;
                     // Opened components keep both sides, even if the remaining
                     // mesh no longer qualifies for the normal solids pass.
                     if (indices==null)
@@ -185,7 +205,7 @@ namespace Nightjar
                 }
                 if (indices != null)
                 {
-                    result = Object.Instantiate(mesh);
+                    result = fitted?fitted:Object.Instantiate(mesh);
                     packed.Add(mesh, result);
                     result.SetIndices(indices, MeshTopology.Triangles, 0, false);
                 }

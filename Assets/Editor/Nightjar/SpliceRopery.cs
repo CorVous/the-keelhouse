@@ -29,8 +29,16 @@ namespace Nightjar {
                     var v=u+Z*(t*.4f);Block(v+Y*.598f,.08f,1.188f,.086f,dryOak);
                     Beam(u+P(0,.226f,.438f*t),u+P(0,.683f,0),.061f,.052f,bronze);
                 }
-                Block(u+Y*.905f,.099f,.122f,.953f,plank);
-                for(int i=-2;i<=2;i++)Block(u+P(0,1.047f,.121f*i),.054f,.181f,.044f,hempL);
+                bool laid=u.x>top;
+                float sill=laid?.961f:.992f;
+                Block(u+Y*(sill-.061f),.099f,.122f,.953f,plank);
+                // Before the laying top the reeds sit in the gaps between
+                // strands. After it, the finished rope runs in a single saddle.
+                for(int i=-2;i<=2;i++){
+                    if(i==0){Block(u+Y*(sill-.1505f),.054f,.111f,.100f,hempL);continue;}
+                    float z=Abs(i)==1?(laid?.122f:.059f):(laid?.241f:.192f);
+                    Block(u+P(0,sill+.0755f,Sign(i)*z),.054f,.181f,!laid&&Abs(i)==1?.012f:.034f,hempL);
+                }
             }
             LayPart("Strand combs "+k,1,true);
         }
@@ -99,7 +107,8 @@ namespace Nightjar {
             var p=A(x,3.126f,0);
             Bar(p-Z*.5f,p+Z*.5f,.236f,bronze,18);
             foreach(float dz in new[]{-.21f,.21f})Bar(p+Z*(dz-.032f),p+Z*(dz+.032f),.333f,redT,16);
-            Block(p+X*t*.742f+Y*.183f,1.718f,.176f,1.03f,gun);
+            foreach(int side in sides)
+                Block(p+X*t*.742f+Y*.149f+Z*.408f*side,1.718f,.14f,.124f,gun);
             var q=A(530+t*25,1.281f,0);
             Bar(q-Z*.34f,q+Z*.34f,.188f,gun,16);
             foreach(int r in sides)Beam(q+Z*.274f*r,q+Z*.274f*r-Y*1.21f,.18f,.141f,bronze);

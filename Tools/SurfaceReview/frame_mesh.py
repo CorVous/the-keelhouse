@@ -41,7 +41,8 @@ class Mesh:
         self.a=np.frombuffer(bytearray.fromhex(field(b,b'_typelessdata').decode()),'<f4').reshape(-1,7)
         self.v=self.a[:,:3]
         self.t=np.frombuffer(bytes.fromhex(field(b,b'm_IndexBuffer').decode()),'<u2').reshape(-1,3)
-        assert int(field(b,b'm_VertexCount'))==len(self.v)==int(field(b,b'vertexCount'))
+        assert int(field(b,b'm_VertexCount'))==len(self.v)
+        assert int(field(b,b'firstVertex'))==0 and int(self.t.max())<int(field(b,b'vertexCount'))<=len(self.v)
         assert int(field(b,b'indexCount'))==self.t.size
         with open(out/'source.bin','rb') as f:
             f.seek(data[i]['offset'])
