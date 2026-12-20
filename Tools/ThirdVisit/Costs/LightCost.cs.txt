@@ -1,0 +1,9 @@
+  string stereo="UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);";
+  NewVariant("Hull","Keelhouse",s=>s.Replace(stereo,stereo+"return half4(i.tint,1);"));
+  NewVariant("Frame","Works",s=>s.Replace(stereo,stereo+"return half4(i.c.rgb,1);"));
+  NewVariant("Bare","Works",s=>s.Replace("if(_FinishKind>.5)albedo*=","if(false)albedo*="));
+  NewVariant("Simple","Works",s=>s.Replace("noise(uv*.53)+noise(uv*3.1)*.42",".71").Replace("if((w.x>0?1:0)+(w.y>0?1:0)+(w.z>0?1:0)==1)","if(max(w.x,max(w.y,w.z))>.996)").Replace("w.x>0?a.zy:w.y>0?a.xz","w.x>.5?a.zy:w.y>.5?a.xz").Replace("w.x>0?dx.zy:w.y>0?dx.xz","w.x>.5?dx.zy:w.y>.5?dx.xz").Replace("w.x>0?dy.zy:w.y>0?dy.xz","w.x>.5?dy.zy:w.y>.5?dy.xz"));
+  foreach(string t in panel.Skip(2)){
+   NewVariant("Wet",t,s=>s.Replace("#pragma fragment frag\n","#pragma fragment cheap\nfloat4 cheap():SV_Target{return float4(.17,.24,.24,1);}\n").Replace("#pragma fragment frag\r\n","#pragma fragment cheap\nfloat4 cheap():SV_Target{return float4(.17,.24,.24,1);}\n"));
+   NewVariant("Lamps",t,s=>s.Replace("#include \"Packages/com.mochie.shaders/Water Shader/WaterDefines.cginc\"","#define VRCLV_DISABLE_SPOT_LIGHTS\n#define VRCLV_DISABLE_AREA_LIGHTS\n#define VRCLV_DISABLE_POINT_COOKIES\n#define VRCLV_DISABLE_LIGHT_LUTS\n#define VRCLV_DISABLE_SHADOWS\n#define VRCLV_DISABLE_ADDITIVE_VOLUMES\n#include \"Packages/com.mochie.shaders/Water Shader/WaterDefines.cginc\""));
+  }
