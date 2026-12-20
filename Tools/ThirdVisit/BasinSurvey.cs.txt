@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling)return "Busy";
+string outdir="Tools/ThirdVisit/Output/BasinSurvey/";
+System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>{"id\tname\tobject\tmesh\tmaterial\tshader\tslot\tvertices\tfaces\tvisible\tcenter\tsize\tasset\tpath"};
+int count=0;
+foreach(var r in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true))){
+ var mats=r.sharedMaterials;
+ if(!mats.Any(m=>m&&m.shader&&m.shader.name.StartsWith("Mochie/Water")))continue;
+ var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh)continue;
+ var m0=f.sharedMesh;
+ string path=r.name;for(var k=r.transform.parent;k!=null;k=k.parent)path=k.name+"/"+path;
+ for(int s=0;s<mats.Length;s++){
+  var mat=mats[s];if(!mat||!mat.shader||!mat.shader.name.StartsWith("Mochie/Water"))continue;
+  var ids=m0.GetTriangles(Math.Min(m0.subMeshCount-1,s));var p=m0.vertices;
+  var row=string.Join("\t",count,r.name,path,m0.name,mat.name,mat.shader.name,s,p.Length,ids.Length/3,r.enabled&&r.gameObject.activeInHierarchy,r.bounds.center,r.bounds.size,AssetDatabase.GetAssetPath(m0),AssetDatabase.GetAssetPath(mat));
+  rows.Add(row);
+  using(var w=new System.IO.BinaryWriter(System.IO.File.Create(outdir+count+".raw"))){
+   w.Write(p.Length);w.Write(ids.Length);
+   foreach(var a in p){var v=r.localToWorldMatrix.MultiplyPoint3x4(a);w.Write(v.x);w.Write(v.y);w.Write(v.z);}
+   foreach(int i in ids)w.Write(i);
+  }
+  count++;
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Roster.tsv",rows);
+return new{count,sc.isDirty};

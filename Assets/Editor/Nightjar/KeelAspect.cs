@@ -245,7 +245,13 @@ namespace Nightjar
             // on wide-angle approaches. The quarter carries these same four assemblies.
             bool suspension = first.name == "Slings Approach trusses" || first.name == "Slings Backstays" ||
                               first.name == "Slings Long collar" || first.name == "Slings Short collar";
-            if (suspension || levels[last].renderers.Any(IsFlightProfile))
+            // The Sling pool stays visible at every distance. Its roof and
+            // suspended cradles have no district replacement. Retain their
+            // existing two end models (2,145 triangles) above the dark water.
+            bool slingRoof = last > 0 && levels[0].renderers.Any(r => r && r.sharedMaterial &&
+                r.sharedMaterial.shader.name == "Nightjar/Shell passage" &&
+                (r.name == "13 Gantry" || r.name == "14 Eight live cradles and one empty"));
+            if (slingRoof || suspension || levels[last].renderers.Any(IsFlightProfile))
                 levels[last].screenRelativeTransitionHeight = 0;
             ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);

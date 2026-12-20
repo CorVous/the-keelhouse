@@ -49,6 +49,9 @@ proof['B14'][:0]=[('18 slow views','Evidence/Breakwater/SlowViews.tsv'),('Tempor
 proof['B03'][:0]=[('Skyline angles','Evidence/Offing/Additional.tsv'),('Crossings','Evidence/Offing/Verify/Controller.tsv'),('850 steps','Evidence/Offing/Course/FullRoute.tsv'),('Rain','Evidence/Offing/Verify/Rain.jpg')]
 proof['E01'][:0]=[('18 profiles','Evidence/Offing/Verify/Skyline.tsv'),('Walking regressions','Evidence/Offing/Course/Review.tsv'),('All locations','Evidence/Offing/Verify/SkylineViews.tsv')]
 proof['B14'][:0]=[('Timing','Evidence/Offing/OffingTiming.txt'),('124 locations','Evidence/Offing/OffingDAreas.tsv'),('Three runs','Evidence/Offing/Baseline.tsv'),('Slow turns','Evidence/Offing/Distributions.tsv'),('First waits','Evidence/Offing/FirstWaits.tsv')]
+proof['B03'][:0]=[('Sling before','Evidence/Basin/CheckOverBefore.jpg'),('Sling after','Evidence/Basin/CheckOverFixed.jpg'),('High views','Evidence/Basin/CheckPixels.tsv'),('Other approaches','Evidence/Basin/FurtherPixels.tsv')]
+proof['E01'][:0]=[('Water seams','Evidence/Basin/WaterCuts.tsv'),('Held out','Evidence/Basin/FurtherPixels.tsv'),('Two models','Evidence/Basin/RoofOver.tsv')]
+proof['B14'][:0]=[('Timing','Evidence/Basin/BasinTiming.txt'),('124 locations','Evidence/Basin/BasinDAreas.tsv'),('Prior run','Evidence/Basin/Compare.tsv'),('Slow turns','Evidence/Basin/Distributions.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

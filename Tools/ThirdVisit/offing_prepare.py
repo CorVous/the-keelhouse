@@ -4,11 +4,13 @@ import sys
 t=Path(__file__).resolve().parent
 o=t/'Output'
 target=sys.argv[1]
+tag=sys.argv[2] if len(sys.argv)>2 else 'Offing'
+assert tag=='Offing' or (tag=='Basin' and target=='Course')
 assert target in ('Verify','Course','Walk')
 if target=='Course':
- raw=(o/'OffingD.cs.txt').read_text(encoding='utf-8-sig')
- if 'setupSky' not in raw:(o/'OffingBase.cs.txt').write_text(raw,encoding='utf8')
-s=(o/('LintelWalk.cs.txt' if target=='Walk' else 'OffingBase.cs.txt')).read_text(encoding='utf-8-sig')
+ raw=(o/(tag+'D.cs.txt')).read_text(encoding='utf-8-sig')
+ if 'setupSky' not in raw:(o/(tag+'Base.cs.txt')).write_text(raw,encoding='utf8')
+s=(o/('LintelWalk.cs.txt' if target=='Walk' else tag+'Base.cs.txt')).read_text(encoding='utf-8-sig')
 assert 'setupSky' not in s
 s=s.replace(' void set(Vector3 p,string name){',r'''
  Action<Vector3,string> setupSky=null;
@@ -74,5 +76,5 @@ if target=='Verify':
  s=s[:s.index(' {\n  results.Clear();')]+(t/'OffingVerify.cs.txt').read_text(encoding='utf8')+s[s.index('  System.IO.File.WriteAllLines(outdir+"SkylineViews.tsv"'):]
  s=s.replace('Tools/Visit/Output/bench/Output/OffingD','Tools/ThirdVisit/Output/OffingVerify')
 if target=='Walk':s=s.replace('Output/LintelWalk','Output/OffingWalk')
-(o/('Offing'+('D' if target=='Course' else target)+'.cs.txt')).write_text(s,encoding='utf8')
+(o/(tag+('D' if target=='Course' else target)+'.cs.txt')).write_text(s,encoding='utf8')
 
