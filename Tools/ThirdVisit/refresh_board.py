@@ -11,7 +11,7 @@ byid={r['id']:r for r in tasks}
 assert set(notes)==set(byid)=={k for group in modes for k in group['ids']}
 # Keep evidence linked from the active work. Omit links on a partial checkout.
 proof={
- 'B14':[('124 locations','Evidence/Sounder/SounderDAreas.tsv'),('Rail turns','Evidence/RailAngle/Comparison.tsv'),('First use','Evidence/Sounder/AlignedIntervals.tsv'),('Source size','Evidence/Sources5c4d352a/Size.txt')],
+ 'B14':[('124 locations','Evidence/Sounder/SounderDAreas.tsv'),('Rail turns','Evidence/RailAngle/Comparison.tsv'),('First use','Evidence/Sounder/AlignedIntervals.tsv'),('Source size','Evidence/Sourcese3e2105d/Size.txt')],
  'B03':[('Station roofs','Evidence/Sounder/Roofs.tsv'),('850 steps','Evidence/Sounder/Route.tsv')],
  'D07':[('Crab bank','Evidence/Sounder/Marsh/Mud.jpg'),('Red Fen','Evidence/Sounder/Marsh/Beds.jpg')],
  'E01':[('Held-out test','Evidence/Sounder/Order.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
