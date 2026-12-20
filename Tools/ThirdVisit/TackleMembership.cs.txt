@@ -1,0 +1,23 @@
+var wind=UnityEngine.Object.FindObjectOfType<Nightjar.KeelBreath>();
+var type=typeof(Nightjar.KeelBreath).Assembly.GetType("Nightjar.Keelhouse")??AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.Keelhouse")).First(t=>t!=null);
+var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+var air=type.GetMethod("Air",flags);
+Vector3 A(float x,float z,float h)=>(Vector3)air.Invoke(null,new object[]{x,z,h});
+var c=wind.capstan.position;
+var w=P(417.5f,155.6f,-1479);
+var pair=GameObject.Find("Tension pair").transform;
+void Save(string name,List<string> data){System.IO.File.WriteAllLines(outdir+name+".tsv",data);}
+try{
+ var roots=sc.GetRootGameObjects();
+ var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToArray();
+ var driver=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+ var byR=gs.Where(g=>g.enabled&&g.lodCount>0).SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Where(r=>r).Select(r=>(r,g,i)))).ToLookup(x=>x.r);
+ var dist=driver.details.Select((r,i)=>(r,i)).ToLookup(x=>x.r);
+ foreach(var g in gs.Where(g=>g.lodCount==0)){
+  foreach(var f in g.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.GetComponentInParent<LODGroup>()==g)){
+   var r=f.GetComponent<MeshRenderer>();if(!r||!f.sharedMesh)continue;
+   report.Add(string.Join("\t",g.name,f.name,r.enabled,r.gameObject.activeInHierarchy,r.forceRenderingOff,string.Join(";",byR[r].Select(x=>x.g.name+"#"+x.i)),string.Join(";",dist[r].Select(x=>x.i)),f.sharedMesh.name,g.transform.parent.name));
+  }
+ }
+ Save("Membership",report);
+}finally{

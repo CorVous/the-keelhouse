@@ -1,0 +1,27 @@
+var wind=UnityEngine.Object.FindObjectOfType<Nightjar.KeelBreath>();
+var type=typeof(Nightjar.KeelBreath).Assembly.GetType("Nightjar.Keelhouse")??AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.Keelhouse")).First(t=>t!=null);
+var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+var air=type.GetMethod("Air",flags);
+Vector3 A(float x,float z,float h)=>(Vector3)air.Invoke(null,new object[]{x,z,h});
+var c=wind.capstan.position;
+var w=P(417.5f,155.6f,-1479);
+var pair=GameObject.Find("Tension pair").transform;
+void Save(string name,List<string> data){System.IO.File.WriteAllLines(outdir+name+".tsv",data);}
+try{
+ foreach(var f in filters){
+  var r=f.GetComponent<Renderer>();var m=f.sharedMesh;var mat=r.sharedMaterial;
+  var box=r.bounds;
+  bool h=box.Intersects(new Bounds(c,P(9,4,6)));bool q=box.Intersects(new Bounds(w+Y*7,P(10,18,33)));
+  if(!h&&!q)continue;
+  var lod=f.GetComponentInParent<LODGroup>();
+  report.Add(string.Join("\t",h?"Air":"Shell",f.name,m.name,mat?mat.name:"-",mat?mat.shader.name:"-",m.triangles.Length/3,lod?lod.name:"-",f.transform.parent.name,cols[m].Count(),f.transform.position.ToString("F3"),box.min.ToString("F3"),box.max.ToString("F3"),r.enabled,r.gameObject.activeInHierarchy,AssetDatabase.GetAssetPath(m)));
+ }
+ Save("Items",report);
+ Shot("Approach",A(180.2f,42.4f,26.08f),c,73);
+ Shot("Wheel",A(179.6f,45.8f,26.08f),c,69);
+ Shot("Face",c+P(1.42f,.56f,-.57f),c-Y*.32f,78);
+ Shot("Shore",P(438,155.71f,-1508),w+Y*6,73);
+ Shot("Hall",P(425.4f,157.22f,-1493.4f),w-Z*4+Y*4,69);
+ Shot("Side",P(424,157.22f,-1482),w+Y*5,72);
+ Save("Views",rows);
+}finally{

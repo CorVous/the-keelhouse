@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 06:03 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 06:26 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,10 +12,10 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Gale crossings refitted. Both Long Splice landings tested in 156 paired views and 360 lift poses. Residual distant rail and workbench flicker. Check the wheel, shell machinery, remaining market views and hole in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.236 ms vs 4.178 ms in v6. 120 of 124 sites and 329 of 362 turns under 5 ms. Pier, Arc, Rain and Water_Backwash missed. Investigate sustained Pier cost, long waits and package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt four distant tool racks at Long Splice. All 60 forced views match the close silhouettes more closely. Checked 27 Gale road profiles. Check shoreline, movement and headset settings. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Held out the west landing from the east trial. The sides share one distant mesh. West exposed workbench overlap, and reference images caught lost coil openings. Continue with fresh examples. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Repaired the steering gauge, pin caps and hanging weights. Across 384 forced views, 156,445 changed pixels fell to 101. Remaining checks include the rigging, Long Splice rails and bench, market views and a reported hole. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop runs averaged 4.291 and 4.242 ms vs 4.178 in v6. 116 and 117 of 124 locations under 5 ms. Both missed at the water near Backwash, ReverseCrest, Backwash, Rain, Arc and Pier. Investigate frame spikes and check package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Four rebuilt tool racks improved in 60 silhouette comparisons. Checked 27 Gale road profiles and reduced duplicate faces on both distant weight meshes. Check shoreline, combined distance models and headset transitions. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | The close test missed the distant weight flicker. The revised meshes cut 28,047 changes to 26 in 63 new views held back from tuning. Continue with unseen examples for the remaining sites. |
 
 ## More editor work · 1
 
