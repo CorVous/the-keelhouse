@@ -1,0 +1,222 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="TinplateSaved";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+
+var q=P(442.73f,155.56f,-1519.948f);
+var names=new[]{"3e3519cac5fe3ae45953e091bf4defd9","6d4e38a25aa6e0047b04f853e46e33a7","Long view 648"};
+var count=new[]{8898,4734,1992};var faces=new[]{4112,2284,976};
+var pages=names.Select(a=>filters.Single(f=>f.sharedMesh.name==a)).ToArray();
+var orig=pages.Select(f=>f.sharedMesh).ToArray();
+bool pilot=tag=="TinplatePilot",saved=tag=="TinplateSaved",install=tag=="TinplateApply";
+var log=new List<string>();
+var changes=new List<Mesh>();
+int undo=Undo.GetCurrentGroup();
+void Dump(Mesh m,string file){
+ var uv=new List<Vector4>();m.GetUVs(3,uv);
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+file+".bin"))){
+ b.Write(m.vertexCount);b.Write(m.triangles.Length);
+ foreach(var p in m.vertices.Concat(m.normals)){b.Write(p.x);b.Write(p.y);b.Write(p.z);}
+ foreach(var c in m.colors32){b.Write(c.r);b.Write(c.g);b.Write(c.b);b.Write(c.a);}
+ foreach(var u in uv){b.Write(u.x);b.Write(u.y);b.Write(u.z);b.Write(u.w);}
+ foreach(var t in m.triangles)b.Write(t);}
+}
+void CopyTo(Mesh m,Mesh src){
+ var uv=new List<Vector4>();src.GetUVs(3,uv);
+ m.Clear(false);m.vertices=src.vertices;m.normals=src.normals;m.colors32=src.colors32;m.SetUVs(3,uv);m.triangles=src.triangles;m.bounds=src.bounds;
+}
+try{
+for(int l=0;l<(pilot?1:3);l++){
+ var f=pages[l];var m=orig[l];var pivot=f.transform.position;
+ if(f.transform.localToWorldMatrix!=Matrix4x4.Translate(pivot)||m.GetVertexBufferStride(0)!=44||m.subMeshCount!=1||cols[m].Any()||filters.Count(x=>x.sharedMesh==m)!=1||f.GetComponent<MeshRenderer>().sharedMaterial.name!="Elm")throw new Exception("Unexpected page "+l);
+ if(EditorUtility.IsDirty(m))throw new Exception("Mesh already dirty "+m.name);
+ if(!saved){
+ if(m.vertexCount!=count[l]||m.triangles.Length!=faces[l]*3)throw new Exception("Wrong baseline "+l);
+ Dump(m,"Original"+l);
+ var v=m.vertices.ToList();var n=m.normals.ToList();var c=m.colors32.ToList();var u=new List<Vector4>();m.GetUVs(3,u);var t=m.triangles.ToList();
+ var brass=new Color32(239,162,67,255);var edge=new Color32(145,81,43,255);
+ var sea=new Color32(24,54,78,255);var hoop=new Color32(48,89,87,255);
+ var gold=new Color32(154,106,47,18);var milk=new Color32(151,143,117,18);var jade=new Color32(56,133,126,18);
+ void Face(Vector3 a,Vector3 b,Vector3 d,Color32 ink,Vector3? fourth=null){
+  var normal=Vector3.Cross(b-a,d-a).normalized;
+  if(normal.sqrMagnitude<.9f)throw new Exception("Collapsed face");
+  int k=v.Count;
+  void Put(Vector3 p){v.Add(q+p-pivot);n.Add(normal);c.Add(ink);u.Add(Vector4.zero);}
+  Put(a);Put(b);Put(d);t.Add(k);t.Add(k+1);t.Add(k+2);
+  if(fourth.HasValue){Put(fourth.Value);t.Add(k);t.Add(k+2);t.Add(k+3);}
+ }
+ void Quad(Vector3 a,Vector3 b,Vector3 d,Vector3 e,Color32 ink)=>Face(a,b,d,ink,e);
+ Vector3[] Ring(float w,float h,float bevel,float z)=>new[]{P(-w+bevel,-h,z),P(w-bevel,-h,z),P(w,-h+bevel,z),P(w,h-bevel,z),P(w-bevel,h,z),P(-w+bevel,h,z),P(-w,h-bevel,z),P(-w,-h+bevel,z)};
+ void Strip(Vector3[] a,Vector3[] b,Color32 ink){
+ for(int j=0;j<a.Length;j++){int k=(j+1)%a.Length;Quad(a[j],a[k],b[k],b[j],ink);}
+ }
+ var outer=Ring(.782f,.331f,.090f,.031f);
+ Strip(Ring(.782f,.331f,.09f,-.031f),outer,edge);
+ foreach(int s in new[]{1,-1}){
+ var rim=Ring(.766f,.315f,.082f,s*.046f);var recess=Ring(.735f,.284f,.066f,s*.046f);
+ var bed=Ring(.725f,.274f,.061f,s*.034f);
+ Strip(Ring(.782f,.331f,.09f,s*.031f),rim,brass);
+ Strip(rim,recess,brass);Strip(recess,bed,edge);
+ for(int j=0;j<8;j++)Face(bed[j],bed[(j+1)%8],Z*(s*.034f),sea);
+ Vector3 A(float x,float y)=>P(-s*x,y,s*.042f);
+ void Rect(float x,float y,float w,float h,Color32 ink){
+   Quad(A(x-w/2,y-h/2),A(x+w/2,y-h/2),A(x+w/2,y+h/2),A(x-w/2,y+h/2),ink);}
+ void Band(float x,float y,float r1,float r2,float start,float extent,int num,Color32 ink){
+   Vector3 Arc(int j,float r){float a=(start+extent*j/num)*Mathf.Deg2Rad;return A(x+r*Mathf.Cos(a),y+r*Mathf.Sin(a));}
+   for(int j=0;j<num;j++)Quad(Arc(j,r1),Arc(j,r2),Arc(j+1,r2),Arc(j+1,r1),ink);}
+ foreach(int dir in new[]{1,-1})foreach(int end in new[]{1,-1}){
+   float x=dir*.66f,y=end*.194f;
+   Quad(A(x-.019f,y),A(x,y+.019f),A(x+.019f,y),A(x,y-.019f),gold);}
+ if(s==1){
+   // Two poles, striped valance, bench and closed footpath.
+   const float x=-.262f;
+   for(int j=0;j<7;j++){
+    float x0=x+(j-3.5f)*.074f,x1=x0+.074f;
+    float a0=x+(j-3.5f)*.105f,a1=a0+.105f;
+    var ink=j%2==0?gold:milk;
+    Quad(A(x0,.215f),A(x1,.215f),A(a1,.114f),A(a0,.114f),ink);
+    Face(A(a0,.114f),A(a1,.114f),A((a0+a1)/2,.079f),ink);
+   }
+   foreach(int d in new[]{1,-1}){
+    Rect(x+d*.274f,-.059f,.024f,.295f,jade);
+    Rect(x+d*.119f,-.157f,.031f,.079f,milk);
+   }
+   Rect(x,.003f,.336f,.069f,milk);
+   Rect(x,-.084f,.394f,.044f,milk);
+   Rect(x,-.226f,.65f,.028f,gold);
+   Rect(.168f,0,.013f,.393f,gold);
+   Band(.421f,.041f,.105f,.162f,0,180,16,milk);
+   Rect(.5545f,-.078f,.057f,.238f,milk);
+   Rect(.2875f,-.037f,.057f,.156f,milk);
+   Face(A(.201f,-.115f),A(.374f,-.115f),A(.2875f,-.227f),milk);
+ }else{
+   // Mending's shuttle and two bands of wound thread.
+   foreach(int d in new[]{1,-1}){
+    Face(A(d*.478f,0),A(d*.138f,.094f),A(d*.138f,-.094f),milk);
+    Rect(d*.112f,0,.032f,.21f,gold);
+    Rect(0,d*.174f,.635f,.023f,jade);
+   }
+   for(int k=-2;k<=2;k++)Rect(k*.035f,0,.023f,.154f,k%2==0?gold:milk);
+ }
+ }
+ // Cast sockets grip the existing horizontal handrail. The triangular mid level needs a different saddle.
+ foreach(float x in new[]{-.49f,.49f}){
+  var top=-.331f;
+  var section=l==1?new[]{new Vector2(-.039f,-.511604f),new Vector2(0,-.44087f),new Vector2(.039f,-.511604f)}:new[]{new Vector2(-.039f,-.461f),new Vector2(.039f,-.461f)};
+  Vector3 Foot(float dx,int i)=>P(x+dx,section[i].y,section[i].x);
+  Vector3 Cap(float dx,int i)=>P(x+dx,top,section[i].x*.68f);
+  for(int j=1;j<section.Length;j++){
+    foreach(int d in new[]{1,-1}){
+     float a=.055f*d,b=.035f*d;
+     Quad(Foot(a,j-1),Foot(a,j),Cap(b,j),Cap(b,j-1),hoop);}
+  }
+  foreach(int j in new[]{0,section.Length-1})Quad(Foot(-.055f,j),Foot(.055f,j),Cap(.035f,j),Cap(-.035f,j),brass);
+ }
+ var tmp=UnityEngine.Object.Instantiate(m);changes.Add(tmp);tmp.Clear(false);tmp.SetVertices(v);tmp.SetNormals(n);tmp.SetColors(c);tmp.SetUVs(3,u);tmp.SetTriangles(t,0);tmp.bounds=m.bounds;
+ f.sharedMesh=tmp;
+ }
+ var check=f.sharedMesh;
+ if(check.vertexCount<=count[l]||check.vertices.Skip(count[l]).Any(p=>!check.bounds.Contains(p)))throw new Exception("Outside previous bounds "+l);
+ Dump(check,"Final"+l);
+ report.Add(string.Join("\t",l,AssetDatabase.GetAssetPath(m),pivot.x.ToString("R"),pivot.y.ToString("R"),pivot.z.ToString("R"),count[l],faces[l],check.vertexCount,check.triangles.Length/3));
+}
+void Capture(string key){
+ Shot(key+"Sight",P(440,155.56f,-1517),P(441,154.8f,-1523),72);
+ Shot(key+"Check",P(441.87f,155.69f,-1518.2f),q,42);
+ if(!pilot){
+ Shot(key+"Choice",P(436,155.6f,-1514),P(440.5f,155,-1520),68);
+ Shot(key+"Low",P(442.51f,155.21f,-1516.23f),q,62);
+ Shot(key+"Turn",P(445,155.85f,-1517),P(441.72f,155.29f,-1520),67);
+ Shot(key+"Shuttle",P(440.68f,156,-1522.5f),q,49);
+ Shot(key+"Foot",P(442.68f,155.27f,-1519.44f),q-X*.49f-Y*.4f,37);
+ }}
+Capture("");
+var nightRoots=sc.GetRootGameObjects();
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=nightRoots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=nightRoots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+var live=nightRoots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+patches.AddRange(live.pools);mats.AddRange(live.sources);indices.AddRange(live.slots);
+if(!patches.Any()||patches.Any(r=>!r)||mats.Any(m=>!m)||patches.Count!=indices.Count||mats.Count!=indices.Count)return "Missing water sources";
+for(int k=0;k<patches.Count;k++)if(indices[k]<0||indices[k]>=patches[k].sharedMaterials.Length||patches[k].sharedMaterials[indices[k]]!=mats[k])return new{water=k,renderer=patches[k].name,expected=mats[k].name};
+var watchTitle="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+if(!prog||!sky.HasProperty("_Hours")||!sky.GetTexture("_Hours")||!sky.GetTexture("_Stars")||patches.Count!=live.sources.Length||lod.LightVolumeInstances.Length!=8||lod.LightVolumeInstances.Any(v=>!v||v.IsAdditive||Mathf.Abs(v.Intensity-1)>.001f))return "Check scene sources";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=lod.LightVolumeInstances.ToArray();driver.pools=patches.ToArray();driver.slots=indices.ToArray();driver.sources=mats.ToArray();
+};
+
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Review at sea",HideFlags.HideAndDontSave);
+var driverNow=obj.AddComponent<Nightjar.KeelDaywatch>();
+bind(driverNow);
+var times=new Dictionary<string,float>{{"High",0},{"Afternoon",.18f},{"Sunset",.294f},{"Last",.347f},{"Night",.50f},{"Dawn",.70f}};
+var notes=new List<string>();
+var originalRotation=sun.transform.localRotation;
+var originalIntensity=sun.intensity;
+var originalColor=sun.color;
+var ready=driverNow.GetType().GetField("ready",flags);
+var blocks=new MaterialPropertyBlock();
+try{
+ driverNow.GetType().GetMethod("Bind",flags).Invoke(driverNow,null);
+ foreach(var time in times){
+  var moment=time.Key;
+  if(moment!="Night")continue;
+  driverNow.GetType().GetField("paletteAt",flags).SetValue(driverNow,-1f);
+  driverNow.GetType().GetMethod("SetSkyTime",flags).Invoke(driverNow,new object[]{1797379200d+time.Value*7200d});
+Capture("Night");
+
+ }
+}finally{
+ if((bool)ready.GetValue(driverNow))driverNow.GetType().GetMethod("OnDisable",flags).Invoke(driverNow,null);
+ sun.transform.localRotation=originalRotation;sun.color=originalColor;sun.intensity=originalIntensity;
+ UnityEngine.Object.DestroyImmediate(obj);
+}
+
+
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);
+if(install){
+ var pre=directory+"TinplateTrial/";
+ if(!System.IO.File.Exists(pre+"Verified.tsv")||!report.SequenceEqual(System.IO.File.ReadAllLines(pre+"Mesh.tsv")))throw new Exception("Trial required");
+ for(int l=0;l<3;l++)foreach(var key in new[]{"Original","Final"})if(!System.IO.File.ReadAllBytes(pre+key+l+".bin").SequenceEqual(System.IO.File.ReadAllBytes(outdir+key+l+".bin")))throw new Exception("Changed input or output");
+ for(int l=0;l<3;l++){
+  CopyTo(orig[l],changes[l]);EditorUtility.SetDirty(orig[l]);AssetDatabase.SaveAssetIfDirty(orig[l]);
+ }
+}
+}finally{
+ for(int l=0;l<3;l++)if(pages[l].sharedMesh!=orig[l])pages[l].sharedMesh=orig[l];
+ foreach(var m in changes)UnityEngine.Object.DestroyImmediate(m);
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,undo,after=Undo.GetCurrentGroup(),item=report.FirstOrDefault()};
+
+
