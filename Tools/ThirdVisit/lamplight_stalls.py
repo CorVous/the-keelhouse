@@ -2,7 +2,7 @@
 from pathlib import Path
 import csv, statistics as st
 t=Path(__file__).resolve().parent
-for name in ['Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead']:
+for name in ['Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead']:
  root=t.parent/'Visit/Output/bench/Output'/(name+'D')
  spikes=[]
  rows=[]
