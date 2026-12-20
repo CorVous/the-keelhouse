@@ -12,7 +12,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | All 20 ramp heads and the Cape turn refitted. 90 Cape checks and 120 long walks passed. All four slipway openings clear. Check the 43 mm under-roller step, Ring bench, other rest stops and headset comfort. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | 20 ramp heads, Cape turn, both under-roller entries and Ring bench refitted. 66 pier walks stayed grounded. Check rail contacts on wide turns at 94 and 197, boat step, rest stops and VR comfort. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | 112/112 original walks and 160/160 clearance walks passed after setting the four Bobbin posts back. Additional weaving tests still touch the rails. Confirm motion comfort and head tracking in VR. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | 480 simulated trolley trips on 40 legs. No lost rider during jumps and no VR yaw writes. Check the moving platform in VR with five or more people and regroup at the next stop. |
 ## Surfaces, distance and frame pacing
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After station work, 4.148 ms vs 4.178 for v6. 121/124 under 5 ms. Arc, ReverseCrest and Water_Backwash remain over. p95 5.055 ms, peak 49.997 at Pier. Package size unverified. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.125 ms vs 4.178 for v6. 123/124 locations under 5 ms. Backwash at 5.224. Recheck Pier and ReverseCrest. p95 5.004 ms, peak 135.317 at Intake. Package size unverified. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
