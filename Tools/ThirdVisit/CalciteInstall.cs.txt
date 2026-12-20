@@ -1,0 +1,49 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rs=sc.GetRootGameObjects();
+var fs=rs.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var coll=rs.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var f=fs.Single(x=>x.name=="Market Calcite");
+var b=fs.Single(x=>x.name=="07  Calcified bearing trees");
+var m=f.sharedMesh;
+var fixedMesh=b.sharedMesh;
+var path=AssetDatabase.GetAssetPath(m);
+if(path!="Assets/Nightjar/Keelhouse/Outer Works/Market Calcite.asset"||coll.Any(x=>x.sharedMesh==m)||fs.Count(x=>x.sharedMesh==m)!=1||m.subMeshCount!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity||b.transform.localToWorldMatrix!=Matrix4x4.identity||!m.isReadable||EditorUtility.IsDirty(m))return "Unexpected bindings";
+var folder="Tools/ThirdVisit/Output/SpanScan/";
+string phase="All";
+string SHA(string file){
+ using(var algo=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(algo.ComputeHash(System.IO.File.ReadAllBytes(file))).Replace("-","");
+}
+var before="6CF2EA491C72213C7036322F36223D39F1517535CB906843477C490BE6631B80";
+if(SHA(folder+"All/Coat.dat")!="4C797729D66144B821CBC6FB20D0D33FC2F52CD8EA33A7CAA61AC83FCC8BBA91"||coll.Count(x=>x.sharedMesh==fixedMesh)!=1)return "Unverified coat or changed collider";
+var candidate=new Mesh(){name="Market Calcite",hideFlags=HideFlags.HideAndDontSave};
+using(var input=new System.IO.BinaryReader(System.IO.File.OpenRead(folder+phase+"/Coat.dat"))){
+ int vc=input.ReadInt32(),tc=input.ReadInt32();
+ var pts=new Vector3[vc];var ns=new Vector3[vc];var cs=new Color32[vc];var ix=new int[3*tc];
+ for(int i=0;i<vc;i++)pts[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+ for(int i=0;i<vc;i++){
+  ns[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+  cs[i]=new Color32(input.ReadByte(),input.ReadByte(),input.ReadByte(),input.ReadByte());
+ }
+ for(int i=0;i<ix.Length;i++)ix[i]=input.ReadInt32();
+ if(input.BaseStream.Position!=input.BaseStream.Length)throw new Exception("Unexpected mesh length");
+ candidate.vertices=pts;candidate.normals=ns;candidate.colors32=cs;candidate.triangles=ix;candidate.RecalculateBounds();
+}
+try{
+ bool Matches(){return m.vertices.SequenceEqual(candidate.vertices)&&m.triangles.SequenceEqual(candidate.triangles)&&m.normals.SequenceEqual(candidate.normals)&&m.colors32.SequenceEqual(candidate.colors32)&&m.bounds==candidate.bounds;}
+ if(!Matches()){
+  if(SHA(path)!=before||m.triangles.Length!=86400||m.vertexCount!=64800||m.GetVertexAttributes().Length!=3||candidate.vertexCount!=46002||candidate.triangles.Length!=51180)return "Unexpected asset";
+  string backup=folder+"Original.asset";
+  if(!System.IO.File.Exists(backup))System.IO.File.Copy(path,backup);
+  if(SHA(backup)!=before)return "Existing different backup";
+  m.SetTriangles(Array.Empty<int>(),0);
+  m.SetVertices(candidate.vertices);m.SetNormals(candidate.normals);m.SetColors(candidate.colors32);
+  m.SetTriangles(candidate.triangles,0);m.RecalculateBounds();
+  if(!Matches())throw new Exception("Mesh data mismatch");
+  EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+  AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+  m=f.sharedMesh;
+ }
+ var check=new{equal=Matches(),verts=m.vertexCount,tris=m.triangles.Length/3,path,hash=SHA(path),sceneDirty=sc.isDirty,assetDirty=EditorUtility.IsDirty(m),retained=b.sharedMesh==fixedMesh&&coll.Count(x=>x.sharedMesh==fixedMesh)==1};
+ System.IO.File.WriteAllText(folder+"Installed.txt",check.ToString());return check;
+}finally{UnityEngine.Object.DestroyImmediate(candidate);}

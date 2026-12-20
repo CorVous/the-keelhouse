@@ -1,0 +1,26 @@
+ var survey=new List<string>();
+ var originalParts=meshes.Where(m=>m).ToLookup(m=>m.name);
+ void Dump(string label,IEnumerable<MeshRenderer> rs){
+  int face=0;
+  using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+label+".bin")))
+  using(var data=new System.IO.BinaryWriter(System.IO.File.Create(outdir+label+".data"))){
+   foreach(var r in rs){
+    var m=r.GetComponent<MeshFilter>().sharedMesh;
+    var mat=r.sharedMaterial;
+    if(!m.isReadable||m.subMeshCount!=1||r.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Unsupported "+m.name);
+    var v=m.vertices;var idx=m.triangles;var n=m.normals;var c=m.colors32;
+    survey.Add(string.Join("\t",label,face,idx.Length/3,m.name,r.name,mat.name,mat.shader.name,mat.HasProperty("_KeelSolidCull")?mat.GetFloat("_KeelSolidCull"):-1,r.forceRenderingOff,r.enabled,AssetDatabase.GetAssetPath(m),n.Length,c.Length,v.Length));
+    foreach(int j in idx){
+     var p=v[j];file.Write(p.x);file.Write(p.y);file.Write(p.z);
+     var normal=n.Length==0?Vector3.zero:n[j];data.Write(normal.x);data.Write(normal.y);data.Write(normal.z);
+     Color32 color=c.Length==0?new Color32(0,0,0,0):c[j];
+     data.Write(color.r);data.Write(color.g);data.Write(color.b);data.Write(color.a);
+    }
+    face+=idx.Length/3;
+   }
+  }
+ }
+ Dump("Source",sources);
+ Dump("Built",splits);
+ System.IO.File.WriteAllLines(outdir+"Sources.tsv",survey);
+

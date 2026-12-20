@@ -1,0 +1,13 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rs=sc.GetRootGameObjects();
+var fs=rs.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var coll=rs.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var f=fs.Single(x=>x.name=="Market Calcite");
+var b=fs.Single(x=>x.name=="07  Calcified bearing trees");
+var m=f.sharedMesh;
+var fixedMesh=b.sharedMesh;
+var path=AssetDatabase.GetAssetPath(m);
+if(path!="Assets/Nightjar/Keelhouse/Outer Works/Market Calcite.asset"||coll.Any(x=>x.sharedMesh==m)||fs.Count(x=>x.sharedMesh==m)!=1||m.subMeshCount!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity||b.transform.localToWorldMatrix!=Matrix4x4.identity||!m.isReadable||EditorUtility.IsDirty(m))return "Unexpected bindings";
+var folder="Tools/ThirdVisit/Output/SpanScan/";
+return new{path,src=m.vertexCount,tri=m.triangles.Length/3,m.indexFormat,attr=string.Join(" ",m.GetVertexAttributes().Select(y=>y.ToString())),colliders=coll.Count(x=>x.sharedMesh==fixedMesh),bounds=m.bounds.ToString(),mat=f.GetComponent<MeshRenderer>().sharedMaterial.name};

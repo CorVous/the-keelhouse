@@ -1,0 +1,39 @@
+ var names=new[]{"live","district","clay","nacre","forest","metal","rest","nearBand","midBand","lastBand","beyond","repeat"};
+ var proxies=distant.ToHashSet();
+ var roles=new List<string>();
+ var activeGroups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Concat(root.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>0).Distinct().ToArray();
+ foreach(var key in new[]{"Rain","Pier"}){
+  Ready(key);
+  var p=host.transform.position;
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  var mask=new HashSet<Renderer>();var level=new Dictionary<Renderer,string>();
+  foreach(var g in activeGroups){
+   float dist=Vector3.Distance(p,g.transform.TransformPoint(g.localReferencePoint));
+   var scale=g.transform.lossyScale;float size=g.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+   float ratio=size*QualitySettings.lodBias/(2*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(.01f,dist));
+   var ll=g.GetLODs();int hit=Array.FindIndex(ll,l=>ratio>=l.screenRelativeTransitionHeight);
+   for(int j=0;j<ll.Length;j++)foreach(var r in ll[j].renderers)if(j!=hit)mask.Add(r);else level[r]=j+"/"+ll.Length;
+  }
+  var choices=names.ToDictionary(k=>k,k=>new List<MeshRenderer>());
+  foreach(var r in allr.Where(r=>r.enabled&&!r.forceRenderingOff)){
+   string sh=r.sharedMaterial.shader.name;
+   if(!sh.StartsWith("Nightjar/")||r.sharedMaterial.renderQueue>2500)continue;
+   float distance=Mathf.Sqrt(r.bounds.SqrDistance(p));
+   if(distance<900)continue;
+   string family=proxies.Contains(r)?"district":sh=="Nightjar/Keelhouse Clay"?"clay":sh.Contains("nacre")||sh.Contains("Shell")?"nacre":sh.Contains("Forest")||sh.Contains("Catchment")||sh.Contains("Western Salt")?"forest":sh.Contains("Rivetwork")||sh.Contains("Outer Works")||sh.Contains("Galleries")?"metal":"rest";
+   string tier=distance<1600?"nearBand":distance<2600?"midBand":"lastBand";
+   choices[tier].Add(r);choices[family].Add(r);choices["beyond"].Add(r);
+   if((mask.Contains(r)&&!level.ContainsKey(r))||!GeometryUtility.TestPlanesAABB(planes,r.bounds))continue;
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   roles.Add(string.Join("\t",key,family,tier,m.name,r.sharedMaterial.name,sh,distance,r.bounds.size.magnitude,(int)m.GetIndexCount(0)/3,level.TryGetValue(r,out string idx)?idx:"raw",m.vertexCount));
+  }
+  for(int pass=0;pass<4;pass++)foreach(var task in pass==1?names.Reverse():pass==2?names.Skip(6).Concat(names.Take(6)):pass==3?names.Take(6).Reverse().Concat(names.Skip(6).Reverse()):names.AsEnumerable()){
+   try{
+    foreach(var r in choices[task])r.forceRenderingOff=true;
+    if(pass==0){cam.Render();sync();SaveFrame(key+task);System.IO.File.WriteAllBytes(outdir+key+task+".rgb",pic.GetRawTextureData());}
+    Measure(key,task,pass,54);
+   }finally{foreach(var r in choices[task])r.forceRenderingOff=false;}
+  }
+  System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+  System.IO.File.WriteAllLines(outdir+"Roles.tsv",roles);
+ }
