@@ -20,8 +20,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | Cue | Work | Current evidence or next check |
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Changed all three projections. Translated camera test recorded. Headset pending. |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Repaired 42 tables and benches, 42 spools, three sewing counters and paired leaf faces at Lace Exchange. 768 forced comparisons fell from 420,774 changed pixels to 100. Ramp collision continuous at 61,152 points. Trace the reported hole and remaining market, rail and rigging flicker. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | All 256 far stall masks matched. The Heel landing passed 132 near views. Three reduced levels missed coverage in 4, 3 and 49 views. Repair and retest at actual switching distances. Shoreline checks remain. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Heel joins covered in 688 forced views. Colour changes fell from 295,964 to 114. Check the four free ramp ends for missing vertical faces and the remaining rail, market and rigging flicker. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt 12 reduced Heel meshes. Missing silhouette pixels fell from 4,089 to 2,144 across 248 automatic comparisons. All 56 walking poses used the close model. Shoreline checks remain. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.239 ms desktop vs 4.178 in v6. 119 of 124 sites and 313 of 362 turns below 5 ms. Water_Backwash, Pier, ReverseCrest, Backwash and Right missed. Check frame spikes and package size. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.263 ms desktop vs 4.178 in v6. 117 of 124 sites and 307 of 362 turns below 5 ms. Rain, Arc, ReverseCrest, Pier, Backwash, Right and LineSound missed. Investigate stalls and check package size. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Used Sail patches before measuring Darning circle. The cross-check exposed 16 bench posts and doubled leaf faces. Tested 192 extra views and kept both iterations. Use fresh angles for the reduced ramp repairs. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Fitted Oil first. Tested both ramps and three ring decks with 160 extra angles. First version lost railings, corrected on recheck. Check depth at the ramp ends independently of coverage. |
