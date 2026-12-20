@@ -1,0 +1,84 @@
+  foreach(var x in live){x.r.enabled=false;foreach(var item in x.p)item.forceRenderingOff=false;}
+  cursor=remaining=inbound=0;ready=false;lastSurvey=Vector3.zero;
+  var roster7=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/SparSky/Pool.tsv").Select(t=>t.Split('\t')).ToArray();
+  var groups7=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true))
+    .Where(g=>g&&g.gameObject.activeInHierarchy&&g.enabled&&g.lodCount>0).Distinct().ToArray();
+  if(groups7.Length!=roster7.Length)throw new Exception("Pool mismatch "+groups7.Length);
+  var data7=new List<string>{"id\tlevel\tdir\tyaw\tbias\tfov\tdistance\teye\tproxy\tbefore\tafter\tchanged\tcontrol"};
+  var parts7=new List<string>{"id\tlevel\tname\tmesh\tvertices\tfaces\tmaterial\tshader\tworldCenter\textent\towner\tproxy\tproxy_faces\tcut\tparent\tactual\tbounds\tproxy_cut"};
+  var bias7=QualitySettings.lodBias;
+  var ids7=new[]{615,777,778,779,0,1,2,3,4,1104,2733,2732}.Concat(Enumerable.Range(3101,9)).ToArray();
+  int Diff7(Color32 a,Color32 b)=>Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+  Color32[] Get7(string name){
+   cam.Render();RenderTexture.active=shot;
+   pic.ReadPixels(new Rect(0,0,shot.width,shot.height),0,0,false);pic.Apply(false);
+   if(name!="")System.IO.File.WriteAllBytes(outdir+name+".jpg",pic.EncodeToJPG(95));
+   return pic.GetPixels32();
+  }
+  var screens7=new Dictionary<Renderer,float>();
+  foreach(var g in root.GetComponentsInChildren<LODGroup>(true)){
+   if(g.lodCount!=1)continue;
+   var l=g.GetLODs()[0];
+   foreach(var r in l.renderers)if(r)screens7[r]=g.size*g.transform.lossyScale.x/l.screenRelativeTransitionHeight;
+  }
+  try{
+   foreach(int idx7 in ids7){
+    var g7=groups7[idx7];var levels7=g7.GetLODs();
+    if(g7.name!=roster7[idx7][1])throw new Exception("Wrong group "+idx7);
+    var pivot7=g7.transform.TransformPoint(g7.localReferencePoint);
+    var old7=roster7[idx7][4].Split(' ').Select(x=>float.Parse(x)).ToArray();
+    Renderer Actual7(Renderer r)=>r is MeshRenderer mr&&pairs.TryGetValue(mr,out var copy7)?copy7:r;
+    var rr7=levels7.SelectMany(l=>l.renderers).Select(Actual7).Distinct().ToArray();
+    var mm7=rr7.OfType<MeshRenderer>().Where(r=>mirrors.ContainsKey(r)).Select(r=>mirrors[r]).Distinct().ToArray();
+    void Level7(int k){g7.ForceLOD(k);foreach(var h in mm7)h.ForceLOD(k);}
+    for(int k=0;k<levels7.Length;k++){
+     var mov7=levels7[k].renderers.Select(Actual7).ToArray();
+     foreach(var r in mov7){
+      int owner7=Enumerable.Range(0,live.Count).Where(i=>live[i].p.Contains(r)).DefaultIfEmpty(-1).Single();
+      var q=owner7<0?null:live[owner7].r;
+      var m=r.GetComponent<MeshFilter>().sharedMesh;
+      var pm=q?q.GetComponent<MeshFilter>().sharedMesh:null;
+      parts7.Add(string.Join("\t",idx7,k,r.name,m.name,m.vertexCount,m.GetIndexCount(0)/3,r.sharedMaterial.name,r.sharedMaterial.shader.name,r.bounds.center.ToString("F3"),r.bounds.extents.ToString("F3"),owner7,pm?pm.name:"",pm?(int)pm.GetIndexCount(0)/3:0,g7.size*g7.transform.lossyScale.x/levels7[k].screenRelativeTransitionHeight,r.transform.parent?r.transform.parent.name:"",r.localToWorldMatrix==rr7[0].localToWorldMatrix,r.localBounds.ToString("F3"),q&&screens7.ContainsKey(q)?screens7[q]:0));
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Parts.tsv",parts7);
+    try{
+     for(int k=0;k<levels7.Length;k++)for(int d=0;d<6;d++){
+      int yaw7=new[]{-124,35,78,163,208,289}[d];
+      float fov7=new[]{104,90,112,84,107,98}[d];
+      QualitySettings.lodBias=d==2||d==4?1f:2f;
+      float at7=old7[k]*QualitySettings.lodBias/(2*Mathf.Tan(fov7*.5f*Mathf.Deg2Rad));
+      var pos7=pivot7+Quaternion.Euler(new[]{3,-5,4,-9,1,-1}[d],yaw7,0)*Vector3.forward*at7;
+      cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fov7;
+      host.transform.position=pos7;host.transform.LookAt(pivot7);
+      ready=false;set(pos7,"Focus"+idx7);
+      var saved7=rr7.Select(r=>r.forceRenderingOff).ToArray();
+      bool hidden7=saved7.All(x=>x);
+      bool last7=k==levels7.Length-1;
+      bool continuous7=last7&&levels7[k].screenRelativeTransitionHeight==0;
+      bool photo7=(idx7==615||idx7==1104||idx7==2733||idx7==3101)&&(d==0||d==2||d==4);
+      string key7=idx7+"_"+k+"_"+d;
+      try{
+       Level7(k);var a7=Get7(photo7?key7+"a":"");
+       foreach(var r in rr7)r.forceRenderingOff=true;
+       var none7=Get7("");
+       for(int j=0;j<rr7.Length;j++)rr7[j].forceRenderingOff=saved7[j];
+       if(!last7)Level7(k+1);
+       var b7=last7&&!continuous7?none7:Get7(photo7?key7+"b":"");
+       Level7(k);var c7=Get7("");
+       int a=0,b=0,delta=0,control=0;
+       for(int j=0;j<a7.Length;j++){
+        if(Diff7(a7[j],none7[j])>60)a++;
+        if(Diff7(b7[j],none7[j])>60)b++;
+        if(Diff7(a7[j],b7[j])>60)delta++;
+        if(Diff7(a7[j],c7[j])>60)control++;
+       }
+       data7.Add(string.Join("\t",idx7,k,d,yaw7,QualitySettings.lodBias,fov7,at7,pos7.ToString("F3"),hidden7,a,b,delta,control));
+      }finally{for(int j=0;j<rr7.Length;j++)rr7[j].forceRenderingOff=saved7[j];Level7(-1);}
+     }
+    }finally{Level7(-1);}
+    System.IO.File.WriteAllLines(outdir+"Steps.tsv",data7);
+   }
+  }finally{QualitySettings.lodBias=bias7;}
+ }
+

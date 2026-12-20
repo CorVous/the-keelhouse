@@ -19,6 +19,8 @@ proof={
 out=['# The Keelhouse · Work board','',f"Updated {datetime.datetime.now().astimezone().strftime('%d %b %Y · %H:%M %Z')} · Local changes only",'', '[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)','']
 out.extend([' · '.join(f"**{len(stage['ids'])}** {stage['name'].lower()}" for stage in modes),'','Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.',''])
 data=[]
+archive=[]
+proof['B03'].insert(0,('21 model groups','Evidence/Fluted/Stock/Steps.tsv'))
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
@@ -29,11 +31,15 @@ for stage in modes:
    h,m,s=map(int,cue.split(':'))
    links.append([cue,f'https://www.twitch.tv/videos/2962663559?t={h}h{m}m{s}s'])
   evidence=[f'[{caption}]({path})' for caption,path in proof.get(key,()) if (T/path).is_file()]
-  detail=' · '.join([notes[key]]+evidence)
+  detail=' · '.join([notes[key]]+evidence[:3])
+  if len(evidence)>3:
+   archive.extend([f"### {key} · {r['task']}",'',' · '.join(evidence[3:]),''])
   out.append(f"| [{key}]({links[0][1]}) | {r['task']}<br><em>{r['site']}</em> | {detail} |")
   data.append(dict(id=key,t=r['task'],s=r['site'],note=notes[key],p=r['acceptance'],stage=stage['name'],c=links))
  out.append('')
 if '--json-only' not in sys.argv:
+ if archive:
+  out.extend(['## More test evidence','',*archive])
  out[4]+=' · [All VOD timestamps](CueIndex.md)'
  index=['# The Keelhouse · VOD index','','[Return to the work board](Board.md) · [Full work list](Tasks.tsv)','',
         'Find a moment in the group visit by time. Each timestamp opens the recording near the relevant comment. The same moment can inform more than one task.','',
