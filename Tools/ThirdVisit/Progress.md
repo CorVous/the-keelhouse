@@ -13,7 +13,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
 | [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted shoulders, joints, grip and 235 plank corrections. Thinned inner posts. All 40 walks grounded and matched prior heights. Rest stops and VR comfort open. |
-| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Lintel and East Descent repaired. 36 lintel approaches and 210 road crossings stayed grounded, 100/112 family traces clear. Inspect Tail, Bobbin and Backstays. Retest the static bridge and player comfort in VR. |
+| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Lintel, East and both tower pairs repaired. 104/112 original walks clean. 160 additional walks all grounded, four 400 mm edge contacts at Bobbin. Check extreme starts and stereo comfort. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 ## Surfaces, distance and frame pacing
 
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Repaired nursery and Bobbin. 84 walks passed, no folds in 6,200 marked triangles. Loft lookout cue and visitor check pending. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Tiller averaged 4.223 ms vs 4.178. 119/124 locations below 5 ms. ReverseCrest, Backwash, Rain, Water_Backwash and Arc missed. ReverseHomes spiked at 48.705 ms. Client and compressed size open. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Cantilever 4.222 ms vs 4.178. 121/124 sites under 5 ms. Arc, ReverseCrest and Pier missed, Rain borderline. Worse interval p95 at 5.158 ms. Client and package pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
