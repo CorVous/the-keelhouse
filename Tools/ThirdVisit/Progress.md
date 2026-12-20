@@ -13,7 +13,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
 | [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted shoulders, joints, grip and 235 plank corrections. Thinned inner posts. All 40 walks grounded and matched prior heights. Rest stops and VR comfort open. |
-| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Lintel, East and both tower pairs repaired. 104/112 original walks clean. 160 additional walks all grounded, four 400 mm edge contacts at Bobbin. Check extreme starts and stereo comfort. |
+| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Lintel, East, both tower pairs and Bobbin shoulders repaired. 108/112 original traces clean. 630 Bobbin crossings grounded. Tail Walk joint and stereo comfort remain open. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 ## Surfaces, distance and frame pacing
 
