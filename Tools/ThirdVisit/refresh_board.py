@@ -24,6 +24,9 @@ proof['B03'].insert(0,('21 model groups','Evidence/Fluted/Stock/Steps.tsv'))
 proof['B03'][:0]=[('Walk comparison','Evidence/Fluted/Course/FullRoute.tsv'),('Remaining jumps','Evidence/Fluted/Course/Leaders.tsv'),('Bath audit','Evidence/Fluted/BathAudit/Matched.tsv'),('Original distances','Evidence/Fluted/Comparison.tsv'),('District checks','Evidence/Fluted/Transitions.tsv'),('Fan thresholds','Evidence/Fluted/ReachViews.tsv'),('Lift after','Evidence/Fluted/Course/RShore72Auto.jpg')]
 proof['E01'][:0]=[('Chamber checks','Evidence/Fluted/Chamber/Trips.tsv'),('Fitting test','Evidence/Fluted/Trial/Reach/Trace.tsv'),('Before and after','Evidence/Fluted/EdgeFix.tsv'),('District causes','Evidence/Fluted/Reach/Trace.tsv'),('Fan cameras','Evidence/Fluted/Reach/Steps.tsv')]
 proof['B14'][:0]=[('Latest route','Evidence/Fluted/FlutedDAreas.tsv'),('Timing','Evidence/Fluted/FlutedTiming.txt'),('Three runs','Evidence/Fluted/Baseline.tsv'),('Stalls','Evidence/Fluted/AlignedIntervals.tsv'),('First waits','Evidence/Fluted/FirstWaits.tsv')]
+proof['B03'][:0]=[('Corrected walk','Evidence/Mirror/Walk.tsv'),('Pieces','Evidence/Mirror/Prism/Causes.tsv'),('Steps to check','Evidence/Mirror/Leaders.tsv')]
+proof['B14'][:0]=[('Corrected timing','Evidence/Mirror/MirrorTiming.txt'),('Locations','Evidence/Mirror/MirrorDAreas.tsv'),('Slow turns','Evidence/Mirror/Distributions.tsv'),('Timing comparison','Evidence/Mirror/Baseline.tsv')]
+proof['E01'][:0]=[('Original batches','Evidence/Mirror/Stock.tsv'),('Rebuilt batches','Evidence/Mirror/Aligned.tsv'),('Independent route','Evidence/Mirror/MirrorControlMoves.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

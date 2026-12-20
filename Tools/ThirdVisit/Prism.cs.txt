@@ -1,0 +1,66 @@
+ var visits17=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Mirror/Walk.tsv").Skip(1).Select(z=>z.Split('\t')).Where(z=>int.Parse(z[4])>120).ToArray();
+ if(visits17.Length!=39)throw new Exception("Wrong walking roster");
+ var poses17=paths.Select(z=>z.Split('\t')).ToDictionary(z=>z[0]);
+ var parts17=new List<string>{"step\tidx\tk\tname\tmesh\tfaces\tmaterial\tcenter\tdimensions\towner\timpact\tchanged\taffected\tdistance\tdelta\tcontrol"};
+ int abs17(Color32 a,Color32 b)=>Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+ var skip17=new HashSet<int>();
+ var shape17=new List<string>{"idx\ttier\tordinal\tname\tmesh\tfaces\tvertices\tmaterial\towner\tparent\tdimensions\tactual\tmatches_first\tcutoff"};
+ foreach(var record17 in visits17){
+  string code17=record17[0];
+  var eye17=poses17[code17];
+  int idx17=int.Parse(record17[7]);
+  if(idx17<0)throw new Exception("Contribution not assigned");
+  var tier17=members[idx17];
+  var first17=tier17[0].renderers;
+  if(skip17.Add(idx17)){
+   for(int k17=0;k17<tier17.Length;k17++){
+    var layer17=tier17[k17].renderers;
+    for(int j17=0;j17<layer17.Length;j17++){
+     var r17=layer17[j17];var s17=Shown(r17);
+     var m17=r17.GetComponent<MeshFilter>().sharedMesh;
+     var owner17=live.FindIndex(l=>l.p.Contains(s17));
+     shape17.Add(string.Join("\t",idx17,k17,j17,r17.name,m17.name,m17.GetIndexCount(0)/3,m17.vertexCount,r17.sharedMaterial.name,owner17,r17.transform.parent?r17.transform.parent.name:"",r17.bounds.size.ToString("F2"),s17==r17,j17<first17.Length&&first17[j17].localToWorldMatrix==r17.localToWorldMatrix,sizes[idx17]/tier17[k17].screenRelativeTransitionHeight));
+    }
+   }
+  }
+  int from17=int.Parse(record17[9]);int to17=int.Parse(record17[10]);
+  if(from17<0&&to17<0)throw new Exception("Missing both levels");
+  aim(eye17,shot);ready=false;set(host.transform.position,code17);
+  cam.Render();
+  try{
+   var ctrl17=Snap();
+   int a17=from17<0||to17<0?Math.Max(from17,to17):Math.Min(from17,to17), b17=from17<0||to17<0?-1:Math.Max(from17,to17);
+   OverrideLevel(idx17,a17);var left17=Snap();
+   ResetLevels();OverrideLevel(idx17,b17);var right17=Snap();
+   ResetLevels();
+   int delta17=Diff(left17,right17),ctrlDelta17=Diff(ctrl17,Snap());
+   Save(left17,code17+"Near");Save(right17,code17+"Far");
+   foreach(var k17 in new[]{a17,b17}){
+    if(k17<0){parts17.Add(string.Join("\t",code17,idx17,99,"culled","none",0,"none","-","-",-1,0,0,0,0,delta17,ctrlDelta17));continue;}
+    OverrideLevel(idx17,k17);
+    foreach(var r17 in tier17[k17].renderers){
+     var s17=Shown(r17);
+     if(s17.forceRenderingOff)continue;
+     var m17=r17.GetComponent<MeshFilter>().sharedMesh;
+     Color32[] without17;
+     try{s17.forceRenderingOff=true;without17=Snap();}finally{s17.forceRenderingOff=false;}
+     var target17=k17==a17?left17:right17;
+     int impact17=0,changed17=0,affected17=0;
+     for(int j17=0;j17<target17.Length;j17++){
+      int n17=abs17(target17[j17],without17[j17]);
+      if(n17>60)impact17++;
+      if(abs17(left17[j17],right17[j17])<=60)continue;
+      if(n17>60)changed17++;
+      if(n17>10)affected17++;
+     }
+     int owner17=live.FindIndex(l=>l.p.Contains(s17));
+     float dist17=Vector3.Distance(host.transform.position,r17.bounds.ClosestPoint(host.transform.position));
+     parts17.Add(string.Join("\t",code17,idx17,k17,r17.name,m17.name,m17.GetIndexCount(0)/3,r17.sharedMaterial.name,r17.bounds.center.ToString("F3"),r17.bounds.size.ToString("F3"),owner17,impact17,changed17,affected17,dist17,delta17,ctrlDelta17));
+    }
+    ResetLevels();
+   }
+  }finally{ResetLevels();}
+  System.IO.File.WriteAllLines(outdir+"Parts.tsv",parts17);
+  System.IO.File.WriteAllLines(outdir+"Shapes.tsv",shape17);
+ }
+

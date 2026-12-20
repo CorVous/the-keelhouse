@@ -1,0 +1,38 @@
+  // Compare the rendered submesh to the output of the scene build callback.
+  // Keep one group in five unseen until after the mirror correction.
+  var sheet=new List<string>{"ordinal\tpartition\tgroup\trenderer\tmaterial\tprofile\tis_batch\tsubmesh\tfaces\tshown_faces\tmax_corner_m\tmaterial_match\tmax_cut_m\tcenter_error_m\tsource_ranges\tcopy_ranges"};
+  var positions=new Dictionary<Mesh,Vector3[]>();
+  var parentMap=gs.Where(g=>g.GetLODs().Last().renderers.Length==1)
+    .ToDictionary(g=>g.GetLODs().Last().renderers[0]);
+  float[] Ranges17(LODGroup g)=>g.GetLODs().Select(l=>g.size*Mathf.Max(Mathf.Abs(g.transform.lossyScale.x),Mathf.Abs(g.transform.lossyScale.y),Mathf.Abs(g.transform.lossyScale.z))/l.screenRelativeTransitionHeight).ToArray();
+  int ordinal=0;
+  foreach(var pair in pairs){
+    var src=pair.Key;var alt=pair.Value;
+    var source=src.GetComponent<MeshFilter>().sharedMesh;
+    var copy=alt.GetComponent<MeshFilter>().sharedMesh;
+    var g=parentMap[src];var tier=mirrors[alt];
+    var a=Ranges17(g);var b=Ranges17(tier);
+    if(a.Length!=b.Length||source.subMeshCount!=1)throw new Exception("Unexpected source "+g.name);
+    float delta=0;
+    for(int j=0;j<a.Length;j++)if(a[j]!=b[j])delta=Mathf.Max(delta,Mathf.Abs(a[j]-b[j]));
+    int sub=alt.isPartOfStaticBatch?alt.subMeshStartIndex:0;
+    if(sub<0||sub>=copy.subMeshCount)throw new Exception("No batch "+g.name);
+    var count=source.GetIndexCount(0);var shown=copy.GetIndexCount(sub);
+    float max=-1;
+    if(count==shown){
+      var tris=source.GetIndices(0);var other=copy.GetIndices(sub);
+      var vv=source.vertices;
+      if(!positions.TryGetValue(copy,out var cv))positions.Add(copy,cv=copy.vertices);
+      var mat=src.transform.localToWorldMatrix;var dest=alt.isPartOfStaticBatch?root.transform.localToWorldMatrix:alt.transform.localToWorldMatrix;
+      max=0;
+      for(int j=0;j<tris.Length;j++)max=Mathf.Max(max,(mat.MultiplyPoint3x4(vv[tris[j]])-dest.MultiplyPoint3x4(cv[other[j]])).sqrMagnitude);
+      max=Mathf.Sqrt(max);
+    }
+    var pivot=Vector3.Distance(g.transform.TransformPoint(g.localReferencePoint),tier.transform.TransformPoint(tier.localReferencePoint));
+    sheet.Add(string.Join("\t",ordinal,ordinal%5==2?"reserve":"diagnose",g.name,src.name,src.sharedMaterial.name,source.name,alt.isPartOfStaticBatch,sub,count/3,shown/3,max,src.sharedMaterial==alt.sharedMaterial,delta,pivot,string.Join(" ",a),string.Join(" ",b)));
+    ordinal++;
+  }
+  if(ordinal!=1370)throw new Exception("Wrong batch count");
+  System.IO.File.WriteAllLines(outdir+"Audit.tsv",sheet);
+  positions.Clear();
+ }
