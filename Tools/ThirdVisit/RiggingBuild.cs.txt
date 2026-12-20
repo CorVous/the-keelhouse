@@ -1,0 +1,54 @@
+Dictionary<int,Mesh> RebuildSlings(LODGroup[] allGroups,Nightjar.KeelDistance distance,Dictionary<int,MeshFilter> receivers,List<string> report,bool pilotOnly){
+ var ids=pilotOnly?new[]{654}:new[]{654,652,653,1369,1370};
+ var newMeshes=new Dictionary<int,Mesh>();
+ var parts=new Dictionary<int,Renderer[]>();
+ var all=new List<Renderer>();
+ foreach(int i in ids){
+  var group=allGroups.Single(g=>g.name=="Long view "+i);
+  var levels=group.GetLODs();
+  if(levels.Length!=(i>=1369?4:3)||levels[levels.Length-2].renderers.Length!=(i==653||i==1370?1:i==1369?2:3))throw new Exception("Layout "+i);
+  receivers.Add(i,levels.Last().renderers.Single().GetComponent<MeshFilter>());
+  parts.Add(i,levels[levels.Length-2].renderers);
+  if(i==652||i==653){all.AddRange(levels.SelectMany(l=>l.renderers));}
+ }
+ if(!pilotOnly){
+  var collars=new[]{distance.details[2503],distance.details[2514]};
+  if(collars[0].name!="Slings Long collar"||collars[1].name!="Slings Short collar")throw new Exception("Collars");
+  all.AddRange(collars);
+  if(!all.OrderBy(x=>x.GetInstanceID()).SequenceEqual(distance.details.Skip(distance.starts[180]).Take(distance.starts[181]-distance.starts[180]).OrderBy(x=>x.GetInstanceID())))throw new Exception("Incomplete quarter");
+  receivers.Add(-180,distance.distant[180].GetComponent<MeshFilter>());
+  parts.Add(-180,collars.Concat(parts[652]).Concat(parts[653]).ToArray());
+ }
+ try{
+  foreach(var task in parts){
+   var dest=receivers[task.Key];var old=dest.sharedMesh;
+   if(dest.GetComponent<Collider>()||old.GetVertexBufferStride(0)!=28||old.GetVertexAttributes().Length!=3||old.subMeshCount!=1||dest.transform.lossyScale!=Vector3.one)throw new Exception("Destination "+task.Key);
+   var p=new List<Vector3>();var n=new List<Vector3>();var c=new List<Color32>();var ix=new List<int>();
+   var remap=new Dictionary<(Vector3,Vector3,Color32),int>();
+   foreach(var r in task.Value){
+    var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+    var v=mesh.vertices;var normals=mesh.normals;var paint=mesh.colors32;
+    if(normals.Length!=v.Length||paint.Length!=v.Length||r.sharedMaterial!=dest.GetComponent<Renderer>().sharedMaterial||mesh.GetVertexAttributes().Length!=3||mesh.subMeshCount!=1||r.transform.lossyScale!=Vector3.one)throw new Exception("Part "+r);
+    float drift=0;
+    foreach(int j in mesh.triangles){
+     var sourcePoint=r.transform.TransformPoint(v[j]);
+     var xyz=dest.transform.InverseTransformPoint(sourcePoint);
+     var normal=dest.transform.InverseTransformDirection(r.transform.TransformDirection(normals[j]));
+     var key=(xyz,normal,paint[j]);
+     if(!remap.TryGetValue(key,out int id)){
+      id=p.Count;remap.Add(key,id);p.Add(xyz);n.Add(normal);c.Add(paint[j]);
+     }
+     ix.Add(id);
+     drift=Mathf.Max(drift,Vector3.Distance(dest.transform.TransformPoint(p[id]),sourcePoint));
+    }
+    if(drift>.0003f)throw new Exception("Drift "+drift);
+    report.Add(string.Join("\t",task.Key,mesh.name,v.Length,mesh.triangles.Length/3,drift));
+   }
+   var updated=new Mesh{name=old.name};newMeshes.Add(task.Key,updated);
+   if(p.Count>=65535||ix.Count/3!=(task.Key==652?4192:task.Key==653?6936:task.Key==654?6528:task.Key==1369?4518:task.Key==1370?408:16312))throw new Exception("Count "+task.Key);
+   updated.vertices=p.ToArray();updated.normals=n.ToArray();updated.colors32=c.ToArray();updated.triangles=ix.ToArray();updated.RecalculateBounds();
+   report.Add(string.Join("\t",task.Key,"combined",updated.vertexCount,ix.Count/3,updated.bounds.ToString("F4")));
+  }
+  return newMeshes;
+ }catch{foreach(var m in newMeshes.Values)UnityEngine.Object.DestroyImmediate(m);throw;}
+}

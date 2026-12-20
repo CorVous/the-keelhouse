@@ -211,7 +211,12 @@ namespace Nightjar
             if (last > 0)
                 levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight,
                     levels[last - 1].screenRelativeTransitionHeight * .96f);
-            if (levels[last].renderers.Any(IsFlightProfile))
+            // Quarter 180 already controls visibility for its whole suspension system.
+            // A second cutoff leaves holes between the quarter and the local profiles
+            // on wide-angle approaches. The quarter carries these same four assemblies.
+            bool suspension = first.name == "Slings Approach trusses" || first.name == "Slings Backstays" ||
+                              first.name == "Slings Long collar" || first.name == "Slings Short collar";
+            if (suspension || levels[last].renderers.Any(IsFlightProfile))
                 levels[last].screenRelativeTransitionHeight = 0;
             ProtectIntakes(first, levels, size);
             for (int j = 0; j <= last; j++)
