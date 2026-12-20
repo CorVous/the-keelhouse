@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 06:26 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 06:42 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,10 +12,10 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Repaired the steering gauge, pin caps and hanging weights. Across 384 forced views, 156,445 changed pixels fell to 101. Remaining checks include the rigging, Long Splice rails and bench, market views and a reported hole. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop runs averaged 4.291 and 4.242 ms vs 4.178 in v6. 116 and 117 of 124 locations under 5 ms. Both missed at the water near Backwash, ReverseCrest, Backwash, Rain, Arc and Pier. Investigate frame spikes and check package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Four rebuilt tool racks improved in 60 silhouette comparisons. Checked 27 Gale road profiles and reduced duplicate faces on both distant weight meshes. Check shoreline, combined distance models and headset transitions. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | The close test missed the distant weight flicker. The revised meshes cut 28,047 changes to 26 in 63 new views held back from tuning. Continue with unseen examples for the remaining sites. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Repaired 42 tables and benches, 42 spools, three sewing counters and paired leaf faces at Lace Exchange. 768 forced comparisons fell from 420,774 changed pixels to 100. Ramp collision continuous at 61,152 points. Trace the reported hole and remaining market, rail and rigging flicker. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.239 ms desktop vs 4.178 in v6. 119 of 124 sites and 313 of 362 turns below 5 ms. Water_Backwash, Pier, ReverseCrest, Backwash and Right missed. Check frame spikes and package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | All 256 far stall masks matched. The Heel landing passed 132 near views. Three reduced levels missed coverage in 4, 3 and 49 views. Repair and retest at actual switching distances. Shoreline checks remain. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Used Sail patches before measuring Darning circle. The cross-check exposed 16 bench posts and doubled leaf faces. Tested 192 extra views and kept both iterations. Use fresh angles for the reduced ramp repairs. |
 
 ## More editor work · 1
 
