@@ -1,0 +1,59 @@
+  // Only disposable geometry created in this invocation may be repacked.
+  if(!SystemInfo.SupportsVertexAttributeFormat(UnityEngine.Rendering.VertexAttributeFormat.SNorm16,4))return "Unsupported";
+  var allr=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Concat(root.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.gameObject.activeInHierarchy&&r.GetComponent<MeshFilter>()?.sharedMesh!=null).Distinct().ToArray();
+  var keepMeshes=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Select(c=>c.sharedMesh).ToHashSet();
+  var stats=new List<string>();long countChanged=0;
+  var reservedSet=Resources.FindObjectsOfTypeAll<Mesh>().Where(m=>!beforePacking.Contains(m)&&!EditorUtility.IsPersistent(m)).ToHashSet();
+  foreach(var batch in allr.GroupBy(r=>r.GetComponent<MeshFilter>().sharedMesh)){
+   var m=batch.Key;
+   if(beforePacking.Contains(m)||!reservedSet.Contains(m)||EditorUtility.IsPersistent(m)||keepMeshes.Contains(m))continue;
+   if(!m.isReadable||m.subMeshCount!=1||m.vertexCount<256||m.blendShapeCount!=0||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+   if(batch.Any(r=>r.additionalVertexStreams||r.isPartOfStaticBatch||!r.sharedMaterial||r.sharedMaterials.Length!=1||r.sharedMaterial.renderQueue>2500||!r.sharedMaterial.shader.name.StartsWith("Nightjar/")))continue;
+   var a=m.GetVertexAttributes();
+   if(a.Length<2||a[0].attribute!=UnityEngine.Rendering.VertexAttribute.Position||a[0].dimension!=3||a[0].format!=UnityEngine.Rendering.VertexAttributeFormat.Float32||a[1].attribute!=UnityEngine.Rendering.VertexAttribute.Normal||a[1].dimension!=3||a[1].format!=UnityEngine.Rendering.VertexAttributeFormat.Float32)continue;
+   if(m.GetVertexAttributeOffset(a[1].attribute)!=12||a[1].stream!=0||m.vertexBufferCount>2)continue;
+   int n=m.vertexCount;
+   int w=m.GetVertexBufferStride(0),tail=m.vertexBufferCount==2?m.GetVertexBufferStride(1):0;
+   if(w<24||tail!=0&&w!=24)continue;
+   int unlit=w-24+tail;
+   var rest=new byte[n*unlit];
+   byte[] inter;
+   using(var d=Mesh.AcquireReadOnlyMeshData(m)){
+    inter=d[0].GetVertexData<byte>(0).ToArray();
+    if(tail!=0)Unity.Collections.NativeArray<byte>.Copy(d[0].GetVertexData<byte>(1),rest,n*tail);
+   }
+   var compact=new byte[n*20];
+   float err=0;bool ok=true;
+   for(int i=0;i<n;i++){
+    int src=i*w,dst=i*20;
+    Buffer.BlockCopy(inter,src,compact,dst,12);
+    for(int j=0;j<3;j++){
+     float v=BitConverter.ToSingle(inter,src+12+4*j);
+     if(!(v>=-1.00001f&&v<=1.00001f))ok=false;
+     int code=Mathf.RoundToInt(Mathf.Clamp(v,-1,1)*32767f);
+     err=Mathf.Max(err,Mathf.Abs(v-code/32767f));
+     compact[dst+12+2*j]=unchecked((byte)code);
+     compact[dst+13+2*j]=unchecked((byte)(code>>8));
+    }
+    if(w>24)Buffer.BlockCopy(inter,src+24,rest,i*unlit,unlit);
+   }
+   if(!ok||err>.00002f)continue;
+   var sub=m.GetSubMesh(0);
+   var bounds=m.bounds;
+   var idx=m.GetIndices(0,false);
+   if(sub.indexStart!=0)continue;
+   for(int j=2;j<a.Length;j++)a[j].stream=1;
+   a[1].dimension=4;a[1].format=UnityEngine.Rendering.VertexAttributeFormat.SNorm16;
+   m.SetVertexBufferParams(n,a);
+   if(m.GetVertexBufferStride(0)!=20||unlit>0&&m.GetVertexBufferStride(1)!=unlit)throw new Exception("Layout mismatch "+m.name);
+   m.SetVertexBufferData(compact,0,0,compact.Length,0);
+   if(rest.Length>0)m.SetVertexBufferData(rest,0,0,rest.Length,1);
+   m.SetIndices(idx,MeshTopology.Triangles,0,false,sub.baseVertex);
+   m.SetSubMesh(0,sub,UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
+   m.bounds=bounds;
+   stats.Add(string.Join("\t",m.name,n,idx.Length/3,w,tail,err,batch.Count()));
+   countChanged+=n;
+  }
+  System.IO.File.WriteAllLines(outdir+"Study.tsv",stats);
+  if(countChanged==0)return "No disposable meshes";
+ 

@@ -11,7 +11,7 @@ assert prefix.isalpha() and prefix.isascii()
 if prefix!='Gust':
     evidence=evidence/prefix
     evidence.mkdir(exist_ok=True)
-single=('Quiet','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','SailRepeat')
+single=('Quiet','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','Skein','SailRepeat')
 tags=[prefix+t for t in ('D' if prefix in single else 'ABC')]
 base=visit/'Output/bench'
 if sys.argv[1:2]==['prepare']:
@@ -20,9 +20,9 @@ if sys.argv[1:2]==['prepare']:
         assert test.count('sources.Count!=41||splits.Count!=199')==1
         test=test.replace('sources.Count!=41||splits.Count!=199',
             'sources.Count!=42||splits.Count!=203||sources.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588||splits.Sum(s=>s.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)!=983588')
-    if prefix in ('Boot','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','SailRepeat'):
+    if prefix in ('Boot','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','Skein','SailRepeat'):
         assert test.count('!=983588')==2
-        test=test.replace('!=983588','!=996917' if prefix in ('Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','SailRepeat') else '!=996133')
+        test=test.replace('!=983588','!=996917' if prefix in ('Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','Skein','SailRepeat') else '!=996133')
     if prefix=='Shunt':
         # Diagnostic only, preserve every location and move Rain to the first slot.
         anchor='var renderers=scene.GetRootGameObjects()'
@@ -36,6 +36,8 @@ var firstPose=views[0];views[0]=views[alternate];views[alternate]=firstPose;
 
     for t in tags:
         (out/(t+'.cs.txt')).write_text(test.replace('East',t),encoding='utf8')
+    if prefix=='Skein':
+        subprocess.run([sys.executable,'-B',str(here/'skein.py')],check=True)
     sys.exit(0)
 audit=(visit/'Course/audit.py').read_text(encoding='utf-8-sig')
 # Match the two swapped positions without changing the scoring or any other route.

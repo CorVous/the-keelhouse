@@ -1,0 +1,73 @@
+ var tally=new List<string>();
+ var swaps=new Dictionary<MeshFilter,(Mesh oldMesh,Mesh newMesh)>();
+ var seen=new HashSet<Mesh>();
+ int budget=8000000;
+ var positions=new[]{"Rain","Water_Down"};
+ var targets=new HashSet<Mesh>();var lookupMesh=allr.Where(x=>!x.isPartOfStaticBatch&&!x.additionalVertexStreams&&x.sharedMaterial.shader.name.StartsWith("Nightjar/")).ToLookup(x=>x.GetComponent<MeshFilter>().sharedMesh);
+ var activeGroups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Concat(root.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>0).Distinct().ToArray();
+ foreach(var key in positions){
+  Ready(key);
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  var mask=new HashSet<Renderer>();var level=new HashSet<Renderer>();
+  foreach(var g in activeGroups){
+   float dist=Vector3.Distance(host.transform.position,g.transform.TransformPoint(g.localReferencePoint));
+   var scale=g.transform.lossyScale;float size=g.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+   float ratio=size*QualitySettings.lodBias/(2*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(.01f,dist));
+   var ll=g.GetLODs();int hit=Array.FindIndex(ll,l=>ratio>=l.screenRelativeTransitionHeight);
+   for(int j=0;j<ll.Length;j++)foreach(var r in ll[j].renderers)if(j!=hit)mask.Add(r);else level.Add(r);
+  }
+  foreach(var r in allr.Where(r=>r.enabled&&!r.forceRenderingOff&&(!mask.Contains(r)||level.Contains(r))&&GeometryUtility.TestPlanesAABB(planes,r.bounds))){
+   if(r.sharedMaterial.renderQueue>2500||!r.sharedMaterial.shader.name.StartsWith("Nightjar/"))continue;
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   if(!m.isReadable||m.subMeshCount!=1||m.vertexCount<256||m.blendShapeCount!=0||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+   if(!targets.Add(m))continue;
+   var idx=m.triangles;
+   var stride=Enumerable.Range(0,m.vertexBufferCount).Select(i=>m.GetVertexBufferStride(i)/4).ToArray();
+   var values=new int[stride.Length][];
+   using(var dat=Mesh.AcquireReadOnlyMeshData(m)){
+    for(int j=0;j<values.Length;j++)values[j]=dat[0].GetVertexData<int>(j).ToArray();
+   }
+   int n=m.vertexCount,unique=0,usedCount=0;
+   var heads=new Dictionary<uint,int>(n);
+   var chain=new int[n];var remap=new int[n];
+   bool Equal(int i,int j){
+    for(int s=0;s<values.Length;s++)for(int k=0;k<stride[s];k++)
+      if(values[s][i*stride[s]+k]!=values[s][j*stride[s]+k])return false;
+    return true;
+   }
+   for(int a=0;a<idx.Length;a++){
+    int i=idx[a];
+    if(remap[i]==0){
+     usedCount++;
+     uint hash=2166136261u;
+     for(int s=0;s<values.Length;s++)for(int k=0;k<stride[s];k++)hash=unchecked((hash^(uint)values[s][i*stride[s]+k])*16777619u);
+     int head;heads.TryGetValue(hash,out head);
+     for(int p=head;p!=0;p=chain[p-1])if(Equal(i,p-1)){remap[i]=p;break;}
+     if(remap[i]==0){remap[i]=heads[hash]=i+1;chain[i]=head;unique++;}
+    }
+    idx[a]=remap[i]-1;
+   }
+   bool test=unique*100<=usedCount*96&&budget>=n;
+   tally.Add(string.Join("\t",key,m.name,r.sharedMaterial.shader.name,n,usedCount,unique,idx.Length/3,test,Mathf.Sqrt(r.bounds.SqrDistance(host.transform.position))));
+   if(!test)continue;
+   budget-=n;
+   var other=UnityEngine.Object.Instantiate(m);other.name=m.name;meshes.Add(other);
+   other.SetIndices(idx,MeshTopology.Triangles,0,false);
+   seen.Add(m);
+   foreach(var x in lookupMesh[m])swaps[x.GetComponent<MeshFilter>()]=(m,other);
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Reuse.tsv",tally);
+ if(swaps.Count>0){
+  try{
+   foreach(string site in positions){
+    Ready(site);
+    for(int pass=0;pass<5;pass++)foreach(var opt in (pass%2==0?new[]{"original","reuse","original2"}:new[]{"original2","reuse","original"})){
+     foreach(var p in swaps)p.Key.sharedMesh=opt=="reuse"?p.Value.newMesh:p.Value.oldMesh;
+     if(pass==0)SaveFrame(site+opt);
+     Measure(site,opt,pass,54);
+    }
+   }
+  }finally{foreach(var p in swaps)p.Key.sharedMesh=p.Value.oldMesh;}
+  System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+ }
