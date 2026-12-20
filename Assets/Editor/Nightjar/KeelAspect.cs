@@ -223,6 +223,7 @@ namespace Nightjar
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size);
+            ProtectWaterfront(first, levels, size);
             ProtectPassage(first, levels, size, radius);
             for (int j = 0; j <= last; j++)
             {
@@ -337,6 +338,36 @@ namespace Nightjar
                     levels[j + 1].screenRelativeTransitionHeight * 1.05f);
                 levels[j].screenRelativeTransitionHeight =
                     Mathf.Min(levels[j].screenRelativeTransitionHeight, height);
+            }
+        }
+
+        static void ProtectWaterfront(Renderer first, LOD[] levels, float size)
+        {
+            float near, middle, end;
+            if (first.name == "Vela - outer galleries" && levels.Length == 2)
+            {
+                near = 88f; middle = 0f; end = 290f;
+            }
+            else if (levels.Length != 3) return;
+            else if (first.name == "Vela - winding stair 1" || first.name == "Vela - the six tide ribs")
+            {
+                near = 93f; middle = 184f; end = 445f;
+            }
+            else if (first.name.StartsWith("Cantor Guard ", StringComparison.Ordinal))
+            {
+                near = 124f; middle = 196f; end = 470f;
+            }
+            else if (KeelDistant.IsReturnWalk(levels[0].renderers))
+            {
+                // Preserve the original near threshold on these dense piers.
+                near = 0f; middle = 128f; end = 420f;
+            }
+            else return;
+            for (int i = 0; i < levels.Length; i++)
+            {
+                float range = i == 0 ? near : i == levels.Length - 1 ? end : middle;
+                if (range <= 0) continue;
+                levels[i].screenRelativeTransitionHeight = Mathf.Min(levels[i].screenRelativeTransitionHeight, size / range);
             }
         }
 

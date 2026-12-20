@@ -1,0 +1,45 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.isDirty||sc.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var roots=sc.GetRootGameObjects();
+var gs=roots.SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(g=>g&&g.gameObject.activeInHierarchy&&g.enabled&&g.lodCount>0).Distinct().ToArray();
+var all=roots.SelectMany(x=>x.GetComponentsInChildren<MeshFilter>(true)).ToDictionary(f=>f,f=>f.sharedMesh);
+var cols=roots.SelectMany(x=>x.GetComponentsInChildren<MeshCollider>(true)).ToDictionary(f=>f,f=>f.sharedMesh);
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.KeelDistant")).Single(x=>x!=null);
+var report=new List<string>{"group\tname\tvertices\ttriangles\tmatched\tmax_mm\tcolour_errors\tuv2_errors\tmaterial_errors\traw_bytes_delta"};
+long Bytes(Mesh m)=>m.vertexCount*Enumerable.Range(0,m.vertexBufferCount).Sum(j=>m.GetVertexBufferStride(j))+(m.indexFormat==UnityEngine.Rendering.IndexFormat.UInt16?2L:4L)*m.GetIndexCount(0);
+int count=0,unchangedUndo=Undo.GetCurrentGroup();
+using(var scope=(IDisposable)Activator.CreateInstance(type,true)){
+ type.GetMethod("FitHarbourProfiles",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(scope,new object[]{gs});
+ count=all.Count(p=>p.Value!=p.Key.sharedMesh);
+ if(count!=14||cols.Any(p=>p.Value!=p.Key.sharedMesh))throw new Exception("Unexpected filter or collider change");
+ for(int h=0;h<gs.Length;h++){
+  var l=gs[h].GetLODs();if(l.Length<2||l.Last().renderers.Length!=1)continue;
+  var target=l.Last().renderers[0];if(!target||!target.TryGetComponent<MeshFilter>(out var dst)||dst.sharedMesh==all[dst])continue;
+  var m=dst.sharedMesh;var b=m.triangles;var bv=m.vertices;var bc=m.colors32;var bu=m.uv2;
+  int j=0,colour=0,uv=0,mat=0;float err=0;
+  foreach(var r in l[l.Length-2].renderers){
+   var src=r.GetComponent<MeshFilter>().sharedMesh;var a=src.triangles;var av=src.vertices;var ac=src.colors32;var au=src.uv2;
+   if(r.sharedMaterial!=target.sharedMaterial)mat++;
+   for(int i=0;i<a.Length&&j<b.Length;i+=3){
+    float d=0;
+    for(int p=0;p<3;p++){
+     var v=r.transform.TransformPoint(av[a[i+p]])-target.transform.TransformPoint(bv[b[j+p]]);
+     d=Mathf.Max(d,v.magnitude);
+    }
+    if(!(d<=.00025f))continue;
+    for(int p=0;p<3;p++){
+     if((ac.Length==0)!=(bc.Length==0)||ac.Length!=0&&!ac[a[i+p]].Equals(bc[b[j+p]]))colour++;
+     if((au.Length==0)!=(bu.Length==0)||au.Length!=0&&(au[a[i+p]]-bu[b[j+p]]).sqrMagnitude>1e-10f)uv++;
+    }
+    err=Mathf.Max(err,d);j+=3;
+   }
+  }
+  report.Add(string.Join("\t",h,target.name,m.vertexCount,b.Length/3,j/3,err*1000,colour,uv,mat,Bytes(m)-Bytes(all[dst])));
+ }
+}
+var restored=all.All(p=>p.Value==p.Key.sharedMesh)&&cols.All(p=>p.Value==p.Key.sharedMesh);
+var dir="Tools/ThirdVisit/Output/RibSaved/";
+System.IO.File.WriteAllLines(dir+"Corners.tsv",report);
+var note=new{count,rows=report.Count-1,restored,filters=all.Count,colliders=cols.Count,sc.isDirty,undo=unchangedUndo==Undo.GetCurrentGroup()};
+System.IO.File.WriteAllText(dir+"CornerCheck.txt",note.ToString());
+return note;

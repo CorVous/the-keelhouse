@@ -1,0 +1,40 @@
+    var vals9=new List<string>();
+    var models9=new List<string>();
+    var test9=new[]{2650,2344,2509,3101};
+    var all9=test9.Concat(new[]{2651,2508,3102,3103,3104,3105,3106,3107,3108,3109}).ToArray();
+    bool pilot9=outdir.Contains("Pilot")||outdir.Contains("Test");
+    foreach(int idx9 in pilot9?test9:all9){
+     var origin9=centersLocal[idx9];var lev9=members[idx9];
+     for(int k=0;k<lev9.Length;k++)foreach(var r in lev9[k].renderers){
+      var mesh9=r.GetComponent<MeshFilter>().sharedMesh;
+      models9.Add(string.Join("\t",idx9,k,r.name,mesh9.name,mesh9.vertexCount,mesh9.GetIndexCount(0)/3,r.bounds.center,r.bounds.size,r.sharedMaterial.name,r.isPartOfStaticBatch,r.forceRenderingOff,origin9,sizes[idx9]/lev9[k].screenRelativeTransitionHeight));
+      if(r.isPartOfStaticBatch)throw new Exception("Combined "+r.name);
+     }
+     Color32[] Take9(int k){
+      cb7.Clear();cb7.ClearRenderTarget(true,true,Color.black);
+      if(k<lev9.Length)foreach(var r in lev9[k].renderers)
+       cb7.DrawMesh(r.GetComponent<MeshFilter>().sharedMesh,r.transform.localToWorldMatrix,ink7,0,0);
+      return Snap();
+     }
+     for(int dir9=0;dir9<(pilot9?2:5);dir9++)for(int k=0;k<lev9.Length;k++){
+      float fov9=new[]{104f,80f,112f,90f,76f}[dir9];
+      float bias9=dir9==2?1:QualitySettings.lodBias;
+      var dir8=Quaternion.Euler(new[]{3f,-5f,8f,-18f,-2f}[dir9],new[]{42,-40,117,177,-132}[dir9],0)*Vector3.forward;
+      float distance9=sizes[idx9]/lev9[k].screenRelativeTransitionHeight*bias9/(2*Mathf.Tan(fov9*Mathf.Deg2Rad*.5f));
+      cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fov9;
+      host.transform.position=origin9+distance9*dir8;host.transform.LookAt(origin9);
+      var x9=Take9(k);var y9=Take9(k+1);
+      int old9=0,next9=0,lost9=0,gained9=0;
+      for(int j=0;j<x9.Length;j++){
+       bool p9=x9[j].r>127,q9=y9[j].r>127;
+       if(p9)old9++;if(q9)next9++;if(p9&&!q9)lost9++;if(!p9&&q9)gained9++;
+      }
+      vals9.Add(string.Join("\t",idx9,k,dir9,fov9,bias9,distance9,old9,next9,lost9,gained9));
+      if((dir9==0||dir9==2)&&k<lev9.Length-1){
+       string file9="Group"+idx9+"L"+k+"D"+dir9;
+       Save(x9,file9+"a");Save(y9,file9+"b");
+      }
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Models.tsv",models9);
+    System.IO.File.WriteAllLines(outdir+"Mask.tsv",vals9);

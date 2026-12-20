@@ -24,6 +24,7 @@ namespace Nightjar
             var scope = new KeelDistant();
             try
             {
+                scope.FitHarbourProfiles(gs);
                 scope.Install(gs, distant);
                 scope.FitWallDrains(gs);
                 scope.FitTuningBeds(gs);
@@ -139,6 +140,7 @@ namespace Nightjar
             {
                 if (!r || r.isPartOfStaticBatch || r.additionalVertexStreams ||
                     !r.TryGetComponent(out MeshFilter f)) continue;
+                if (originals.ContainsKey(f)) continue;
                 var mesh = f.sharedMesh;
                 if (!mesh || !mesh.isReadable || mesh.subMeshCount != 1 ||
                     mesh.GetTopology(0) != MeshTopology.Triangles || mesh.blendShapeCount != 0 ||
@@ -478,6 +480,116 @@ namespace Nightjar
             Buffer.BlockCopy(xyz, 0, bytes, 0, 4 * xyz.Length);
             Buffer.BlockCopy(indices, 0, bytes, 4 * xyz.Length, 4 * indices.Length);
             return Convert.ToBase64String(sha.ComputeHash(bytes));
+        }
+
+        // Preserve complete structural members. Collapsing individual triangles
+        // folded several separate pilings into one sail and cut the crane jib off.
+        // Coincident positions are used only for connectivity. Keep every selected
+        // triangle's original corner data, including UV seams and hard normals.
+        static int[] LongMembers(Mesh source, Matrix4x4 toWorld, float minimum)
+        {
+            var vertices = source.vertices;
+            var triangles = source.triangles;
+            var parent = new int[vertices.Length];
+            var joint = new Dictionary<Vector3Int, int>();
+            int Root(int i)
+            {
+                while (parent[i] != i)
+                {
+                    parent[i] = parent[parent[i]];
+                    i = parent[i];
+                }
+                return i;
+            }
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var p = Vector3Int.RoundToInt(vertices[i] * 1000f);
+                if (!joint.TryGetValue(p, out int other)) joint.Add(p, other = i);
+                parent[i] = other;
+            }
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                int a = Root(triangles[i]);
+                parent[Root(triangles[i + 1])] = a;
+                parent[Root(triangles[i + 2])] = a;
+            }
+            var boxes = new Bounds[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+                if (parent[i] == i) boxes[i] = new Bounds(toWorld.MultiplyPoint3x4(vertices[i]), Vector3.zero);
+            for (int i = 0; i < vertices.Length; i++)
+                boxes[Root(i)].Encapsulate(toWorld.MultiplyPoint3x4(vertices[i]));
+            var kept = new List<int>();
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var extent = boxes[Root(triangles[i])].size;
+                if (Mathf.Max(extent.x, Mathf.Max(extent.y, extent.z)) < minimum) continue;
+                kept.Add(triangles[i]);
+                kept.Add(triangles[i + 1]);
+                kept.Add(triangles[i + 2]);
+            }
+            return kept.ToArray();
+        }
+
+        void FitHarbourProfiles(LODGroup[] groups)
+        {
+            foreach (var g in groups)
+            {
+                if (!g || !g.name.StartsWith("Long view ", StringComparison.Ordinal)) continue;
+                var levels = g.GetLODs();
+                if (levels.Length < 2 || levels.Length > 3 || levels.Last().renderers.Length != 1) continue;
+                var near = levels[0].renderers;
+                if (near.Length == 0 || !near[0]) continue;
+                bool gallery = near[0].name == "Vela - outer galleries";
+                bool tower = near[0].name == "Vela - winding stair 1" || near[0].name == "Vela - the six tide ribs";
+                bool crane = near[0].name.StartsWith("Cantor Guard ", StringComparison.Ordinal);
+                bool docks = IsReturnWalk(near);
+                if (!gallery && !tower && !crane && !docks) continue;
+
+                var target = levels.Last().renderers[0];
+                var sources = levels[levels.Length - 2].renderers;
+                if (!target || target.isPartOfStaticBatch || !(target is MeshRenderer final) || final.additionalVertexStreams || !target.sharedMaterial ||
+                    !target.TryGetComponent(out MeshFilter dst) || !dst.sharedMesh ||
+                    sources.Length == 0 || sources.Any(r => !r || r.isPartOfStaticBatch ||
+                    !(r is MeshRenderer member) || member.additionalVertexStreams ||
+                    r.sharedMaterial != target.sharedMaterial || r == target ||
+                    !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh ||
+                    !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1)) continue;
+                if (originals.ContainsKey(dst)) continue;
+                var parts = new List<CombineInstance>();
+                foreach (var r in sources)
+                {
+                    var src = r.GetComponent<MeshFilter>().sharedMesh;
+                    // Hold the gallery railing and the stair flights. On the
+                    // returns retain timber spans, tents and their vertical piles.
+                    float limit = gallery ? .85f : crane ? 1.1f : docks ? 1.75f : 1.25f;
+                    var indices = LongMembers(src, r.localToWorldMatrix, limit);
+                    if (indices.Length == 0) continue;
+                    parts.Add(new CombineInstance { mesh = Compact(src, indices),
+                        transform = target.worldToLocalMatrix * r.localToWorldMatrix });
+                }
+                if (parts.Count == 0) continue;
+                var profile = new Mesh { name = dst.sharedMesh.name + " supports",
+                    indexFormat = parts.Sum(p => p.mesh.vertexCount) >= 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                temporary.Add(profile);
+                profile.CombineMeshes(parts.ToArray(), true, true);
+                profile.RecalculateBounds();
+                if (profile.vertexCount == 0 || profile.GetIndexCount(0) != parts.Sum(p => (int)p.mesh.GetIndexCount(0)))
+                    throw new InvalidOperationException("Incomplete harbour profile " + g.name);
+                foreach (var part in parts)
+                {
+                    temporary.Remove(part.mesh);
+                    UnityEngine.Object.DestroyImmediate(part.mesh);
+                }
+                originals.Add(dst, dst.sharedMesh);
+                dst.sharedMesh = profile;
+            }
+        }
+
+        internal static bool IsReturnWalk(Renderer[] near)
+        {
+            return near.Any(r => r && r.name.Length == 9 &&
+                r.name.StartsWith("Return ", StringComparison.Ordinal) &&
+                int.TryParse(r.name.Substring(7), out int id) && id >= 1 && id <= 20);
         }
 
         Mesh Compact(Mesh source, int[] indices)

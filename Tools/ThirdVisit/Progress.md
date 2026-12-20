@@ -21,7 +21,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Reprojected the surface of all three moons. Checked the view from different camera positions in Unity. Confirm depth and crater edges in a headset. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | All nine reports have close and wider captures. The loft tables lost 158 duplicate triangles. Checked 66 camera positions and 753 rigging comparisons. Confirm the reported hole and flicker in motion in VR. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Checked 20 roofs and landings from five directions. All 40 second roof switches matched. Six final cutoffs worsened by 3–13 pixels. Compared 850 shore steps. Vela stairs, Return 18 and Cantor remain the largest changes. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt 14 distant harbour shapes. Across 850 steps, visible changes fell 39%. The crane still pops from the stairs and 42 of 70 final cutoffs got worse. Check those sightlines in motion. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.256 ms desktop vs 4.178 in v6. 118 of 124 sites under 5 ms. Arc, Water Backwash, Rain, ReverseCrest, Pier and Backwash remain over. Isolated the first rail delay to Salt cushions. Package measurement and client timing pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.269 ms desktop vs 4.178 in v6. 116 of 124 sites under 5 ms. Rain, Pier, ReverseCrest, Arc, LineSound, Water Backwash, Orchard and Right missed. Check Pier and Start ranges next. Package size and client timing pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Rejected a hull drawing change after all three reserved sites slowed. Logged all 440 station switches including the final cutoff, and 850 walks between camera poses. Continue the family audit. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | The ten reserved groups improved 86% between levels but worsened at final disappearance. Verified 89,146 triangles and restored 3,524 mesh colliders. Continue the family audit. |

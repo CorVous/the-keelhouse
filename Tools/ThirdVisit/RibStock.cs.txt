@@ -1,0 +1,40 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.isDirty||sc.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var roots=sc.GetRootGameObjects();
+var driver=roots.SelectMany(g=>g.GetComponentsInChildren<MonoBehaviour>(true)).Single(x=>x&&x.GetType().Name=="KeelDistance");
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+object D(string k)=>driver.GetType().GetField(k,flags).GetValue(driver);
+var det=(Renderer[])D("details");var dis=(Renderer[])D("distant");var reads=(int[])D("starts");var center=(Vector3[])D("centers");var enter=(float[])D("enterSquared");var leave=(float[])D("leaveSquared");
+var dir="Tools/ThirdVisit/Output/RibStock/";System.IO.Directory.CreateDirectory(dir);
+var report=new List<string>();var family=new List<string>();
+var pilot=new[]{"Long view 50","Long view 496","Long view 315","Long view 1220"};
+var refs=roots.SelectMany(x=>x.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).ToLookup(f=>f.sharedMesh);
+var cols=roots.SelectMany(x=>x.GetComponentsInChildren<MeshCollider>(true)).Where(f=>f.sharedMesh).ToLookup(f=>f.sharedMesh);
+var seen=new HashSet<Renderer>();
+void Record(string name,int tier,Renderer r){
+ if(!seen.Add(r))return;
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ var at=Array.IndexOf(det,r);
+ int q=at<0?-1:Array.FindLastIndex(reads,u=>u<=at);
+ var filename="piece"+report.Count;
+ report.Add(string.Join("\t",filename,name,tier,r.name,m.name,m.vertexCount,m.GetIndexCount(0)/3,m.GetVertexBufferStride(0),r.sharedMaterial.name,r.localToWorldMatrix==Matrix4x4.identity,refs[m].Count(),cols[m].Count(),q,q<0?"":dis[q].name,q<0?0:Mathf.Sqrt(enter[q]),q<0?0:Mathf.Sqrt(leave[q]),q<0?"":center[q].ToString("F2"),AssetDatabase.GetAssetPath(m),string.Join(" ",m.GetVertexAttributes().Select(a=>a.ToString()))));
+ using(var f=new System.IO.BinaryWriter(System.IO.File.Create(dir+filename+".bin"))){
+  f.Write(m.vertexCount);f.Write(m.triangles.Length);
+  foreach(var v in m.vertices){f.Write(v.x);f.Write(v.y);f.Write(v.z);}
+  foreach(var k in m.triangles)f.Write(k);
+ }
+}
+foreach(var g in roots.SelectMany(x=>x.GetComponentsInChildren<LODGroup>()).Where(g=>g.enabled)){
+ var l=g.GetLODs();if(l.Length<2)continue;
+ var key=l.Last().renderers.FirstOrDefault();if(!key||!pilot.Contains(key.name))continue;
+ for(int i=0;i<l.Length;i++)foreach(var r in l[i].renderers)Record(g.name,i,r);
+}
+foreach(var r in seen.ToArray()){
+ var at=Array.IndexOf(det,r);if(at<0)continue;
+ int q=Array.FindLastIndex(reads,u=>u<=at);
+ Record("Q"+q,3,dis[q]);
+ var line=string.Join("\t",q,dis[q].name,string.Join(" ; ",det.Skip(reads[q]).Take(reads[q+1]-reads[q]).Select(x=>x.name)));
+ if(!family.Contains(line))family.Add(line);
+}
+System.IO.File.WriteAllLines(dir+"Models.tsv",report);System.IO.File.WriteAllLines(dir+"Members.tsv",family);
+return new{sc.isDirty,report.Count,districts=family.Count};

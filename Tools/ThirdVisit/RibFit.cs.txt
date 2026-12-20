@@ -1,0 +1,37 @@
+        void ProtectWaterfront(Renderer first, LOD[] levels, float size)
+        {
+            float near, middle, end;
+            if (first.name == "Vela - outer galleries" && levels.Length == 2)
+            {
+                near = 88f; middle = 0f; end = 290f;
+            }
+            else if (levels.Length != 3) return;
+            else if (first.name == "Vela - winding stair 1" || first.name == "Vela - the six tide ribs")
+            {
+                near = 93f; middle = 184f; end = 445f;
+            }
+            else if (first.name.StartsWith("Cantor Guard ", StringComparison.Ordinal))
+            {
+                near = 124f; middle = 196f; end = 470f;
+            }
+            else if (IsReturnWalk(levels[0].renderers))
+            {
+                near = 78f; middle = 149f; end = 420f;
+            }
+            else return;
+            for (int i = 0; i < levels.Length; i++)
+            {
+                float range = i == 0 ? near : i == levels.Length - 1 ? end : middle;
+                levels[i].screenRelativeTransitionHeight = Mathf.Min(levels[i].screenRelativeTransitionHeight, size / range);
+            }
+        }
+
+
+ foreach(var g in pool){
+  var now9=g.GetLODs();if(now9.Length<2||now9[0].renderers.Length==0||!now9[0].renderers[0])continue;
+  var factor9=g.transform.lossyScale;var size9=g.size;var pt9=g.localReferencePoint;
+  var proposal9=g.GetLODs();
+  ProtectWaterfront(now9[0].renderers[0],proposal9,size9*Mathf.Max(factor9.x,factor9.y,factor9.z));
+  if(!now9.Where((x,j)=>x.screenRelativeTransitionHeight!=proposal9[j].screenRelativeTransitionHeight).Any())continue;
+  restoredLevels.Add(g,now9);g.SetLODs(proposal9);g.size=size9;g.localReferencePoint=pt9;
+ }
