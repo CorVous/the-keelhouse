@@ -25,6 +25,14 @@ for stage in modes:
   data.append(dict(id=key,t=r['task'],s=r['site'],note=notes[key],p=r['acceptance'],stage=stage['name'],c=links))
  out.append('')
 if '--json-only' not in sys.argv:
+ out[4]+=' · [All VOD timestamps](CueIndex.md)'
+ index=['# The Keelhouse · VOD index','','[Return to the work board](Board.md) · [Full work list](Tasks.tsv)','',
+        'Find a moment in the group visit by time. Each timestamp opens the recording near the relevant comment. The same moment can inform more than one task.','',
+        '| Time | Task | Status |','|---|---|---|']
+ cues=sorted((stamp,row['id'],uri,row['t'],row['stage']) for row in data for stamp,uri in row['c'])
+ for stamp,key,uri,title,stage in cues:
+  index.append(f'| [{stamp}]({uri}) | {key} · {title} | {stage} |')
+ (T/'CueIndex.md').write_text('\n'.join(index)+'\n',encoding='utf-8')
  (T/'Board.md').write_text('\n'.join(out)+'\n',encoding='utf-8')
 if '--json' in sys.argv or '--json-only' in sys.argv:
  print(json.dumps(data,ensure_ascii=True))

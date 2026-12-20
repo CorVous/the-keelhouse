@@ -20,8 +20,8 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | Cue | Work | Current evidence or next check |
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Changed all three projections. Translated camera test recorded. Headset pending. |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Market support repair cleared all 207 limestone contacts. In 44 visible poses, draw order affected five pixels, down from 1,008. Gallery tests still show two at Quarter 507. Check the remaining VOD views, motion and reported hole. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt all three Crown profiles after the far arrows changed shape. Checked 30 day and night views. Earlier checks cover both Splice signs, 24 shells and 689 trees. Check shoreline, movement and headset settings. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Refitted nine Gale bridge ends. In 189 paired views the draw order affected six pixels, down from 22,513. All 90 walks stayed grounded. Check the lift, wheel, shell machinery, remaining market views and hole in motion. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Matched the distant Gale bridges to the road and fixed a skewed corner at North. All 27 road profiles meet the decks. Crown, Splice, 24 shells and 689 trees also checked. Check shoreline, movement and headset settings. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.242 ms against 4.178 ms in v6. 117 of 124 sites and 320 of 362 turns under 5 ms. Rain, ReverseCrest, Arc, Pier, ReverseNursery, Water_Backwash and Backwash missed. Check sustained cost, stalls and package size. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.240 ms vs 4.178 ms in v6. 118 of 124 sites and 327 of 362 turns under 5 ms. Rain, Pier, Backwash, ReverseCrest, Water_Backwash and Arc missed. Inspect the slower turns, stalls and package size. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Voice and Lantern first. A held-out transfer exposed a guardrail pinch. Larger capsules and fresh angles caught a small drift at Lockwater and a missing pair at Salt. Preserve the control and keep testing the other families. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Kept Loom, Bell and North out of the first bridge cut. Bell caught a test assumption and North exposed a distant seam. The revised checks pass at all nine stops. Continue with fresh examples. |
