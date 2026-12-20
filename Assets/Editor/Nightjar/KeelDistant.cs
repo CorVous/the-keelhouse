@@ -1328,6 +1328,91 @@ namespace Nightjar
                 int.TryParse(r.name.Substring(7), out int id) && id >= 1 && id <= 20);
         }
 
+        // Called on a build copy after fitting the market, walls and forest.
+        // The original district switch continues to own the renderer.
+        internal static void PrepareSkyline(KeelDistance driver, Renderer[] districts, Mesh[] prior)
+        {
+            var scope = new KeelDistant();
+            var ids = new List<int>();
+            var close = new List<Mesh>();
+            var far = new List<Mesh>();
+            var filters = new List<MeshFilter>();
+            var enter = new List<float>();
+            var leave = new List<float>();
+            for (int i = 0; i < districts.Length; i++)
+            {
+                var r = districts[i];
+                if (!r || !r.TryGetComponent(out MeshFilter filter) || r.isPartOfStaticBatch ||
+                    r.GetComponent<MeshCollider>() || r.sharedMaterials.Length != 1 ||
+                    !r.sharedMaterial || r.sharedMaterial.renderQueue > 2500 ||
+                    !(r is MeshRenderer mr) || mr.additionalVertexStreams) continue;
+                var mesh = filter.sharedMesh;
+                var old = prior[i];
+                if (!mesh || !old || mesh == old || !mesh.isReadable || mesh.subMeshCount != 1 ||
+                    old.subMeshCount != 1 || mesh.GetTopology(0) != MeshTopology.Triangles ||
+                    mesh.GetIndexCount(0) < 30000 || old.GetIndexCount(0) * 2 > mesh.GetIndexCount(0)) continue;
+                float radius = Vector3.Distance(driver.centers[i], r.bounds.center) + r.bounds.extents.magnitude;
+                float inner = Mathf.Ceil(780f + radius);
+                float outer = inner + 96f;
+                if (Mathf.Sqrt(driver.leaveSquared[i]) + 64f >= inner) continue;
+                var reduced = scope.Taper(r, mesh, .6f);
+                if (reduced == mesh) continue;
+                reduced.name = mesh.name + " skyline";
+                filters.Add(filter);
+                close.Add(mesh);
+                far.Add(reduced);
+                ids.Add(i);
+                enter.Add(inner * inner);
+                leave.Add(outer * outer);
+            }
+            driver.skylineFilters = filters.ToArray();
+            driver.skylineDetailed = close.ToArray();
+            driver.skylineReduced = far.ToArray();
+            driver.skylineDistricts = ids.ToArray();
+            driver.skylineEntry = enter.ToArray();
+            driver.skylineExit = leave.ToArray();
+        }
+
+        Mesh Taper(Renderer r, Mesh fine, float step)
+        {
+            // Snap coincident corners together in world metres. Keep separate
+            // attributes at material, grain, hard normal and UV boundaries.
+            var points=fine.vertices;
+            var world=r.localToWorldMatrix;
+            var local=r.worldToLocalMatrix;
+            var cells=new Dictionary<Vector3Int,int>();
+            var cell=new int[points.Length];
+            var totals=new Vector3[points.Length];
+            var counts=new int[points.Length];
+            var origin=r.bounds.center;
+            for(int i=0;i<points.Length;i++){
+                Vector3 delta=world.MultiplyPoint3x4(points[i])-origin;
+                var key=Vector3Int.RoundToInt(delta/step);
+                if(!cells.TryGetValue(key,out int n)){n=cells.Count;cells.Add(key,n);}
+                totals[n]+=delta;
+                counts[n]++;
+                cell[i]=n;
+            }
+            for(int i=0;i<cells.Count;i++)totals[i]=local.MultiplyPoint3x4(origin+totals[i]/counts[i]);
+            var src=fine.triangles;
+            var kept=new List<int>(src.Length/3);
+            for(int i=0;i<src.Length;i+=3){
+                int a=cell[src[i]],b=cell[src[i+1]],c=cell[src[i+2]];
+                if(a==b||b==c||c==a)continue;
+                kept.Add(src[i]);kept.Add(src[i+1]);kept.Add(src[i+2]);
+            }
+            if(kept.Count==0)return fine;
+            var map=new Dictionary<int,int>();
+            var xyz=new List<Vector3>();
+            foreach(int v in kept)if(!map.ContainsKey(v)){
+                map.Add(v,xyz.Count);xyz.Add(totals[cell[v]]);
+            }
+            var output=Compact(fine,kept.ToArray());
+            output.SetVertices(xyz);
+            output.bounds=fine.bounds;
+            return output;
+        }
+
         Mesh Compact(Mesh source, int[] indices)
         {
             var order = new int[source.vertexCount];

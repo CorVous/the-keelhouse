@@ -21,7 +21,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Reprojected the surface of all three moons. Checked the view from different camera positions in Unity. Confirm depth and crater edges in a headset. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | All nine reports have close and wider captures. The loft tables lost 158 duplicate triangles. Checked 66 camera positions and 753 rigging comparisons. Confirm the reported hole and flicker in motion in VR. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Tested 360 long-range comparisons. The proposed reduced models peak at 86 changed pixels vs 239 with the archived models. Seven views worse. Traced a dark rectangle to Sling pool. Preserve the 850-step course for regression checks. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 18 long-range models installed. 180 additional views checked. At full HD, 18 changed over 120 pixels, peak 396. No new flags on the 850-step walk. Bloom, Tide, the Sling pool rectangle and VR motion still open. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Current full run 4.564 ms vs 4.178 in v6, 106/124 areas under 5 ms. A trial saved 0.308 ms on the 12 reserved slow sites. Pier lost 0.013 ms. Integrate and retime. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.463 ms vs 4.178 in v6. 113/124 locations below 5 ms. Pier 5.600 ms. Start rose to 5.069. Two post-fill stalls reached 10 ms. Check near costs and compressed size. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | 18 districts and all 18 slow locations tested on copies. 47 of 48 reserved turns faster. 95 single-renderer comparisons on the water rectangle. Check the actual distance controller next. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | 18 installed profiles matched. Tested 288 changes, 288 teleports, 180 new angles and 850 walking steps. Corrected temporary Udon cleanup and verified clean recovery. Test in client. |

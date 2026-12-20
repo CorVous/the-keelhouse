@@ -53,8 +53,34 @@ namespace Nightjar
                     r.TryGetComponent(out MeshFilter f) && f.sharedMesh).ToArray();
             var root = new GameObject("Keelhouse sun silhouettes");
             SceneManager.MoveGameObjectToScene(root, scene);
+            var skylineSources = driver.distant.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
             Apply(groups, driver, driver.distant, renderers, Array.Empty<MeshRenderer>(),
                 new Dictionary<MeshRenderer, MeshRenderer>(), new Dictionary<Renderer, LODGroup>(), root);
+            KeelDistant.PrepareSkyline(driver, driver.distant, skylineSources);
+            BindSkyline(driver);
+        }
+
+        internal static void BindSkyline(KeelDistance driver)
+        {
+            var backing = UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+            if (!backing) throw new BuildFailedException("Missing Keelhouse distance controller.");
+            foreach (var filter in driver.skylineFilters)
+            {
+                var go = filter.gameObject;
+                var flags = GameObjectUtility.GetStaticEditorFlags(go);
+                GameObjectUtility.SetStaticEditorFlags(go, flags & ~StaticEditorFlags.BatchingStatic);
+            }
+            UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(driver);
+            bool Matches<T>(string name, T[] values) =>
+                backing.publicVariables.TryGetVariableValue(name, out T[] actual) &&
+                actual != null && actual.SequenceEqual(values);
+            if (!Matches(nameof(driver.skylineFilters), driver.skylineFilters) ||
+                !Matches(nameof(driver.skylineDetailed), driver.skylineDetailed) ||
+                !Matches(nameof(driver.skylineReduced), driver.skylineReduced) ||
+                !Matches(nameof(driver.skylineDistricts), driver.skylineDistricts) ||
+                !Matches(nameof(driver.skylineEntry), driver.skylineEntry) ||
+                !Matches(nameof(driver.skylineExit), driver.skylineExit))
+                throw new BuildFailedException("Keelhouse distant profiles did not serialize.");
         }
 
         internal static IDisposable Apply(LODGroup[] groups, KeelDistance driver, Renderer[] distant,

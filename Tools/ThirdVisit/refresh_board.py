@@ -46,6 +46,9 @@ proof['B14'][:0]=[('Local geometry','Evidence/Lintel/Cost.tsv'),('Latest timing'
 proof['B03'][:0]=[('Long-range profiles','Evidence/Breakwater/Family.tsv'),('Full','Evidence/Breakwater/BreakCheck/G60Q497D9R875a.jpg'),('Reduced','Evidence/Breakwater/BreakCheck/G60Q497D9R875b.jpg'),('Water trace','Evidence/Breakwater/BreakTrace/Trace.tsv')]
 proof['E01'][:0]=[('360 comparisons','Evidence/Breakwater/Matched.tsv'),('Repetitions','Evidence/Breakwater/Repeatability.tsv'),('Water controls','Evidence/Breakwater/BreakTrace/Controls.tsv')]
 proof['B14'][:0]=[('18 slow views','Evidence/Breakwater/SlowViews.tsv'),('Temporary omissions','Evidence/Breakwater/Summary.tsv'),('District meshes','Evidence/Breakwater/BreakTurns/Inventory.tsv')]
+proof['B03'][:0]=[('Skyline angles','Evidence/Offing/Additional.tsv'),('Crossings','Evidence/Offing/Verify/Controller.tsv'),('850 steps','Evidence/Offing/Course/FullRoute.tsv'),('Rain','Evidence/Offing/Verify/Rain.jpg')]
+proof['E01'][:0]=[('18 profiles','Evidence/Offing/Verify/Skyline.tsv'),('Walking regressions','Evidence/Offing/Course/Review.tsv'),('All locations','Evidence/Offing/Verify/SkylineViews.tsv')]
+proof['B14'][:0]=[('Timing','Evidence/Offing/OffingTiming.txt'),('124 locations','Evidence/Offing/OffingDAreas.tsv'),('Three runs','Evidence/Offing/Baseline.tsv'),('Slow turns','Evidence/Offing/Distributions.tsv'),('First waits','Evidence/Offing/FirstWaits.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
