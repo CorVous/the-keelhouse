@@ -1,0 +1,24 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="CapstanTow";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+
+var boards=filters.Select(f=>f.sharedMesh).Concat(cols.Select(gr=>gr.Key)).Distinct().Where(m=>m.name.EndsWith("Cape Tow rope")).ToArray();
+foreach(var m in boards){
+ var pts=m.vertices;
+ var near=Enumerable.Range(0,pts.Length).Where(i=>pts[i].x>1154&&pts[i].x<1158).ToArray();
+ var count=m.triangles.Select((v,i)=>(v,i)).GroupBy(x=>x.i/3,x=>x.v).Count(t=>t.Any(j=>near.Contains(j))&&t.Any(j=>!near.Contains(j)));
+ report.Add(string.Join("\t",m.name,pts.Length,near.Length,near.Min(),near.Max(),count,m.GetVertexBufferStride(0),filters.Count(x=>x.sharedMesh==m),cols[m].Count(),AssetDatabase.GetAssetPath(m),near.Min(j=>pts[j].x),near.Max(j=>pts[j].x),near.Min(j=>pts[j].z),near.Max(j=>pts[j].z),near.Min(j=>pts[j].y)));
+}
+var trip=Physics.OverlapCapsule(new Vector3(1157.25f,51.16f,-3426.72f),new Vector3(1157.25f,52.43f,-3426.72f),.245f,~0,QueryTriggerInteraction.Ignore);
+System.IO.File.WriteAllLines(outdir+"Attachments.tsv",report);return new{n=report.Count,col=trip.Select(c=>c.name).ToArray()};
+

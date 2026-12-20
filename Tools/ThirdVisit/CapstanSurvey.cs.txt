@@ -1,0 +1,69 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="CapstanSurvey";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+
+Vector3 C(float x,float s,float h=0)=>P(1160+x,50.8f+h,-3417-s);
+void Photos(){
+ Shot("Horn",C(0,1.4f,3.86f),C(0,5.2f,1.56f));
+ Shot("Crank",C(0,11.85f,1.61f),C(0,4,2.83f));
+ Shot("Step",C(.1f,2.34f,3.1f),C(0,3.34f,2.25f),57);
+ Shot("Lower",C(.1f,8.18f,1.34f),C(0,10.01f,.02f),53);
+ foreach(int s in new[]{-1,1}){
+  Shot("Post"+s,C(1.95f*s,4.66f,3.45f),C(3.2f*s,3.26f,2.72f+.32f*s),56);
+  Shot("Apron"+s,C(1.89f*s,11.9f,1.57f),C(3.2f*s,10,.58f),53);
+  Shot("Side"+s,C(7.24f*s,6.45f,1.9f),C(3.2f*s,6.62f,1.34f),62);
+ }
+ System.IO.File.WriteAllLines(outdir+"Shots.tsv",rows);
+}
+
+try{
+Physics.SyncTransforms();
+var near=new Bounds(C(0,6.64f,1.2f),P(6.8f,4.91f,7.2f));
+var map=new List<string>();
+var group=filters.Select(f=>f.sharedMesh).Concat(cols.Select(gr=>gr.Key)).Distinct().Where(m=>m.isReadable&&m.bounds.Intersects(near));
+int index=0;
+foreach(var m in group){
+ var vs=m.vertices;
+ var ids=Enumerable.Range(0,vs.Length).Where(i=>near.Contains(vs[i])).ToArray();
+ if(ids.Length==0)continue;
+ var fs=filters.Where(f=>f.sharedMesh==m).ToArray();
+ var g=fs.FirstOrDefault()?.GetComponentInParent<LODGroup>();
+ report.Add(string.Join("\t",index,m.name,m.vertexCount,m.triangles.Length/3,ids.Length,string.Join(",",fs.Select(f=>f.name)),string.Join(",",cols[m].Select(c=>c.name)),m.GetVertexBufferStride(0),AssetDatabase.GetAssetPath(m),g?g.name:"-"));
+ if(m.name.Contains("Winch deck")||m.name.Contains("gateway")||m.name.Contains("horns")){
+  var norm=m.normals;var clr=m.colors32;var tri=m.triangles;
+  for(int i=0;i<vs.Length;i++)if(near.Contains(vs[i])||m.name.Contains("Winch deck")&&i<208)map.Add(string.Join("\t",index,i,vs[i].x-1160,-3417-vs[i].z,vs[i].y-50.8f,norm[i].x,norm[i].y,norm[i].z,clr[i]));
+  System.IO.File.WriteAllText(outdir+index+".txt",string.Join(",",tri));
+ }
+ index++;
+}
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);System.IO.File.WriteAllLines(outdir+"Local.tsv",map);
+Photos();
+
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,shots=rows.Count};
+

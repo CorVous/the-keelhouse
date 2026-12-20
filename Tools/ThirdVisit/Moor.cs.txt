@@ -27,7 +27,7 @@ Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
 
 var jumps=new List<string>();var walk=new List<string>();var drifts=new List<string>();
 
-bool pilot=tag=="MoorMark",saved=tag=="MoorSaved"||tag=="MoorRefit",save=tag=="MoorInstall",baseline=tag=="MoorBefore";
+bool pilot=tag=="MoorMark",saved=tag=="MoorSaved"||tag=="MoorRefit"||tag=="MoorCape",save=tag=="MoorInstall",baseline=tag=="MoorBefore";
 var re=new Dictionary<MeshFilter,Mesh>();var bins=new List<string>();
 var visits=new List<(string,Vector3,Vector3)>();var faceLog=new List<string>();var frames=new List<string>();var studs=new List<string>();var meshes=new List<string>();
 void Dump(string key,Mesh m){
