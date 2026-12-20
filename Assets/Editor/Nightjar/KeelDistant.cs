@@ -25,6 +25,7 @@ namespace Nightjar
             try
             {
                 scope.Install(gs, distant);
+                scope.FitWallDrains(gs);
                 return scope;
             }
             catch
@@ -150,6 +151,92 @@ namespace Nightjar
                 dst.sharedMesh = src.sharedMesh;
             }
             Debug.Log($"Keelhouse distant detail: {temporary.Count} meshes, {originals.Count} filters, {before} to {after} triangles.");
+        }
+
+        // Keep the source collider. Only the build's long-view visual changes.
+        void FitWallDrains(IEnumerable<LODGroup> groups)
+        {
+            foreach (var group in groups)
+            {
+                if (!group || group.lodCount != 2) continue;
+                string label = group.name;
+                if (!label.StartsWith("Rivetwork - Port ", StringComparison.Ordinal) &&
+                    !label.StartsWith("Rivetwork - Starboard ", StringComparison.Ordinal)) continue;
+                var levels = group.GetLODs();
+                if (levels[0].renderers.Length != 1 || levels[1].renderers.Length != 1) continue;
+                var near = levels[0].renderers[0];
+                var far = levels[1].renderers[0];
+                if (!near || !far || near.transform.localToWorldMatrix != far.transform.localToWorldMatrix ||
+                    !near.TryGetComponent(out MeshFilter src) || !far.TryGetComponent(out MeshFilter dst) ||
+                    !src.sharedMesh || !dst.sharedMesh || !src.sharedMesh.isReadable ||
+                    src.sharedMesh.subMeshCount != 1) continue;
+                var indices = DrainProfile(src.sharedMesh);
+                if (indices == null || indices.Length == 0)
+                {
+                    Debug.LogWarning("Retaining authored drain profile on " + label + " after geometry change.");
+                    continue;
+                }
+                if (!originals.ContainsKey(dst)) originals.Add(dst, dst.sharedMesh);
+                var profile = Compact(src.sharedMesh, indices);
+                profile.name = label + " rolled drain";
+                dst.sharedMesh = profile;
+            }
+        }
+
+        // Tools/Rivetwork/forge.py builds each drain as a backing box, rolled
+        // tube, four edge channels, two inspection boxes and a series of shoes.
+        // Use the same faces at distance so the backlit pipe stays rounded.
+        // Counts below are in triangles. Reject a changed layout as a whole.
+        static int[] DrainProfile(Mesh source)
+        {
+            var p = source.vertices;
+            var t = source.triangles;
+            var sourceNormals = source.normals;
+            if (sourceNormals.Length != p.Length) return null;
+            var selected = new List<int>();
+            int count = t.Length / 3;
+            int cursor = 0;
+            void Take(int offset, int length)
+            {
+                int start = 3 * (cursor + offset);
+                for (int i = 0; i < length * 3; ++i) selected.Add(t[start + i]);
+            }
+            while (cursor < count)
+            {
+                if (cursor + 264 > count) return null;
+                int k = cursor * 3;
+                float run = Vector3.Distance(p[t[k]], p[t[k + 1]]);
+                float width = Vector3.Distance(p[t[k + 1]], p[t[k + 2]]);
+                if (run < 26f || Mathf.Abs(width - 8.9f) > .005f) return null;
+                int shoes = Mathf.Max(1, Mathf.RoundToInt((run - 10f) / 22f));
+                Take(2, 2);  // exposed bed between the channels
+                Take(8, 4);  // returns into the wall
+                // The two sides of the ship wind the barrel in opposite directions.
+                // Keep the half facing away from the back of the bed.
+                if (Vector3.Dot(sourceNormals[t[k + 36]], sourceNormals[t[k]]) < 0f) Take(12, 10);
+                else Take(22, 10);
+                for (int edge = 48; edge < 96; edge += 12)
+                {
+                    Take(edge + 2, 2);
+                    Take(edge + 8, 4);
+                }
+                for (int end = 96; end < 264; end += 84)
+                {
+                    Take(end, 24); // end housing and lid
+                    // Omit the five small grille blades at distance.
+                }
+                cursor += 264;
+                for (int shoe = 0; shoe < shoes; ++shoe)
+                {
+                    int span = 54 + (shoe % 3 == 1 ? 52 : 0);
+                    if (cursor + span > count) return null;
+                    Take(2, 2); // bed under the strap
+                    Take(8, 4); // outside edges
+                    Take(12, 10); // rolled strap
+                    cursor += span;
+                }
+            }
+            return selected.ToArray();
         }
 
         static string GeometryHash(Mesh source, SHA256 sha)
