@@ -28,6 +28,7 @@ namespace Nightjar
                 scope.FitHarbourProfiles(gs);
                 scope.FitRafts(gs);
                 scope.Install(gs, distant);
+                scope.FitBanksAndBoards(gs);
                 scope.FitCrossingAndForks(gs);
                 scope.FitWallDrains(gs);
                 scope.FitTuningBeds(gs);
@@ -288,6 +289,118 @@ namespace Nightjar
                 dst.sharedMesh = src.sharedMesh;
             }
             Debug.Log($"Keelhouse distant detail: {temporary.Count} meshes, {originals.Count} filters, {before} to {after} triangles.");
+        }
+
+        // The quay can switch while the viewer is standing on its outlying
+        // planks. Keep the same wood through the first change. At the last
+        // change omit only long internal edges between adjoining boards.
+        void FitBanksAndBoards(IEnumerable<LODGroup> groups)
+        {
+            foreach (var g in groups)
+            {
+                if (!g || (g.lodCount != 2 && g.lodCount != 3)) continue;
+                var levels = g.GetLODs();
+                var close = levels[0].renderers;
+                if (close.Length == 0 || !close[0]) continue;
+                bool bank = close[0].name.StartsWith("Holdfast - bank", StringComparison.Ordinal);
+                if (!bank && !IsQuayBoard(close[0])) continue;
+                var mid = levels[1].renderers;
+                var last = levels.Length == 3 ? levels[2].renderers.Single() : null;
+                if (mid.Length != close.Length || close.Any(r => !r || !(bank ?
+                    r.name.StartsWith("Holdfast - bank", StringComparison.Ordinal) : IsQuayBoard(r))))
+                    throw new InvalidDataException("Mixed quay group " + g.name);
+                var pieces = new List<CombineInstance>();
+                foreach (var near in close)
+                {
+                    var target = mid.Single(m => m && m.transform.parent == near.transform);
+                    var src = near.GetComponent<MeshFilter>().sharedMesh;
+                    var dst = target.GetComponent<MeshFilter>();
+                    var profile = originals.TryGetValue(dst, out var old) ? old : dst.sharedMesh;
+                    if (target.localToWorldMatrix != near.localToWorldMatrix ||
+                        near.sharedMaterial != target.sharedMaterial || (last && near.sharedMaterial != last.sharedMaterial) ||
+                        src.subMeshCount != 1 || profile.subMeshCount != 1)
+                        throw new InvalidDataException("Quay profile " + near.name);
+                    var middle = bank ? BankProfile(near, src, profile) : src;
+                    ReplaceWash(target, middle);
+                    if (!last) continue;
+                    var part = bank ? middle : BoardProfile(near, src);
+                    pieces.Add(new CombineInstance { mesh = part, transform = last.worldToLocalMatrix * near.localToWorldMatrix });
+                }
+                if (last) ReplaceWash(last, JoinQuay(g.name + " waterline", pieces));
+            }
+        }
+
+        static bool IsQuayBoard(Renderer r) => r.name.StartsWith("Bloom Planks ", StringComparison.Ordinal) ||
+            r.name.StartsWith("Bloom Landing oak ", StringComparison.Ordinal);
+
+        Mesh BoardProfile(Renderer r, Mesh source)
+        {
+            var v = source.vertices;
+            var t = source.triangles;
+            var keep = new List<int>(t.Length);
+            var world = r.localToWorldMatrix;
+            for (int i = 0; i < v.Length; i++) v[i] = world.MultiplyPoint3x4(v[i]);
+            for (int j = 0; j < t.Length; j += 3)
+            {
+                var a = v[t[j]]; var b = v[t[j+1]]; var c = v[t[j+2]];
+                var n = Vector3.Cross(b-a, c-a);
+                if (n.y * n.y < .25f * n.sqrMagnitude &&
+                    Mathf.Max((b-a).sqrMagnitude, Mathf.Max((c-b).sqrMagnitude, (a-c).sqrMagnitude)) > .49f) continue;
+                keep.Add(t[j]); keep.Add(t[j+1]); keep.Add(t[j+2]);
+            }
+            if (keep.Count == 0) throw new InvalidDataException("Empty board " + r.name);
+            return keep.Count == t.Length ? source : Compact(source, keep.ToArray());
+        }
+
+        // The authored deep reef omits small braces. Keep entire shallow
+        // components down to swimmer depth, never cut faces at the waterline.
+        Mesh BankProfile(Renderer r, Mesh source, Mesh profile)
+        {
+            var pieces = new List<CombineInstance>();
+            void Include(Mesh m, bool shallow)
+            {
+                var v = m.vertices;
+                var t = m.triangles;
+                var parent = new int[v.Length];
+                for (int i = 0; i < v.Length; i++) parent[i] = i;
+                int Root(int i)
+                {
+                    while (parent[i] != i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+                    return i;
+                }
+                for (int j = 0; j < t.Length; j += 3)
+                {
+                    int a = Root(t[j]);
+                    parent[Root(t[j+1])] = a;
+                    parent[Root(t[j+2])] = a;
+                }
+                var high = new bool[v.Length];
+                var world = r.localToWorldMatrix;
+                for (int i = 0; i < v.Length; i++)
+                    if (world.MultiplyPoint3x4(v[i]).y > -2.5f) high[Root(i)] = true;
+                var keep = new List<int>();
+                for (int j = 0; j < t.Length; j += 3)
+                    if (high[Root(t[j])] == shallow) { keep.Add(t[j]); keep.Add(t[j+1]); keep.Add(t[j+2]); }
+                if (keep.Count > 0) pieces.Add(new CombineInstance { mesh = keep.Count == t.Length ?
+                    m : Compact(m, keep.ToArray()), transform = Matrix4x4.identity });
+            }
+            Include(source, true);
+            Include(profile, false);
+            if (pieces.Count == 1) return pieces[0].mesh;
+            return JoinQuay(r.name + " shelf", pieces);
+        }
+
+        Mesh JoinQuay(string label, List<CombineInstance> pieces)
+        {
+            if (pieces.Count == 0) throw new InvalidDataException(label);
+            var result = new Mesh { name = label,
+                indexFormat = pieces.Sum(p => p.mesh.vertexCount) >= 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            temporary.Add(result);
+            result.CombineMeshes(pieces.ToArray(), true, true);
+            result.RecalculateBounds();
+            if (result.vertexCount == 0 || result.GetIndexCount(0) != pieces.Sum(p => (int)p.mesh.GetIndexCount(0)))
+                throw new InvalidDataException("Incomplete quay " + label);
+            return result;
         }
 
         // The Crossing spans hundreds of metres. The nearest board can still

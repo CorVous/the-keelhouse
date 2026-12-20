@@ -1,0 +1,25 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling)return "Busy";
+var o="Tools/ThirdVisit/Output/CoveSource/";
+System.IO.Directory.CreateDirectory(o);
+var gs=sc.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy).ToArray();
+var log=new List<string>{"id\tname\tparent\tmesh\tmaterial\tshader\tverts\tfaces\tcenter\tsize\tgroup\tlevel\tasset"};
+foreach(var g in gs){
+ var levels=g.GetLODs();
+ if(!levels[0].renderers.Any(r=>r&&(r.name.StartsWith("Holdfast - bank")||r.name.StartsWith("Bloom Planks ")||r.name.StartsWith("Bloom Landing oak "))))continue;
+ for(int n=0;n<levels.Length;n++){
+ foreach(var r in levels[n].renderers){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ var id=log.Count;
+ log.Add(string.Join("\t",id,r.name,r.transform.parent?.name,m.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,m.vertexCount,m.triangles.Length/3,r.bounds.center,r.bounds.size,g.name,n,AssetDatabase.GetAssetPath(m)));
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(o+id+".bin"))){
+   var v=m.vertices;var idx=m.triangles;b.Write(v.Length);b.Write(idx.Length);
+   foreach(var p0 in v){var p=r.transform.TransformPoint(p0);b.Write(p.x);b.Write(p.y);b.Write(p.z);}
+   foreach(var i in idx)b.Write(i);
+   foreach(var x in m.colors32){b.Write(x.r);b.Write(x.g);b.Write(x.b);b.Write(x.a);}
+ }
+ }
+ }
+}
+System.IO.File.WriteAllLines(o+"Family.tsv",log);
+return new{total=log.Count,sc.isDirty};
