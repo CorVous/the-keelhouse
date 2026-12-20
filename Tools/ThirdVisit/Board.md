@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 19 Dec 2026 · 20:12 Pacific Standard Time · Local changes only
+Updated 19 Dec 2026 · 20:34 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -8,7 +8,7 @@ Updated 19 Dec 2026 · 20:12 Pacific Standard Time · Local changes only
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.367 and 4.268 ms averages vs 4.178. 114 then 119 of 124 under 5 ms. Repeat p95 5.157 ms, peak 153.147. Investigate Backwash, Pier, ReverseCrest and stalls. Package size unverified. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.150 and 4.166 ms vs 4.178 in v6. 121 then 122 of 124 sites under 5 ms. Live fog checked at 620 angles. Repeat p95 5.078 ms, peak 137.025. Investigate pier turns and intermittent stalls. Package size unverified. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
 ## More editor work · 8

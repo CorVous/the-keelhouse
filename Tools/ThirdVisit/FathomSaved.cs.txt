@@ -1,0 +1,46 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="FathomSaved";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+
+var fog=UnityEngine.Object.FindObjectOfType<VolumetricFogManager>();
+var renderer=fog.GetComponent<MeshRenderer>();
+var priorMaterial=fog.RenderMaterial;
+var backing=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(fog);
+var desc=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VRC.SDK3.Components.VRCSceneDescriptor>(true)).Single();
+var so=new SerializedObject(desc);var arr=so.FindProperty("DynamicMaterials");
+var matching=Enumerable.Range(0,arr.arraySize).Where(i=>arr.GetArrayElementAtIndex(i).objectReferenceValue==priorMaterial).ToArray();
+var slots=renderer.sharedMaterials;
+var owned=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Renderer>(true)).Where(r=>r.sharedMaterials.Contains(priorMaterial)).ToArray();
+var path="Assets/Nightjar/Keelhouse/Air/Reservoir light.mat";
+var variant=AssetDatabase.LoadAssetAtPath<Material>(path);
+if(!backing.publicVariables.TryGetVariableValue<bool>("BicubicFroxelFilter",out var high)||high||!backing.publicVariables.TryGetVariableValue<Material>("RenderMaterial",out var bound)||bound!=variant)throw new Exception("Udon bindings");
+var ex=fog.ExclusionBoxes;
+if(!backing.publicVariables.TryGetVariableValue<Transform[]>("ExclusionBoxes",out var boundBoxes)||!ex.SequenceEqual(boundBoxes)||ex.Any(t=>!t))return "Box bindings differ";
+var values=new List<string>();var mismatch=new List<string>();
+foreach(var field in typeof(VolumetricFogManager).GetFields(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Instance)){
+ object value=null;if(!backing.publicVariables.TryGetVariableValue(field.Name,out value))continue;
+ object current=field.GetValue(fog);
+ if(field.Name=="FroxelTexture" && fog.InitializeOnStart && current is RenderTexture tmp && tmp.name=="Volumetric Fog Froxel Scene View Preview" && (value as UnityEngine.Object)==null){
+  values.Add("FroxelTexture\tScene view only. Runtime allocates on start.");continue;
+ }
+ if(typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType)&&(value as UnityEngine.Object)==null&&(current as UnityEngine.Object)==null){
+  values.Add(field.Name+"\tnull");continue;
+ }
+ if(field.Name=="Mirrors"&&!fog.VRChatMirror&&current is Transform[] mirrors&&value is Transform[] other&&mirrors.All(t=>!t)&&other.All(t=>!t)){
+   values.Add("Mirrors\tInactive. Empty slots "+mirrors.Length+" / "+other.Length);continue;
+ }
+ if(current is Array &&value is Array){
+  if(!((Array)current).Cast<object>().SequenceEqual(((Array)value).Cast<object>()))mismatch.Add(field.Name+" active="+string.Join(",",((Array)current).Cast<object>())+" serialized="+string.Join(",",((Array)value).Cast<object>()));
+ }else if(!object.Equals(value,current)&&(value!=null||current!=null))mismatch.Add(field.Name+" = "+value+" vs "+current);
+ values.Add(field.Name+"\t"+(current==null?"null":current.ToString()));
+}
+if(!variant||variant!=priorMaterial||!variant.IsKeywordEnabled("_FROXEL_BILINEAR")||owned.Length!=1||matching.Length!=1||fog.BicubicFroxelFilter||fog.DepthSlices!=64||fog.LightRenderDistance!=32||!fog.LightVolumes||!fog.PointLights)return "Binding mismatch";
+if(mismatch.Count>0)throw new Exception(string.Join(", ",mismatch));System.IO.File.WriteAllLines(outdir+"Bindings.tsv",values);
+return new{sc.isDirty,differences=string.Join(" | ",mismatch),mat=variant.name,count=values.Count,slot=matching[0],exclusions=ex.Length,manager=fog.name,filter=fog.BicubicFroxelFilter,depth=fog.DepthSlices,light=fog.LightRenderDistance,bottom=fog.BottomDensity};

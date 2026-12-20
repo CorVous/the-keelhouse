@@ -907,3 +907,22 @@ Inspected the [actual car layouts](Evidence/RailJumps/Report.tsv) and [Gale entr
 Excluding the first three readbacks from each turn, the first pass had 91 intervals above 20 ms, peaking at 191.170 ms at Harp_1_5, interval 17. The isolated repeat had 12 above 20 ms, peaking at 153.147 ms at Lark interval 3. Harp_1_5 interval 17 reached 34.268 ms on the repeat. Check the fixed positions in the timing loop as well as scene content before attributing those to the harp or tower.
 
 [Changed sources](Evidence/Sourcesf338317e/Size.txt) total 61,145,926 additional bytes relative to v6. Positive deltas alone sum to 66,783,678 bytes. Last measured package 599,956,850 bytes. Current packaged size unknown. No build or upload.
+
+## B14 · Reservoir lighting and frame pacing
+
+The normal desktop camera resolves the fog and clusters the point lights, but misses the live fog grid build that the package normally runs for Scene View and SDK previews. Keep the v6 course fixed for comparison and test the lighting separately.
+
+At 6ebd8d39, prepare Crossing in timing.py. Use fathom.py with Fathom then FathomCheck and the prepare argument, run each generated Output script in Unity, then audit each tag. The temporary camera uses the package preview with transient buffers and no history. The diagnostic swaps disposable materials between two controls for each candidate, alternates order over four rounds, and turns 22 degrees over 114 observations. See Pairs.tsv for changes after three pipeline slots. The end-slice shortcut had mixed results and was discarded. The package bilinear resolve saved a median 0.296 ms at Pier and 0.269 at ReverseCrest. The reserved views saved 0.280 at Arc, 0.247 at Backwash and 0.087 at Water_Backwash. Keep the regression from the 152 ms stall in the latter group. These preview cycles include editor setup and cost roughly 6–7 ms overall. They do not establish live client frame times.
+
+At 1920 × 1080 the number of pixels with a peak channel change over eight against the first control was 90 at Pier, 193 at ReverseCrest, five at Arc and zero at both Backwash positions. Repeated controls themselves changed up to 164 such pixels at ReverseCrest. Inspect Compare.tsv and the paired captures before JPEG compression is used for display. Pier and Arc retained depth without obvious bands in the samples. Check moving coloured light edges in a headset.
+
+FathomInstall creates a project-owned material and assigns it to the single fog renderer, the manager and scene material list. FathomSaved checks the serialized Udon values, including four exclusions. The preview texture is transient. The inactive mirror list has empty entries. No change to the fog density, 64 slices, 32 m range, lighting, authored objects or resolution. The scoped scene includes the fog prefab and a single reference replacement on the descriptor. The other 43 local block differences stay outside this checkpoint.
+
+With LamplightRepeat prepared, run fathom_proof.py and the resulting FathomProof in Unity. The camera pre-render hook ran after light clustering on 620 frames across all 124 sites with the saved material settings and no explicit keyword override. The grid, light range, filter, exclusions and clustering checked out on every frame. Four captures in Evidence/FathomProof show the pier, Rain, ReverseCrest and Water_Backwash. The scene was clean and undo group 2 unchanged. This is coverage, not another timing sample.
+
+| Standard course | Mean ms | Sites under 5 | Motions | Turns | p95 ms | Peak ms | Intervals ≥5 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lamplight | 4.150 | 121/124 | 265/274 | 346/362 | 5.001 | 102.789 | 990/19,710 |
+| LamplightRepeat | 4.166 | 122/124 | 264/274 | 337/362 | 5.078 | 137.025 | 1,515/19,710 |
+
+Each used 20,796 renders. Both means are below the 4.178 ms v6 reference. The slight difference alone cannot establish causation. Arc, Water_Down and ReverseCrest missed first, then ReverseCrest and Pier. The target remains open. lamplight_stalls.py records the interval distributions and all 32 then 20 waits of at least 10 ms after pipeline fill. The course scoring stays unchanged. ReverseCrest's second forward sweep had a 4.698 ms median and one 89.879 ms stall. The first reverse sweep sustained 5.082 ms at the median. Multiple repeat pier turns sustained medians above 5.15 ms even without the two long stalls on Pier_0_2. Investigate steady pier cost separately from the stalls. The in-client result and compressed package size remain unverified.
