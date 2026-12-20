@@ -1,10 +1,10 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 03:12 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 03:30 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
-**3** in progress · **4** more editor work · **36** ready for playtesting
+**3** in progress · **3** more editor work · **37** ready for playtesting
 
 Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.
 
@@ -13,22 +13,22 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Checked 24 tuning-bed shells, 62 profiles and 1,798 opening rays. Fixed the four-shell regression. The district switch improved in all 21 visible angles. 689 trees and 143 branch ends repaired earlier. Check shoreline, moving views and headset settings. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop mean 4.250 ms vs 4.178 ms in v6. 118/124 locations under 5 ms. Arc, Pier, ReverseCrest, Rain, Backwash and Right missed. Check sustained pier costs, slow frames and package size. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Repeated the gallery scan after build reduction. Six angles reserved from the pilot. The wider test found another issue at 881. All 315,792 surface samples covered. Check fresh moving views after the final adjustment. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop mean 4.248 ms vs 4.178 ms in v6. 120/124 locations under 5 ms. Rain, ReverseCrest, Arc and Pier missed. Follow up on a 102 ms Intake interval, Lark startup and package size. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | First bridge shoe piloted on the Mending side. The first lighter version regressed in two walking views. Matching the pins across levels improved both. Replayed 44 cuts and checked 372 fresh poses. Some angles are occluded. |
 
-## More editor work · 4
+## More editor work · 3
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All nine Gale stops marked to the inland turn and back. Three lanes each way at 20 platforms, 120 trips passed. Draft reading room and Cape boathouse traced. Check inner destinations, opposite lift and new visitors. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Repaired all four West Heel transfers. Across 38 gallery meshes, order-sensitive pixels fell from 832 to two in 884 poses. Two small responses remain at Quarter 507. Check other VOD locations, client motion and the unidentified hole. |
-| [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 
-## Ready for playtesting · 36
+## Ready for playtesting · 37
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
+| [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four bridge stays now echo the large truss pins. Eight smaller joints, 910 landing samples and 3,383 camera poses checked. All 21 district switches matched. Check group movement and the view up to the towers in VR. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | 480 simulated trolley trips on 40 legs. No lost rider during jumps and no VR yaw writes. Check the moving platform in VR with five or more people and regroup at the next stop. |
 | [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Installed guards on all 26 cars. 2,080 side checks, 936 open and 29,016 late crossings passed. 156 simulated rides stayed within 1 mm vertically. Verify descent, jumps, late joins and possible bouncing in VR with friends. |
