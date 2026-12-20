@@ -1,0 +1,44 @@
+var boards=registry.Where(r=>r.name.StartsWith("Splice Boardwalk ")||r.name.StartsWith("Splice Lift apron ")).ToArray();
+var replaceable=boards.Concat(boards.Where(r=>pairs.ContainsKey(r)).Select(r=>pairs[r])).Distinct().ToArray();
+var dataEdges=new List<string>();
+var indexEdges=new List<string>();
+foreach(var rr in replaceable){
+ var mm=rr.GetComponent<MeshFilter>().sharedMesh;
+ var coords=new List<Vector4>();if(mm.isReadable)mm.GetUVs(3,coords);
+ indexEdges.Add(string.Join("\t",rr.name,mm.name,mm.vertexCount,coords.Count(q=>q.w< -50.5f),rr.isPartOfStaticBatch));
+}
+foreach(string input in System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/RimSaved/Cameras.tsv")){
+ var parts=input.Split('\t');if(!parts[0].EndsWith("Cut"))continue;
+ Vector3 parsePoint(string v){var a=v.Trim('(',')').Split(',').Select(q=>float.Parse(q)).ToArray();return new Vector3(a[0],a[1],a[2]);}
+ var eyeAt=parsePoint(parts[1]);var aimAt=parsePoint(parts[2]);
+ bool high=parts[0]=="LA2Cut"||parts[0]=="S1Cut";
+ foreach(float distance in high?new[]{0,3f,12f,40f,80f,180f,360f,720f,1400f,2600f}:new[]{0f}){
+  var here=distance==0?eyeAt:aimAt+(parts[0].StartsWith("S")?new Vector3(.1f,.04f,1):new Vector3(-1,.04f,.1f))*distance;
+  var key=parts[0]+"_"+distance;
+  cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=float.Parse(parts[3]);
+  host.transform.position=here;host.transform.LookAt(aimAt);
+  ready=false;set(here,key);
+  var targets=replaceable.Where(rr=>rr.enabled&&!rr.forceRenderingOff).ToArray();
+  Color32[] take(){
+   cam.Render();cam.Render();sync();
+   pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();
+   return pic.GetPixels32();
+  }
+  var firstShot=take();System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(94));
+  int edgePixels=0,central=0,peak=0;
+  try{
+   foreach(var rr in targets)rr.forceRenderingOff=true;
+   var masked=take();
+   for(int j=0;j<masked.Length;j++){
+    var a=firstShot[j];var b=masked[j];
+    int diff=Math.Max(Math.Abs(a.r-b.r),Math.Max(Math.Abs(a.g-b.g),Math.Abs(a.b-b.b)));
+    peak=Math.Max(peak,diff);
+    if(diff<=8)continue;
+    edgePixels++;if(Math.Abs(j%1920-960)<128&&Math.Abs(j/1920-540)<128)central++;
+   }
+  }finally{foreach(var rr in targets)rr.forceRenderingOff=false;}
+  dataEdges.Add(string.Join("\t",key,here.ToString("F4"),aimAt.ToString("F4"),targets.Length,edgePixels,central,peak));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"RimViews.tsv",dataEdges);
+System.IO.File.WriteAllLines(outdir+"RimMembers.tsv",indexEdges);

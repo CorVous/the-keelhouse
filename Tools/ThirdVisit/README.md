@@ -715,3 +715,11 @@ In the nine close end views no saved pixel differed from the trial by over eight
 ### B14 · Long Splice trim
 
 [Cooper](Evidence/Cooper/CooperTiming.txt) averaged 4.24602 ms vs v6 at 4.17767 ms, including the 33.604 ms initial Lark wait. Same editor setup, no concurrent project work, all 42 sources and 203 sections retained. 118/124 sites, 257/274 motions and 319/362 turns under 5 ms. Arc 5.224, ReverseCrest 5.218, Water_Down 5.145, Water_Backwash 5.111, Pier 5.101 and Rain 5.057 missed. Worst turn Pier stress 5.400 ms. Interval p95 5.189 ms, maximum 65.186 at Harp stress. Previous courses also had outliers in that area. This does not isolate the effect of the timber change. Client and package remain open.
+
+### B06 · Processed timber check
+
+[RimRange](Evidence/RimRange/RimViews.tsv) uses profile.py with the saved camera coordinates and the same temporary build transformations as the desktop course. All nine [renderers](Evidence/RimRange/RimMembers.tsv) retained the cut-face attributes. At each of the nine close cameras suppressing the family temporarily changed more than 60,000 pixels by over eight levels in the central 255 × 255 sample. [Upper landing after mesh processing](Evidence/RimRange/LA2Cut_0.jpg). This test is a check of which assets contribute, not a prediction of how salient a seam is.
+
+Two additional camera lines extend outwards from the landing and middle bay. Near assets contributed pixels at 360 m on both. At 720 m and beyond both lines used no near assets. The [180 m landing shot](Evidence/RimRange/LA2Cut_180.jpg) fell inside the orange truss and is not evidence of a missing profile. These sparsely sampled views do not measure the jump during a moving LOD transition. All 42 section sources and 203 splits restored, clean Unity scene and unchanged undo group. No live VRChat tests.
+
+[Size at bcc6310c](Evidence/Sourcesbcc6310c/Size.txt). Asset source growth since v6 is 60,893,276 bytes including 122,722 for the Splice trim. Compressed build size still unknown.
