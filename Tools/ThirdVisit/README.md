@@ -926,3 +926,29 @@ With LamplightRepeat prepared, run fathom_proof.py and the resulting FathomProof
 | LamplightRepeat | 4.166 | 122/124 | 264/274 | 337/362 | 5.078 | 137.025 | 1,515/19,710 |
 
 Each used 20,796 renders. Both means are below the 4.178 ms v6 reference. The slight difference alone cannot establish causation. Arc, Water_Down and ReverseCrest missed first, then ReverseCrest and Pier. The target remains open. lamplight_stalls.py records the interval distributions and all 32 then 20 waits of at least 10 ms after pipeline fill. The course scoring stays unchanged. ReverseCrest's second forward sweep had a 4.698 ms median and one 89.879 ms stall. The first reverse sweep sustained 5.082 ms at the median. Multiple repeat pier turns sustained medians above 5.15 ms even without the two long stalls on Pier_0_2. Investigate steady pier cost separately from the stalls. The in-client result and compressed package size remain unverified.
+
+## D06 and A07 · Getting off Gale
+
+The pilot group was Cape, Pools and Clay. On the way down the ramps the road appears to lead straight ahead. To reach the caisson you need to double back and then turn inland. On the return the landing hides the platform canopy. Added nine shallow amber chevrons at each of the nine Gale stops, plus eight double-sided boards hanging from the landings. Draft keeps its existing board. The trolley and gull repeat the reading room clue. No English labels or new textures, renderers, objects, colliders or scripts in the world. Each of two display levels gains 4,702 triangles across the entire line. The very distant silhouettes stay unchanged.
+
+[Cape before](Evidence/Moor/Before/GaleCAPEDescent.jpg) · [Cape now](Evidence/Moor/Saved/GaleCAPEDescent.jpg) · [Pools turn](Evidence/Moor/Saved/GalePOOLSOut.jpg) · [Clay bend](Evidence/Moor/Saved/GaleCLAYCurve.jpg) · [Pools before](Evidence/Moor/Before/GalePOOLSRead.jpg) · [Pools now](Evidence/Moor/Saved/GalePOOLSRead.jpg) · [Comb](Evidence/Moor/Saved/GaleCOMBRead.jpg). The first mockup had short hangers and one arrow over an expansion strip. The final placement accounts for the Causeways shader's 19.68 m spacing. Both pins meet the landing above each sign. [Physical mount checks](Evidence/Moor/Saved/Mounts.tsv) · [profiles](Evidence/Moor/Saved/Checked.tsv) · [return arrows](Evidence/Moor/Trial/Faces.tsv).
+
+These are measured centre routes from the platform at 3 m/s, excluding stops, boarding and the walk beyond the stated endpoint. Every row has a signed return beneath the platform followed by the blue street lantern. Some clues appear only after following the first bend.
+
+| Gale station | Landmark and checked endpoint | Time |
+| --- | --- | --- |
+| Cape | [Headland](Evidence/Moor/Saved/GaleCAPERead.jpg), around the horns to the [boathouse drum and signal floats](Evidence/Moor/Saved/GaleCAPEMuster.jpg) | 177 s |
+| Reef | Rust buttresses to the dark green lined passage with paired benches | 77 s |
+| Draft | Three ducts to the [red-lined passage](Evidence/Moor/Saved/GaleDRAFTReturn.jpg). See Wake for the longer hidden reading room branch | 77 s |
+| Pools | Blue recess, tiled arch and towels inside | 77 s |
+| Clay | Kilns, then the glowing kiln mouth beside the bench | 77 s |
+| Comb | Roadside enamel board to the planted yellow gallery | 77 s |
+| Loom | Rising causeway to the [hanging cloth, bobbins and drying frames](Evidence/Moor/Saved/GaleLOOMArch.jpg) | 78 s |
+| Bell | [Gate](Evidence/Moor/Saved/GaleBELLRoad.jpg), hanging bell and orange coils | 77 s |
+| North | Blue-lit end bay to the turquoise gauges and workbench | 77 s |
+
+All 11 other platforms have sign and approach captures in [Saved](Evidence/Moor/Saved). The checks there cover 48–51 m from the covered platform to the walking network and back. The green or red enamel, stop emblem and ramp indicate where to rejoin. Sound includes the great shell by Lark, Crown's two-colour transfer, the hanging loads at Slings, white houses at Lockwater, the tree crowns at Voice, orange growth at Bellows and the flanking piers at Intake. Salt includes the second Crown ramp, the raised works at Lantern, the sails at Pans and the exposed sea road at Ridge. Further walking times to off-platform work or shelter and the far side of the lift remain open.
+
+The first transfer exposed a test error. A flat starting height put the return camera [beneath Loom](Evidence/Moor/Initial/GaleLOOMReturn.jpg) and left other cameras in sloped paving. Corrected the grade from the passage model and sampled the walking network for each inner endpoint. No teleports during traversal. Comb uses two subassets in Companion. The replay verified three lanes each way at all 20 platforms, 120 trips and 313,174 controller moves. [Before](Evidence/Moor/Before/Walk.tsv) and [after](Evidence/Moor/Saved/Walk.tsv) matched exactly. Zero stalls, horizontal drift or ungrounded moves. The stricter 45 mm screen flagged a pre-existing 45.65 mm change at Crown. The original 47 mm limit in the walk harness passed. [All changes over 37 mm](Evidence/Moor/Saved/Joints.tsv) include four platform joints and the boathouse turn. Review these separately. A clear path still needs a fresh group to test legibility.
+
+Use Moor.cs.txt, changing tag to MoorMark for pilot, MoorBefore, MoorTrial, MoorInstall and MoorSaved. Run moor_check.py with MoorTrial before installing, then MoorSaved. Only MoorInstall saves assets. Start from b9760f19. The saved test compares the buffers on all 18 installed profiles, including the two original Draft boards' mesh profiles, with the trial and checks retention of original vertices, indices, normals and colour.
