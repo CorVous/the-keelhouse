@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 19 Dec 2026 · 22:03 Pacific Standard Time · Local changes only
+Updated 19 Dec 2026 · 22:14 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -8,7 +8,7 @@ Updated 19 Dec 2026 · 22:03 Pacific Standard Time · Local changes only
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.172 ms vs 4.178 for v6. 121/124 below 5 ms. ReverseCrest, Pier and Backwash over. Tested material cost at fixed geometry. Speedup failed to repeat on matched shaders. Next check water overlap and geometry cost. Peak 129.874 ms at Pier. Package unverified. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Baluster 4.145 ms vs 4.178 for v6. 121/124 below 5 ms. Arc, Rain and ReverseCrest over. p95 5.025 ms and peak 106.86 at Pier. Shader trials inconclusive. Check sustained turns and package size. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
 ## More editor work · 8
@@ -16,10 +16,10 @@ Updated 19 Dec 2026 · 22:03 Pacific Standard Time · Local changes only
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All nine Gale stops marked to the inland turn and back. Three lanes each way at 20 platforms, 120 trips passed. Draft reading room and Cape boathouse traced. Check inner destinations, opposite lift and new visitors. |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | 20 ramp heads, Cape turn, slipways, three roller turns, Ring bench and boat fitted. 104 pier and boat walks passed. Revisit Second Wash rest stops, rail spacing and headset comfort. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | 20 ramp heads, Cape turn, slipways, three roller turns, Ring bench and boat fitted. 104 pier and boat walks passed. Confirmed elbow rail spacing at both levels. Screened nine potential rest stops. Still need level resting places and headset comfort checks. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and other cues. Splice lift overlaps also addressed. Galley floor remade on both tiers. 3,048 probes, no gaps. Exact VOD target uncertain. All 159 gallery benches refitted in two profiles. 5,622 cap/plank overlaps fell to zero. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trunks and 605 shoreline trees revised. 5,346 outline comparisons and 15,476 contact checks passed on shoreline profiles. Arches, pier identification and client viewing remain open. |
-| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 timber and six copper meshes. 42,826 deck samples covered. At 404 rail and bridge views, the largest measured step fell from 2,483 pixels to 141. Check production thresholds, pier, gearing and client motion. |
+| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | 15 timber and six copper meshes rebuilt. Added 12 Second Wash middle profiles with 440 posts. 48 improved outlines and nine Unity comparisons. Last combined profiles, production transitions, pier, gearing and client motion still open. |
 | [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | Seated 36 caged lights. Lens centres within 0.18 mm at two distances. Check far transitions and exposed fasteners beyond the lamp posts. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
