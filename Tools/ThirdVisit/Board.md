@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 03:30 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 03:37 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -12,8 +12,8 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop route averaged 4.248 ms against 4.178 ms in v6. 120 of 124 places under 5 ms. Rain missed on 9 of 10 repeats, ReverseCrest and Arc on 6 each, Pier on 4. Intake’s 102 ms spike did not repeat. Next up are Rain, Lark startup and package size. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Checked 24 tuning-bed shells, 62 profiles and 1,798 opening rays. Fixed the four-shell regression. The district switch improved in all 21 visible angles. 689 trees and 143 branch ends repaired earlier. Check shoreline, moving views and headset settings. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop mean 4.248 ms vs 4.178 ms in v6. 120/124 locations under 5 ms. Rain, ReverseCrest, Arc and Pier missed. Follow up on a 102 ms Intake interval, Lark startup and package size. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | First bridge shoe piloted on the Mending side. The first lighter version regressed in two walking views. Matching the pins across levels improved both. Replayed 44 cuts and checked 372 fresh poses. Some angles are occluded. |
 
 ## More editor work · 3
