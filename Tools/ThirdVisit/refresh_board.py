@@ -30,6 +30,10 @@ proof['E01'][:0]=[('Original batches','Evidence/Mirror/Stock.tsv'),('Rebuilt bat
 proof['B03'][:0]=[('Approach walk','Evidence/Yard/Course/Review.tsv'),('All 850 steps','Evidence/Yard/Course/FullRoute.tsv'),('Remaining jumps','Evidence/Yard/Course/Leaders.tsv'),('Before at Lockwater','Evidence/Yard/Course/OriginalWRoad24Auto.jpg'),('After at Lockwater','Evidence/Yard/Course/UpdatedWRoad24Auto.jpg')]
 proof['B14'][:0]=[('Latest desktop test','Evidence/Yard/YardTiming.txt'),('124 locations','Evidence/Yard/YardDAreas.tsv'),('Long turns','Evidence/Yard/Distributions.tsv'),('Compare runs','Evidence/Yard/Baseline.tsv')]
 proof['E01'][:0]=[('Reserved controls','Evidence/Yard/Summary.tsv'),('Six angles','Evidence/Yard/Comparison.tsv'),('Changed distances','Evidence/Yard/Course/Bounds.tsv'),('Checked renderers','Evidence/Yard/Walk/Audit.tsv')]
+proof['B03'][:0]=[('Remaining steps','Evidence/Sill/Course/Focus.tsv'),('All 850 steps','Evidence/Sill/Course/FullRoute.tsv'),('Remaining groups','Evidence/Sill/Course/Leaders.tsv'),('High chart before','Evidence/Sill/Old/G2703L2D9a.jpg'),('High chart after','Evidence/Sill/New/G2703L2D9a.jpg')]
+proof['E01'][:0]=[('92 groups','Evidence/Sill/Family.tsv'),('Reserved views','Evidence/Sill/Summary.tsv'),('Regressions','Evidence/Sill/Regressions.tsv'),('All views','Evidence/Sill/Pairs.tsv'),('Renderer checks','Evidence/Sill/Walk/Audit.tsv')]
+proof['B14'][:0]=[('Latest desktop run','Evidence/Sill/SillTiming.txt'),('124 locations','Evidence/Sill/SillDAreas.tsv'),('Compare runs','Evidence/Sill/Baseline.tsv'),('Slow turns','Evidence/Sill/Distributions.tsv'),('First waits','Evidence/Sill/FirstWaits.tsv')]
+proof['B14'] += [('Range experiment','Evidence/Sill/Cost/Summary.tsv'),('Visible groups','Evidence/Sill/Cost/Sight.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

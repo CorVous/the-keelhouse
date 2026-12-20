@@ -225,7 +225,7 @@ namespace Nightjar
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size);
-            ProtectWaterfront(first, levels, size);
+            ProtectWaterfront(first, levels, size, radius);
             if (last == 2 && horizon.wash != null && horizon.wash.continuous.Contains(g) &&
                 first.name.StartsWith("Lace Molt fan ", StringComparison.Ordinal))
             {
@@ -324,6 +324,10 @@ namespace Nightjar
             {
                 near = 64f;
                 middle = 104f;
+                // The approaching car should remain visible from the platform
+                // for the same sightline as the roof over it.
+                int end = levels.Length - 1;
+                levels[end].screenRelativeTransitionHeight = Mathf.Min(levels[end].screenRelativeTransitionHeight, size / 286f);
             }
             else if (IsStationPart(id, " landing"))
             {
@@ -352,6 +356,10 @@ namespace Nightjar
             {
                 near = 72f;
                 middle = 105f;
+                // The circular chart spans 30 m. Keep it visible beyond the
+                // station even at bias one and a wide field of view.
+                int end = levels.Length - 1;
+                levels[end].screenRelativeTransitionHeight = Mathf.Min(levels[end].screenRelativeTransitionHeight, size / 390f);
             }
             else if (id.StartsWith("Bloom Lace stair mantle ", StringComparison.Ordinal))
             {
@@ -376,7 +384,7 @@ namespace Nightjar
             }
         }
 
-        static void ProtectWaterfront(Renderer first, LOD[] levels, float size)
+        static void ProtectWaterfront(Renderer first, LOD[] levels, float size, float radius)
         {
             float near, middle, end;
             if (first.name == "Vela - outer galleries" && levels.Length == 2)
@@ -394,8 +402,18 @@ namespace Nightjar
             }
             else if (KeelDistant.IsReturnWalk(levels[0].renderers))
             {
-                // Preserve the original near threshold on these dense piers.
-                near = 0f; middle = 128f; end = 420f;
+                // One LOD group can straddle both sides of the bathing pool.
+                // At 112 degrees and bias one the real range is 0.337 times
+                // the nominal range. Clear the entire pier before simplifying.
+                near = (radius + 8f) * 2.98f;
+                middle = Mathf.Max(128f, near + 40f);
+                end = Mathf.Max(420f, middle + 30f);
+            }
+            else if (first.name.StartsWith("Tally - tide brake ", StringComparison.Ordinal))
+            {
+                near = (radius + 6f) * 2.98f;
+                middle = near + 24f;
+                end = Mathf.Max(290f, middle + 30f);
             }
             else return;
             for (int i = 0; i < levels.Length; i++)

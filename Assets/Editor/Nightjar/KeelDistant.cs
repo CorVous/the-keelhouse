@@ -69,11 +69,12 @@ namespace Nightjar
                 if (near.Length == 0 || !near[0] || near.Length != mid.Length || !near[0].sharedMaterial) continue;
                 string label = near[0].name, material = near[0].sharedMaterial.name;
                 bool landing = levels.Length == 2 && KeelAspect.IsStationPart(label, " landing") && material == "Shell lime 0";
+                bool roof = KeelAspect.IsStationPart(label, " canopy") && material == "Foundry bronze 0";
                 bool car = levels.Length == 3 && label.StartsWith("Cabin ", StringComparison.Ordinal) && material == "Car enamel";
                 bool chart = levels.Length == 3 && label.EndsWith(" chart", StringComparison.Ordinal) && material == "Foundry bronze 0";
                 bool brake = levels.Length == 3 && label.StartsWith("Tally - tide brake ", StringComparison.Ordinal);
                 bool bath = levels.Length == 3 && material == "Foundry bronze 0" && IsReturnWalk(near);
-                if (!landing && !car && !chart && !brake && !bath) continue;
+                if (!landing && !roof && !car && !chart && !brake && !bath) continue;
                 if (levels.Last().renderers.Length != 1 || (!brake && !bath && near.Length != 1)) continue;
                 var all = levels.SelectMany(l=>l.renderers).ToArray();
                 if (all.Distinct().Count() != all.Length || all.Any(r => !(r is MeshRenderer m) || !m ||
@@ -82,13 +83,18 @@ namespace Nightjar
                     !f.sharedMesh || !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1 ||
                     f.sharedMesh.GetTopology(0) != MeshTopology.Triangles || originals.ContainsKey(f))) continue;
                 if (near.Where((r,j)=>r.localToWorldMatrix != mid[j].localToWorldMatrix).Any()) continue;
+                if (roof && (near[0].GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0) > 15000 ||
+                    levels.Last().renderers[0].localToWorldMatrix != near[0].localToWorldMatrix)) continue;
                 if (car && (!near[0].GetComponent<MeshFilter>().sharedMesh.name.EndsWith(" observation car", StringComparison.Ordinal)
                     || levels[2].renderers[0].localToWorldMatrix != near[0].localToWorldMatrix)) continue;
                 var replacements = new Mesh[near.Length];
                 for (int j=0; j<near.Length; j++)
                 {
-                    float span = landing ? 0f : car ? .52f : chart ? .65f : brake ? .25f :
-                        near[j].name == "Thirty treads" ? .52f : near[j].name.EndsWith("pilings", StringComparison.Ordinal) ? 1.15f : .82f;
+                    // Carry the complete station portals and the bath's stair
+                    // flights. The old roof omitted ribs over the platform.
+                    bool flight = near[j].name == "Thirty treads" || near[j].name == "Bath steps";
+                    float span = landing || roof || flight ? 0f : car ? .52f : chart ? .42f : brake ? .25f :
+                        near[j].name.EndsWith("pilings", StringComparison.Ordinal) ? .58f : .40f;
                     replacements[j] = SelectMembers(near[j], span, car);
                 }
                 if (replacements.Any(m=>!m)) continue;
@@ -96,6 +102,7 @@ namespace Nightjar
                 if (car && !frame) continue;
                 for (int j=0; j<mid.Length; j++) ReplaceWash(mid[j], replacements[j]);
                 if (car) ReplaceWash(levels[2].renderers[0], frame);
+                if (roof && levels.Length == 3) ReplaceWash(levels[2].renderers[0], replacements[0]);
                 // The bath's final tier is assembled by FitHarbourProfiles.
                 if (chart || brake)
                     JoinWash(levels[2].renderers[0], mid, label + " distant frame");
