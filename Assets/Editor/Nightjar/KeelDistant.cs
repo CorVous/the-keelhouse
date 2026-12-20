@@ -791,6 +791,129 @@ namespace Nightjar
                 r.name.StartsWith("Hearth Stall ", StringComparison.Ordinal);
         }
 
+        // Keep each rib's original cross-section and the cuts where a beam
+        // begins or ends. Only join aligned, complete rings of quads. The
+        // envelope is measured in world metres along every edge, including
+        // the inner radius, before removing an intermediate ring.
+        Mesh CourtFrame(Renderer r)
+        {
+            var src = r.GetComponent<MeshFilter>().sharedMesh;
+            var points = src.vertices;
+            var matrix = r.localToWorldMatrix;
+            for (int i=0; i<points.Length; i++) points[i] = matrix.MultiplyPoint3x4(points[i]);
+            bool foundry = IsFoundry(r);
+            var source = foundry ? LongMembers(src, matrix, .38f) : src.triangles;
+            if (source.Length == 0) return src;
+            var kept = new List<int>(source.Length);
+            bool Same(int a, int b) => (points[source[a]] - points[source[b]]).sqrMagnitude < 1e-7f;
+            bool Quad(int a) => a+5 < source.Length && source[a]==source[a+3] &&
+                source[a+2]==source[a+4] && !Same(a,a+1) && !Same(a,a+5);
+            int Ring(int a)
+            {
+                for (int j=0; j<16; j++)
+                {
+                    int i = a+j*6;
+                    if (!Quad(i) || (j>0 && (!Same(i-5,i) || !Same(i-4,i+5)))) break;
+                    if (j>=2 && Same(i+1,a) && Same(i+2,a+5)) return (j+1)*6;
+                }
+                return 0;
+            }
+            bool Matches(int a, int width)
+            {
+                int b=a+width;
+                if (Ring(b)!=width) return false;
+                for (int i=0; i<width; i+=6)
+                    if (!Same(a+i+5,b+i) || !Same(a+i+2,b+i+1)) return false;
+                return true;
+            }
+            void Span(int first, int last, int width)
+            {
+                // Split at the largest error so long flat runs cost one band.
+                int split = -1;
+                float worst = .05f*.05f;
+                for (int corner=0; corner<width; corner+=6)
+                {
+                    var a=points[source[first+corner]];
+                    var ab=points[source[last+corner+5]]-a;
+                    float along=0;
+                    for (int j=first; j<last; j+=width)
+                    {
+                        var delta=points[source[j+corner+5]]-a;
+                        float fraction=Vector3.Dot(delta,ab)/Mathf.Max(ab.sqrMagnitude,1e-12f);
+                        float error=(delta-ab*Mathf.Clamp01(fraction)).sqrMagnitude;
+                        if (fraction < along || fraction > 1) error = float.PositiveInfinity;
+                        if (error>worst) { worst=error; split=j; }
+                        along=fraction;
+                    }
+                }
+                if (split>=0)
+                {
+                    Span(first,split,width);
+                    Span(split+width,last,width);
+                    return;
+                }
+                for (int j=0; j<width; j+=6)
+                {
+                    int a=first+j, b=last+j;
+                    kept.Add(source[a]); kept.Add(source[a+1]); kept.Add(source[b+2]);
+                    kept.Add(source[a]); kept.Add(source[b+2]); kept.Add(source[b+5]);
+                }
+            }
+            for (int i=0; i<source.Length;)
+            {
+                int width=Ring(i);
+                if (width==0)
+                {
+                    kept.Add(source[i]); kept.Add(source[i+1]); kept.Add(source[i+2]);
+                    i+=3;
+                    continue;
+                }
+                int end=i;
+                while (end-i<64*width && Matches(end,width)) end+=width;
+                Span(i,end,width);
+                i=end+width;
+            }
+            if (kept.Count==src.GetIndexCount(0)) return src;
+            var reduced=Compact(src,kept.ToArray());
+            reduced.name=src.name+" framing";
+            return reduced;
+        }
+
+        static bool IsFoundry(Renderer r) =>
+            (r.name.StartsWith("Lace Dawn wing ", StringComparison.Ordinal) ||
+             r.name.StartsWith("Lace Dusk wing ", StringComparison.Ordinal)) &&
+            r.name.EndsWith(" foundry", StringComparison.Ordinal);
+
+        // The materials of each wing have independent levels. Only
+        // replace foundry metal here. Glass, lamps and shell stay separate.
+        void FitWings(Renderer[] near, Renderer[] courts)
+        {
+            var wings = near.Where(IsFoundry).ToArray();
+            if (wings.Length==0) return;
+            var spans = new Dictionary<Renderer,List<Renderer>>();
+            foreach (var wing in wings)
+            {
+                var matches = courts.Where(c => {
+                    var b=c.bounds;
+                    b.Expand(1f);
+                    return b.Contains(wing.bounds.min) && b.Contains(wing.bounds.max);
+                }).ToArray();
+                if (matches.Length!=1) return;
+                if (!spans.TryGetValue(matches[0],out var set))
+                    spans.Add(matches[0],set=new List<Renderer>());
+                set.Add(wing);
+            }
+            foreach (var pair in spans)
+            {
+                var b=pair.Value[0].bounds;
+                foreach(var r in pair.Value) b.Encapsulate(r.bounds);
+                if ((b.min-pair.Key.bounds.min).magnitude>.6f ||
+                    (b.max-pair.Key.bounds.max).magnitude>.6f) return;
+            }
+            foreach (var pair in spans)
+                JoinWash(pair.Key, pair.Value, pair.Key.name+" ribs", true);
+        }
+
         // These bays are longer than the first wide-angle switch distance.
         // Keep the actual green arches around anyone still under the cloth.
         // Take whole ribs and posts from the detailed model so that both
@@ -844,10 +967,14 @@ namespace Nightjar
                     if (near.Length == 1 && Rail(near[0]) && levels.Length == 2 &&
                         near[0].localToWorldMatrix == end.localToWorldMatrix)
                         ReplaceWash(end, near[0].GetComponent<MeshFilter>().sharedMesh);
+                    else if (levels.Length == 2 && near.Any(r =>
+                        r.name.StartsWith("Wash Lace doorstep ", StringComparison.Ordinal)))
+                        JoinWash(end, near, end.name + " landings", true);
                     else if (levels.Length >= 3 && near.Any(IsLoom) && previous.Length != 0)
                     {
                         // Capture the coarse arch here before fitting the full
                         // ribs to the approach. Only the latter needs close trim.
+                        FitWings(near, previous);
                         JoinWash(end, previous, end.name + " court");
                         RetainClothFrames(near, levels[1].renderers);
                     }
@@ -953,7 +1080,7 @@ namespace Nightjar
             catch { scope.Dispose(); throw; }
         }
 
-        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name)
+        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name, bool frame = false)
         {
             var pieces = new List<CombineInstance>();
             foreach (var r in sources)
@@ -961,7 +1088,7 @@ namespace Nightjar
                 // WashSink stores only the bowls and individual shells in
                 // Sorting. The tables are separate from these close props.
                 if (r.name == "Wash Sorting") continue;
-                var part = r.GetComponent<MeshFilter>().sharedMesh;
+                var part = frame ? CourtFrame(r) : r.GetComponent<MeshFilter>().sharedMesh;
                 pieces.Add(new CombineInstance { mesh = part,
                     transform = target.worldToLocalMatrix * r.localToWorldMatrix });
             }
