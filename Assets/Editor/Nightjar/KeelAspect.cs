@@ -226,6 +226,16 @@ namespace Nightjar
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size);
             ProtectWaterfront(first, levels, size);
+            if (last == 2 && horizon.wash != null && horizon.wash.continuous.Contains(g) &&
+                first.name.StartsWith("Lace Molt fan ", StringComparison.Ordinal))
+            {
+                // The fan beds wrap around the paths. Leave the entire bed
+                // plus walking clearance before simplifying even at wide FOV.
+                float reach = (radius + 12f) * 3.3f;
+                levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / reach);
+                levels[1].screenRelativeTransitionHeight = Mathf.Min(levels[1].screenRelativeTransitionHeight,
+                    .84f * levels[0].screenRelativeTransitionHeight);
+            }
             // Give the complete raft time to recede before its final cutoff.
             // The bias-one view sees only about a third of these nominal ranges.
             if (levels[0].renderers.Any(r => r && r.name.StartsWith("Wash Batea ", StringComparison.Ordinal)) &&
@@ -245,10 +255,9 @@ namespace Nightjar
             ProtectPassage(first, levels, size, radius);
             if (horizon.wash != null && horizon.wash.continuous.Contains(g))
                 levels[last].screenRelativeTransitionHeight = 0;
-            // At wide FOV the fittings cutoff could hide the crane quarter
-            // before the distance controller even switched it on. Keep the
-            // single combined skyline mesh available while the quarter is active.
-            if (last == 0 && districts.Contains(first) && horizon.wash != null &&
+            // Both district models and their stand-alone members must
+            // survive the fittings cutoff while the controller shows them.
+            if (last == 0 && horizon.wash != null &&
                 horizon.wash.skyline.Contains(first))
                 levels[0].screenRelativeTransitionHeight = 0;
             for (int j = 0; j <= last; j++)

@@ -541,6 +541,165 @@ namespace Nightjar
         internal readonly HashSet<Renderer> skyline = new HashSet<Renderer>();
         readonly Dictionary<Renderer, Bounds> washBounds = new Dictionary<Renderer, Bounds>();
 
+        // The large banks are closed surfaces. Follow the rings of OrchardV,
+        // including the rolled edge and the turn back under the shell.
+        Mesh FlutedBed(Mesh source)
+        {
+            const int width = 192, count = 70;
+            if (source.vertexCount != width * count || source.GetIndexCount(0) != 6 * width * count) return null;
+            var input = source.triangles;
+            for (int v = 0; v < source.vertexCount; v++)
+            {
+                int next = (v + width) % source.vertexCount;
+                int stride = v % width == width - 1 ? 1 - width : 1;
+                int i = 6 * v;
+                if (input[i] != v || input[i+1] != next || input[i+2] != next + stride ||
+                    input[i+3] != v || input[i+4] != next + stride || input[i+5] != v + stride) return null;
+            }
+            int[] rings = { 0,2,3,5,7,10,13,16,19,22,25,28,31,34,35,36,37,38,39,40,41,45,49,53,57,61,65,67,69 };
+            var faces = new List<int>();
+            for (int j=0; j<rings.Length; j++)
+            {
+                int a = width * rings[j], b = width * rings[(j+1) % rings.Length];
+                for (int x=0; x<width; x+=2)
+                {
+                    int u = (x+2) % width;
+                    faces.Add(a+x); faces.Add(b+x); faces.Add(b+u);
+                    faces.Add(a+x); faces.Add(b+u); faces.Add(a+u);
+                }
+            }
+            var result = Compact(source, faces.ToArray());
+            result.name = source.name + " rolled bed";
+            return result;
+        }
+
+        // MoGrow emits two hollow valves followed by a living fold per fan.
+        // Keep both skins, closed edges and the coloured lip on every fan.
+        // Reject any source that no longer matches the generator's layout.
+        Mesh FlutedFans(Mesh source)
+        {
+            var tris = source.triangles;
+            var faces = new List<int>();
+            void Quad(int a,int b,int c,int d)
+            {
+                faces.Add(a); faces.Add(b); faces.Add(c); faces.Add(a); faces.Add(c); faces.Add(d);
+            }
+            int pos = 0, first = 0;
+            while (pos < tris.Length)
+            {
+                if (pos+6 > tris.Length || tris[pos] != first || tris[pos+1] != first+1) return null;
+                int w = tris[pos+2] - first - 2;
+                if (w != 36 && w != 22 && w != 12) return null;
+                int step = w + 1;
+                int h = w == 36 ? 8 : 4;
+                // A 22-column shell can be four or eight courses high.
+                // The last course of a valve closes directly to its first.
+                if (w == 22 && (pos+13*w*6+2 >= tris.Length || tris[pos+13*w*6+2] != first+1)) h = 8;
+                int rows = 2*h + 6;
+                int end = first + (rows*2+11)*step;
+                pos += 6*(2*(w*rows+rows-2)+10*w);
+                if (end > source.vertexCount || pos > tris.Length || tris[pos-6] != end-1 ||
+                    tris[pos-1] != end-1-step) return null;
+                int[] tracks = h == 8 ? new[]{0,3,6,8,10,11,13,15,18,21} : new[]{0,2,4,6,7,9,11,13};
+                int columns = w == 36 ? 12 : w == 22 ? 8 : 4;
+                for (int side=0; side<2; side++)
+                {
+                    int start = first + side*rows*step;
+                    for (int j=0; j<tracks.Length; j++)
+                    {
+                        int a = start+tracks[j]*step, b = start+tracks[(j+1)%tracks.Length]*step;
+                        for (int i=0; i<columns; i++)
+                        {
+                            int x = i*w/columns, u = (i+1)*w/columns;
+                            if (side==0) Quad(a+x,a+u,b+u,b+x);
+                            else Quad(a+x,b+x,b+u,a+u);
+                        }
+                        if (j >= tracks.Length/2-1) continue;
+                        int c = start+tracks[tracks.Length-1-j]*step, d = start+tracks[tracks.Length-2-j]*step;
+                        if (side==0) { Quad(a,b,d,c); Quad(a+w,c+w,d+w,b+w); }
+                        else { Quad(a,c,d,b); Quad(a+w,b+w,d+w,c+w); }
+                    }
+                }
+                int fold = first+2*rows*step;
+                for (int j=0; j<4; j++)
+                for (int i=0; i<columns; i++)
+                {
+                    int a = fold+j*10/4*step, b = fold+(j+1)*10/4*step;
+                    int x = i*w/columns, u = (i+1)*w/columns;
+                    Quad(b+u,b+x,a+x,a+u);
+                }
+                first = end;
+            }
+            if (first != source.vertexCount || faces.Count == 0) return null;
+            return Compact(source, faces.ToArray());
+        }
+
+        bool FitFlutes(int index, LOD[][] sets)
+        {
+            var changes = new Dictionary<Renderer, Mesh>();
+            var parts = new Dictionary<Renderer, List<CombineInstance>>();
+            Mesh Source(Renderer r) => r.GetComponent<MeshFilter>().sharedMesh;
+            foreach (var levels in sets)
+            {
+                var near = levels[0].renderers;
+                var end = levels.Last().renderers.Single();
+                var lead = near[0];
+                if (index == 497)
+                {
+                    if (levels.Length != 3 || near.Any(r=>!r.name.StartsWith("Lace Molt fan ", StringComparison.Ordinal))) return false;
+                    var middle = levels[1].renderers;
+                    if (middle.Length == 0) return false;
+                    foreach (var r in middle) parts.Add(r, new List<CombineInstance>());
+                    foreach (var r in near)
+                    {
+                        var fan = FlutedFans(Source(r));
+                        if (!fan) return false;
+                        var dst = middle.OrderBy(m=>m.bounds.SqrDistance(r.bounds.center)).First();
+                        parts[dst].Add(new CombineInstance { mesh=fan, transform=dst.worldToLocalMatrix*r.localToWorldMatrix });
+                    }
+                }
+                else if (lead.name.StartsWith("Mature shell ", StringComparison.Ordinal))
+                {
+                    if (levels.Length != 2 || near.Length != 1 || lead.localToWorldMatrix != end.localToWorldMatrix) return false;
+                    var bed = FlutedBed(Source(lead));
+                    if (!bed) return false;
+                    changes.Add(end, bed);
+                }
+                else if (lead.name == "Open tide" || lead.name == "Hearth Lift inspection shutters")
+                {
+                    // Retain the pierced arches and shutter blades. Each can
+                    // reuse a single existing mesh at identical transforms.
+                    if (near.Length != 1 || lead.localToWorldMatrix != end.localToWorldMatrix) return false;
+                    if (index == 9 && Source(lead).name == "Open_tide") changes.Add(end, Source(lead));
+                    if (index == 238 && levels.Length == 3 && levels[1].renderers.Length == 1 &&
+                        levels[1].renderers[0].localToWorldMatrix == end.localToWorldMatrix)
+                        changes.Add(end, Source(levels[1].renderers[0]));
+                }
+            }
+            if (index == 497)
+            {
+                if (parts.Count != 5 || parts.Values.Sum(p=>p.Count) != 20 || parts.Values.Any(p=>p.Count==0)) return false;
+                foreach (var item in parts)
+                {
+                    var mesh = new Mesh { name=item.Key.name+" valves",
+                        indexFormat=item.Value.Sum(p=>p.mesh.vertexCount)>=65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                    temporary.Add(mesh);
+                    mesh.CombineMeshes(item.Value.ToArray(),true,true);
+                    mesh.RecalculateBounds();
+                    changes.Add(item.Key, mesh);
+                }
+            }
+            else if (changes.Count != (index == 6 || index == 8 ? 2 : 1)) return false;
+            foreach (var item in changes) ReplaceWash(item.Key, item.Value);
+            if (index == 497)
+                foreach (var levels in sets)
+                {
+                    var end = levels.Last().renderers.Single();
+                    JoinWash(end, levels[1].renderers, end.name+" valves");
+                }
+            return true;
+        }
+
         internal static KeelDistant FitWash(LODGroup[] groups, Renderer[] distant, KeelDistance driver)
         {
             var scope = new KeelDistant();
@@ -548,13 +707,15 @@ namespace Nightjar
             {
                 var candidates = groups.Where(g => g && g.enabled && g.lodCount > 1 && g.fadeMode == LODFadeMode.None)
                     .Select(g => (group: g, levels: g.GetLODs())).ToArray();
-                foreach (int index in new[] { 295, 504, 450, 451 })
+                foreach (int index in new[] { 295, 504, 450, 451, 3, 6, 8, 9, 238, 497 })
                 {
                     if (!driver || index >= distant.Length || driver.starts.Length <= index + 1) continue;
                     var target = distant[index];
                     bool cantor = index == 450 || index == 451;
                     if (!target || !target.sharedMaterial) continue;
-                    if (cantor ? target.sharedMaterial.name != "Watch" :
+                    bool fluted = index < 10 || index == 238 || index == 497;
+                    if (fluted ? target.sharedMaterial.name != (index == 497 ? "Byssus" : index == 238 ? "Window light" : "Pale bank") :
+                        cantor ? target.sharedMaterial.name != "Watch" :
                         target.sharedMaterial.shader.name != "Nightjar/Second Wash") continue;
                     bool Eligible(Renderer r) => r is MeshRenderer mr && mr && !mr.additionalVertexStreams &&
                         !r.isPartOfStaticBatch && r.sharedMaterials.Length == 1 && r.sharedMaterial == target.sharedMaterial &&
@@ -565,8 +726,15 @@ namespace Nightjar
                     int faces = index == 450 ? 532 : index == 451 ? 347 : index == 295 ? 784 : 82;
                     int groupCount = index == 450 ? 5 : index == 451 ? 3 : index == 295 ? 11 : 3;
                     int singles = index == 450 ? 7 : index == 451 ? 5 : index == 295 ? 1 : 0;
-                    if (old.name.Replace("(Clone)", "") != "Quarter " + index ||
-                        old.GetIndexCount(0) != faces * 3) continue;
+                    if (fluted)
+                    {
+                        groupCount = index == 497 ? 2 : index == 238 ? 16 : index == 9 ? 10 : index == 3 ? 23 : 24;
+                        singles = index == 238 ? 5 : index == 3 ? 1 : 0;
+                        if (old.name.Replace("(Clone)", "") != "Quarter " + index.ToString("000") +
+                            (index == 9 ? " rolled lips" : "")) continue;
+                    }
+                    else if (old.name.Replace("(Clone)", "") != "Quarter " + index ||
+                             old.GetIndexCount(0) != faces * 3) continue;
                     var members = new HashSet<Renderer>(driver.details.Skip(driver.starts[index])
                         .Take(driver.starts[index + 1] - driver.starts[index]));
                     var linked = candidates.Where(x => x.levels[0].renderers.Any(members.Contains)).ToArray();
@@ -576,6 +744,18 @@ namespace Nightjar
                     if (covered.Any(r => !members.Contains(r)) || covered.Distinct().Count() != covered.Length ||
                         !members.All(Eligible) || extras.Length != singles) continue;
                     var ends = linked.Select(x => x.levels.Last().renderers[0]).ToArray();
+                    if (fluted)
+                    {
+                        if (!scope.FitFlutes(index, linked.Select(x=>x.levels).ToArray())) continue;
+                        scope.JoinWash(target, ends.Concat(extras), "Quarter " + index.ToString("000") + " fluted");
+                        scope.skyline.Add(target);
+                        // Single objects such as the Sounding chamber receive
+                        // their own Fittings cutoff outside the authored groups.
+                        // The quarter already owns their visibility.
+                        scope.skyline.UnionWith(extras);
+                        scope.continuous.UnionWith(linked.Select(x => x.group));
+                        continue;
+                    }
                     if (cantor)
                     {
                         // Keep the sounding forks, masts, inlaid paths, nursery and
@@ -629,6 +809,11 @@ namespace Nightjar
             joined.RecalculateBounds();
             if (joined.vertexCount == 0 || joined.GetIndexCount(0) != pieces.Sum(p => (int)p.mesh.GetIndexCount(0)))
                 throw new InvalidOperationException("Incomplete shoreline " + name);
+            ReplaceWash(target, joined);
+        }
+
+        void ReplaceWash(Renderer target, Mesh joined)
+        {
             var dst = target.GetComponent<MeshFilter>();
             originals.Add(dst, dst.sharedMesh);
             var prior = target.localBounds;
