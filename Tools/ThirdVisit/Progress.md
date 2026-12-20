@@ -8,7 +8,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [A01](https://www.twitch.tv/videos/2962663559?t=1h35m26s) | Find the first swim trap | Matched Line House and 03. All 800 continued approaches reached a deck. Reproduce with friends. |
 | [A02](https://www.twitch.tv/videos/2962663559?t=3h27m49s) | Reproduce the last stuck report | Matched Long Gauge. No trapped controller on 108 entries. Check two avatars. |
-| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Standing carry unchanged. Check during descent and a late join. |
+| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Trial guards stopped all 2,080 escapes. All 936 open crossings passed. Retest the final guard layout, late crossings, descent and late joins. |
 | [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
@@ -37,7 +37,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [C01](https://www.twitch.tv/videos/2962663559?t=2h5m21s) | Distinguish a request from arrival | Changed landing event. 2,496 logic checks passed. Listen to both cars together. |
+| [C01](https://www.twitch.tv/videos/2962663559?t=2h5m21s) | Distinguish a request from arrival | Removed the seat symbols on 58 cars. Fitted one bell to each of 26 lifts. Seven saved meshes match and 2,496 arrival logic checks passed. Listen at the shared landing with two players. |
 | [C02](https://www.twitch.tv/videos/2962663559?t=1h30m7s) | Locate the rustle behind the listener | Quay wash rhythm and Vault draft aligned independently in the recording. Check fixed direction and rustle in headphones. |
 | [C03](https://www.twitch.tv/videos/2962663559?t=3h19m49s) | Identify the sound that drove people away | Matched High Lip in later VOD windows. Retuned just that source against The Leeward Branch. Confirm speech over a full cycle with two listeners. |
 | [C04](https://www.twitch.tv/videos/2962663559?t=2h38m53s) | Make the music discoverable while retaining silence | Three instruments visibly present and 20,136 distance checks covered. Check walls, underwater transition and low client volume. |

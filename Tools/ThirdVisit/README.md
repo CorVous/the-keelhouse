@@ -869,3 +869,13 @@ Reproduce from e26aa1f2. TinplateSite.cs.txt surveys the loft. Use Tinplate.cs.t
 ### B14 · Cantrail
 
 [Full desktop course](Evidence/Cantrail/CantrailTiming.txt) on the saved loft. 20,796 renders averaged 4.24017 ms vs v6 at 4.17767 and Foothold at 4.22707. [119/124 sites](Evidence/Cantrail/CantrailDAreas.tsv), 257/274 motions and 323/362 turns below 5 ms. Water_Backwash 5.192, Arc 5.090, ReverseCrest 5.057, Pier 5.045 and Backwash 5.029 exceeded it. Of 19,710 intervals after the [first three per turn](Evidence/Cantrail/FirstWaits.tsv), 2,450 reached 5 ms. Median 4.423 and p95 5.171 ms. [Slowest turn](Evidence/Cantrail/CantrailDTimes.tsv) Lark sweep 8.484 ms, including initial waits of 53.197, 30.971 and 46.445 ms. Peak interval 107.926 ms at Fleece, its turn median 3.078 ms. Harp_3_5 reached 92.868 ms. Keep both spikes. This comparison does not isolate their cause. Restored mesh references, renderer visibility, 42 sources and 203 sections. Undo group 2 unchanged and scene clean. No client build or upload.
+
+## C01 · Arrival bells and door signs
+
+The old push faces were part of the enamel meshes. Tested Tern and Gale first, held Oyster, Salt and Sound back. The first bounds check rejected Gale because the removed knobs had defined the outer extent. Allowed only a reduction on the outside, kept the other limits and checked the saved arrays against the trial. [Before](Evidence/Belfry/GaleFace.jpg) and [after](Evidence/Belfry/GaleBell.jpg). All 232 old symbols are gone across 58 cars. The two lifts carry a cast bell with a bracket and clapper on opposite inboard jambs, [Tern](Evidence/Belfry/TernBell.jpg) and [Oyster](Evidence/Belfry/OysterBell.jpg). Their distant profiles include the bell. Trolleys have no automatic arrival sound, so only the door markings remain. No new interaction, sound source, animated striker, collider or material.
+
+From fdda46fa, capture BelfrySite.cs.txt with the Unity bridge, run bell.py using the existing Visit numpy environment, preview BelfryInstall.cs.txt with tag BelfryFamily before using BelfryInstall, then check BelfrySaved.cs.txt. [Changes](Evidence/Belfry/Install.tsv) and [saved counts](Evidence/Belfry/Saved.tsv) list mesh index, path, instance count, triangles before and after, vertices. Unity confirmed exact position, normal, colour and index matches on seven meshes. The paired landing, late join and seat behavior need client checks.
+
+## Work board
+
+[Board](Board.md) groups the 43 cues by next action. Update Progress.md and move IDs in Stages.json, then run `python -B Tools/ThirdVisit/refresh_board.py`. Playtesting means an editor or review pass is recorded and visitor verification is outstanding.
