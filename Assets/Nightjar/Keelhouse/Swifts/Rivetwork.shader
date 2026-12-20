@@ -132,10 +132,33 @@ Shader "Nightjar/Keelhouse Rivetwork"
            float fillet=JointKS(max(gap.x-1.06,d.y-.37),.04,pixel*.65);
            float wear=1-smoothstep(.14,.92,pixel);
            float face=sidewall*(1-smoothstep(1.2,4.6,pixel));
-           float weep=abs(gap.x-1.44+.12*(grain-.6));
-           float tail=(1-smoothstep(.07,.44+stain,weep))*smoothstep(.24,.84,frac(uv0.y))*step(frac(uv0.y),.886);
-           float wet=saturate((tail*.58+exp2(-gap.x*1.34)*.58)*(.36+2.1*stain+seed));
+           // Upper ties drain down the full panel. The lower row meets the bed joint.
+           // Use signed world height even though the bolt stamp mirrors the corners.
+           float rowY=frac(uv0.y)*pitch.y;
+           float high=step(1.24,rowY);
+           float drop=lerp(1.24,pitch.y-1.24,high)-rowY;
+           float left=step(uv0.x-id.x,.5);
+           float age=frac(seed+.618*left+.296*high);
+           float lengthM=lerp(1.20,4.2+3.1*age,high);
+           float t=saturate(drop/lengthM);
+           float spread=saturate(.24+stain+.35*age);
+           float width=lerp(.267+.19*spread,.08,t);
+           float drift=(grain-.62)*(.12+.19*t)+.125*(veil-.32);
+           float weep=abs(gap.x-1.44+drift);
+           float bleed=1-smoothstep(.19*width,width+.68*pixel,weep);
+           float tail=bleed*smoothstep(.21,.36,drop)*(1-smoothstep(.24,1.,t));
+           // The three ventilators carry brine to the inner starboard face
+           // even in the lee of the roof. Keep sheltered and submerged ties dry.
+           float draft=1-smoothstep(1.,1.37,max(abs(p.z+1292.)/150.,abs(p.y-111.)/44.));
+           float spray=max(draft*step(1060.,p.x),1-smoothstep(6.,28.,p.y));
+           float rain=max(exposed,spray)*smoothstep(-2.,2.,p.y)*step(a.y,max(a.x,a.z));
+           float patina=tail*rain*(.72+.28*spread)*(1-smoothstep(.16,.84,pixel));
+           float wet=saturate(exp2(-gap.x*1.34)*.58*(.36+2.1*stain+seed));
            washed*=lerp(1.,float3(.51,.72,.64),face*wet);
+           // Exposed bronze washes a pale rim around a darker water track.
+           float track=1-smoothstep(.018,.108+pixel,weep);
+           float3 bloom=washed.g*lerp(float3(.43,1.51,1.16),float3(.19,.58,.45),track);
+           washed=lerp(washed,bloom,face*patina);
            washed*=1+face*((seed-.5)*.198+wear*(.3*bevel-.65*head+.24*ring-.47*joint));
            washed=lerp(washed,float3(.16,.076,.034)*(.68+open+grain),fillet*wear*face*step(.74,seed)*smoothstep(.06,.35,i.tint.r));
         }else{
