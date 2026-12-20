@@ -1,0 +1,211 @@
+  var rafts9=batches.Where(g=>g.GetLODs()[0].renderers.Any(r=>r&&r.name.StartsWith("Wash Batea "))).OrderBy(g=>g.name).ToArray();
+  if(rafts9.Length!=3)throw new Exception("Raft count");
+  var rows9=new List<string>{"group\ttier\trenderer\tdistrict\tenter\tleave\tcenter\tproxy\ttriangles\tlocal_m\tcutoff"};
+  foreach(var group9 in rafts9){
+   var lev=group9.GetLODs();
+   var pivot=group9.transform.TransformPoint(group9.localReferencePoint);
+   var id=lev.Last().renderers.Single().name.Split(' ').Last();
+   for(int j=0;j<lev.Length;j++)foreach(var item in lev[j].renderers){
+    var owner=Enumerable.Range(0,live.Count).Where(i=>live[i].p.Contains(item)).DefaultIfEmpty(-1).Single();
+    var px=owner>=0?live[owner].r:null;
+    var model=px?px.GetComponent<MeshFilter>().sharedMesh:null;
+    rows9.Add(string.Join("\t",id,j,item.name,owner,px?Mathf.Sqrt(enterSquared[owner]):0,px?Mathf.Sqrt(leaveSquared[owner]):0,px?centers[owner].ToString("F3"):"-",model?model.name:"-",model?model.triangles.Length/3:0,px?Vector3.Distance(pivot,centers[owner]):0,group9.size*group9.transform.lossyScale.x/lev[j].screenRelativeTransitionHeight));
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Owners.tsv",rows9);
+  var inventory9=new List<string>{"area\tdetail\tname\tmaterial\ttriangles\tmin\tmax\tbatch"};
+  var corners9=new List<string>{"area\tindex\tx\ty\tz"};
+  foreach(int owner9 in new[]{295,504}){
+   foreach(var r in live[owner9].p.Concat(new Renderer[]{distant[owner9]})){
+    var m=r.GetComponent<MeshFilter>().sharedMesh;
+    bool local9=r!=distant[owner9];
+    inventory9.Add(string.Join("\t",owner9,local9,m.name,r.sharedMaterial.name,m.triangles.Length/3,r.bounds.min.ToString("F3"),r.bounds.max.ToString("F3"),r.isPartOfStaticBatch));
+    if(!local9){
+     var vv9=m.vertices;int k9=0;
+     foreach(var v in m.triangles){
+      var p9=r.localToWorldMatrix.MultiplyPoint3x4(vv9[v]);
+      corners9.Add(string.Join("\t",owner9,k9++,p9.x,p9.y,p9.z));
+     }
+    }
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Members.tsv",inventory9);
+  System.IO.File.WriteAllLines(outdir+"Corners.tsv",corners9);
+  string test9="@mode@";
+  if(test9.StartsWith("WarpAfter")){
+  {
+   var proxy9=distant[295];var old9=driver.distant[295].bounds;
+   var source9=proxy9.GetComponent<MeshFilter>().sharedMesh;
+   var world9=source9.vertices.Select(v=>proxy9.localToWorldMatrix.MultiplyPoint3x4(v)).ToArray();
+   var toe9=world9.OrderBy(v=>v.z).First();
+   var before9=host.transform.position;var rot9=host.transform.rotation;
+   bool ortho9=cam.orthographic;float scale9=cam.orthographicSize;
+   var gates9=new List<string>{"fraction\told_min\tnew_min\tmesh_min\tinside_vertices\told_intersects\tnew_intersects"};
+   try{
+    cam.orthographic=true;cam.orthographicSize=20;
+    host.transform.rotation=Quaternion.Euler(90f,0,0);
+    foreach(float fraction in new[]{.1f,.33f,.5f,.75f,.9f}){
+     float rim=Mathf.Lerp(toe9.z,old9.min.z,fraction);
+     host.transform.position=new Vector3(toe9.x,52,rim-20);
+     var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+     int n=world9.Count(v=>planes.All(p=>p.GetDistanceToPoint(v)>0));
+     gates9.Add(string.Join("\t",fraction,old9.min.z,proxy9.bounds.min.z,toe9.z,n,GeometryUtility.TestPlanesAABB(planes,old9),GeometryUtility.TestPlanesAABB(planes,proxy9.bounds)));
+    }
+   }finally{cam.orthographic=ortho9;cam.orthographicSize=scale9;host.transform.SetPositionAndRotation(before9,rot9);}
+   System.IO.File.WriteAllLines(outdir+"Edge.tsv",gates9);
+  }
+
+   var check9=new List<string>{"zone\tname\ttriangles\tmax_mm\tnormal\tcolours\tuv3\tcontained\tlod_end"};
+   foreach(int zoneIndex9 in new[]{295,504}){
+    var proxy9=distant[zoneIndex9]; var model9=proxy9.GetComponent<MeshFilter>().sharedMesh;
+    if(!model9.name.EndsWith(" wash frames"))throw new Exception("District did not receive frames "+model9.name);
+    var v9=model9.vertices;var n9=model9.normals;var c9=model9.colors32;var i9=model9.triangles;
+    var u9=new List<Vector4>();model9.GetUVs(3,u9);
+    int a9=(zoneIndex9==295?754:80)*3;
+    foreach(var g9 in batches.Where(g=>rafts9.Contains(g))){
+     var lod9=g9.GetLODs().Last();var r9=lod9.renderers.Single();if(!live[zoneIndex9].p.Contains(r9))continue;
+     var src9=r9.GetComponent<MeshFilter>().sharedMesh;
+     var pos9=src9.vertices;var norm9=src9.normals;var colors9=src9.colors32;
+     var attr9=new List<Vector4>();src9.GetUVs(3,attr9);
+     float mm9=0,normal9=0;int tint9=0,uv9=0;bool fits9=true;
+     var box9=proxy9.bounds;box9.Expand(.004f);
+     foreach(var pt9 in src9.triangles){
+      int k=i9[a9++];
+      var world9=r9.localToWorldMatrix.MultiplyPoint3x4(pos9[pt9]);
+      if(!box9.Contains(world9))fits9=false;
+      mm9=Mathf.Max(mm9,1000f*Vector3.Distance(world9,proxy9.localToWorldMatrix.MultiplyPoint3x4(v9[k])));
+      normal9=Mathf.Max(normal9,Vector3.Distance(r9.transform.TransformDirection(norm9[pt9]),proxy9.transform.TransformDirection(n9[k])));
+      if(!colors9[pt9].Equals(c9[k]))tint9++;
+      if(attr9[pt9]!=u9[k])uv9++;
+     }
+     check9.Add(string.Join("\t",zoneIndex9,r9.name,src9.triangles.Length/3,mm9,normal9,tint9,uv9,fits9,lod9.screenRelativeTransitionHeight));
+    }
+    if(a9!=i9.Length)throw new Exception("Incomplete district");
+    System.IO.File.WriteAllLines(outdir+"Geometry.tsv",check9);
+   }
+  }
+  bool held9=test9.EndsWith("Hold");
+  bool pilot9=test9.EndsWith("Pilot");
+  var transitions9=new List<string>{"code\tzone\tazimuth\theight\tfov\tbias\ttravel\toffset\tdistance\tfrom_raft\tdistrict_far\tvisible\tlocal_loss\tproxy_loss\ttravel_pop\tall_pop\tresidual\teye"};
+  var prevBias9=QualitySettings.lodBias;
+  try{
+  if(test9=="WarpSight"){
+   var sight9=new List<string>{"id\tname\tview\tfov\tbias\tinside_m\toutside_m\tfrom\towner\tproxy_on\tsignal\tpeak\trestored\tinside_eye\toutside_eye"};
+   var locations9=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Rib/SavedRanges.tsv").Skip(1).Select(x=>x.Split('\t')).ToList();
+   foreach(var group9 in rafts9){
+    var name9=group9.GetLODs().Last().renderers.Single().name;
+    locations9.Add(new[]{"Raft"+name9.Split(' ').Last(),name9});
+   }
+   foreach(var record9 in locations9){
+    var g9=batches.Single(q=>q.GetLODs().Last().renderers.Length==1&&q.GetLODs().Last().renderers[0]&&q.GetLODs().Last().renderers[0].name==record9[1]);
+    var levels9=g9.GetLODs();
+    var end9=levels9.Last().renderers.Single();
+    if(end9 is MeshRenderer mr9&&pairs.TryGetValue(mr9,out var clone9))end9=clone9;
+    var owner9=Enumerable.Range(0,live.Count).Where(i=>live[i].p.Contains(end9)).DefaultIfEmpty(-1).Single();
+    var pivot9=g9.transform.TransformPoint(g9.localReferencePoint);
+    float nominal9=record9[0].StartsWith("Raft")?(record9[0]=="Raft1383"?395f:660f):g9.size*g9.transform.lossyScale.x/levels9.Last().screenRelativeTransitionHeight;
+    foreach(int view9 in Enumerable.Range(0,5)){
+     float fov9=new[]{104f,80f,112f,90f,76f}[view9];QualitySettings.lodBias=view9==2?1:prevBias9;
+     var bearing9=Quaternion.Euler(new[]{3f,-5f,8f,-18f,-2f}[view9],new[]{42,-40,117,177,-132}[view9],0)*Vector3.forward;
+     float range9=nominal9*QualitySettings.lodBias/(2*Mathf.Tan(fov9*Mathf.Deg2Rad*.5f));
+     cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fov9;
+     var p9=pivot9+(range9-1)*bearing9;var q9=pivot9+(range9+1)*bearing9;
+     foreach(int dir9 in new[]{-1,1}){
+      ready=false;set(pivot9+(dir9==1?2:1200)*bearing9,record9[0]);
+      foreach(var eye9 in dir9==1?new[]{p9,q9}:new[]{q9,p9}){
+       host.transform.position=eye9;host.transform.LookAt(pivot9);ready=false;set(eye9,record9[0]);
+       bool blocked9=end9.forceRenderingOff;
+       Color32[] View9(bool image9){
+        cam.Render();cam.Render();RenderTexture.active=shot;
+        pic.ReadPixels(new Rect(0,0,shot.width,shot.height),0,0,false);pic.Apply(false);
+        if(image9&&dir9==1&&eye9==p9&&view9==2)System.IO.File.WriteAllBytes(outdir+record9[0]+"Scene.jpg",pic.EncodeToJPG(96));
+        return pic.GetPixels32();
+       }
+       Color32[] before9=View9(true),absent9;
+       try{end9.forceRenderingOff=true;absent9=View9(false);}finally{end9.forceRenderingOff=blocked9;}
+       var again9=View9(false);
+       int count9=0,peak9=0,restore9=0;
+       int Dist9(Color32 x,Color32 y)=>Math.Abs(x.r-y.r)+Math.Abs(x.g-y.g)+Math.Abs(x.b-y.b);
+       for(int k=0;k<before9.Length;k++){
+        int d=Dist9(before9[k],absent9[k]);if(d>60)count9++;if(d>peak9)peak9=d;if(Dist9(before9[k],again9[k])>60)restore9++;
+       }
+       sight9.Add(string.Join("\t",record9[0],record9[1],view9,fov9,QualitySettings.lodBias,range9-1,range9+1,(dir9==1?"out":"in")+(eye9==p9?"Near":"Far"),owner9,blocked9,count9,peak9,restore9,p9.ToString("F3"),q9.ToString("F3")));
+      }
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Sight.tsv",sight9);
+   }
+  }
+
+   else foreach(var g9 in rafts9){
+    var levels9=g9.GetLODs();
+    var last9=levels9.Length-1;
+    var end9=levels9[last9].renderers.Single();
+    var code9=end9.name.Split(' ').Last();
+    if(pilot9&&code9!="1382")continue;
+    var owner9=Enumerable.Range(0,live.Count).Single(i=>live[i].p.Contains(end9));
+    var zone9=live[owner9];var center9=centers[owner9];var aim9=end9.bounds.center;aim9.y=.35f;
+    var groupMembers9=levels9.SelectMany(q=>q.renderers).Distinct().ToArray();
+    if(groupMembers9.Any(q=>!zone9.p.Contains(q)))throw new Exception("District split");
+    var bearings9=held9?new[]{161,206,298,46,117,235}:new[]{165,192,235,104,63,321};
+    for(int trial9=0;trial9<(pilot9?2:bearings9.Length);trial9++){
+     int yaw9=bearings9[trial9];
+     float eye9=(held9?new[]{1.77f,7.89f,-1.5f,42,12.5f,1.1f}:new[]{1.65f,9.25f,42f,1.7f,-2.45f,5})[trial9];
+     int fov9=(held9?new[]{110,92,100,78,117,86}:new[]{104,93,80,95,112,70})[trial9];
+     QualitySettings.lodBias=trial9==2&&!held9||trial9==3&&held9||trial9==5?2f:1f;
+     cam.fieldOfView=fov9;cam.targetTexture=shot;cam.aspect=16f/9;
+     Vector3 along9=new Vector3(Mathf.Cos(yaw9*Mathf.Deg2Rad),0,Mathf.Sin(yaw9*Mathf.Deg2Rad));
+     Vector3 Eye9(float rad){
+      float dy=eye9-center9.y;
+      return center9+along9*Mathf.Sqrt(rad*rad-dy*dy)+Vector3.up*dy;
+     }
+     foreach(int travel9 in new[]{1,-1}){
+      float dist9=Mathf.Sqrt(travel9>0?leaveSquared[owner9]:enterSquared[owner9]);
+      ready=false;set(Eye9(dist9-travel9*82),code9);
+      foreach(float delta9 in new[]{-1f,1f}){
+       var eyePos9=Eye9(dist9+travel9*delta9);
+       host.transform.position=eyePos9;
+       host.transform.LookAt(aim9+new Vector3(0,0,delta9*travel9*.8f));
+       ready=false;set(eyePos9,code9);
+       bool away9=zone9.r.enabled;
+       if(away9!=(travel9*delta9>0))throw new Exception("Transition failed");
+       void Region9(bool away){
+        foreach(var r in zone9.p)r.forceRenderingOff=away;
+        zone9.r.enabled=away;
+       }
+       Color32[] Read9(string name){
+        cam.Render();cam.Render();RenderTexture.active=shot;
+        pic.ReadPixels(new Rect(0,0,shot.width,shot.height),0,0,false);pic.Apply(false);
+        if(name.Length>0&&delta9<0&&trial9<2)System.IO.File.WriteAllBytes(outdir+code9+"_"+yaw9+"_"+travel9+name+".jpg",pic.EncodeToJPG(96));
+        return pic.GetPixels32();
+       }
+       int Diff9(Color32 a,Color32 b)=>Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+       try{
+        var actual9=Read9("");
+        Region9(false);var local9=Read9("local");
+        g9.ForceLOD(last9);var ideal9=Read9("full");
+        foreach(var r in groupMembers9)r.forceRenderingOff=true;
+        var empty9=Read9("");
+        g9.ForceLOD(-1);Region9(true);var far9=Read9("far");
+        Region9(away9);var again9=Read9("");
+        int support9=0,loss9=0,proxy9=0,pop9=0,whole9=0,rest9=0;
+        for(int k=0;k<actual9.Length;k++){
+         if(Diff9(actual9[k],again9[k])>60)rest9++;
+         bool move=Diff9(local9[k],far9[k])>60;
+         if(move)whole9++;
+         if(Diff9(ideal9[k],empty9[k])<=60)continue;
+         support9++;
+         if(move)pop9++;
+         if(Diff9(local9[k],ideal9[k])>60)loss9++;
+         if(Diff9(far9[k],ideal9[k])>60)proxy9++;
+        }
+        transitions9.Add(string.Join("\t",code9,owner9,yaw9,eye9,fov9,QualitySettings.lodBias,travel9,delta9,dist9,Vector3.Distance(eyePos9,aim9),away9,support9,loss9,proxy9,pop9,whole9,rest9,eyePos9.ToString("F3")));
+       }finally{g9.ForceLOD(-1);Region9(away9);}
+      }
+     }
+     System.IO.File.WriteAllLines(outdir+"Trips.tsv",transitions9);
+    }
+   }
+  }finally{QualitySettings.lodBias=prevBias9;}
+ }
+

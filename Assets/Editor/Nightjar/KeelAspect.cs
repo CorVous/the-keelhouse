@@ -132,6 +132,7 @@ namespace Nightjar
                 state.enamel = KeelDistant.FitEnamel(renderers.Concat(pairs.Values).Concat(distant.OfType<MeshRenderer>()));
                 var districts = distant.ToHashSet();
                 state.horizon = new Changes();
+                state.horizon.wash = KeelDistant.FitWash(groups, distant, driver);
                 foreach (var g in groups.Concat(mirrors.Values).Concat(state.added).Distinct())
                     AdjustHorizon(g, districts, state.horizon);
                 Debug.Log($"Keelhouse adjusted {state.original.Count} detail groups and {state.added.Count} fittings and spillways.");
@@ -239,7 +240,8 @@ namespace Nightjar
                 for (int tier = 0; tier < last; tier++)
                     levels[tier].screenRelativeTransitionHeight = Mathf.Min(levels[tier].screenRelativeTransitionHeight,
                         size / (close + tier * 14f));
-                levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
+                levels[last].screenRelativeTransitionHeight = horizon.wash != null && horizon.wash.continuous.Contains(g)
+                    ? 0 : Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
             }
             ProtectPassage(first, levels, size, radius);
             for (int j = 0; j <= last; j++)
@@ -556,6 +558,7 @@ namespace Nightjar
             internal readonly List<LODGroup> added = new List<LODGroup>();
             internal IDisposable shadow, models, solids, enamel;
             internal Changes horizon;
+            internal KeelDistant wash;
             internal Light sun;
             internal LightShadows previous;
             readonly Dictionary<MeshRenderer, Material[]> changedWater = new Dictionary<MeshRenderer, Material[]>();
@@ -703,6 +706,7 @@ namespace Nightjar
             public void Dispose()
             {
                 horizon?.Dispose();
+                wash?.Dispose();
                 if (sun) sun.shadows = previous;
                 // A preview spill owns both a temporary renderer and its LOD
                 // group. Restore its materials before destroying that group.
