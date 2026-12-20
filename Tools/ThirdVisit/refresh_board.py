@@ -58,6 +58,9 @@ proof['B14'][:0]=[('Timing','Evidence/Prism/PrismTiming.txt'),('124 locations','
 proof['B03'][:0]=[('850 steps','Evidence/Cove/FullRoute.tsv'),('Quay','Evidence/Cove/Walk/RQuay8Auto.jpg'),('Deep water','Evidence/Cove/Angles/Deep2933L0b.jpg'),('Flags','Evidence/Cove/Review.tsv')]
 proof['E01'][:0]=[('108 views','Evidence/Cove/Angles/Angles.tsv'),('All switches','Evidence/Cove/Groups.tsv'),('Pilot','Evidence/Cove/Pilot/Pilot.tsv')]
 proof['B14'][:0]=[('Timing','Evidence/Cove/CoveTiming.txt'),('124 locations','Evidence/Cove/CoveDAreas.tsv'),('Prior run','Evidence/Cove/Delta.tsv'),('Slow turns','Evidence/Cove/Distributions.tsv'),('Alternating','Evidence/Cove/Paired.tsv')]
+proof['B03'][:0]=[('Dives','Evidence/PileDive/Directions.tsv'),('850 steps','Evidence/PileDive/FullRoute.tsv'),('Flags','Evidence/PileDive/Review.tsv')]
+proof['E01'][:0]=[('Bank controls','Evidence/PileDive/Pilot/Pilot.tsv'),('Both cuts','Evidence/PileDive/Angles/Dives.tsv'),('All silhouettes','Evidence/PileDive/Groups.tsv')]
+proof['B14'][:0]=[('Timing','Evidence/PileDive/PileDiveTiming.txt'),('124 locations','Evidence/PileDive/PileDiveDAreas.tsv'),('Prior run','Evidence/PileDive/Delta.tsv'),('Slow turns','Evidence/PileDive/Distributions.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

@@ -258,6 +258,25 @@ namespace Nightjar
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size);
             ProtectWaterfront(first, levels, size, radius);
+            if (last == 2 && first.name.StartsWith("Holdfast - bank", StringComparison.Ordinal))
+            {
+                // A bank can extend past the original cutoff. Measure its
+                // actual outermost foot, including depth, in world metres.
+                float span2 = 0;
+                foreach (var part in levels[0].renderers)
+                {
+                    var matrix = part.localToWorldMatrix;
+                    foreach (var v in part.GetComponent<MeshFilter>().sharedMesh.vertices)
+                        span2 = Mathf.Max(span2, (matrix.MultiplyPoint3x4(v) - center).sqrMagnitude);
+                }
+                // Keep the forks and sockets past the edge. Allow a second
+                // stretch of water before using the long-view pile mesh.
+                float full = Mathf.Max(Mathf.Sqrt(span2) + 42f, size / levels[0].screenRelativeTransitionHeight);
+                float shelf = Mathf.Max(full + 62f, size / levels[1].screenRelativeTransitionHeight);
+                levels[0].screenRelativeTransitionHeight = size / full;
+                levels[1].screenRelativeTransitionHeight = size / shelf;
+                levels[2].screenRelativeTransitionHeight = Mathf.Min(levels[2].screenRelativeTransitionHeight, size / (shelf + 12f));
+            }
             if (last == 2 && horizon.wash != null && horizon.wash.continuous.Contains(g) &&
                 first.name.StartsWith("Lace Molt fan ", StringComparison.Ordinal))
             {

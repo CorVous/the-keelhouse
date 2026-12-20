@@ -322,11 +322,16 @@ namespace Nightjar
                         throw new InvalidDataException("Quay profile " + near.name);
                     var middle = bank ? BankProfile(near, src, profile) : src;
                     ReplaceWash(target, middle);
-                    if (!last) continue;
-                    var part = bank ? middle : BoardProfile(near, src);
+                    if (!last || bank) continue;
+                    var part = BoardProfile(near, src);
                     pieces.Add(new CombineInstance { mesh = part, transform = last.worldToLocalMatrix * near.localToWorldMatrix });
                 }
-                if (last) ReplaceWash(last, JoinQuay(g.name + " waterline", pieces));
+                if (!last) continue;
+                if (!bank) ReplaceWash(last, JoinQuay(g.name + " waterline", pieces));
+                // The complete far bank now takes over beyond the visible
+                // dive approach. Keep its original pile silhouettes intact.
+                else if (originals.TryGetValue(last.GetComponent<MeshFilter>(), out var reach))
+                    ReplaceWash(last, reach);
             }
         }
 
