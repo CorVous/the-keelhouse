@@ -1,0 +1,20 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/PortalFacts/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+foreach(var g in gs){
+var l=g.GetLODs();
+var first=l[0].renderers.FirstOrDefault();if(!first)continue;
+var id=first.name;
+if(!(id.StartsWith("Caisson ")||id.StartsWith("Transfer truss")||id.StartsWith("Gallery ")||id.StartsWith("Feeder ")||id.EndsWith(" passage frames")||id.StartsWith("Cantor Deck ")))continue;
+var ctr=g.transform.TransformPoint(g.localReferencePoint);
+float radius=l.SelectMany(k=>k.renderers).Where(r=>r).Max(r=>Vector3.Distance(r.bounds.center,ctr)+r.bounds.extents.magnitude);
+lines.Add(string.Join("\t",g.name,id,ctr.ToString("F1"),radius,string.Join(" ",l.Select(k=>k.renderers.Where(r=>r).Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.vertexCount))),string.Join(" ",l.Select(k=>g.size/k.screenRelativeTransitionHeight)),l[0].renderers.First().bounds.size.ToString("F1")));
+}
+System.IO.File.WriteAllLines(folder+"Info.tsv",lines);
+return lines.Count;

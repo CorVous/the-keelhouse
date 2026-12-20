@@ -221,12 +221,43 @@ namespace Nightjar
             ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
+            ProtectPassage(first, levels, size, radius);
             for (int j = 0; j <= last; j++)
             {
                 levels[j].screenRelativeTransitionHeight *= ratio;
                 if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
             }
             horizon.Replace(g, levels, ratio);
+        }
+
+        // Distance is measured to the group's centre. On these long walks a
+        // player may be standing on the last few metres of the same group.
+        // Bias 1 and 112 degrees vertical FOV reduce the nominal range to 0.337x.
+        static void ProtectPassage(Renderer first, LOD[] levels, float size, float radius)
+        {
+            if (levels.Length < 2) return;
+            string id = first.name;
+            float margin;
+            if (id == "Transfer truss") margin = 80f;
+            else if (id.StartsWith("Caisson ", StringComparison.Ordinal)) margin = 70f;
+            else if (id.EndsWith(" passage frames", StringComparison.Ordinal) ||
+                     (id.StartsWith("Feeder ", StringComparison.Ordinal) &&
+                      id.EndsWith(" frames", StringComparison.Ordinal))) margin = 40f;
+            else if (id.StartsWith("Gallery ", StringComparison.Ordinal)) margin = 24f;
+            else if (id.StartsWith("Cantor Deck ", StringComparison.Ordinal)) margin = 30f;
+            else return;
+
+            // Retain the finer profile until the observer has cleared the end.
+            // Leave room for each subsequent tier, including the final cull.
+            float distance = 3f * (radius + margin);
+            for (int i = 0; i < levels.Length; i++)
+            {
+                float height = levels[i].screenRelativeTransitionHeight;
+                if (height <= 0f) break;
+                distance = Mathf.Max(distance, size / height);
+                levels[i].screenRelativeTransitionHeight = size / distance;
+                distance += 84f;
+            }
         }
 
         // From the station a single switch used to remove the whole row

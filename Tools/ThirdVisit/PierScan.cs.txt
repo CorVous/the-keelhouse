@@ -2,39 +2,38 @@
  // Candidate views are ranked without looking at any reserved camera.
  var pool=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true))
   .Where(g=>g&&g.gameObject.activeInHierarchy&&g.enabled&&g.lodCount>0).Distinct().ToArray();
-        // From the station a single switch used to remove the whole row
-        // of chimehouse lights or the ribs of the arched roof at once.
-        void ProtectHarbour(Renderer first, LOD[] levels, float size)
+        // Distance is measured to the group's centre. On these long walks a
+        // player may be standing on the last few metres of the same group.
+        // Bias 1 and 112 degrees vertical FOV reduce the nominal range to 0.337x.
+        void ProtectPassage(Renderer first, LOD[] levels, float size, float radius)
         {
-            float near, middle, far;
-            switch (first.name)
+            if (levels.Length < 2) return;
+            string id = first.name;
+            float margin;
+            if (id == "Transfer truss") margin = 80f;
+            else if (id.StartsWith("Caisson ", StringComparison.Ordinal)) margin = 70f;
+            else if (id.EndsWith(" passage frames", StringComparison.Ordinal) ||
+                     (id.StartsWith("Feeder ", StringComparison.Ordinal) &&
+                      id.EndsWith(" frames", StringComparison.Ordinal))) margin = 40f;
+            else if (id.StartsWith("Gallery ", StringComparison.Ordinal)) margin = 24f;
+            else if (id.StartsWith("Cantor Deck ", StringComparison.Ordinal)) margin = 30f;
+            else return;
+
+            // Retain the finer profile until the observer has cleared the end.
+            // Leave room for each subsequent tier, including the final cull.
+            float distance = 3f * (radius + margin);
+            for (int i = 0; i < levels.Length; i++)
             {
-                case "Teku - western weather shed":
-                case "Vela - winding stair 1":
-                case "Vela - the six tide ribs":
-                    near = 93f;
-                    middle = 165f;
-                    far = 238f;
-                    break;
-                case "Cantor Guard 1":
-                case "Cantor Guard 3":
-                    near = 78f;
-                    middle = 145f;
-                    far = 205f;
-                    break;
-                default:
-                    if (!first.name.StartsWith("Mature shell ", StringComparison.Ordinal) || levels.Length != 2) return;
-                    levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / 100f);
-                    return;
+                float height = levels[i].screenRelativeTransitionHeight;
+                if (height <= 0f) break;
+                distance = Mathf.Max(distance, size / height);
+                levels[i].screenRelativeTransitionHeight = size / distance;
+                distance += 84f;
             }
-            if (levels.Length != 3) return;
-            levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / near);
-            levels[1].screenRelativeTransitionHeight = Mathf.Min(levels[1].screenRelativeTransitionHeight, size / middle);
-            levels[2].screenRelativeTransitionHeight = Mathf.Min(levels[2].screenRelativeTransitionHeight, size / far);
         }
  var savedLayers=new Dictionary<LODGroup,LOD[]>();
  try{
- if(outdir.Contains("Trial"))foreach(var g in pool){var l=g.GetLODs();var r=l[0].renderers.FirstOrDefault();if(!r)continue;var a=g.size;var c=g.localReferencePoint;var s=g.transform.lossyScale;var backup=g.GetLODs();ProtectHarbour(r,l,a*Mathf.Max(s.x,s.y,s.z));if(l.Where((v,j)=>v.screenRelativeTransitionHeight!=backup[j].screenRelativeTransitionHeight).Any()){savedLayers.Add(g,backup);g.SetLODs(l);g.localReferencePoint=c;g.size=a;}}
+ if(outdir.Contains("Trial"))foreach(var g in pool){var l=g.GetLODs();var r=l[0].renderers.FirstOrDefault();if(!r)continue;var a=g.size;var c=g.localReferencePoint;var s=g.transform.lossyScale;var backup=g.GetLODs();var centre=g.transform.TransformPoint(c); float radius=l.SelectMany(z=>z.renderers).Where(y=>y).Max(y=>Vector3.Distance(y.bounds.center,centre)+y.bounds.extents.magnitude); ProtectPassage(r,l,a*Mathf.Max(s.x,s.y,s.z),radius);if(l.Where((v,j)=>v.screenRelativeTransitionHeight!=backup[j].screenRelativeTransitionHeight).Any()){savedLayers.Add(g,backup);g.SetLODs(l);g.localReferencePoint=c;g.size=a;}}
  var members=pool.Select(g=>g.GetLODs()).ToArray();
  var centersLocal=pool.Select(g=>g.transform.TransformPoint(g.localReferencePoint)).ToArray();
  var sizes=pool.Select(g=>{
@@ -86,7 +85,35 @@
   }
  }
  Vector3 P(float x,float z)=>new Vector3(x,0,z);
- if(outdir.Contains("Portal")){
+ if(outdir.Contains("BellGrade")){
+  var b=renderers.Single(r=>r.name=="BELL passage deck").bounds;
+  var q=new Vector3(b.min.x,b.max.y,b.center.z);
+  var feet=new List<string>();
+  Physics.SyncTransforms();
+  for(int way=0;way<2;way++){
+   float lateral=way==0?.5f:-1.2f;
+   var eyes=new List<Vector3>();
+   var floor=q;
+   for(int n=0;n<=156;n++){
+    var start=q+Vector3.left*n+Vector3.forward*lateral;
+    start.y=floor.y+1.25f;
+    var hits=Physics.RaycastAll(start,Vector3.down,2.5f,~0,QueryTriggerInteraction.Ignore)
+     .Where(h=>h.normal.y>.77f).OrderBy(h=>Mathf.Abs(h.point.y-floor.y)).ToArray();
+    if(hits.Length==0)throw new Exception("No deck below "+start);
+    var contact=hits[0];
+    feet.Add(string.Join("\t",way,n,contact.point.ToString("F3"),contact.collider.name,contact.point.y-floor.y));
+    floor=contact.point;eyes.Add(floor+Vector3.up*(way==0?1.59f:1.24f));
+   }
+   if(way==0)eyes.Reverse();
+   for(int n=0;n<eyes.Count;n++){
+    var eye=eyes[n];
+    Vector3 slope=n==0?eyes[1]-eye:eye-eyes[n-1];
+    var look=eye+Quaternion.AngleAxis(way==0?4:8,Vector3.up)*slope*17f-Vector3.up*.4f;
+    paths.Add(string.Join("\t",(way==0?"Rise":"Return")+n,eye.x,eye.y,eye.z,look.x,look.y,look.z,way==0?86:103,n==0));
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Feet.tsv",feet);
+ }else if(outdir.Contains("Portal")){
   var sites=outdir.Contains("Reserve")?new[]{"DRAFT","POOLS","CLAY","BELL"}:new[]{"REEF"};
   foreach(var site in sites){
    var b=renderers.Single(r=>r.name==site+" passage deck").bounds;
@@ -161,7 +188,7 @@
    var before=Snap();int score=Diff(current,before);
    ResetLevels();ready=false;set(eye,key+"Again");
    int restoredScore=Diff(current,Snap());
-   if(score>120||moves.Count%8==0||new[]{"Pier6","Pier31","Toward57","Look29","Look18","Toward67","Toward4"}.Contains(key)){Save(current,key+"Auto");Save(before,key+"Prior");}
+   if(score>120||moves.Count%8==0||new[]{"Pier6","Pier31","Toward57","Look29","Look18","Toward67","Toward4","Crane2","REEFRight59","REEFRight46","REEFRight43","REEFRight55","REEFBack1","REEFRight50","REEFHall57","REEFHall68","REEFRight58"}.Contains(key)){Save(current,key+"Auto");Save(before,key+"Prior");}
    moves.Add(string.Join("\t",key,score,restoredScore,toggled.Length,switches.Length));
    var planes=GeometryUtility.CalculateFrustumPlanes(cam);
    foreach(int i in toggled){

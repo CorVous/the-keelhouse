@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 00:46 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 01:07 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -8,9 +8,9 @@ Updated 20 Dec 2026 · 00:46 Pacific Standard Time · Local changes only
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Gale and Slings repaired. Both shells stayed visible through 6,110 walking positions. Reproduced missing rails, changing walls and a support appearing at Reef. Next, keep those profiles stable and test four independent entrances. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trees and 605 shoreline trees repaired. Vela windows, roof, Cantor guards and five shells held longer. Total abrupt pixel changes fell 89% on four walks and 65% on five reserved walks. Cantor’s planks still change underfoot. Recheck tuning beds, arches and distant windows. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop mean 4.177 ms vs 4.178 in v6. 120 of 124 locations below 5 ms. ReverseCrest 5.107, Water_Backwash 5.065, Backwash 5.059, Water_Down 5.011 ms. Pier averaged 4.938 with a 20 ms spike. Check slow turns and package size. |
+| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Gale, Slings and passage changes installed. All 112 wide-angle endpoints matched full detail. Reef and four other entrances passed for the repaired groups. Bell’s sloping approach exposed a separate pipe change on the wall. Check Rivetwork and headset views. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 689 trees repaired. Vela windows, roof and five shells held longer. Cantor planks stayed stable in the retest. All 79 arch openings held across detail levels. Inspect six lower joins, tuning beds and shoreline transitions. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop repeats averaged 4.201 and 4.196 ms vs 4.178 in v6. Latest 121 of 124 below 5 ms. Rain 5.162, ReverseCrest 5.151, Water_Backwash 5.016 ms. Check feeder cost, first waits and package size. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
 ## More editor work · 4
