@@ -1,0 +1,28 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelBays")).Single(t=>t!=null);
+var methods=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+var select=type.GetMethod("Candidates",methods);
+var create=type.GetMethod("Section",methods);
+var inputs=(List<MeshRenderer>)select.Invoke(null,new object[]{sc});
+var outdir="Tools/ThirdVisit/Output/ChalkExport/";System.IO.Directory.CreateDirectory(outdir);
+var records=new List<string>();
+int total=0;
+using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+"Bays.bin"))){
+ foreach(var r in inputs){
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  var parts=(List<Mesh>)create.Invoke(null,new object[]{m});
+  try{
+   foreach(var part in parts){
+    var pos=part.vertices;var ids=part.triangles;
+    records.Add(string.Join("\t",records.Count,r.name,r.sharedMaterial.name,part.name,pos.Length,ids.Length/3,part.bounds.center.ToString("F2"),part.bounds.extents.ToString("F2")));
+    total+=ids.Length/3;
+    file.Write(pos.Length);file.Write(ids.Length);
+    foreach(var p in pos){file.Write(p.x);file.Write(p.y);file.Write(p.z);}
+    foreach(var k in ids)file.Write(k);
+   }
+  }finally{foreach(var item in parts)UnityEngine.Object.DestroyImmediate(item);}
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Bays.tsv",records);
+return new {sc.isDirty,total,sections=records.Count};

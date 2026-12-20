@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 02:40 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 02:52 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -13,7 +13,7 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Checked 24 tuning-bed shells, 62 profiles and 1,798 opening rays. Fixed the four-shell regression. The district switch improved in all 21 visible angles. 689 trees and 143 branch ends repaired earlier. Check shoreline, moving views and headset settings. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop 4.277 ms vs 4.178 ms in v6. 117/124 under 5 ms. ReverseCrest, Pier, Rain, Right, Water_Backwash, Arc and Backwash missed. Isolate sustained pier and water costs and check package size. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop mean 4.277 ms vs 4.178 ms in v6. 117/124 locations under 5 ms. Kept the tuning beds and rejected a water change that exposed the submerged grating. Next check nearby structures at the pier, water shading and package size. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Held two groups back from the first shell fit. The four-shell row regressed, so kept its existing middle level and tested again. Checked the district separately when it hid individual changes. West Heel family and geometry checks recorded. |
 
 ## More editor work · 4
