@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 19 Dec 2026 · 19:50 Pacific Standard Time · Local changes only
+Updated 19 Dec 2026 · 20:03 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -8,17 +8,16 @@ Updated 19 Dec 2026 · 19:50 Pacific Standard Time · Local changes only
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Trial guards stopped all 2,080 escapes. All 936 open crossings passed. Retest the final guard layout, late crossings, descent and late joins. |
+| [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Reviewed the jump warning at 01:45:24. Lift replay passed. Test moving trolley jumps on straights and bends, then regroup in client. |
 | [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Cantrail 4.240 ms vs 4.178. 119/124 sites below 5 ms. Interval p95 5.171. Fleece spike 107.926. Four earlier hull partition trials regressed at ReverseCrest. Build size and client timing open. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
-## More editor work · 9
+## More editor work · 8
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Draft return marked at ten points. Six full trips and 12 sections verified. Check the opposite lift and remaining platforms, then test with new visitors. |
 | [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted shoulders, joints, grip and 235 plank corrections. Thinned inner posts. All 40 walks grounded and matched prior heights. Rest stops and VR comfort open. |
-| [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and other cues. Splice lift overlaps also addressed. Galley floor remade on both tiers. 3,048 probes, no gaps. Exact VOD target uncertain. All 159 gallery benches refitted in two profiles. 5,622 cap/plank overlaps fell to zero. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trunks and 605 shoreline trees revised. 5,346 outline comparisons and 15,476 contact checks passed on shoreline profiles. Arches, pier identification and client viewing remain open. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Rebuilt 15 timber and six copper meshes. 42,826 deck samples covered. At 404 rail and bridge views, the largest measured step fell from 2,483 pixels to 141. Check production thresholds, pier, gearing and client motion. |
@@ -26,10 +25,11 @@ Updated 19 Dec 2026 · 19:50 Pacific Standard Time · Local changes only
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 
-## Ready for playtesting · 31
+## Ready for playtesting · 32
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
+| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Installed guards on all 26 cars. 2,080 side checks, 936 open and 29,016 late crossings passed. 156 simulated rides stayed within 1 mm vertically. Verify descent, jumps, late joins and possible bouncing in VR with friends. |
 | [C01](https://www.twitch.tv/videos/2962663559?t=2h5m21s) | Distinguish a request from arrival | Removed the seat symbols on 58 cars. Fitted one bell to each of 26 lifts. Seven saved meshes match and 2,496 arrival logic checks passed. Listen at the shared landing with two players. |
 | [A01](https://www.twitch.tv/videos/2962663559?t=1h35m26s) | Find the first swim trap | Matched Line House and 03. All 800 continued approaches reached a deck. Reproduce with friends. |
 | [A02](https://www.twitch.tv/videos/2962663559?t=3h27m49s) | Reproduce the last stuck report | Matched Long Gauge. No trapped controller on 108 entries. Check two avatars. |

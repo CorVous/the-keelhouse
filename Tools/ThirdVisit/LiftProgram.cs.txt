@@ -1,0 +1,11 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+
+string progPath="Assets/SerializedUdonPrograms/c1ccb60271f69db44b2c146534031898.asset";
+var a=AssetDatabase.LoadMainAssetAtPath("Assets/Nightjar/Keelhouse/Transit/KeelCounterlift.asset");
+var b=AssetDatabase.LoadMainAssetAtPath(progPath);
+if(!a||!b)return "Missing lift asset";
+bool da=EditorUtility.IsDirty(a),db=EditorUtility.IsDirty(b);
+if(da)AssetDatabase.SaveAssetIfDirty(a);
+if(db)AssetDatabase.SaveAssetIfDirty(b);
+return new{da,db,after=EditorUtility.IsDirty(a)||EditorUtility.IsDirty(b),sc.isDirty};

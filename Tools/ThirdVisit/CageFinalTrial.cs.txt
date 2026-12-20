@@ -1,0 +1,143 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="CageFinalTrial";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+void Configure(GameObject go,bool gate){
+ void Guard(Vector3 center,Vector3 size){var box=go.AddComponent<BoxCollider>();box.center=center;box.size=size;}
+ if(gate){Guard(P(-0.1600f,0.5300f,0),P(0.154f,1.04f,2.158f));return;}
+ Guard(P(1.623f,.47075f,0),P(.19f,.9415f,3.10f));
+ foreach(float d in new[]{-1f,1f}){
+  Guard(P(-.005f,.478f,d*1.64f),P(3.23f,.956f,.18f));
+  Guard(P(-1.615f,1.24f,d*1.358f),P(.16f,2.48f,.488f));
+ }
+}
+
+var towers=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelCounterlift>().OrderBy(t=>t.name).ToArray();
+bool pilot=tag.Contains("Pilot"),trial=tag.Contains("Trial"),saved=tag=="CageSaved";
+if(towers.Length!=13||towers.Any(a=>a.cars.Length!=2||a.carDoors.Length!=2||a.shutters.Length!=6))return "Wrong towers";
+var working=towers.Where(a=>!pilot||a.name=="Lift 06").ToArray();
+var initial=working.SelectMany(a=>a.cars.Concat(a.carDoors).Concat(a.shutters)).ToDictionary(n=>n,n=>n.localPosition);
+var screens=working.SelectMany(a=>a.shutters).Select(t=>t.GetComponent<BoxCollider>()).ToDictionary(b=>b,b=>(pivot:b.center,span:b.size));
+var visitor=EditorUtility.CreateGameObjectWithHideFlags("Lift traveller",HideFlags.HideAndDontSave);
+var temp=new List<GameObject>();int undo=Undo.GetCurrentGroup();
+var guards=new Dictionary<Transform,List<BoxCollider>>();
+var edges=new List<string>{"Tower\tCar\tHeight\tSide\tLane\tJump\tEndX\tEndY\tEndZ\tMaxEdge\tOffDeck"};
+var entries=new List<string>{"Tower\tCar\tHeight\tFloor\tLane\tDirection\tMinY\tMaxY\tAir\tEndX\tPass"};
+try{
+if(trial)foreach(var b in screens.Keys){b.center=P(0.1570f,0.5300f,0);b.size=P(0.154f,1.04f,2.158f);}
+var ctl=visitor.AddComponent<CharacterController>();ctl.enabled=false;ctl.minMoveDistance=0;ctl.skinWidth=.018f;ctl.stepOffset=.19f;
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var deck=typeof(Nightjar.KeelCounterlift).GetMethod("Deck",flags);
+var driver=holder.AddComponent<Nightjar.KeelCounterlift>();
+void Place(Vector3 feet,float height){
+ ctl.enabled=false;ctl.height=height;ctl.center=Y*(height*.5f);ctl.radius=height>1?.245f:.175f;
+ visitor.transform.position=feet+Y*.075f;ctl.enabled=true;Physics.SyncTransforms();ctl.Move(-Y*.19f);
+}
+foreach(var a in working){
+ driver.cars=a.cars;
+ for(int j=0;j<(pilot?1:2);j++){
+  var car=a.cars[j];var door=a.carDoors[j];
+  if(door.parent.parent!=car||!car.gameObject.activeInHierarchy||!door.gameObject.activeInHierarchy||car.gameObject.layer!=0||door.gameObject.layer!=0)throw new Exception(a.name+" hierarchy");
+  Vector3 WC(Vector3 pos)=>car.TransformPoint(pos);
+  Vector3 Local()=>car.InverseTransformPoint(visitor.transform.position);
+  var floorBox=car.GetComponents<BoxCollider>().Single(x=>x.center.y<0);
+  if(floorBox.size!=P(3.38f,.27f,3.36f)||floorBox.center!=-Y*.135f)throw new Exception("Changed floor");
+  foreach(var t in new[]{car,door}){
+   var boxes=t.GetComponents<BoxCollider>().Where(x=>!x.isTrigger&&x!=floorBox).ToList();
+   if(boxes.Count!=(saved?(t==car?5:1):0))throw new Exception("Unexpected boxes "+a.name+" "+t.name+" "+boxes.Count);
+   if(trial){
+    var go=EditorUtility.CreateGameObjectWithHideFlags("Preview " +t.name,HideFlags.HideAndDontSave);temp.Add(go);
+    Configure(go,t==door);
+    boxes=go.GetComponents<BoxCollider>().ToList();
+   }
+   guards[t]=boxes;
+   foreach(var b in boxes)report.Add(string.Join("\t",a.name,j,t.name,b.center.ToString("F4"),b.size.ToString("F4"),b.enabled,b.isTrigger,b.gameObject.layer));
+  }
+  void Pose(float rise,int stop,float open){
+    ctl.enabled=false;
+    var at=car.localPosition;at.y=rise;car.localPosition=at;
+    door.localPosition=Y*(2.33f*open);
+    for(int k=0;k<3;k++)a.shutters[2*k+j].localPosition=k==stop?door.localPosition:Vector3.zero;
+    if(trial)foreach(var t in new[]{car,door})guards[t][0].transform.SetPositionAndRotation(t.position,t.rotation);
+    Physics.SyncTransforms();
+  }
+  Pose(a.height*.277f,-1,0);
+  foreach(float h in new[]{.92f,1.72f}){
+   for(int side=0;side<4;side++)foreach(float lane in new[]{-1.14f,-.53f,0,.53f,1.14f})foreach(int hop in new[]{0,1}){
+    var dir=Quaternion.AngleAxis(90*side,Y)*X;
+    Place(WC(Vector3.Cross(dir,Y)*lane),h);
+    float high=-30,velocity=hop*3f;
+    for(int k=0;k<64;k++){
+     float dt=1f/72;
+     float dy=velocity>0||!ctl.isGrounded?velocity*dt-4.905f*dt*dt:-.038f;
+     velocity-=9.81f*dt;
+     ctl.Move(car.TransformDirection(dir)*(3.4f*dt)+Y*dy);
+     var pos=Local();high=Mathf.Max(high,Mathf.Abs(pos.x)-1.69f,Mathf.Abs(pos.z)-1.68f);
+     if(high>.02f||pos.y<-.24f)break;
+    }
+    var end=Local();
+    int which=(int)deck.Invoke(driver,new object[]{visitor.transform.position});
+    edges.Add(string.Join("\t",a.name,j,h,side,lane,hop,end.x,end.y,end.z,high,which==j?0:1));
+   }
+  }
+  for(int level=0;level<3;level++){
+   Pose(a.height*.5f*level,level,1);
+   foreach(float h in new[]{.92f,1.72f})foreach(float lane in new[]{-.67f,0,.67f})foreach(int sign in new[]{1,-1}){
+    Place(WC(P(sign==1?-3.12f:-.34f,0,lane)),h);
+    float high=-10,low=10;int air=0;
+    for(int k=0;k<100;k++){
+     ctl.Move(car.right*(sign*.0278f)-Y*.038f);
+     var pos=Local();low=Mathf.Min(low,pos.y);high=Mathf.Max(high,pos.y);
+     if(!ctl.isGrounded)air++;
+    }
+    var end=Local();
+    int which=(int)deck.Invoke(driver,new object[]{visitor.transform.position});
+    bool ok=Mathf.Abs(end.x-(sign==1?-.34f:-3.12f))<.06f&&air==0&&low>-.05f&&high<.09f&&which==(sign==1?j:-1);
+    entries.Add(string.Join("\t",a.name,j,h,level,lane,sign,low,high,air,end.x,ok?1:0));
+   }
+   ctl.enabled=false;
+   if(level==0&&j==0&&(a.name=="Lift 06"||a.name=="Starboard lift")){
+    Shot(a.name+"Open",WC(P(-3.7f,1.63f,.36f)),WC(P(-.81f,.81f,0)),72);
+    Shot(a.name+"Step",WC(P(-2.48f,1.16f,0)),WC(P(-1.63f,0,0)),69);
+   }
+  }
+  foreach(var t in new[]{car,door}.Concat(a.shutters))t.localPosition=initial[t];
+  if(trial)foreach(var t in new[]{car,door})guards[t][0].gameObject.SetActive(false);
+  Physics.SyncTransforms();
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Sides.tsv",edges);
+System.IO.File.WriteAllLines(outdir+"Entries.tsv",entries);
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Boxes.tsv",report);
+}finally{
+if(trial)foreach(var kv in screens){kv.Key.center=kv.Value.pivot;kv.Key.size=kv.Value.span;}
+ foreach(var kv in initial)kv.Key.localPosition=kv.Value;
+ foreach(var go in temp)UnityEngine.Object.DestroyImmediate(go);
+ UnityEngine.Object.DestroyImmediate(visitor);Physics.SyncTransforms();
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,undo,after=Undo.GetCurrentGroup(),boxes=report.Count,edges=edges.Count-1,lost=edges.Count(l=>l.EndsWith("\t1")),entries=entries.Count-1,failed=entries.Count(l=>l.EndsWith("\t0")),restored=initial.All(kv=>kv.Key.localPosition==kv.Value)};
+

@@ -114,6 +114,25 @@ namespace Nightjar {
         foreach(int s in sides)foreach(int j in sides)Beam(head+x*s*1.06f,p+Y*(height+5.23f)+z*j*4,.28f,.31f,iron);
         FinishPart(calls[i]+" guides",2);
     }
+    // The front grille and the landing screen share one plane of contact
+    // across the sill. GuardSill handles passengers during closing.
+    internal static void FitCounterliftRails(Transform car,Transform grille){
+        void Guard(Transform host,Vector3 center,Vector3 size){
+            var box=host.gameObject.AddComponent<BoxCollider>();
+            box.center=center;
+            box.size=size;
+        }
+        Guard(car,new Vector3(1.623f,.47075f,0),new Vector3(.19f,.9415f,3.10f));
+        foreach(float d in new[]{-1f,1f}){
+            Guard(car,new Vector3(-.005f,.478f,d*1.64f),new Vector3(3.23f,.956f,.18f));
+            Guard(car,new Vector3(-1.615f,1.24f,d*1.358f),new Vector3(.16f,2.48f,.488f));
+        }
+        Guard(grille,new Vector3(-.16f,.53f,0),new Vector3(.154f,1.04f,2.158f));
+    }
+    internal static void FitCounterliftScreen(BoxCollider screen){
+        screen.center=new Vector3(.157f,.53f,0);
+        screen.size=new Vector3(.154f,1.04f,2.158f);
+    }
     void InstallCounterlift(string label,Vector3 p,Vector3 z,float height,float phase,Material paint){
         var shaft=ChildAt(root,label,p);
         shaft.rotation=Quaternion.LookRotation(z);
@@ -132,6 +151,7 @@ namespace Nightjar {
             pulley.localScale=P(1,height+5.19f-h,1);drive.falls[j]=pulley;
             var door=ChildAt(car,"Shutter",X*-1.58f);
             drive.carDoors[j]=Mount(door,railGate,paint,Vector3.zero).transform;
+            FitCounterliftRails(car,drive.carDoors[j]);
             for(int k=0;k<2;k++){
                 float side=k==0?-1.36f:1.36f;
                 var grip=ChildAt(car,"Cord "+k,P(-1.598f,1.32f,side));
@@ -151,7 +171,7 @@ namespace Nightjar {
             for(int level=0;level<3;level++){
                 var landing=ChildAt(shaft,"Landing "+level+" bay "+j,P(-1.897f,level*height*.5f,lane));
                 var panel=Mount(landing,frameGate,paint,Vector3.zero);
-                var col=panel.AddComponent<BoxCollider>();col.center=Y*.427f;col.size=P(.107f,.89f,2.12f);
+                var col=panel.AddComponent<BoxCollider>();FitCounterliftScreen(col);
                 drive.shutters[2*level+j]=panel.transform;
                 var mount=ChildAt(landing,"Staff",P(-.42f,.56f,1.64f*(j==0?-1:1)));
                 drive.markers[level*2+j]=Mount(mount,indicator,paint,Y*(j*1.54f)).transform;

@@ -1,0 +1,101 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var drives=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelCounterlift>().OrderBy(d=>d.name).ToArray();
+var logs=new List<string>{"Tower\tCar\tRate\tVR\tFrames\tJumpFrames\tSends\tMaxError\tHorizontalWrite\tVertical\tMaxYaw\tMidJoinError\tMiss\tStrike\tStops\tFail"};
+string dir="Tools/ThirdVisit/Output/LiftRide/";System.IO.Directory.CreateDirectory(dir);
+foreach(var drive in drives){
+ var host=EditorUtility.CreateGameObjectWithHideFlags("Rider replay",HideFlags.HideAndDontSave);
+ try{
+ var transform=host.transform;
+ transform.SetPositionAndRotation(drive.transform.position,drive.transform.rotation);
+ Transform Make(Transform source,Transform parent,bool gate){
+  var part=EditorUtility.CreateGameObjectWithHideFlags("Rig",HideFlags.HideAndDontSave).transform;
+  part.SetParent(parent,false);part.localPosition=source.localPosition;part.localRotation=source.localRotation;
+  if(gate){
+   var a=source.GetComponent<BoxCollider>();var b=part.gameObject.AddComponent<BoxCollider>();b.center=a.center;b.size=a.size;
+  }
+  return part;
+ }
+ var cars=drive.cars.Select(t=>Make(t,transform,false)).ToArray();
+ var falls=drive.falls.Select(t=>Make(t,transform,false)).ToArray();
+ var shutters=drive.shutters.Select(t=>Make(t,transform,true)).ToArray();
+ var markers=drive.markers.Select(t=>Make(t,transform,false)).ToArray();
+ var carDoors=drive.carDoors.Select((t,index)=>Make(t,Make(t.parent,cars[index],false),true)).ToArray();
+ var sheave=Make(drive.sheave,transform,false);
+ var volume=new float[2];var pitch=new float[2];
+ float travel=drive.travel,height=drive.height,phase=drive.phase;
+ foreach(int passenger in new[]{0,1})foreach(int hz in new[]{30,72,90})foreach(bool vr in new[]{true,false}){
+ double server=0; bool grounded=false;
+ float interval=1f/hz,now=0,vy=0,maxYaw=0;
+ var head=Quaternion.identity;
+ var pos=Vector3.zero;
+ var originYaw=Quaternion.Euler(0,19,0);
+ (Vector3 position,Quaternion rotation) room=(pos,originYaw);
+ float horizontalWrite=0;
+ int sends=0,alarms=0,miss=0,stops=0,jumps=0;
+ void Send(Vector3 at,Quaternion q,bool fromRoom,bool aligned){
+  if(fromRoom!=vr||!aligned)throw new Exception("Tracking mode");
+  float yaw=Mathf.Abs(Mathf.DeltaAngle((fromRoom?originYaw:head).eulerAngles.y,q.eulerAngles.y));
+  maxYaw=Mathf.Max(maxYaw,yaw);
+  var priorPos=pos;
+  pos=fromRoom?pos+(at-room.position):at;
+  horizontalWrite=Mathf.Max(horizontalWrite,Mathf.Abs(priorPos.x-pos.x),Mathf.Abs(priorPos.z-pos.z));
+  sends++;
+ }
+ void Bell(int id,bool ring){if(ring)alarms++;}
+ $BODY
+ if(dwell!=drive.dwell)throw new Exception("Different dwell");
+ int frames=(int)((travel+dwell)*4*hz);
+ double start=(travel+dwell)*8-phase;
+ float maxErr=0,vertical=0,joinError=0;
+ var seat=cars[passenger];var oldFoot=Vector3.zero;
+ for(int k=0;k<=frames+hz*2;k++){
+  now=k*interval;server=start+(double)k/hz;
+  int len=(int)(travel+dwell)*hz;
+  float onLeg=(k%len)/(float)hz;
+  int partNumber=(k/len)%4;
+  float flight=onLeg-dwell-travel*(hz==90?.78f:.48f);
+  bool air=flight>=0&&flight<6f/9.81f;
+  grounded=!air;
+  float y=air?flight*(3f-4.905f*flight):0;
+  if(air)jumps++;
+  vy=air?3-9.81f*flight:0;
+  // Give each rig its own footpath through the car and head sweep.
+  var foot=new Vector3(.82f*Mathf.Sin(now*.8f),y,.65f*Mathf.Cos(now*.9f));
+  if(k==0)pos=transform.position;
+  else if(k==1)pos=seat.TransformPoint(foot);
+  else pos+=seat.TransformDirection(foot-oldFoot);
+  oldFoot=foot;
+  head=Quaternion.Euler(0,110*Mathf.Sin(now*2),0);room=(pos+new Vector3(.61f,0,-.51f),originYaw);
+  Update();
+  if(k<2)continue;
+  var err=(seat.InverseTransformPoint(pos)-foot).magnitude;
+  maxErr=Mathf.Max(maxErr,err);vertical=Mathf.Max(vertical,Mathf.Abs(seat.InverseTransformPoint(pos).y-foot.y));
+  if(aboard!=passenger)miss++;
+  if(k%len==2*hz){
+   stops++;
+   int expected=partNumber==3?1:partNumber;
+   if(passenger==1)expected=2-expected;
+   if(Mathf.Abs(seat.localPosition.y-expected*height*.5f)>.001f||carDoors[passenger].GetComponent<BoxCollider>().enabled||shutters[2*expected+passenger].GetComponent<BoxCollider>().enabled)miss++;
+  }
+  if(k%len==len-1&&(!carDoors[passenger].GetComponent<BoxCollider>().enabled||shutters.Any(t=>!t.GetComponent<BoxCollider>().enabled)))miss++;
+  if(k%len==(int)(hz*(dwell+travel*.6f))){
+   var at=seat.position;
+   // A third client first samples in flight. A join must not carry or ring.
+   var oldLast=last;var oldClock=clock;var oldNext=next;var oldQuiet=quietUntil;var oldAboard=aboard;
+   var oldPos=pos;int oldSends=sends,oldAlarms=alarms;
+   last=-1;next=0;clock=0;aboard=-1;pos=transform.position;
+   seat.localPosition=Vector3.zero;
+   Update();
+   if(oldSends!=sends||oldAlarms!=alarms)miss++;
+   joinError=Mathf.Max(joinError,Vector3.Distance(at,seat.position));
+   pos=oldPos;last=oldLast;clock=oldClock;next=oldNext;quietUntil=oldQuiet;aboard=oldAboard;
+  }
+ }
+ bool ok=miss==0&&alarms==6&&maxYaw<.001f&&horizontalWrite==0&&vertical<.003f&&joinError<.005f&&stops==5&&sends>0;
+ logs.Add(string.Join("\t",drive.name,passenger,hz,vr,frames+hz*2+1,jumps,sends,maxErr,horizontalWrite,vertical,maxYaw,joinError,miss,alarms,stops,ok?0:1));
+ }
+ }finally{UnityEngine.Object.DestroyImmediate(host);}
+}
+System.IO.File.WriteAllLines(dir+"Trips.tsv",logs);
+return new{scene.isDirty,trips=logs.Count-1,bad=logs.Count(l=>l.EndsWith("\t1")),one=logs[1]};

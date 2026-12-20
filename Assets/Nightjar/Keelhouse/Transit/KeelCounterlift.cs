@@ -22,6 +22,45 @@ namespace Nightjar {
     private float clock;
     private float clearance;
     private float quietUntil;
+    private int waiting=-1;
+    private float sweep;
+    private float previousOpen;
+    private void GuardSill(int i,int landing,float open,float remaining,Vector3 feet){
+        var inner=carDoors[i].GetComponent<BoxCollider>();
+        // Older copies of the trials scene contain only the landing barrier.
+        if(!Utilities.IsValid(inner))return;
+        var outer=shutters[2*landing+i].GetComponent<BoxCollider>();
+        if(!Utilities.IsValid(outer))return;
+        Vector3 atDoor=cars[i].InverseTransformPoint(feet);
+        // The two leaves meet at one contact plane. Keep its lower edge at
+        // the sill so a lowering screen cannot drive a capsule into the floor.
+        float gap=atDoor.x+1.74f;
+        bool crossing=Mathf.Abs(gap)<.45f&&Mathf.Abs(atDoor.z)<1.4f&&atDoor.y>-.45f&&atDoor.y<2.25f;
+        if(waiting==i&&(!crossing||remaining<=0f||remaining>1.46f)){
+            waiting=-1;
+            sweep=0f;
+        }
+        if(open>=.86f&&remaining>0f&&remaining<=1.46f&&crossing){
+            waiting=i;
+            sweep=0f;
+        }
+        // Let the current walker clear the threshold. For someone stopped
+        // across it, ease the contact in from the opposite side at the end.
+        bool blocking=open<.86f;
+        float offset=0f;
+        if(waiting==i){
+            blocking=remaining<=.52f;
+            if(blocking){
+                if(sweep==0f)sweep=gap>0f?-.40f:.40f;
+                offset=sweep*Mathf.SmoothStep(0f,1f,remaining/.52f);
+            }
+        }
+        float y=.53f-2.33f*open;
+        inner.center=new Vector3(-.16f+offset,y,0);
+        outer.center=new Vector3(.157f+offset,y,0);
+        inner.enabled=blocking;
+        outer.enabled=blocking;
+    }
     // A landing is a forward crossing of one sill, never a snapshot of
     // an already open door. Ignore late joins, resyncs and clock jitter.
     private bool CrossedSill(int leg,float local,float step,float now){
@@ -100,7 +139,10 @@ namespace Nightjar {
                 // Anchor contact to the actual new floor, not an accumulated
                 // displacement. Leave horizontal motion and tracking yaw alone.
                 float lift=cars[i].position.y-previous;
-                if(clearance<.04f&&p.GetVelocity().y<.5f)lift=cars[i].position.y-feet.y;
+                // During the last few centimetres of a jump the rider is
+                // still airborne. Correct drift only at floor contact.
+                if(clearance<.04f&&p.GetVelocity().y<.5f&&(clearance<=0f||p.IsPlayerGrounded()))
+                    lift=cars[i].position.y-feet.y;
                 Vector3 shift=Vector3.up*lift;
                 if(p.IsUserInVR()){
                     var origin=p.GetTrackingData(VRCPlayerApi.TrackingDataType.Origin);
@@ -110,6 +152,15 @@ namespace Nightjar {
             falls[i].localScale=new Vector3(1,height+5.19f-y,1);
             carDoors[i].localPosition=Vector3.up*open*2.33f;
             motors[i].volume=.158f*speed;motors[i].pitch=.51f+speed*.44f;
+            // Avoid touching the eight boxes on every frame of a long ride.
+            if(last<0||last/3!=leg||open>0f||previousOpen>0f){
+                // A client skipping an entire stop must leave its gates safe.
+                if(last>=0&&last/3!=leg&&previousOpen>0f){
+                    int oldFloor=last/3==3?1:last/3;
+                    GuardSill(i,i==0?oldFloor:2-oldFloor,0f,0f,feet);
+                }
+                GuardSill(i,landing,open,dwell-local,feet);
+            }
             if(markers.Length>=8)markers[6+i].localRotation=Quaternion.AngleAxis(i==0?heading:180f-heading,Vector3.forward);
             if(key!=last){
                 // At mid-height the cars share a landing. Sound a single
@@ -125,6 +176,7 @@ namespace Nightjar {
                 markers[j*2+i].localPosition=Vector3.up*(1.54f*y/height);
             }
         }
+        previousOpen=open;
         last=key;
     }
  }

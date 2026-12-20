@@ -56358,8 +56358,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &46421646
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -69746,8 +69746,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &58137816
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -106536,6 +106536,11 @@ GameObject:
   - component: {fileID: 88635836}
   - component: {fileID: 88635835}
   - component: {fileID: 88635839}
+  - component: {fileID: 88635844}
+  - component: {fileID: 88635843}
+  - component: {fileID: 88635842}
+  - component: {fileID: 88635841}
+  - component: {fileID: 88635840}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -106756,6 +106761,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 849689321}
   m_Enabled: 1
+--- !u!65 &88635840
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88635833}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &88635841
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88635833}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &88635842
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88635833}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &88635843
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88635833}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &88635844
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88635833}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &88707212
 GameObject:
   m_ObjectHideFlags: 0
@@ -137142,6 +137252,7 @@ GameObject:
   - component: {fileID: 114831316}
   - component: {fileID: 114831318}
   - component: {fileID: 114831317}
+  - component: {fileID: 114831319}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -137214,6 +137325,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 114831315}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &114831319
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114831315}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &114917062
 GameObject:
   m_ObjectHideFlags: 0
@@ -158688,6 +158820,7 @@ GameObject:
   - component: {fileID: 131681668}
   - component: {fileID: 131681670}
   - component: {fileID: 131681669}
+  - component: {fileID: 131681671}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -158760,6 +158893,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 131681667}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &131681671
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131681667}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &131835392
 GameObject:
   m_ObjectHideFlags: 0
@@ -174284,6 +174438,11 @@ GameObject:
   - component: {fileID: 143815063}
   - component: {fileID: 143815062}
   - component: {fileID: 143815066}
+  - component: {fileID: 143815071}
+  - component: {fileID: 143815070}
+  - component: {fileID: 143815069}
+  - component: {fileID: 143815068}
+  - component: {fileID: 143815067}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -174504,6 +174663,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1408987168}
   m_Enabled: 1
+--- !u!65 &143815067
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143815060}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &143815068
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143815060}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &143815069
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143815060}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &143815070
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143815060}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &143815071
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143815060}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &143830409
 GameObject:
   m_ObjectHideFlags: 0
@@ -179972,6 +180236,7 @@ GameObject:
   - component: {fileID: 148345094}
   - component: {fileID: 148345096}
   - component: {fileID: 148345095}
+  - component: {fileID: 148345097}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -180044,6 +180309,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 148345093}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &148345097
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 148345093}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &148485959
 GameObject:
   m_ObjectHideFlags: 0
@@ -191317,8 +191603,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &158195066
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -191566,6 +191852,11 @@ GameObject:
   - component: {fileID: 158407345}
   - component: {fileID: 158407344}
   - component: {fileID: 158407348}
+  - component: {fileID: 158407353}
+  - component: {fileID: 158407352}
+  - component: {fileID: 158407351}
+  - component: {fileID: 158407350}
+  - component: {fileID: 158407349}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -191786,6 +192077,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 431015832}
   m_Enabled: 1
+--- !u!65 &158407349
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158407342}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &158407350
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158407342}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &158407351
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158407342}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &158407352
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158407342}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &158407353
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158407342}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &158449514
 GameObject:
   m_ObjectHideFlags: 0
@@ -192451,8 +192847,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &158749131
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -215629,8 +216025,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &176872189
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -234009,8 +234405,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &186606173
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -239683,6 +240079,11 @@ GameObject:
   - component: {fileID: 191086295}
   - component: {fileID: 191086294}
   - component: {fileID: 191086298}
+  - component: {fileID: 191086303}
+  - component: {fileID: 191086302}
+  - component: {fileID: 191086301}
+  - component: {fileID: 191086300}
+  - component: {fileID: 191086299}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -239903,6 +240304,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 726724630}
   m_Enabled: 1
+--- !u!65 &191086299
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 191086292}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &191086300
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 191086292}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &191086301
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 191086292}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &191086302
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 191086292}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &191086303
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 191086292}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &191101560
 GameObject:
   m_ObjectHideFlags: 0
@@ -243272,6 +243778,7 @@ GameObject:
   - component: {fileID: 194274460}
   - component: {fileID: 194274462}
   - component: {fileID: 194274461}
+  - component: {fileID: 194274463}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -243344,6 +243851,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 194274459}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &194274463
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 194274459}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &194309811
 GameObject:
   m_ObjectHideFlags: 0
@@ -252055,8 +252583,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &200801115
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -306843,8 +307371,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &248863454
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -318054,8 +318582,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &259317390
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -326919,6 +327447,7 @@ GameObject:
   - component: {fileID: 266901675}
   - component: {fileID: 266901677}
   - component: {fileID: 266901676}
+  - component: {fileID: 266901678}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -326991,6 +327520,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 266901674}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &266901678
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 266901674}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &266929364
 GameObject:
   m_ObjectHideFlags: 0
@@ -328576,8 +329126,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &267760409
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -341522,8 +342072,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &278914927
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -397667,8 +398217,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &328635193
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -410030,8 +410580,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &338998895
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -417652,8 +418202,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &345660045
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -425670,8 +426220,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &351703090
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -429828,8 +430378,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &354414626
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -468243,8 +468793,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &386701246
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -471875,6 +472425,11 @@ GameObject:
   - component: {fileID: 390333492}
   - component: {fileID: 390333491}
   - component: {fileID: 390333495}
+  - component: {fileID: 390333500}
+  - component: {fileID: 390333499}
+  - component: {fileID: 390333498}
+  - component: {fileID: 390333497}
+  - component: {fileID: 390333496}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -472095,6 +472650,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1699391738}
   m_Enabled: 1
+--- !u!65 &390333496
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390333489}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &390333497
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390333489}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &390333498
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390333489}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &390333499
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390333489}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &390333500
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390333489}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &390347460
 GameObject:
   m_ObjectHideFlags: 0
@@ -486249,6 +486909,7 @@ GameObject:
   - component: {fileID: 401202440}
   - component: {fileID: 401202442}
   - component: {fileID: 401202441}
+  - component: {fileID: 401202443}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -486321,6 +486982,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 401202439}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &401202443
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401202439}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &401203092
 GameObject:
   m_ObjectHideFlags: 0
@@ -506735,6 +507417,7 @@ GameObject:
   - component: {fileID: 418478823}
   - component: {fileID: 418478825}
   - component: {fileID: 418478824}
+  - component: {fileID: 418478826}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -506807,6 +507490,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 418478822}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &418478826
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418478822}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &418511763
 GameObject:
   m_ObjectHideFlags: 0
@@ -560075,6 +560779,11 @@ GameObject:
   - component: {fileID: 463321416}
   - component: {fileID: 463321415}
   - component: {fileID: 463321419}
+  - component: {fileID: 463321424}
+  - component: {fileID: 463321423}
+  - component: {fileID: 463321422}
+  - component: {fileID: 463321421}
+  - component: {fileID: 463321420}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -560295,6 +561004,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 319738780}
   m_Enabled: 1
+--- !u!65 &463321420
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463321413}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &463321421
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463321413}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &463321422
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463321413}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &463321423
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463321413}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &463321424
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463321413}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &463378507
 GameObject:
   m_ObjectHideFlags: 0
@@ -563931,8 +564745,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &467553646
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -570276,8 +571090,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &472279756
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -617841,8 +618655,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &512705640
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -620671,8 +621485,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &514669548
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -656808,8 +657622,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &545702175
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -729840,6 +730654,7 @@ GameObject:
   - component: {fileID: 610254387}
   - component: {fileID: 610254389}
   - component: {fileID: 610254388}
+  - component: {fileID: 610254390}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -729912,6 +730727,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 610254386}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &610254390
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610254386}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &610389357
 GameObject:
   m_ObjectHideFlags: 0
@@ -744463,6 +745299,11 @@ GameObject:
   - component: {fileID: 621412815}
   - component: {fileID: 621412814}
   - component: {fileID: 621412818}
+  - component: {fileID: 621412823}
+  - component: {fileID: 621412822}
+  - component: {fileID: 621412821}
+  - component: {fileID: 621412820}
+  - component: {fileID: 621412819}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -744683,6 +745524,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1742046987}
   m_Enabled: 1
+--- !u!65 &621412819
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621412812}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &621412820
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621412812}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &621412821
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621412812}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &621412822
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621412812}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &621412823
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621412812}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &621441050
 GameObject:
   m_ObjectHideFlags: 0
@@ -755456,8 +756402,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &630478542
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -772068,6 +773014,11 @@ GameObject:
   - component: {fileID: 642147226}
   - component: {fileID: 642147225}
   - component: {fileID: 642147229}
+  - component: {fileID: 642147234}
+  - component: {fileID: 642147233}
+  - component: {fileID: 642147232}
+  - component: {fileID: 642147231}
+  - component: {fileID: 642147230}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -772288,6 +773239,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 407913518}
   m_Enabled: 1
+--- !u!65 &642147230
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 642147223}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &642147231
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 642147223}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &642147232
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 642147223}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &642147233
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 642147223}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &642147234
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 642147223}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &642166808
 GameObject:
   m_ObjectHideFlags: 0
@@ -778446,8 +779502,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &645030180
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -783128,8 +784184,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &648753106
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -786196,8 +787252,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &651503208
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -820165,6 +821221,11 @@ GameObject:
   - component: {fileID: 679354601}
   - component: {fileID: 679354600}
   - component: {fileID: 679354604}
+  - component: {fileID: 679354609}
+  - component: {fileID: 679354608}
+  - component: {fileID: 679354607}
+  - component: {fileID: 679354606}
+  - component: {fileID: 679354605}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -820385,6 +821446,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1767536212}
   m_Enabled: 1
+--- !u!65 &679354605
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679354598}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &679354606
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679354598}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &679354607
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679354598}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &679354608
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679354598}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &679354609
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679354598}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &679473136
 GameObject:
   m_ObjectHideFlags: 0
@@ -846287,8 +847453,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &700534746
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -861309,8 +862475,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &713796122
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -882598,6 +883764,11 @@ GameObject:
   - component: {fileID: 729416223}
   - component: {fileID: 729416222}
   - component: {fileID: 729416226}
+  - component: {fileID: 729416231}
+  - component: {fileID: 729416230}
+  - component: {fileID: 729416229}
+  - component: {fileID: 729416228}
+  - component: {fileID: 729416227}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -882818,6 +883989,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 666732174}
   m_Enabled: 1
+--- !u!65 &729416227
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 729416220}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &729416228
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 729416220}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &729416229
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 729416220}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &729416230
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 729416220}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &729416231
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 729416220}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &729563473
 GameObject:
   m_ObjectHideFlags: 0
@@ -886123,6 +887399,7 @@ GameObject:
   - component: {fileID: 732587113}
   - component: {fileID: 732587115}
   - component: {fileID: 732587114}
+  - component: {fileID: 732587116}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -886195,6 +887472,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 732587112}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &732587116
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732587112}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &732601971
 GameObject:
   m_ObjectHideFlags: 0
@@ -905409,8 +906707,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &746124811
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -930096,8 +931394,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &768090337
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -947503,6 +948801,11 @@ GameObject:
   - component: {fileID: 785466171}
   - component: {fileID: 785466170}
   - component: {fileID: 785466174}
+  - component: {fileID: 785466179}
+  - component: {fileID: 785466178}
+  - component: {fileID: 785466177}
+  - component: {fileID: 785466176}
+  - component: {fileID: 785466175}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -947723,6 +949026,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1974938596}
   m_Enabled: 1
+--- !u!65 &785466175
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785466168}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &785466176
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785466168}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &785466177
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785466168}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &785466178
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785466168}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &785466179
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785466168}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &785637279
 GameObject:
   m_ObjectHideFlags: 0
@@ -955478,8 +956886,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &792713694
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -986378,6 +987786,7 @@ GameObject:
   - component: {fileID: 818420381}
   - component: {fileID: 818420383}
   - component: {fileID: 818420382}
+  - component: {fileID: 818420384}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -986450,6 +987859,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 818420380}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &818420384
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 818420380}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &818440842
 GameObject:
   m_ObjectHideFlags: 0
@@ -1079535,6 +1080965,7 @@ GameObject:
   - component: {fileID: 894577895}
   - component: {fileID: 894577897}
   - component: {fileID: 894577896}
+  - component: {fileID: 894577898}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1079607,6 +1081038,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 894577894}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &894577898
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894577894}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &894714274
 GameObject:
   m_ObjectHideFlags: 0
@@ -1087478,8 +1088930,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &902065275
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1093890,8 +1095342,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &907625239
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1109592,8 +1111044,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &920143900
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1123174,8 +1124626,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &929622070
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1131749,8 +1133201,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &937107378
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1199561,8 +1201013,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &993833578
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1204732,8 +1206184,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &998006483
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1211540,8 +1212992,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1003817238
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1213014,8 +1214466,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1004977962
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1213246,6 +1214698,11 @@ GameObject:
   - component: {fileID: 1005347464}
   - component: {fileID: 1005347463}
   - component: {fileID: 1005347467}
+  - component: {fileID: 1005347472}
+  - component: {fileID: 1005347471}
+  - component: {fileID: 1005347470}
+  - component: {fileID: 1005347469}
+  - component: {fileID: 1005347468}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -1213466,6 +1214923,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1393761904}
   m_Enabled: 1
+--- !u!65 &1005347468
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005347461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1005347469
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005347461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1005347470
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005347461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1005347471
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005347461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1005347472
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005347461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1005512654
 GameObject:
   m_ObjectHideFlags: 0
@@ -1223887,8 +1225449,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1014865318
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1230213,8 +1231775,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1020658435
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1230425,8 +1231987,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1020733595
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1263255,6 +1264817,11 @@ GameObject:
   - component: {fileID: 1047666693}
   - component: {fileID: 1047666692}
   - component: {fileID: 1047666696}
+  - component: {fileID: 1047666701}
+  - component: {fileID: 1047666700}
+  - component: {fileID: 1047666699}
+  - component: {fileID: 1047666698}
+  - component: {fileID: 1047666697}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -1263475,6 +1265042,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1611474137}
   m_Enabled: 1
+--- !u!65 &1047666697
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047666690}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1047666698
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047666690}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1047666699
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047666690}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1047666700
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047666690}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1047666701
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047666690}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1047788364
 GameObject:
   m_ObjectHideFlags: 0
@@ -1282944,6 +1284616,11 @@ GameObject:
   - component: {fileID: 1063951427}
   - component: {fileID: 1063951426}
   - component: {fileID: 1063951430}
+  - component: {fileID: 1063951435}
+  - component: {fileID: 1063951434}
+  - component: {fileID: 1063951433}
+  - component: {fileID: 1063951432}
+  - component: {fileID: 1063951431}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -1283164,6 +1284841,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1838948126}
   m_Enabled: 1
+--- !u!65 &1063951431
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063951424}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1063951432
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063951424}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1063951433
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063951424}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1063951434
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063951424}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1063951435
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063951424}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1064012204
 GameObject:
   m_ObjectHideFlags: 0
@@ -1341277,6 +1343059,11 @@ GameObject:
   - component: {fileID: 1112129507}
   - component: {fileID: 1112129506}
   - component: {fileID: 1112129510}
+  - component: {fileID: 1112129515}
+  - component: {fileID: 1112129514}
+  - component: {fileID: 1112129513}
+  - component: {fileID: 1112129512}
+  - component: {fileID: 1112129511}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -1341497,6 +1343284,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 488793226}
   m_Enabled: 1
+--- !u!65 &1112129511
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112129504}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1112129512
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112129504}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1112129513
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112129504}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1112129514
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112129504}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1112129515
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1112129504}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1112139416
 GameObject:
   m_ObjectHideFlags: 0
@@ -1388822,8 +1390714,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1150980829
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1446544,8 +1448436,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1173454106
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1473037,8 +1474929,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1195656454
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1473474,8 +1475366,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1196321515
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1481319,6 +1483211,7 @@ GameObject:
   - component: {fileID: 1203621794}
   - component: {fileID: 1203621796}
   - component: {fileID: 1203621795}
+  - component: {fileID: 1203621797}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1481391,6 +1483284,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1203621793}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1203621797
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1203621793}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1203644553
 GameObject:
   m_ObjectHideFlags: 0
@@ -1571224,8 +1573138,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1282217972
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1578909,6 +1580823,11 @@ GameObject:
   - component: {fileID: 1288507742}
   - component: {fileID: 1288507741}
   - component: {fileID: 1288507745}
+  - component: {fileID: 1288507750}
+  - component: {fileID: 1288507749}
+  - component: {fileID: 1288507748}
+  - component: {fileID: 1288507747}
+  - component: {fileID: 1288507746}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -1579129,6 +1581048,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1431048033}
   m_Enabled: 1
+--- !u!65 &1288507746
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288507739}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1288507747
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288507739}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1288507748
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288507739}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1288507749
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288507739}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1288507750
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288507739}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1288515101
 GameObject:
   m_ObjectHideFlags: 0
@@ -1587192,6 +1589216,11 @@ GameObject:
   - component: {fileID: 1295622659}
   - component: {fileID: 1295622658}
   - component: {fileID: 1295622662}
+  - component: {fileID: 1295622667}
+  - component: {fileID: 1295622666}
+  - component: {fileID: 1295622665}
+  - component: {fileID: 1295622664}
+  - component: {fileID: 1295622663}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -1587412,6 +1589441,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 931247844}
   m_Enabled: 1
+--- !u!65 &1295622663
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1295622656}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1295622664
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1295622656}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1295622665
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1295622656}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1295622666
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1295622656}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1295622667
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1295622656}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1295679000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1588835,8 +1590969,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1296918332
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1624191,6 +1626325,11 @@ GameObject:
   - component: {fileID: 1324515354}
   - component: {fileID: 1324515353}
   - component: {fileID: 1324515357}
+  - component: {fileID: 1324515362}
+  - component: {fileID: 1324515361}
+  - component: {fileID: 1324515360}
+  - component: {fileID: 1324515359}
+  - component: {fileID: 1324515358}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -1624411,6 +1626550,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1179421715}
   m_Enabled: 1
+--- !u!65 &1324515358
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1324515351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1324515359
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1324515351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1324515360
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1324515351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1324515361
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1324515351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1324515362
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1324515351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1324653393
 GameObject:
   m_ObjectHideFlags: 0
@@ -1657041,8 +1659285,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1346848973
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1658918,6 +1661162,11 @@ GameObject:
   - component: {fileID: 1348975992}
   - component: {fileID: 1348975991}
   - component: {fileID: 1348975995}
+  - component: {fileID: 1348976000}
+  - component: {fileID: 1348975999}
+  - component: {fileID: 1348975998}
+  - component: {fileID: 1348975997}
+  - component: {fileID: 1348975996}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -1659138,6 +1661387,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 699529770}
   m_Enabled: 1
+--- !u!65 &1348975996
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348975989}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1348975997
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348975989}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1348975998
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348975989}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1348975999
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348975989}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1348976000
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348975989}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1349126334
 GameObject:
   m_ObjectHideFlags: 0
@@ -1694851,6 +1697205,7 @@ GameObject:
   - component: {fileID: 1378111374}
   - component: {fileID: 1378111376}
   - component: {fileID: 1378111375}
+  - component: {fileID: 1378111377}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1694923,6 +1697278,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1378111373}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1378111377
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1378111373}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1378113618
 GameObject:
   m_ObjectHideFlags: 0
@@ -1696697,8 +1699073,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1379036497
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1703447,6 +1705823,7 @@ GameObject:
   - component: {fileID: 1384865863}
   - component: {fileID: 1384865865}
   - component: {fileID: 1384865864}
+  - component: {fileID: 1384865866}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1703519,6 +1705896,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1384865862}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1384865866
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384865862}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1384920434
 GameObject:
   m_ObjectHideFlags: 0
@@ -1729654,6 +1732052,7 @@ GameObject:
   - component: {fileID: 1405033844}
   - component: {fileID: 1405033846}
   - component: {fileID: 1405033845}
+  - component: {fileID: 1405033847}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1729726,6 +1732125,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1405033843}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1405033847
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1405033843}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1405200201
 GameObject:
   m_ObjectHideFlags: 0
@@ -1733492,8 +1735912,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1408017197
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1766652,6 +1769072,7 @@ GameObject:
   - component: {fileID: 1435213641}
   - component: {fileID: 1435213643}
   - component: {fileID: 1435213642}
+  - component: {fileID: 1435213644}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1766724,6 +1769145,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1435213640}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1435213644
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1435213640}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1435241833
 GameObject:
   m_ObjectHideFlags: 0
@@ -1801827,8 +1804269,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1464264678
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1809071,6 +1811513,7 @@ GameObject:
   - component: {fileID: 1469506695}
   - component: {fileID: 1469506697}
   - component: {fileID: 1469506696}
+  - component: {fileID: 1469506698}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -1809143,6 +1811586,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1469506694}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1469506698
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469506694}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1469677471
 GameObject:
   m_ObjectHideFlags: 0
@@ -1857615,8 +1860079,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1509206761
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1900211,8 +1902675,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1544503554
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1909871,8 +1912335,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1552947640
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1910464,6 +1912928,11 @@ GameObject:
   - component: {fileID: 1553619641}
   - component: {fileID: 1553619640}
   - component: {fileID: 1553619644}
+  - component: {fileID: 1553619649}
+  - component: {fileID: 1553619648}
+  - component: {fileID: 1553619647}
+  - component: {fileID: 1553619646}
+  - component: {fileID: 1553619645}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -1910684,6 +1913153,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 632939966}
   m_Enabled: 1
+--- !u!65 &1553619645
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553619638}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1553619646
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553619638}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1553619647
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553619638}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1553619648
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553619638}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1553619649
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553619638}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1553634408
 GameObject:
   m_ObjectHideFlags: 0
@@ -1922213,8 +1924787,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1561686699
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1922859,8 +1925433,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1562193768
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1930001,8 +1932575,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1569287693
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1931367,8 +1933941,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1570415790
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1972376,8 +1974950,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1601404891
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1986102,8 +1988676,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1613802841
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1987333,8 +1989907,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1614469954
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2022970,8 +2025544,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1641433890
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2038041,6 +2040615,11 @@ GameObject:
   - component: {fileID: 1654557618}
   - component: {fileID: 1654557617}
   - component: {fileID: 1654557621}
+  - component: {fileID: 1654557626}
+  - component: {fileID: 1654557625}
+  - component: {fileID: 1654557624}
+  - component: {fileID: 1654557623}
+  - component: {fileID: 1654557622}
   m_Layer: 0
   m_Name: Tern car
   m_TagString: Untagged
@@ -2038261,6 +2040840,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 652400265}
   m_Enabled: 1
+--- !u!65 &1654557622
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654557615}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1654557623
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654557615}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1654557624
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654557615}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1654557625
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654557615}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1654557626
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654557615}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1654683239
 GameObject:
   m_ObjectHideFlags: 0
@@ -2069864,6 +2072548,11 @@ GameObject:
   - component: {fileID: 1677970203}
   - component: {fileID: 1677970202}
   - component: {fileID: 1677970206}
+  - component: {fileID: 1677970211}
+  - component: {fileID: 1677970210}
+  - component: {fileID: 1677970209}
+  - component: {fileID: 1677970208}
+  - component: {fileID: 1677970207}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -2070084,6 +2072773,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1746994990}
   m_Enabled: 1
+--- !u!65 &1677970207
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1677970200}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1677970208
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1677970200}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1677970209
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1677970200}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1677970210
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1677970200}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1677970211
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1677970200}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1677981048
 GameObject:
   m_ObjectHideFlags: 0
@@ -2114579,8 +2117373,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1714167895
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2200714,6 +2203508,7 @@ GameObject:
   - component: {fileID: 1782830373}
   - component: {fileID: 1782830375}
   - component: {fileID: 1782830374}
+  - component: {fileID: 1782830376}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2200786,6 +2203581,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1782830372}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1782830376
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1782830372}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1782834364
 GameObject:
   m_ObjectHideFlags: 0
@@ -2227384,8 +2230200,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1802990290
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2233593,8 +2236409,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1807593321
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2279201,8 +2282017,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1845328277
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2315822,8 +2318638,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1876005127
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2328740,8 +2331556,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1885214156
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2357012,6 +2359828,7 @@ GameObject:
   - component: {fileID: 1909358992}
   - component: {fileID: 1909358994}
   - component: {fileID: 1909358993}
+  - component: {fileID: 1909358995}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2357084,6 +2359901,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1909358991}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1909358995
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909358991}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1909436049
 GameObject:
   m_ObjectHideFlags: 0
@@ -2360921,6 +2363759,7 @@ GameObject:
   - component: {fileID: 1912555939}
   - component: {fileID: 1912555941}
   - component: {fileID: 1912555940}
+  - component: {fileID: 1912555942}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2360993,6 +2363832,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1912555938}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1912555942
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1912555938}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1912697057
 GameObject:
   m_ObjectHideFlags: 0
@@ -2373493,8 +2376353,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1923385388
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2390507,8 +2393367,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1937872268
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2397356,8 +2400216,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1942805753
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2444629,8 +2447489,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1979925331
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2453772,6 +2456632,11 @@ GameObject:
   - component: {fileID: 1985548052}
   - component: {fileID: 1985548051}
   - component: {fileID: 1985548055}
+  - component: {fileID: 1985548060}
+  - component: {fileID: 1985548059}
+  - component: {fileID: 1985548058}
+  - component: {fileID: 1985548057}
+  - component: {fileID: 1985548056}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -2453992,6 +2456857,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 959593053}
   m_Enabled: 1
+--- !u!65 &1985548056
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985548049}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1985548057
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985548049}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1985548058
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985548049}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1985548059
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985548049}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1985548060
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985548049}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1985607244
 GameObject:
   m_ObjectHideFlags: 0
@@ -2464620,6 +2467590,11 @@ GameObject:
   - component: {fileID: 1992548558}
   - component: {fileID: 1992548557}
   - component: {fileID: 1992548561}
+  - component: {fileID: 1992548566}
+  - component: {fileID: 1992548565}
+  - component: {fileID: 1992548564}
+  - component: {fileID: 1992548563}
+  - component: {fileID: 1992548562}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -2464840,6 +2467815,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1496849276}
   m_Enabled: 1
+--- !u!65 &1992548562
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992548555}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &1992548563
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992548555}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &1992548564
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992548555}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &1992548565
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992548555}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &1992548566
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992548555}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &1992654348
 GameObject:
   m_ObjectHideFlags: 0
@@ -2465303,6 +2468383,7 @@ GameObject:
   - component: {fileID: 1992903827}
   - component: {fileID: 1992903829}
   - component: {fileID: 1992903828}
+  - component: {fileID: 1992903830}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2465375,6 +2468456,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1992903826}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &1992903830
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992903826}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &1993025945
 GameObject:
   m_ObjectHideFlags: 0
@@ -2473311,8 +2476413,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &1999461080
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2499761,6 +2502863,7 @@ GameObject:
   - component: {fileID: 2016160820}
   - component: {fileID: 2016160822}
   - component: {fileID: 2016160821}
+  - component: {fileID: 2016160823}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2499833,6 +2502936,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2016160819}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &2016160823
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2016160819}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &2016163354
 GameObject:
   m_ObjectHideFlags: 0
@@ -2500317,6 +2503441,7 @@ GameObject:
   - component: {fileID: 2016591573}
   - component: {fileID: 2016591575}
   - component: {fileID: 2016591574}
+  - component: {fileID: 2016591576}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2500389,6 +2503514,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2016591572}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &2016591576
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2016591572}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &2016720810
 GameObject:
   m_ObjectHideFlags: 0
@@ -2508168,6 +2511314,7 @@ GameObject:
   - component: {fileID: 2020243378}
   - component: {fileID: 2020243380}
   - component: {fileID: 2020243379}
+  - component: {fileID: 2020243381}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2508240,6 +2511387,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2020243377}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &2020243381
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2020243377}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &2020250602
 GameObject:
   m_ObjectHideFlags: 0
@@ -2572474,6 +2575642,7 @@ GameObject:
   - component: {fileID: 2051157089}
   - component: {fileID: 2051157091}
   - component: {fileID: 2051157090}
+  - component: {fileID: 2051157092}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2572546,6 +2575715,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2051157088}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &2051157092
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2051157088}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &2051191854
 GameObject:
   m_ObjectHideFlags: 0
@@ -2608175,8 +2611365,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &2080760391
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2610506,8 +2613696,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &2082043220
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2620695,8 +2623885,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.107, y: 0.89, z: 2.12}
-  m_Center: {x: 0, y: 0.427, z: 0}
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: 0.157, y: 0.53, z: 0}
 --- !u!23 &2090679572
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2634038,6 +2637228,7 @@ GameObject:
   - component: {fileID: 2101159892}
   - component: {fileID: 2101159894}
   - component: {fileID: 2101159893}
+  - component: {fileID: 2101159895}
   m_Layer: 0
   m_Name: Car grille
   m_TagString: Untagged
@@ -2634110,6 +2637301,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2101159891}
   m_Mesh: {fileID: 4300000, guid: 5ba25d5c61bce5749aeed8396ac078e9, type: 2}
+--- !u!65 &2101159895
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101159891}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.154, y: 1.04, z: 2.158}
+  m_Center: {x: -0.16, y: 0.53, z: 0}
 --- !u!1 &2101169430
 GameObject:
   m_ObjectHideFlags: 0
@@ -2637740,6 +2640952,11 @@ GameObject:
   - component: {fileID: 2104933463}
   - component: {fileID: 2104933462}
   - component: {fileID: 2104933466}
+  - component: {fileID: 2104933471}
+  - component: {fileID: 2104933470}
+  - component: {fileID: 2104933469}
+  - component: {fileID: 2104933468}
+  - component: {fileID: 2104933467}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -2637960,6 +2641177,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1537580108}
   m_Enabled: 1
+--- !u!65 &2104933467
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2104933460}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &2104933468
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2104933460}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &2104933469
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2104933460}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &2104933470
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2104933460}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &2104933471
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2104933460}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &2104973818
 GameObject:
   m_ObjectHideFlags: 0
@@ -2645609,6 +2648931,11 @@ GameObject:
   - component: {fileID: 2110294045}
   - component: {fileID: 2110294044}
   - component: {fileID: 2110294048}
+  - component: {fileID: 2110294053}
+  - component: {fileID: 2110294052}
+  - component: {fileID: 2110294051}
+  - component: {fileID: 2110294050}
+  - component: {fileID: 2110294049}
   m_Layer: 0
   m_Name: Oyster car
   m_TagString: Untagged
@@ -2645829,6 +2649156,111 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1297202640}
   m_Enabled: 1
+--- !u!65 &2110294049
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110294042}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: 1.358}
+--- !u!65 &2110294050
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110294042}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: 1.64}
+--- !u!65 &2110294051
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110294042}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 2.48, z: 0.488}
+  m_Center: {x: -1.615, y: 1.24, z: -1.358}
+--- !u!65 &2110294052
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110294042}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.23, y: 0.956, z: 0.18}
+  m_Center: {x: -0.005, y: 0.478, z: -1.64}
+--- !u!65 &2110294053
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110294042}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.19, y: 0.9415, z: 3.1}
+  m_Center: {x: 1.623, y: 0.47075, z: 0}
 --- !u!1 &2110322037
 GameObject:
   m_ObjectHideFlags: 0
