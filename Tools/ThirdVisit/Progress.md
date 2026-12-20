@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Repaired nursery and Bobbin. 84 walks passed, no folds in 6,200 marked triangles. Loft lookout cue and visitor check pending. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Two courses with kites at 4.288 and 4.209 ms vs 4.178. 118 and 121 of 124 under 5 ms. ReverseCrest missed both. Pier stress interval 100.073 ms. Client and exact bundle size pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | With beds 4.228 and 4.204 ms vs 4.178. 119 and 121 of 124 under 5 ms. Water_Backwash, Backwash and ReverseCrest missed both. Harp stress spike 82.873 ms. Client and exact bundle size pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -59,7 +59,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Nursery and loft linked by red cord and drilled samples to the three forks, mould and bench in the hollow reef. All 40 earlier tree profiles, 25 new meshes, nine cuts and 12 approach walks checked. Animated clearance and two visitors’ interpretations still open. |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Draft return marked at ten points. Six full trips and 12 sections verified. Check the opposite lift and remaining platforms, then test with new visitors. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
-| [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Four pairs of charts share distinct socket patterns. Verified from both directions and in the saved geometry. Fork beds and independent visitor reading still open. |
+| [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Four chart pairs, five existing fork pairs and nine new beds checked. In both LODs the new collar centres fit within 0.05 mm. Return 19 passed 10 traversals. Check the swim transition and independent visitor readings. |
 ## Quality checks
 
 | Cue | Work | Current evidence or next check |
