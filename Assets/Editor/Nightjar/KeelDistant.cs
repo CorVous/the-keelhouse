@@ -534,9 +534,9 @@ namespace Nightjar
             return kept.ToArray();
         }
 
-        // Second Wash has a second, independent distance switch. Keep the
-        // last complete grids in the two district meshes, including the boat
-        // and the shared shell foot. Only retire the local cut if this succeeds.
+        // The two Second Wash quarters switch as units. Use their last local
+        // models as the source of the district instead of reducing a second
+        // time. A foot or pier must not vanish before its neighbours switch.
         internal readonly HashSet<LODGroup> continuous = new HashSet<LODGroup>();
         readonly Dictionary<Renderer, Bounds> washBounds = new Dictionary<Renderer, Bounds>();
 
@@ -545,85 +545,81 @@ namespace Nightjar
             var scope = new KeelDistant();
             try
             {
-                var fields = groups.Where(g => g && g.lodCount > 1 &&
-                    g.GetLODs()[0].renderers.Any(r => r && r.name.StartsWith("Wash Batea ", StringComparison.Ordinal))).ToArray();
-                foreach (var index in new[] { 295, 504 })
+                var candidates = groups.Where(g => g && g.enabled && g.lodCount > 1 && g.fadeMode == LODFadeMode.None)
+                    .Select(g => (group: g, levels: g.GetLODs())).ToArray();
+                foreach (int index in new[] { 295, 504 })
                 {
                     if (!driver || index >= distant.Length || driver.starts.Length <= index + 1) continue;
                     var target = distant[index];
-                    if (!target || target.isPartOfStaticBatch || target.sharedMaterials.Length != 1 ||
-                        !target.TryGetComponent(out MeshFilter dst) || !dst.sharedMesh) continue;
-                    var old = dst.sharedMesh;
-                    bool single = index == 295;
-                    if (old.name.Replace("(Clone)", "") != "Quarter " + index || old.subMeshCount != 1 ||
-                        !old.isReadable || old.GetTopology(0) != MeshTopology.Triangles ||
-                        old.GetIndexCount(0) != (single ? 784 : 82) * 3) continue;
+                    if (!target || !target.sharedMaterial || target.sharedMaterial.shader.name != "Nightjar/Second Wash") continue;
+                    bool Eligible(Renderer r) => r is MeshRenderer mr && mr && !mr.additionalVertexStreams &&
+                        !r.isPartOfStaticBatch && r.sharedMaterials.Length == 1 && r.sharedMaterial == target.sharedMaterial &&
+                        r.TryGetComponent(out MeshFilter filter) && filter.sharedMesh && filter.sharedMesh.isReadable &&
+                        filter.sharedMesh.subMeshCount == 1 && filter.sharedMesh.GetTopology(0) == MeshTopology.Triangles;
+                    if (!Eligible(target)) continue;
+                    var old = target.GetComponent<MeshFilter>().sharedMesh;
+                    bool quay = index == 295;
+                    if (old.name.Replace("(Clone)", "") != "Quarter " + index ||
+                        old.GetIndexCount(0) != (quay ? 784 : 82) * 3) continue;
                     var members = new HashSet<Renderer>(driver.details.Skip(driver.starts[index])
                         .Take(driver.starts[index + 1] - driver.starts[index]));
-                    var linked = fields.Where(g => g.GetLODs().All(l => l.renderers.All(members.Contains))).ToArray();
-                    if (linked.Length != (single ? 1 : 2)) continue;
-                    var ends = linked.Select(g => g.GetLODs().Last().renderers).ToArray();
-                    if (ends.Any(end => end.Length != 1)) continue;
-                    var frames = ends.Select(end => end[0]).ToArray();
-                    if (frames.Any(r => !r || r.sharedMaterial != target.sharedMaterial || r.isPartOfStaticBatch ||
-                        r.sharedMaterials.Length != 1 || !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh ||
-                        !f.sharedMesh.name.EndsWith(" raft frames", StringComparison.Ordinal) ||
-                        !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1)) continue;
+                    var linked = candidates.Where(x => x.levels[0].renderers.Any(members.Contains)).ToArray();
+                    if (linked.Length != (quay ? 11 : 3) || linked.Any(x => x.levels.Last().renderers.Length != 1)) continue;
+                    var covered = linked.SelectMany(x => x.levels).SelectMany(l => l.renderers).ToArray();
+                    var extras = members.Except(covered).ToArray();
+                    if (covered.Any(r => !members.Contains(r)) || covered.Distinct().Count() != covered.Length ||
+                        !members.All(Eligible) || extras.Length != (quay ? 1 : 0) ||
+                        extras.Any(r => r.name != "Wash Tea for two")) continue;
+                    var ends = linked.Select(x => x.levels.Last().renderers[0]).ToArray();
+                    if (ends.Count(r => r.GetComponent<MeshFilter>().sharedMesh.name.EndsWith(" raft frames", StringComparison.Ordinal))
+                        != (quay ? 1 : 2)) continue;
 
-                    // Replace only complete islands inside the raft bounds. A
-                    // touching triangle that straddles the boundary invalidates
-                    // this layout. Preserve every other face and vertex channel.
-                    var boxes = frames.Select(r => r.bounds).ToArray();
-                    // The two coordinate transforms round the same pile tip
-                    // differently. Allow 0.5 mm per side for classification only.
-                    for (int b = 0; b < boxes.Length; ++b) boxes[b].Expand(.001f);
-                    var vertices = old.vertices;
-                    var inside = vertices.Select(v => target.localToWorldMatrix.MultiplyPoint3x4(v))
-                        .Select(v => Array.FindIndex(boxes, b => b.Contains(v))).ToArray();
-                    var idx = old.triangles;
-                    var keep = new List<int>(idx.Length);
-                    bool split = false;
-                    for (int k = 0; k < idx.Length; k += 3)
+                    foreach (var item in linked)
                     {
-                        int region = inside[idx[k]];
-                        if (region != inside[idx[k + 1]] || region != inside[idx[k + 2]]) { split = true; break; }
-                        if (region >= 0) continue;
-                        keep.Add(idx[k]);
-                        keep.Add(idx[k + 1]);
-                        keep.Add(idx[k + 2]);
+                        var levels = item.levels;
+                        var end = levels.Last().renderers[0];
+                        // Preserve the two bends, the descent, the quay deck
+                        // and all three fabric roofs with their supporting posts.
+                        if (end.name != "Long view 112" && end.name != "Long view 804" &&
+                            end.name != "Long view 1385") continue;
+                        scope.JoinWash(end, levels[levels.Length - 2].renderers, end.name + " shore");
                     }
-                    if (split || idx.Length - keep.Count != (single ? 30 : 2) * 3) continue;
-                    var pieces = new List<CombineInstance> {
-                        new CombineInstance { mesh = scope.Compact(old, keep.ToArray()), transform = Matrix4x4.identity }
-                    };
-                    foreach (var r in frames)
-                        pieces.Add(new CombineInstance { mesh = r.GetComponent<MeshFilter>().sharedMesh,
-                            transform = target.worldToLocalMatrix * r.localToWorldMatrix });
-                    if (pieces.Sum(p => p.mesh.vertexCount) >= 65535) continue;
-                    var joined = new Mesh { name = "Quarter " + index + " wash frames" };
-                    scope.temporary.Add(joined);
-                    joined.CombineMeshes(pieces.ToArray(), true, true);
-                    joined.RecalculateBounds();
-                    if (joined.GetIndexCount(0) != pieces.Sum(p => (int)p.mesh.GetIndexCount(0)))
-                        throw new InvalidOperationException("Incomplete shoreline " + index);
-                    scope.originals.Add(dst, old);
-                    var priorBounds = target.localBounds;
-                    dst.sharedMesh = joined;
-                    // A custom renderer bound can survive the filter swap.
-                    // Keep the complete shell foot at grazing camera angles.
-                    if (!target.localBounds.Contains(joined.bounds.min) || !target.localBounds.Contains(joined.bounds.max))
-                    {
-                        scope.washBounds.Add(target, priorBounds);
-                        var enlarged = priorBounds;
-                        enlarged.Encapsulate(joined.bounds);
-                        enlarged.Expand(.002f);
-                        target.localBounds = enlarged;
-                    }
-                    scope.continuous.UnionWith(linked);
+                    scope.JoinWash(target, ends.Concat(extras), "Quarter " + index + " wash frames");
+                    scope.continuous.UnionWith(linked.Select(x => x.group));
                 }
                 return scope;
             }
             catch { scope.Dispose(); throw; }
+        }
+
+        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name)
+        {
+            var pieces = new List<CombineInstance>();
+            foreach (var r in sources)
+            {
+                // WashSink stores only the bowls and individual shells in
+                // Sorting. The tables are separate from these close props.
+                if (r.name == "Wash Sorting") continue;
+                var part = r.GetComponent<MeshFilter>().sharedMesh;
+                pieces.Add(new CombineInstance { mesh = part,
+                    transform = target.worldToLocalMatrix * r.localToWorldMatrix });
+            }
+            var joined = new Mesh { name = name,
+                indexFormat = pieces.Sum(p => p.mesh.vertexCount) >= 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            temporary.Add(joined);
+            joined.CombineMeshes(pieces.ToArray(), true, true);
+            joined.RecalculateBounds();
+            if (joined.vertexCount == 0 || joined.GetIndexCount(0) != pieces.Sum(p => (int)p.mesh.GetIndexCount(0)))
+                throw new InvalidOperationException("Incomplete shoreline " + name);
+            var dst = target.GetComponent<MeshFilter>();
+            originals.Add(dst, dst.sharedMesh);
+            var prior = target.localBounds;
+            dst.sharedMesh = joined;
+            if (target.localBounds.Contains(joined.bounds.min) && target.localBounds.Contains(joined.bounds.max)) return;
+            washBounds.Add(target, prior);
+            prior.Encapsulate(joined.bounds);
+            prior.Expand(.002f);
+            target.localBounds = prior;
         }
 
         // A batea stays legible by the grid connecting its floats. Reducing the

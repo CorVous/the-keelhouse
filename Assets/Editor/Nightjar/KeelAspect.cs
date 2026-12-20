@@ -240,10 +240,11 @@ namespace Nightjar
                 for (int tier = 0; tier < last; tier++)
                     levels[tier].screenRelativeTransitionHeight = Mathf.Min(levels[tier].screenRelativeTransitionHeight,
                         size / (close + tier * 14f));
-                levels[last].screenRelativeTransitionHeight = horizon.wash != null && horizon.wash.continuous.Contains(g)
-                    ? 0 : Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
+                levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
             }
             ProtectPassage(first, levels, size, radius);
+            if (horizon.wash != null && horizon.wash.continuous.Contains(g))
+                levels[last].screenRelativeTransitionHeight = 0;
             for (int j = 0; j <= last; j++)
             {
                 levels[j].screenRelativeTransitionHeight *= ratio;
