@@ -1,0 +1,74 @@
+ var limbs=gs.Where(t=>t.name.StartsWith("Bloom Joined branches ")).ToArray();
+ var stems=gs.Where(t=>t.name.StartsWith("Bloom White trunks ")).ToArray();
+ var bloomBeds=gs.Where(t=>t.name.StartsWith("Bloom Tuning beds ")).ToArray();
+ if(limbs.Length!=4||stems.Length!=9||bloomBeds.Length!=3)throw new Exception("Tree roster "+limbs.Length+" "+stems.Length+" "+bloomBeds.Length);
+ var logFeet=new List<string>();
+ void ChooseTree(LODGroup group,int k){
+  group.ForceLOD(k);
+  foreach(var lev in group.GetLODs())foreach(var mr in lev.renderers.OfType<MeshRenderer>()){
+    if(pairs.TryGetValue(mr,out var rep)&&mirrors.TryGetValue(rep,out var joint))joint.ForceLOD(k);
+  }
+ }
+ void LookFoot(string key,Vector3 eye,Vector3 target,float fov){
+  aim(new[]{key,eye.x.ToString(),eye.y.ToString(),eye.z.ToString(),target.x.ToString(),target.y.ToString(),target.z.ToString(),fov.ToString()},shot);
+  ready=false;set(eye,key);cam.Render();
+ }
+ Color32[] ReadFoot(string key){
+  cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+  if(key!=null)System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+  return pic.GetPixels32();
+ }
+ int CompareFoot(Color32[] a,Color32[] b){
+  int q=0;for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>60)q++;
+  return q;
+ }
+
+var q9=(MeshRenderer)distant[9];
+var qOrig=driver.distant[9].GetComponent<MeshFilter>().sharedMesh;
+var qUsed=q9.GetComponent<MeshFilter>().sharedMesh;
+var qLog=new List<string>();
+var qList=new List<string>();
+var main=centers[9];
+var detailed=details.Skip(starts[9]).Take(starts[10]-starts[9]).ToArray();
+void StoreQ(Mesh m,Renderer r,string name){
+ qList.Add(string.Join("\t",name,m.name,m.vertexCount,m.triangles.Length/3,r.bounds.ToString("F2"),r.transform.position.ToString("F2")));
+ using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+name+".bin"))){
+  var vv=m.vertices;var tt=m.triangles;
+  file.Write(vv.Length);file.Write(tt.Length);
+  foreach(var point in vv){var a=r.localToWorldMatrix.MultiplyPoint3x4(point);file.Write(a.x);file.Write(a.y);file.Write(a.z);}
+  foreach(var v in tt)file.Write(v);
+ }
+}
+StoreQ(qUsed,q9,"Active");StoreQ(qOrig,q9,"Original");
+for(int ii=0;ii<detailed.Length;ii++)StoreQ(detailed[ii].GetComponent<MeshFilter>().sharedMesh,detailed[ii],"Part"+ii);
+System.IO.File.WriteAllLines(outdir+"List.tsv",qList);
+var phase=0;
+foreach(float rad in new[]{Mathf.Sqrt(enterSquared[9])-.05f,Mathf.Sqrt(leaveSquared[9])+.05f}){
+ for(int h=0;h<12;h++){
+  var key="Edge"+phase+"A"+h;
+  var target=main;
+  var away=target+Quaternion.AngleAxis(h*30+9,Vector3.up)*Vector3.forward*rad;
+  away.y=h%2==0?1.6f:43f;
+  away=target+(away-target).normalized*rad;
+  LookFoot(key,away,main,90);
+  var auto=ReadFoot(null);
+  bool priorQ=q9.enabled;
+  if(priorQ!=(phase==1))throw new Exception("Phase");
+  void changeQ(bool far){
+    q9.enabled=far;foreach(var member in detailed)member.forceRenderingOff=far;
+  }
+  try{
+    changeQ(false);
+    var close=ReadFoot(key+"Near");
+    changeQ(true);
+    var remote=ReadFoot(key+"Far");
+    q9.enabled=false;
+    var absent=ReadFoot(null);
+    changeQ(priorQ);
+    var ctrl=ReadFoot(null);
+    qLog.Add(string.Join("\t",key,rad,CompareFoot(close,remote),CompareFoot(close,absent),CompareFoot(remote,absent),CompareFoot(auto,ctrl),CompareFoot(auto,priorQ?remote:close)));
+  }finally{changeQ(priorQ);}
+ }
+ phase++;
+}
+System.IO.File.WriteAllLines(outdir+"Edges.tsv",qLog);

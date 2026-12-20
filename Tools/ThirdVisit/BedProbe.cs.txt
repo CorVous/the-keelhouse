@@ -1,0 +1,11 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var group=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<LODGroup>()).Single(x=>x.name=="Bloom Tuning beds 4");
+var entries=new List<string>();
+foreach(var l in group.GetLODs())foreach(var r in l.renderers){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ entries.Add(string.Join(" ",r.name,m.vertexCount,m.triangles.Length/3,string.Join(",",m.triangles.Take(12)),r.localToWorldMatrix==Matrix4x4.identity,r.sharedMaterial.shader.name));
+}
+var driver=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDistance>()).Single();
+int d=Array.FindIndex(driver.starts,x=>x>327)-1;
+var dr=driver.distant[d];
+return new{entries,d,driver.centers[d].x,d2=driver.leaveSquared[d],start=driver.starts[d],end=driver.starts[d+1],far=dr.GetComponent<MeshFilter>().sharedMesh.name,group.size,bias=QualitySettings.lodBias};

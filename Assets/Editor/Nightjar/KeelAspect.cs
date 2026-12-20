@@ -75,7 +75,7 @@ namespace Nightjar
                 }
                 else
                     state.shadow = KeelShadows.Apply(groups, driver, distant, renderers, sections, pairs, root);
-                state.models = KeelDistant.Apply(groups, distant);
+                state.models = KeelDistant.Apply(groups, distant, driver);
                 var used = new HashSet<Renderer>();
                 var singles = driver.gameObject.scene.GetRootGameObjects()
                     .SelectMany(o => o.GetComponentsInChildren<LODGroup>(true))
@@ -243,6 +243,7 @@ namespace Nightjar
             else if (id.EndsWith(" passage frames", StringComparison.Ordinal) ||
                      (id.StartsWith("Feeder ", StringComparison.Ordinal) &&
                       id.EndsWith(" frames", StringComparison.Ordinal))) margin = 40f;
+            else if (id.StartsWith("Bloom Tuning beds ", StringComparison.Ordinal)) margin = 12f;
             else if (id.StartsWith("Gallery ", StringComparison.Ordinal)) margin = 24f;
             else if (id.StartsWith("Cantor Deck ", StringComparison.Ordinal)) margin = 30f;
             else return;

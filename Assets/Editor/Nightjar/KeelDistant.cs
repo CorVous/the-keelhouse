@@ -19,13 +19,15 @@ namespace Nightjar
         readonly Dictionary<MeshFilter, Mesh> originals = new Dictionary<MeshFilter, Mesh>();
         readonly List<Mesh> temporary = new List<Mesh>();
 
-        public static IDisposable Apply(LODGroup[] gs, Renderer[] distant)
+        public static IDisposable Apply(LODGroup[] gs, Renderer[] distant, KeelDistance driver)
         {
             var scope = new KeelDistant();
             try
             {
                 scope.Install(gs, distant);
                 scope.FitWallDrains(gs);
+                scope.FitTuningBeds(gs);
+                scope.FitBedDistrict(gs, distant, driver);
                 return scope;
             }
             catch
@@ -151,6 +153,167 @@ namespace Nightjar
                 dst.sharedMesh = src.sharedMesh;
             }
             Debug.Log($"Keelhouse distant detail: {temporary.Count} meshes, {originals.Count} filters, {before} to {after} triangles.");
+        }
+
+        // The tuning beds are hollow, with flared entrances on both banks.
+        // Keep the real lip curves instead of collapsing faces across their mouths.
+        void FitTuningBeds(IEnumerable<LODGroup> groups)
+        {
+            foreach (var group in groups)
+            {
+                if (!group || !group.name.StartsWith("Bloom Tuning beds ", StringComparison.Ordinal)) continue;
+                var levels = group.GetLODs();
+                if ((levels.Length != 2 && levels.Length != 3) || levels.Last().renderers.Length != 1 ||
+                    levels[0].renderers.Length == 0 || (levels.Length == 3 && levels[0].renderers.Length != levels[1].renderers.Length)) continue;
+                var far = levels.Last().renderers[0];
+                var all = levels.SelectMany(l => l.renderers).ToArray();
+                if (!far || !far.sharedMaterial || far.sharedMaterial.shader.name != "Nightjar/Bank nacre" ||
+                    all.Any(r => !r || r.sharedMaterial != far.sharedMaterial || r.isPartOfStaticBatch ||
+                        r.localToWorldMatrix != far.localToWorldMatrix ||
+                        !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh || !f.sharedMesh.isReadable ||
+                        f.sharedMesh.subMeshCount != 1)) continue;
+                var near = levels[0].renderers.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+                var indices = near.Select(TuningRings).ToArray();
+                if (indices.Any(t => t == null)) continue;
+                void Assign(Renderer r, Mesh profile)
+                {
+                    var f = r.GetComponent<MeshFilter>();
+                    if (!originals.ContainsKey(f)) originals.Add(f, f.sharedMesh);
+                    f.sharedMesh = profile;
+                }
+                // A single row already has an uncollapsed 36 x 19 course
+                // mesh at the middle tier. Its lip is seen at arm's length.
+                if (levels.Length == 3 && near.Length == 1)
+                {
+                    var middle = levels[1].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+                    if (middle.vertexCount * 2520 == near[0].vertexCount * 684 &&
+                        middle.GetIndexCount(0) == middle.vertexCount * 6)
+                    {
+                        Assign(far, middle);
+                        continue;
+                    }
+                }
+                var parts = new List<CombineInstance>();
+                for (int i = 0; i < near.Length; i++)
+                {
+                    var profile = Compact(near[i], indices[i]);
+                    profile.name = near[i].name + " lip profile";
+                    if (levels.Length == 3) Assign(levels[1].renderers[i], profile);
+                    parts.Add(new CombineInstance { mesh = profile, transform = Matrix4x4.identity });
+                }
+                if (parts.Count == 1) Assign(far, parts[0].mesh);
+                else
+                {
+                    var joined = new Mesh { name = group.name + " joined lips" };
+                    temporary.Add(joined);
+                    joined.CombineMeshes(parts.ToArray(), true, false);
+                    Assign(far, joined);
+                }
+            }
+        }
+
+        static int[] TuningRings(Mesh source)
+        {
+            // GrowHouseBl in BloomBanks.cs makes 35 closed courses of 72
+            // samples each. Reject reordered indices or a different topology.
+            const int sides = 72, stride = 35 * sides;
+            if (!source.name.StartsWith("Bloom Tuning beds ", StringComparison.Ordinal) ||
+                source.vertexCount == 0 || source.vertexCount % stride != 0) return null;
+            var p = source.vertices;
+            var t = source.triangles;
+            if (t.Length != 6 * p.Length) return null;
+            var result = new List<int>();
+            int[] rings = { 0, 1, 5, 9, 13, 16, 18, 19, 20, 24, 28, 31, 34 };
+            for (int start = 0; start < p.Length; start += stride)
+            {
+                for (int k = 0; k < stride; k++)
+                {
+                    int a = start + k, b = start + (k + sides) % stride;
+                    int next = k % sides == sides - 1 ? 1 - sides : 1;
+                    if (t[6*a] != a || t[6*a+1] != b || t[6*a+2] != b+next ||
+                        t[6*a+3] != a || t[6*a+4] != b+next || t[6*a+5] != a+next) return null;
+                }
+                // Refine the widest errors along any course. Use the same
+                // angular cuts inside and outside for a continuous folded rim.
+                var cuts = new List<int> { 0, 9, 18, 27, 36, 45, 54, 63, 72 };
+                while (cuts.Count <= 36)
+                {
+                    float worst = -1;
+                    int split = -1;
+                    for (int j = 1; j < cuts.Count; j++)
+                    {
+                        int left = cuts[j-1], right = cuts[j];
+                        for (int a = left+1; a < right; a++)
+                        {
+                            float u = (float)(a-left)/(right-left);
+                            foreach (int ring in rings)
+                            {
+                                int offset = start + ring * sides;
+                                var chord = Vector3.Lerp(p[offset+left], p[offset+right%sides], u);
+                                float error = (p[offset+a]-chord).sqrMagnitude;
+                                if (error > worst) { worst = error; split = a; }
+                            }
+                        }
+                    }
+                    if (split < 0) return null;
+                    cuts.Insert(~cuts.BinarySearch(split), split);
+                }
+                for (int i = 0; i < rings.Length; i++)
+                {
+                    int a = start + rings[i]*sides, b = start + rings[(i+1)%rings.Length]*sides;
+                    for (int k = 1; k < cuts.Count; k++)
+                    {
+                        int j = cuts[k-1], l = cuts[k]%sides;
+                        result.Add(a+j); result.Add(b+j); result.Add(b+l);
+                        result.Add(a+j); result.Add(b+l); result.Add(a+l);
+                    }
+                }
+            }
+            return result.ToArray();
+        }
+
+        // At desktop bias the district can take over before the individual
+        // row switches. Keep the rolled lips there too, in one renderer.
+        void FitBedDistrict(LODGroup[] groups, Renderer[] distant, KeelDistance driver)
+        {
+            if (!driver || driver.starts.Length != distant.Length + 1) return;
+            for (int index = 0; index < distant.Length; index++)
+            {
+                var target = distant[index];
+                if (!target || !target.TryGetComponent(out MeshFilter dst) || !dst.sharedMesh ||
+                    !target.sharedMaterial || target.sharedMaterial.shader.name != "Nightjar/Bank nacre" ||
+                    driver.starts[index + 1] - driver.starts[index] != 24) continue;
+                var original = originals.TryGetValue(dst, out var prior) ? prior : dst.sharedMesh;
+                if (original.name != "Quarter 009") continue;
+                var members = new HashSet<Renderer>(driver.details.Skip(driver.starts[index]).Take(24));
+                var candidates = groups.Where(g => g && g.enabled && g.lodCount > 0)
+                    .Select(g => g.GetLODs()).Where(l => l[0].renderers.Any(members.Contains)).ToArray();
+                if (candidates.Length != 10 || candidates.Any(l => l.Last().renderers.Length != 1)) continue;
+                var covered = new HashSet<Renderer>();
+                var parts = new List<CombineInstance>();
+                foreach (var levels in candidates)
+                {
+                    var all = levels.SelectMany(l => l.renderers).ToArray();
+                    if (all.Any(r => !r || !members.Contains(r)) || covered.Overlaps(all)) continue;
+                    covered.UnionWith(all);
+                    foreach (var r in levels.Last().renderers)
+                    {
+                        if (!r.TryGetComponent(out MeshFilter src) || !src.sharedMesh ||
+                            src.sharedMesh.subMeshCount != 1 || !src.sharedMesh.isReadable ||
+                            r.isPartOfStaticBatch || r.sharedMaterial != target.sharedMaterial) continue;
+                        parts.Add(new CombineInstance { mesh = src.sharedMesh,
+                            transform = target.worldToLocalMatrix * r.localToWorldMatrix });
+                    }
+                }
+                if (!covered.SetEquals(members) || parts.Count != 10 ||
+                    parts.Count(p => p.mesh.name.EndsWith(" joined lips", StringComparison.Ordinal)) != 2 ||
+                    parts.Sum(p => p.mesh.vertexCount) > 18000) continue;
+                var mesh = new Mesh { name = "Quarter 009 rolled lips" };
+                temporary.Add(mesh);
+                mesh.CombineMeshes(parts.ToArray(), true, true);
+                if (!originals.ContainsKey(dst)) originals.Add(dst, dst.sharedMesh);
+                dst.sharedMesh = mesh;
+            }
         }
 
         // Keep the source collider. Only the build's long-view visual changes.

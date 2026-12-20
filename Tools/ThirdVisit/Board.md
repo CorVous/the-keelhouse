@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 02:11 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 02:40 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -12,16 +12,16 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 689 trees repaired. Vela, Cantor and shell profiles checked. Tapered 143 arch ends into their trunks. All 948 combinations enclosed and 1,106 width checks held. All 3,432 changed faces passed live physics tests. Check tuning beds, shoreline and moving views. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Latest desktop mean 4.238 ms vs 4.178 in v6. 119/124 under 5 ms. Arc 5.481, Bank 5.291, Rain 5.236, Water_Backwash 5.186 and ReverseCrest 5.121 missed. Check first waits, water passes and package size. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Checked 425 edited colliders and the independent arch views. Used Draft 1 for gallery fitting. Verified 160 individual meshes and surveyed 38 combined ones. Keep hidden deck contacts separate from exposed defects. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Checked 24 tuning-bed shells, 62 profiles and 1,798 opening rays. Fixed the four-shell regression. The district switch improved in all 21 visible angles. 689 trees and 143 branch ends repaired earlier. Check shoreline, moving views and headset settings. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop 4.277 ms vs 4.178 ms in v6. 117/124 under 5 ms. ReverseCrest, Pier, Rain, Right, Water_Backwash, Arc and Backwash missed. Isolate sustained pier and water costs and check package size. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Held two groups back from the first shell fit. The four-shell row regressed, so kept its existing middle level and tested again. Checked the district separately when it hid individual changes. West Heel family and geometry checks recorded. |
 
 ## More editor work · 4
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All nine Gale stops marked to the inland turn and back. Three lanes each way at 20 platforms, 120 trips passed. Draft reading room and Cape boathouse traced. Check inner destinations, opposite lift and new visitors. |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, stair edges and posts, Galley floor, Splice landings and 159 benches repaired. Draft louvres and instruments refitted on 20 meshes. All 840 ends seated, all 8,001 changed collision faces passed. Recheck nine distant views in motion and the original VOD locations. Exact hole still uncertain. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | West Heel fitted at all four transfers. Eight exact joins, eight closed sides and no gaps in 16,384 support checks. Dual physics hits remain within 4.4 mm of the join. Original hole uncertain. Check other VOD locations and nine distant views in motion. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 
