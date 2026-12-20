@@ -1,0 +1,60 @@
+
+ var logs=new List<string>();var data=new List<string>();
+ var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+ var frames=new[]{642,643,644,645,646,656,657,658};
+ var lamps=new[]{2354,2355,2356,2357,2358,2359,13369,13371,13373,13375};
+ var all=gs.Concat(mirrors.Values).ToArray();
+ foreach(int key in frames.Concat(lamps).Concat(new[]{-37,-159,-517})){
+  var r=key<0?distant[-key]:details[key];
+  var orig=key<0?driver.distant[-key]:driver.details[key];
+  var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;
+  var owners=all.Where(g=>g.GetLODs().Any(l=>l.renderers.Contains(r))).ToArray();
+  string tier=string.Join(";",owners.Select(g=>string.Join(" ",g.name,g.transform.TransformPoint(g.localReferencePoint).ToString("F1"),string.Join(",",g.GetLODs().Select(l=>(l.renderers.Contains(r)?"*":"")+Math.Round(g.size*g.transform.lossyScale.x/Mathf.Max(.001f,l.screenRelativeTransitionHeight)))))));
+  logs.Add(string.Join("\t",key,orig.GetComponent<MeshFilter>().sharedMesh.name,m.name,r.sharedMaterial.name,m.vertexCount,m.triangles.Length/3,tier));
+  int sub=r.isPartOfStaticBatch?new SerializedObject(r).FindProperty("m_StaticBatchInfo.firstSubMesh").intValue:0;
+  var vs=m.vertices.Select(v=>r.transform.TransformPoint(v)).ToArray();var ids=m.GetTriangles(sub);var cc=m.colors32;
+  foreach(var tag in tags){
+   var o=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge").position;
+   if(!r.bounds.Intersects(new Bounds(o+Vector3.right*196,new Vector3(116,6,6))))continue;
+   var local=vs.Select(v=>v-o).ToArray();
+   for(int j=0;j<ids.Length;j+=3){
+    var a=local[ids[j]];var b=local[ids[j+1]];var c=local[ids[j+2]];
+    if(!(new[]{a,b,c}.Any(v=>v.x>161&&v.x<249&&Math.Abs(v.z)<2.28f&&Math.Abs(v.z)>1.91f&&v.y>0&&v.y<1.54f)))continue;
+    var color=cc.Length==0?new Color32():cc[ids[j]];
+    string P(Vector3 v)=>string.Join("\t",v.x,v.y,v.z);
+    data.Add(string.Join("\t",key,tag,j/3,color.r,color.g,color.b,color.a,P(a),P(b),P(c)));
+   }
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Owners.tsv",logs);
+ System.IO.File.WriteAllLines(outdir+"Parts.tsv",data);
+ var captures=new List<string>();
+ void photo(string id,Vector3 eye,Vector3 target,float fov){
+   cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fov;
+   host.transform.position=eye;host.transform.LookAt(target);
+   ready=false;set(eye,id);
+   if(id.StartsWith("Far")){
+    foreach(int block in new[]{37,159,517}){
+     distant[block].enabled=true;
+     for(int j=starts[block];j<starts[block+1];j++)details[j].forceRenderingOff=true;
+    }
+   }
+   cam.Render();cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+   System.IO.File.WriteAllBytes(outdir+id+".jpg",pic.EncodeToJPG(92));
+   captures.Add(string.Join("\t",id,eye.ToString("F3"),target.ToString("F3"),fov,distant[37].enabled,distant[159].enabled,distant[517].enabled));
+ }
+ for(int i=0;i<tags.Length;i++){
+   var walk=GameObject.Find(tags[i]+" air walk deck").transform.Find("Inspection edge").position;
+   var pt=walk+new Vector3(165.1111f,1.26f,i==1?2.095f:-2.095f);
+   var axis=new Vector3(-3.85f,.31f,i==1?-1.54f:1.54f);
+   photo("Close"+i,pt+axis,pt,47);
+   photo("Far"+i,pt+axis,pt,47);
+   for(int q=0;q<6;q++){
+     var back=walk+new Vector3(new[]{420f,335f,314f,260f,213f,174f}[q],3.3f,0);
+     photo("View"+i+q,back,pt,78);
+   }
+   var look=walk+new Vector3(-157,1.65f,.36f);
+   photo("Walk"+i,look,pt,78);
+ }
+ System.IO.File.WriteAllLines(outdir+"Views.tsv",captures);

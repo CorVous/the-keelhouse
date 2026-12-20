@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 19 Dec 2026 · 22:46 Pacific Standard Time · Local changes only
+Updated 19 Dec 2026 · 22:58 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -8,10 +8,10 @@ Updated 19 Dec 2026 · 22:46 Pacific Standard Time · Local changes only
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Verdigris 4.157 ms vs 4.178 for v6. 121/124 below 5 ms. Water_Backwash, ReverseCrest and Pier over. p95 5.120 ms. Check Right, Pier and Lark starts and package size. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Lantern 4.118 ms vs 4.178 for v6. 121/124 below 5 ms. ReverseCrest and both Backwash views over. p95 4.987 ms. Investigate sustained turns, occasional stalls and package size. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
-## More editor work · 7
+## More editor work · 6
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
@@ -19,11 +19,10 @@ Updated 19 Dec 2026 · 22:46 Pacific Standard Time · Local changes only
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and other cues. Splice lift overlaps also addressed. Galley floor remade on both tiers. 3,048 probes, no gaps. Exact VOD target uncertain. All 159 gallery benches refitted in two profiles. 5,622 cap/plank overlaps fell to zero. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trunks and 605 shoreline trees revised. 5,346 outline comparisons and 15,476 contact checks passed on shoreline profiles. Arches, pier identification and client viewing remain open. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | 15 timber and six copper meshes rebuilt. Added 12 Second Wash middle profiles with 440 posts. 48 improved outlines and nine Unity comparisons. Last combined profiles, production transitions, pier, gearing and client motion still open. |
-| [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | 36 lamps seated at two distances. Both rows of exposed caisson fasteners now drain downwards. Checked 231,799 projections and nine Unity views. Far posts and lamps still need to agree across distance changes. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 
-## Ready for playtesting · 34
+## Ready for playtesting · 35
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
@@ -42,6 +41,7 @@ Updated 19 Dec 2026 · 22:46 Pacific Standard Time · Local changes only
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
 | [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Four roof openings fitted. 129,248 clearance checks, 12,672 rim samples, both lift envelopes and installed camera views passed. Check in client. |
 | [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Aligned overhead clamps to both cable runs and seated four drums. Measured 172 guide profiles, 24 strand contacts and 132 sleeve axes. Inspect distance transitions in client. |
+| [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | 36 lamps now keep their posts across far and district changes. Checked 354 profile combinations, 27 approach and forced views, 16 at dusk and 231,799 wall ties. Check moving between levels in VR. |
 | [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |

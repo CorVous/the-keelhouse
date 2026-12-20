@@ -1,0 +1,88 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path+" dirty="+scene.isDirty;
+var roots=scene.GetRootGameObjects();
+var outdir="Tools/ThirdVisit/Output/WickDusk/";System.IO.Directory.CreateDirectory(outdir);
+
+
+
+var prog=AssetDatabase.LoadAssetAtPath<UdonSharp.UdonSharpProgramAsset>("Assets/Nightjar/Keelhouse/Landfall/KeelDaywatch.asset");
+var lod=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).Single();
+var fog=roots.SelectMany(r=>r.GetComponentsInChildren<VolumetricFogManager>()).Single();
+var patches=new List<Renderer>();var mats=new List<Material>();var indices=new List<int>();
+foreach(var r in roots.SelectMany(o=>o.GetComponentsInChildren<Renderer>(true))){
+ var slots=r.sharedMaterials;
+ for(int i=0;i<slots.Length;i++){
+  var m=slots[i];
+  if(!m||m.shader.name!="Mochie/Water")continue;
+  if(!m.HasProperty("_ReflTint")||!m.HasProperty("_SnellsWindowBrightness"))return "Missing parameter "+m.name;
+  patches.Add(r);mats.Add(m);indices.Add(i);
+ }
+}
+var title="Daywatch - the two hour sky";
+var sun=RenderSettings.sun;
+var sky=RenderSettings.skybox;
+var actual=roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single();
+if(!prog||!sky.GetTexture("_Hours")||!sky.GetTexture("_Stars")||actual.sources.Length==0||actual.chambers.Length==0||actual.chambers.Any(v=>!v)||actual.pools.Any(r=>!r))return "Invalid current scene bindings";
+Action<Nightjar.KeelDaywatch> bind=driver=>{
+ driver.key=sun;driver.keyRotation=sun.transform.rotation;driver.keyColor=sun.color;driver.keyPower=sun.intensity;
+ driver.mist=fog;driver.bottom=fog.BottomColor;driver.top=fog.TopColor;
+ driver.clearSky=RenderSettings.ambientSkyColor;driver.equator=RenderSettings.ambientEquatorColor;driver.ground=RenderSettings.ambientGroundColor;
+ driver.chambers=actual.chambers;driver.pools=actual.pools;driver.slots=actual.slots;driver.sources=actual.sources;
+};
+
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var obj=EditorUtility.CreateGameObjectWithHideFlags("Review at sea",HideFlags.HideAndDontSave);
+var d=obj.AddComponent<Nightjar.KeelDaywatch>();
+bind(d);
+
+var notes=new List<string>();
+var originalRotation=sun.transform.localRotation;
+var originalIntensity=sun.intensity;
+var originalColor=sun.color;
+var ready=d.GetType().GetField("ready",flags);
+try{
+ d.GetType().GetMethod("Bind",flags).Invoke(d,null);
+ if(ShaderUtil.ShaderHasError(RenderSettings.skybox.shader)||!RenderSettings.skybox.GetTexture("_Companions"))throw new Exception("Missing satellite material");
+ var backing=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDaywatch>()).Single());
+ if(!backing||backing.programSource!=prog)throw new Exception("Wrong Udon program");
+ var stamp=d.GetType().GetMethod("EpochSeconds",flags);
+ var sample=d.GetType().GetMethod("SetSkyTime",flags);
+ Func<DateTime,double> time=x=>(double)stamp.Invoke(d,new object[]{x});
+ Action<double> put=x=>sample.Invoke(d,new object[]{x});
+ Func<string,Vector3> direction=k=>(Vector3)Shader.GetGlobalVector("_Udon_Keel"+k);
+ var names=new[]{"Sun","Moon","Rust","Ice"};
+ var epoch=new DateTime(2026,12,16,1,0,0,DateTimeKind.Utc);
+ double origin=time(epoch);
+ var sea=UnityEngine.Object.FindObjectOfType<Nightjar.KeelTide>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Caisson preview",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prev=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(640,360,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(640,360,TextureFormat.RGB24,false);
+try{
+  cam.targetTexture=rt;cam.aspect=16f/9;
+  foreach(int offset in new[]{-1800}){
+    d.GetType().GetField("paletteAt",flags).SetValue(d,-1f);
+    put(origin+offset);
+    notes.Add("Window "+offset+" "+Shader.GetGlobalVector("_Udon_KeelWaterPalette").w);
+    foreach(var line in System.IO.File.ReadAllLines("Tools/ThirdVisit/WickDusk.tsv")){
+      var a=line.Split('\t');if(a.Length!=8)continue;
+      Func<int,Vector3> V=k=>new Vector3(float.Parse(a[k]),float.Parse(a[k+1]),float.Parse(a[k+2]));
+      host.transform.position=V(1);host.transform.LookAt(V(4));cam.fieldOfView=float.Parse(a[7]);
+      cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,640,360),0,0);pic.Apply();
+      string key=(offset==0?"Night":"Dusk")+a[0];
+      System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(96));
+      notes.Add(key+" "+sea.WaterLevel(V(1))+" "+direction("Sun").ToString("F3"));
+    }
+  }
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(host);UnityEngine.Object.DestroyImmediate(pic);
+}
+ System.IO.File.WriteAllLines(outdir+"MarkerDusk.tsv",notes);
+}finally{
+ if((bool)ready.GetValue(d))d.GetType().GetMethod("OnDisable",flags).Invoke(d,null);
+ sun.transform.localRotation=originalRotation;sun.color=originalColor;sun.intensity=originalIntensity;
+ UnityEngine.Object.DestroyImmediate(obj);
+}
+return new{notes=notes.Take(3).ToArray(),scene.isDirty,globals=Shader.GetGlobalVector("_Udon_KeelWatch").ToString()};
