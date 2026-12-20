@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 07:00 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 07:08 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,10 +12,10 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Heel joins covered in 688 forced views. Colour changes fell from 295,964 to 114. Check the four free ramp ends for missing vertical faces and the remaining rail, market and rigging flicker. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.263 ms desktop vs 4.178 in v6. 117 of 124 sites and 307 of 362 turns below 5 ms. Rain, Arc, ReverseCrest, Pier, Backwash, Right and LineSound missed. Investigate stalls and check package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt 12 reduced Heel meshes. Missing silhouette pixels fell from 4,089 to 2,144 across 248 automatic comparisons. All 56 walking poses used the close model. Shoreline checks remain. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Fitted Oil first. Tested both ramps and three ring decks with 160 extra angles. First version lost railings, corrected on recheck. Check depth at the ramp ends independently of coverage. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Closed four open ramp ends at the Heel. All 2,332 depth checks passed after refreshing collision. The footage leaves the exact hole uncertain. Next, check the canal rail and upper shop. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.237 ms desktop vs 4.178 in v6. 118 of 124 sites and 325 of 362 turns below 5 ms. Pier missed on all six recent runs. Rain, Arc, ReverseCrest, Water_Backwash and Backwash missed on five. Check package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt the distant ramps and three ring decks. All 248 distance checks stayed stable after closing the ends. Check shore silhouettes on approach from spawn and the station. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Tested Oil first and held back the Upper climb for comparison. End views exposed a gap the silhouette test missed. Checked all 16 end profiles and 61,152 floor positions. Repeat this method at the market. |
 
 ## More editor work · 1
 
