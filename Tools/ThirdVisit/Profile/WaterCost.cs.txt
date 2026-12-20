@@ -1,0 +1,21 @@
+
+foreach(var name in new[]{"ReverseCrest","Water_Backwash","Pier"}){
+ var v=views.Single(t=>t[0]==name);aim(v,shot);ready=false;set(host.transform.position,name);
+ var active=registry.Where(r=>r.enabled&&!r.forceRenderingOff).ToArray();
+ var wet=active.Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name.StartsWith("Mochie/Water"))).ToArray();
+ var pool=wet.Where(r=>r.sharedMaterial.renderQueue>2500).ToArray();
+ var air=active.Where(r=>r.sharedMaterial.renderQueue>2500&&!wet.Contains(r)).ToArray();
+ var broken=wet.Where(r=>r.name.Contains("Broken water")).ToArray();
+ var noSea=wet.Except(pool).ToArray();
+ var sections=new[]{Array.Empty<MeshRenderer>(),pool,air,broken,pool.Except(broken).ToArray(),noSea,Array.Empty<MeshRenderer>()};
+ var tests=new[]{"Baseline","Pool","Air","Broken","OtherPool","Sea","BaselineB"};
+ for(int run=0;run<3;run++)for(int t=0;t<tests.Length;t++){
+  int j=run==1?tests.Length-1-t:t;
+  var targets=sections[j];
+  try{
+   foreach(var r in targets)r.forceRenderingOff=true;
+   Sample(name+"\t"+tests[j]+"\t"+run,48);
+  }finally{foreach(var r in targets)r.forceRenderingOff=false;}
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);

@@ -1,0 +1,31 @@
+
+var tests=new[]{"Baseline","Reorder","Cache","BaselineB"};
+var candidates=registry.Where(r=>r.sharedMaterials.Length==1&&!r.isPartOfStaticBatch&&!r.additionalVertexStreams&&r.sharedMaterial.renderQueue==2000&&r.sharedMaterial.shader.name.StartsWith("Nightjar/"))
+.Select(r=>r.GetComponent<MeshFilter>()).Where(f=>f.sharedMesh.isReadable&&f.sharedMesh.vertexCount>=2200&&f.sharedMesh.subMeshCount==1&&f.sharedMesh.GetTopology(0)==MeshTopology.Triangles).ToDictionary(f=>f,f=>f.sharedMesh);
+var sourceMeshes=candidates.Values.Distinct().ToArray();
+var reorder=new Dictionary<Mesh,Mesh>();var cache=new Dictionary<Mesh,Mesh>();
+try{
+foreach(var m in sourceMeshes){
+ var a1=UnityEngine.Object.Instantiate(m);a1.hideFlags=HideFlags.HideAndDontSave;reorder.Add(m,a1);
+ a1.OptimizeReorderVertexBuffer();
+ var a2=UnityEngine.Object.Instantiate(m);a2.hideFlags=HideFlags.HideAndDontSave;cache.Add(m,a2);
+ a2.Optimize();
+ if(m.GetIndexCount(0)!=a2.GetIndexCount(0)||m.GetIndexCount(0)!=a1.GetIndexCount(0))throw new Exception(m.name);
+}
+System.IO.File.WriteAllText(outdir+"Meshes.txt",string.Join(" ",candidates.Count,cache.Count,sourceMeshes.Sum(m=>m.vertexCount)));
+foreach(var name in new[]{"ReverseCrest","Water_Backwash","Pier"}){
+ var v=views.Single(t=>t[0]==name);aim(v,shot);ready=false;set(host.transform.position,name);
+ for(int run=0;run<4;run++)for(int t=0;t<tests.Length;t++){
+  int j=run%2==1?tests.Length-1-t:t;
+  foreach(var p in candidates)p.Key.sharedMesh=j==1?reorder[p.Value]:j==2?cache[p.Value]:p.Value;
+  Sample(name+"\t"+tests[j]+"\t"+run,56);
+  if(run==0){
+   cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();System.IO.File.WriteAllBytes(outdir+name+tests[j]+".png",pic.EncodeToPNG());
+  }
+ }
+}
+}finally{
+ foreach(var p in candidates)p.Key.sharedMesh=p.Value;
+ foreach(var m in reorder.Values.Concat(cache.Values))UnityEngine.Object.DestroyImmediate(m);
+}
+System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);

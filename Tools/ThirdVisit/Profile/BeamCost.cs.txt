@@ -1,0 +1,27 @@
+
+var half=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+try{
+foreach(var name in new[]{"ReverseCrest","Water_Backwash","Pier"}){
+ var v=views.Single(t=>t[0]==name);aim(v,shot);ready=false;set(host.transform.position,name);
+ Collect(name);
+ var active=registry.Where(r=>r.enabled&&!r.forceRenderingOff).ToArray();
+ var transparent=active.Where(r=>r.sharedMaterial.renderQueue>2500).ToArray();
+ var districts=active.Where(r=>distant.Contains(r)).ToArray();
+ var outer=active.Where(r=>r.sharedMaterial.renderQueue<=2500&&r.bounds.SqrDistance(host.transform.position)>1200*1200).ToArray();
+ var walls=active.Where(r=>r.sharedMaterial.renderQueue<=2500&&r.bounds.extents.magnitude>180).ToArray();
+ var sections=new[]{Array.Empty<MeshRenderer>(),transparent,districts,outer,walls,Array.Empty<MeshRenderer>(),Array.Empty<MeshRenderer>()};
+ var tests=new[]{"Baseline","Transparent","District","Beyond1200","Structure","HalfSize","BaselineB"};
+ for(int run=0;run<3;run++)for(int t=0;t<tests.Length;t++){
+  int j=run==1?tests.Length-1-t:t;
+  var targets=sections[j];
+  try{
+   foreach(var r in targets)r.forceRenderingOff=true;
+   if(j==5)cam.targetTexture=half;
+   Sample(name+"\t"+tests[j]+"\t"+run,46);
+  }finally{cam.targetTexture=shot;foreach(var r in targets)r.forceRenderingOff=false;}
+ }
+}
+}finally{RenderTexture.ReleaseTemporary(half);}
+System.IO.File.WriteAllLines(outdir+"Views.tsv",hist);
+System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);
+

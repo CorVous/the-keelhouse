@@ -1,0 +1,26 @@
+
+var candidates=registry.Where(r=>r.sharedMaterial.renderQueue==2000&&r.sharedMaterials.Length==1).ToDictionary(r=>r,r=>r.sharedMaterial);
+var copies=candidates.Values.Distinct().ToDictionary(m=>m,m=>new Material(m){hideFlags=HideFlags.HideAndDontSave});
+var tests=new[]{"Baseline","LateHull","EarlyHull","LateDistant","LateBoth","BaselineB"};
+try{
+foreach(var name in new[]{"ReverseCrest","Water_Backwash","Pier"}){
+ var v=views.Single(t=>t[0]==name);aim(v,shot);ready=false;set(host.transform.position,name);
+ for(int run=0;run<3;run++)for(int t=0;t<tests.Length;t++){
+  int j=run==1?tests.Length-1-t:t;
+  var switchedRenderers=new List<MeshRenderer>();
+  try{
+   foreach(var pair in candidates){
+    bool chalk=pair.Value.shader.name=="Nightjar/Keelhouse Clay";
+    int q=chalk&&(j==1||j==4)?2002:chalk&&j==2?1999:(j==3||j==4)&&distant.Contains(pair.Key)?2001:0;
+    if(q==0)continue;
+    switchedRenderers.Add(pair.Key);var clone=copies[pair.Value];clone.renderQueue=q;pair.Key.sharedMaterial=clone;
+   }
+   Sample(name+"\t"+tests[j]+"\t"+run,50);
+   if(run==0){
+    cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();System.IO.File.WriteAllBytes(outdir+name+tests[j]+".png",pic.EncodeToPNG());
+   }
+  }finally{foreach(var renderer in switchedRenderers)renderer.sharedMaterial=candidates[renderer];}
+ }
+}
+}finally{foreach(var m in copies.Values)UnityEngine.Object.DestroyImmediate(m);}
+System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);
