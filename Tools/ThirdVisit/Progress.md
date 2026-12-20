@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.216 and 4.192 ms vs 4.178 in v6. Both runs passed 120 of 124 locations, with 118 passing twice. Arc and Pier missed both times. Check stalls, package and client. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop runs averaged 4.216 and 4.192 ms against 4.178 in v6. 118 of 124 locations passed twice. Pier and Arc missed both times. Kept the original refraction after rail regressions. Check stalls and verify the compressed package stays under 1 GB. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Checked water at 146 poses and tested 36 fallback cases. Fixed preview cleanup and verified all 25,456 mesh references restored. Continue the remaining family and client checks. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | The water experiment looked promising at Pier. Of 124 views, 20 showed differences above the colour threshold, including 18,904 pixels in one rail view. Rejected both distance cutoffs. Continue independent checks in motion and in the client. |

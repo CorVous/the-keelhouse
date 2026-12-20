@@ -1,0 +1,49 @@
+  sets["Repeat"]=new Dictionary<Material,Material>();
+  var maps72=sets.ToDictionary(z=>z.Key,z=>attached.ToDictionary(p=>p.Key,p=>p.Value.Select(m=>m&&z.Value.TryGetValue(m,out var c)?c:m).ToArray()));
+  void Pick72(string t){foreach(var pair in maps72[t])pair.Key.sharedMaterials=pair.Value;}
+  var names72=maps72.Keys.ToArray();
+  var differences72=new List<string>{"site\tangle\tmode\tpeak\tover2\tover8\tover32\ttotal"};
+  var coverage72=new List<string>{"site\tdepth\tgrid\tlightcount\tmaxoverdraw"};
+  foreach(var place72 in sites72){
+   Pick72("Standard");Ready(place72);
+   coverage72.Add(string.Join("\t",place72,Shader.GetGlobalVector("_UdonFroxelDepth"),Shader.GetGlobalVector("_UdonFroxelGrid"),Shader.GetGlobalFloat("_UdonPointLightVolumeCount"),Shader.GetGlobalFloat("_UdonLightVolumeAdditiveMaxOverdraw")));
+   var facing72=host.transform.rotation;
+   foreach(int angle72 in capture72){
+    host.transform.rotation=Quaternion.AngleAxis(angle72,Vector3.up)*facing72;
+    Color32[] reference72=null;
+    foreach(var label72 in names72){
+     Pick72(label72);
+     cam.Render();cam.Render();sync();
+     pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+     var rgb72=pic.GetPixels32();
+     if(reference72==null)reference72=rgb72;
+     if(angle72==0&&label72!="Repeat"&&label72!="Recompile")System.IO.File.WriteAllBytes(outdir+place72+label72+".jpg",pic.EncodeToJPG(93));
+     int peak=0,a2=0,a8=0,a32=0;long sum72=0;
+     for(int k=0;k<rgb72.Length;k++){
+      var x=rgb72[k];var y=reference72[k];
+      int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.g-y.g),Math.Abs(x.b-y.b)));
+      if(d>2)a2++;if(d>8)a8++;if(d>32)a32++;peak=Math.Max(d,peak);sum72+=d;
+     }
+     differences72.Add(string.Join("\t",place72,angle72,label72,peak,a2,a8,a32,sum72));
+    }
+   }
+   host.transform.rotation=facing72;
+   if(owns.Any(s=>ShaderUtil.ShaderHasError(s)))throw new Exception("Compilation error "+string.Join(" ",owns.SelectMany(s=>ShaderUtil.GetShaderMessages(s)).Take(5).Select(x=>x.message)));
+   for(int j=0;j<rounds72;j++){
+    for(int k=0;k<names72.Length;k++){
+     int ix=(j/2*3+(j%2==0?k:names72.Length-1-k))%names72.Length;
+     var label72=names72[ix];Pick72(label72);Measure(place72,label72,j,frames72);
+    }
+   }
+   System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+   System.IO.File.WriteAllLines(outdir+"Frames.tsv",differences72);
+   System.IO.File.WriteAllLines(outdir+"Grid.tsv",coverage72);
+  }
+ }finally{
+  ShaderUtil.allowAsyncCompilation=oldAsync;
+  foreach(var pair in attached)pair.Key.sharedMaterials=pair.Value;
+  foreach(var m in made)if(m)UnityEngine.Object.DestroyImmediate(m);
+  foreach(var s in owns)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ }
+ if(attached.Any(pair=>!pair.Key.sharedMaterials.SequenceEqual(pair.Value)))throw new Exception("Restore");
+

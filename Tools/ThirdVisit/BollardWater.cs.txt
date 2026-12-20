@@ -1,0 +1,22 @@
+  var sites72=@sites@;
+  int rounds72=@rounds@;
+  int frames72=48;
+  var capture72=new[]{0,-11,11};
+  var vs72=new[]{"Recompile","Long","Middle","Short","All"};
+  var study72=new List<string>{"site\tname\tmaterial\tnear_m\tfar_m\tshader"};
+  var inventory72=attached.Keys.ToDictionary(r=>r,r=>new Bounds(r.bounds.center,r.bounds.size));
+  foreach(var k in vs72)sets[k]=new Dictionary<Material,Material>();
+  foreach(var v in available){
+   var q=new Material(v){hideFlags=HideFlags.HideAndDontSave};made.Add(q);
+   var opaque=new Material(v){hideFlags=HideFlags.HideAndDontSave};made.Add(opaque);
+   foreach(var item in new[]{q,opaque}){
+    foreach(string pass in new[]{"DEPTH PREPASS","GRABPASS","SHADOWCASTER","FORWARD ADD"})item.SetShaderPassEnabled(pass,v.GetShaderPassEnabled(pass));
+   }
+   opaque.EnableKeyword("_OPAQUE_MODE_ON");
+   opaque.SetShaderPassEnabled("GRABPASS",false);
+   opaque.SetFloat("_TransparencyMode",0);
+   opaque.SetFloat("_ZWrite",1);
+   opaque.SetFloat("_SrcBlend",1);opaque.SetFloat("_DstBlend",0);
+   foreach(var k in vs72)sets[k].Add(v,k=="Recompile"?q:opaque);
+  }
+

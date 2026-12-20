@@ -1,0 +1,17 @@
+  NewVariant("Recompile","Works",s=>s+"\n// matched control\n");
+  NewVariant("NoGrain","Works",s=>s.Replace("noise(uv*.53)+noise(uv*3.1)*.42",".71"));
+  NewVariant("NoLocal","Works",s=>s.Replace("if(dist<45)","if(false)"));
+  NewVariant("NoFinish","Works",s=>s.Replace("if(_FinishKind>.5)","if(false)"));
+  NewVariant("NoProjection","Works",s=>s.Replace("if(_Map.z>0)","if(false)"));
+  NewVariant("Triple","Works",s=>{
+   var j=s.IndexOf(" [branch] if((w.x>0?");
+   var k=s.IndexOf(" #if !defined(_QUAY_LIGHT)",j);
+   return s.Substring(0,j)+" base=tex2Dgrad(_MainTex,a.zy,dx.zy,dy.zy).rgb*w.x+tex2Dgrad(_MainTex,a.xz,dx.xz,dy.xz).rgb*w.y+tex2Dgrad(_MainTex,a.xy,dx.xy,dy.xy).rgb*w.z;\n"+s.Substring(k);
+  });
+  NewVariant("NoAtlas","Works",s=>s.Replace("tex2D(_QuayLight,i.uv.xy).rgb","float3(.8,.4,.02)"));
+  NewVariant("NoQuay","Works",s=>s.Replace("UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);","UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);\n#if defined(_QUAY_LIGHT)\nreturn half4(i.c.rgb,1);\n#endif\n"));
+  var sites72=new[]{"Pier"};
+  int rounds72=8;
+  int frames72=54;
+  var capture72=new[]{0};
+

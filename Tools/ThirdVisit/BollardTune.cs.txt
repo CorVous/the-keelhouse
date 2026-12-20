@@ -1,0 +1,35 @@
+  string scope72="#include \"Assets/Nightjar/KeelSurface.cginc\"";
+  var stock72=System.IO.File.ReadAllText("Assets/Nightjar/KeelSurface.cginc").Replace("\r","");
+  string Edit72(string source,bool implicitUV,bool triBase,bool triSalt,bool triGlaze){
+   string cpu=stock72;
+   if(implicitUV){
+    // Compute the three shared inputs without control flow. The uniform
+    // finish selection is outside this function. Keep rail gradients explicit.
+    cpu=cpu.Replace(" [branch] if(range>=218.)return 1.;","")
+     .Replace("tex2Dgrad(_SaltSkin,saltUV,sx,sy)","tex2D(_SaltSkin,saltUV)")
+     .Replace("tex2Dgrad(_VaultSkin,q.yx*.063+q*.022,dx.yx*.063+dx*.022,dy.yx*.063+dy*.022)","tex2D(_VaultSkin,q.yx*.063+q*.022)")
+     .Replace(" float coarse="," float3 flatEnamel=tex2D(_PaintSkin,q*.977).rgb;\n [branch] if(range>=218.)return 1.;\n float coarse=")
+     .Replace("tex2Dgrad(_PaintSkin,q*.977,dx*.977,dy*.977).rgb","flatEnamel");
+   }
+   if(triBase||triSalt||triGlaze){
+    cpu=cpu.Replace("sampler2D _VaultSkin,_PaintSkin,_GripSkin,_SaltSkin;","SamplerState sampler_trilinear_repeat;\nsampler2D _VaultSkin;\nsampler2D _PaintSkin;\nsampler2D _GripSkin;\nsampler2D _SaltSkin;");
+    foreach(var key in new[]{"_VaultSkin","_PaintSkin","_GripSkin","_SaltSkin"}){
+     if(key=="_VaultSkin"?!triBase:key=="_SaltSkin"?!triSalt:!triGlaze)continue;
+     cpu=cpu.Replace("sampler2D "+key+";","Texture2D "+key+";")
+      .Replace("tex2Dgrad("+key+",",key+".SampleGrad(sampler_trilinear_repeat,")
+      .Replace("tex2D("+key+",",key+".Sample(sampler_trilinear_repeat,");
+    }
+   }
+   return source.Replace(scope72,"\n"+cpu+"\n");
+  }
+  NewVariant("Recompile","Works",s=>s+"\n// matched control\n");
+  NewVariant("AutoUV","Works",s=>Edit72(s,true,false,false,false));
+  NewVariant("Salt","Works",s=>Edit72(s,false,true,true,false));
+  NewVariant("Glaze","Works",s=>Edit72(s,false,false,false,true));
+  NewVariant("Both","Works",s=>Edit72(s,false,true,true,true));
+  NewVariant("Together","Works",s=>Edit72(s,true,true,true,true));
+  var sites72=new[]{"Pier"};
+  int rounds72=8;
+  int frames72=54;
+  var capture72=new[]{0,-11,11};
+
