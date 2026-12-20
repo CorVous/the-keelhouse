@@ -149,6 +149,25 @@ namespace Nightjar
             "Piers", "Chalk", "Raised coast", "Limestone", "Shell sands", "Caissons", "Bed channels", "Promenade"
         };
 
+        // The line is continuous across four LOD groups. The district replaces the
+        // first three, while the fifth sail is independent of the district switch.
+        // Keep their last profiles together at wide FOV and on the skyline.
+        static bool IsFlightProfile(Renderer r)
+        {
+            if (!r || !r.sharedMaterial || r.sharedMaterial.shader.name != "Nightjar/Weather" ||
+                !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh) return false;
+            switch (f.sharedMesh.name)
+            {
+                case "Long view 1173":
+                case "Long view 1174":
+                case "Long view 1175":
+                case "Long view 1176":
+                case "Quarter 512":
+                    return true;
+                default: return false;
+            }
+        }
+
         // Start from the per-material limits so an already short near level
         // never grows longer. Protect the volume occupied by the whole group.
         static void AdjustHorizon(LODGroup g, HashSet<Renderer> districts, Changes horizon)
@@ -192,6 +211,8 @@ namespace Nightjar
             if (last > 0)
                 levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight,
                     levels[last - 1].screenRelativeTransitionHeight * .96f);
+            if (levels[last].renderers.Any(IsFlightProfile))
+                levels[last].screenRelativeTransitionHeight = 0;
             for (int j = 0; j <= last; j++)
             {
                 levels[j].screenRelativeTransitionHeight *= ratio;

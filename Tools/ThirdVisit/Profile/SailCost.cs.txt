@@ -1,0 +1,21 @@
+
+var profiles=registry.Where(r=>r.sharedMaterial.shader.name=="Nightjar/Weather"&&new[]{"Long view 1173","Long view 1174","Long view 1175","Long view 1176","Quarter 512"}.Contains(r.GetComponent<MeshFilter>().sharedMesh.name)).ToArray();
+var visCounts=new List<string>();
+foreach(var name in new[]{"Water_Down","Arc","Pier","ReverseCrest","Right","Backwash","Water_Backwash","Lark","InSky"}){
+ if(name=="InSky"){
+  cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=68;host.transform.position=new Vector3(-269.6841f,641.632f,-41.67371f);host.transform.LookAt(new Vector3(150.5722f,687.2618f,-3.6f));
+ }else{var v=views.Single(t=>t[0]==name);aim(v,shot);}
+ ready=false;set(host.transform.position,name);
+ var active=profiles.Where(r=>r.enabled&&!r.forceRenderingOff).ToArray();
+ var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+ visCounts.Add(name+"\t"+string.Join(",",active.Select(r=>r.GetComponent<MeshFilter>().sharedMesh.name))+"\t"+string.Join(",",active.Where(r=>GeometryUtility.TestPlanesAABB(planes,r.bounds)).Select(r=>r.GetComponent<MeshFilter>().sharedMesh.name)));
+ for(int run=0;run<6;run++)for(int t=0;t<2;t++){
+  bool off=(t+run)%2==1;
+  try{
+   if(off)foreach(var r in active)r.forceRenderingOff=true;
+   Sample(name+"\t"+(off?"OmitProfiles":"Installed")+"\t"+run,54);
+  }finally{foreach(var r in active)r.forceRenderingOff=false;}
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Visible.tsv",visCounts);
+System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);

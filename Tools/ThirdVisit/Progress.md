@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Repaired nursery and Bobbin. 84 walks passed, no folds in 6,200 marked triangles. Loft lookout cue and visitor check pending. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Combined desktop 4.186 ms vs 4.178 ms. 122/124 sites passed. ReverseCrest 5.150 and Water_Backwash 5.079 over. Lark interval 102.33 ms. Rejected five diagnostic experiments. Source growth 54.6 MB. Bundle and client pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Two courses with kites at 4.288 and 4.209 ms vs 4.178. 118 and 121 of 124 under 5 ms. ReverseCrest missed both. Pier stress interval 100.073 ms. Client and exact bundle size pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -45,7 +45,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [C06](https://www.twitch.tv/videos/2962663559?t=2h12m42s) | Let the rope explain what it lifts | Fish travels 0.933 m. Check sightline from arrival. |
 | [C07](https://www.twitch.tv/videos/2962663559?t=2h47m57s) | Make the pen traces legible | Three traces close and align within 2.001 mm. Ask a visitor to read one. |
 | [C08](https://www.twitch.tv/videos/2962663559?t=3h17m23s) | Connect the stitch to a visible result | Rod and pin connections checked. Verify stitch result is visible from arrival. |
-| [C09](https://www.twitch.tv/videos/2962663559?t=3h26m52s) | Check the actual giant kites for wind response | Changed the airborne line and checked from the archive. Inspect at LOD boundaries. |
+| [C09](https://www.twitch.tv/videos/2962663559?t=3h26m52s) | Check the actual giant kites for wind response | Restored bridles, instruments, coloured silk and line at both distant tiers. Five kites, 48 gust phases and two district crossings checked. Fine-wire aliasing and airborne collider offsets remain for headset review. |
 | [C10](https://www.twitch.tv/videos/2962663559?t=1h44m6s) | Test whether the language can actually be learned | Six motions checked. Need a first-time reader. |
 | [C11](https://www.twitch.tv/videos/2962663559?t=2h36m9s) | Give friends a shared cause and effect | Reader uses a shared selection and time. Test with two clients before adding a new control. |
 ## Places and purpose

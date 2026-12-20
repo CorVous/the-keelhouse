@@ -1,0 +1,54 @@
+
+var weather=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterial&&r.sharedMaterial.shader.name=="Nightjar/Weather"&&r.TryGetComponent<MeshFilter>(out var f)&&f.sharedMesh).ToArray();
+var krows=new List<string>();
+var flight=new List<string>();
+var linesOut=new List<string>();
+var factory=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+Vector3 Wing(int i)=>(Vector3)factory.GetMethod("WsWingCentre",methods).Invoke(null,new object[]{i});
+var eyelet=(Vector3)factory.GetMethod("WsLead",methods).Invoke(null,null);
+string coords(Vector3 p)=>p.x+"\t"+p.y+"\t"+p.z;
+var kcuts=new Dictionary<int,(Vector3,float)>();
+foreach(var r in weather){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ var vs=m.vertices.Select(r.transform.TransformPoint).ToArray();
+ if(!vs.Any(p=>p.x<eyelet.x-8&&p.y>eyelet.y+10))continue;
+ var uv=m.uv;var cs=m.colors32;var ix=m.triangles;
+ string id=krows.Count.ToString();
+ using(var wr=new System.IO.BinaryWriter(System.IO.File.Create(outdir+id+".bin"))){
+  for(int k=0;k<vs.Length;k++){wr.Write(vs[k].x);wr.Write(vs[k].y);wr.Write(vs[k].z);wr.Write(uv[k].x);wr.Write(uv[k].y);wr.Write((float)cs[k].a);}
+  foreach(var ii in ix)wr.Write(ii);
+ }
+ krows.Add(string.Join("\t",id,r.name,m.name,vs.Length,ix.Length,coords(r.bounds.center),coords(r.bounds.extents),pairs.ContainsKey(r)));
+ foreach(var g in batches){
+  var sailLevels=g.GetLODs();int k=Array.FindIndex(sailLevels,l=>l.renderers.Contains(r));
+  if(k<0)continue;
+  var scale=g.transform.lossyScale;float worldSize=g.size*Mathf.Max(scale.x,scale.y,scale.z);
+  var ctr=g.transform.TransformPoint(g.localReferencePoint);
+  float cut=worldSize/sailLevels[k].screenRelativeTransitionHeight;
+  flight.Add(string.Join("\t",id,k,coords(ctr),cut,worldSize,sailLevels[k].screenRelativeTransitionHeight));
+  if(k==0&&r.name.StartsWith("Weather Sky ray "))kcuts[int.Parse(r.name.Substring(r.name.Length-1))-1]=(ctr,cut);
+ }
+ for(int i=0;i<driver.distant.Length;i++){
+   if(driver.distant[i]!=r&&!driver.details.Skip(starts[i]).Take(starts[i+1]-starts[i]).Contains(r))continue;
+   linesOut.Add(string.Join("\t",id,i,driver.distant[i].name,coords(centers[i]),Mathf.Sqrt(enterSquared[i]),Mathf.Sqrt(leaveSquared[i])));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Kites.tsv",krows);
+System.IO.File.WriteAllLines(outdir+"Cuts.tsv",flight);
+System.IO.File.WriteAllLines(outdir+"Surveys.tsv",linesOut);
+var viewsOut=new List<string>();float kfov=60;
+foreach(var entry in kcuts){
+ int k=entry.Key;var target=Wing(k);var ctr=entry.Value.Item1;
+ float range=entry.Value.Item2*QualitySettings.lodBias/(2*Mathf.Tan(.5f*kfov*Mathf.Deg2Rad));
+ foreach(int side in new[]{-1,1})foreach(int diff in new[]{-1,1}){
+  var look=(new Vector3(side*1f,-.39f,-.46f)).normalized;
+  var pos=ctr+look*(range+.12f*diff);
+  cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=kfov;host.transform.position=pos;host.transform.LookAt(target);
+  ready=false;set(pos,"Kite");
+  cam.Render();cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();
+  string fileKey="Sail"+k+(side<0?"A":"B")+(diff<0?"Near":"Far");
+  System.IO.File.WriteAllBytes(outdir+fileKey+".png",pic.EncodeToPNG());
+  viewsOut.Add(string.Join("\t",fileKey,coords(pos),coords(target),range,QualitySettings.lodBias));
+ }
+}
+System.IO.File.WriteAllLines(outdir+"Flight.tsv",viewsOut);
