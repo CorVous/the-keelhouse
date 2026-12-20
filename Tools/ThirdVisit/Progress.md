@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Repaired nursery and Bobbin. 84 walks passed, no folds in 6,200 marked triangles. Loft lookout cue and visitor check pending. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Grade 4.256 ms vs 4.178 ms. 120/124 sites under 5 ms. Arc, Water_Backwash, ReverseCrest and Harp over. Harp_7_5 interval spiked to 576.68 ms. Investigate before declaring stable. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Combined desktop 4.186 ms vs 4.178 ms. 122/124 sites passed. ReverseCrest 5.150 and Water_Backwash 5.079 over. Lark interval 102.33 ms. Isolate long stalls and persistent view cost. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
