@@ -245,6 +245,12 @@ namespace Nightjar
             ProtectPassage(first, levels, size, radius);
             if (horizon.wash != null && horizon.wash.continuous.Contains(g))
                 levels[last].screenRelativeTransitionHeight = 0;
+            // At wide FOV the fittings cutoff could hide the crane quarter
+            // before the distance controller even switched it on. Keep the
+            // single combined skyline mesh available while the quarter is active.
+            if (last == 0 && districts.Contains(first) && horizon.wash != null &&
+                horizon.wash.skyline.Contains(first))
+                levels[0].screenRelativeTransitionHeight = 0;
             for (int j = 0; j <= last; j++)
             {
                 levels[j].screenRelativeTransitionHeight *= ratio;

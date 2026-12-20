@@ -534,10 +534,11 @@ namespace Nightjar
             return kept.ToArray();
         }
 
-        // The two Second Wash quarters switch as units. Use their last local
+        // Second Wash and the Cantor wharves switch as units. Use their last local
         // models as the source of the district instead of reducing a second
         // time. A foot or pier must not vanish before its neighbours switch.
         internal readonly HashSet<LODGroup> continuous = new HashSet<LODGroup>();
+        internal readonly HashSet<Renderer> skyline = new HashSet<Renderer>();
         readonly Dictionary<Renderer, Bounds> washBounds = new Dictionary<Renderer, Bounds>();
 
         internal static KeelDistant FitWash(LODGroup[] groups, Renderer[] distant, KeelDistance driver)
@@ -547,32 +548,49 @@ namespace Nightjar
             {
                 var candidates = groups.Where(g => g && g.enabled && g.lodCount > 1 && g.fadeMode == LODFadeMode.None)
                     .Select(g => (group: g, levels: g.GetLODs())).ToArray();
-                foreach (int index in new[] { 295, 504 })
+                foreach (int index in new[] { 295, 504, 450, 451 })
                 {
                     if (!driver || index >= distant.Length || driver.starts.Length <= index + 1) continue;
                     var target = distant[index];
-                    if (!target || !target.sharedMaterial || target.sharedMaterial.shader.name != "Nightjar/Second Wash") continue;
+                    bool cantor = index == 450 || index == 451;
+                    if (!target || !target.sharedMaterial) continue;
+                    if (cantor ? target.sharedMaterial.name != "Watch" :
+                        target.sharedMaterial.shader.name != "Nightjar/Second Wash") continue;
                     bool Eligible(Renderer r) => r is MeshRenderer mr && mr && !mr.additionalVertexStreams &&
                         !r.isPartOfStaticBatch && r.sharedMaterials.Length == 1 && r.sharedMaterial == target.sharedMaterial &&
                         r.TryGetComponent(out MeshFilter filter) && filter.sharedMesh && filter.sharedMesh.isReadable &&
                         filter.sharedMesh.subMeshCount == 1 && filter.sharedMesh.GetTopology(0) == MeshTopology.Triangles;
                     if (!Eligible(target)) continue;
                     var old = target.GetComponent<MeshFilter>().sharedMesh;
-                    bool quay = index == 295;
+                    int faces = index == 450 ? 532 : index == 451 ? 347 : index == 295 ? 784 : 82;
+                    int groupCount = index == 450 ? 5 : index == 451 ? 3 : index == 295 ? 11 : 3;
+                    int singles = index == 450 ? 7 : index == 451 ? 5 : index == 295 ? 1 : 0;
                     if (old.name.Replace("(Clone)", "") != "Quarter " + index ||
-                        old.GetIndexCount(0) != (quay ? 784 : 82) * 3) continue;
+                        old.GetIndexCount(0) != faces * 3) continue;
                     var members = new HashSet<Renderer>(driver.details.Skip(driver.starts[index])
                         .Take(driver.starts[index + 1] - driver.starts[index]));
                     var linked = candidates.Where(x => x.levels[0].renderers.Any(members.Contains)).ToArray();
-                    if (linked.Length != (quay ? 11 : 3) || linked.Any(x => x.levels.Last().renderers.Length != 1)) continue;
+                    if (linked.Length != groupCount || linked.Any(x => x.levels.Last().renderers.Length != 1)) continue;
                     var covered = linked.SelectMany(x => x.levels).SelectMany(l => l.renderers).ToArray();
                     var extras = members.Except(covered).ToArray();
                     if (covered.Any(r => !members.Contains(r)) || covered.Distinct().Count() != covered.Length ||
-                        !members.All(Eligible) || extras.Length != (quay ? 1 : 0) ||
-                        extras.Any(r => r.name != "Wash Tea for two")) continue;
+                        !members.All(Eligible) || extras.Length != singles) continue;
                     var ends = linked.Select(x => x.levels.Last().renderers[0]).ToArray();
+                    if (cantor)
+                    {
+                        // Keep the sounding forks, masts, inlaid paths, nursery and
+                        // signposts in one draw, using the same paint and transforms.
+                        var cranes = linked.Where(x => x.levels[0].renderers[0].name.StartsWith("Cantor Guard ", StringComparison.Ordinal)).ToArray();
+                        if (cranes.Length != 1 || cranes[0].levels.Length != 3 ||
+                            !cranes[0].levels[1].renderers.All(r => r.GetComponent<MeshFilter>().sharedMesh.name.EndsWith(" lattice", StringComparison.Ordinal))) continue;
+                        scope.JoinWash(target, ends.Concat(extras), "Quarter " + index + " lattice");
+                        scope.skyline.Add(target);
+                        scope.continuous.UnionWith(linked.Select(x => x.group));
+                        continue;
+                    }
+                    if (extras.Any(r => r.name != "Wash Tea for two")) continue;
                     if (ends.Count(r => r.GetComponent<MeshFilter>().sharedMesh.name.EndsWith(" raft frames", StringComparison.Ordinal))
-                        != (quay ? 1 : 2)) continue;
+                        != (index == 295 ? 1 : 2)) continue;
 
                     foreach (var item in linked)
                     {
@@ -726,6 +744,45 @@ namespace Nightjar
             }
         }
 
+        // Cantor's low model was drawn with seven mast bays instead of eleven
+        // and eleven boom panels instead of eighteen. Match entire members
+        // in the original frame so the joints stay put while approaching.
+        bool FitCantor(Renderer[] near, Renderer[] middle, Material paint)
+        {
+            if (near.Length != middle.Length || near.Length == 0) return false;
+            var matches = new List<(MeshFilter dst, Mesh src, int[] faces)>();
+            foreach (var r in near)
+            {
+                if (!(r is MeshRenderer mr) || !mr || mr.isPartOfStaticBatch || mr.additionalVertexStreams ||
+                    !(r.name.StartsWith("Cantor Guard ", StringComparison.Ordinal) ||
+                      r.name.StartsWith("Cantor Voice ", StringComparison.Ordinal)) ||
+                    r.sharedMaterial != paint || r.sharedMaterials.Length != 1 ||
+                    !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh) return false;
+                var src = f.sharedMesh;
+                if (!src.isReadable || src.subMeshCount != 1 || src.GetTopology(0) != MeshTopology.Triangles)
+                    return false;
+                string expected = "Cantor far " + r.name.Substring("Cantor ".Length);
+                var mate = middle.FirstOrDefault(m => m.transform.parent == r.transform &&
+                    m.GetComponent<MeshFilter>().sharedMesh.name == expected);
+                if (!mate || mate.localToWorldMatrix != r.localToWorldMatrix) return false;
+                var dst = mate.GetComponent<MeshFilter>();
+                if (originals.ContainsKey(dst) || matches.Any(x => x.dst == dst)) return false;
+                // Keep ladder treads and the slender stay cables. Drop small
+                // shaft hardware and the collars around each handrail post.
+                var faces = LongMembers(src, r.localToWorldMatrix, .48f);
+                if (faces.Length == 0) return false;
+                matches.Add((dst, src, faces));
+            }
+            foreach (var m in matches)
+            {
+                var frame = Compact(m.src, m.faces);
+                frame.name = m.src.name + " lattice";
+                originals.Add(m.dst, m.dst.sharedMesh);
+                m.dst.sharedMesh = frame;
+            }
+            return true;
+        }
+
         void FitHarbourProfiles(LODGroup[] groups)
         {
             foreach (var g in groups)
@@ -751,6 +808,7 @@ namespace Nightjar
                     !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh ||
                     !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1)) continue;
                 if (originals.ContainsKey(dst)) continue;
+                bool lattice = crane && levels.Length == 3 && FitCantor(near, sources, target.sharedMaterial);
                 var parts = new List<CombineInstance>();
                 foreach (var r in sources)
                 {
@@ -758,6 +816,12 @@ namespace Nightjar
                     // Hold the gallery railing and the stair flights. On the
                     // returns retain timber spans, tents and their vertical piles.
                     float limit = gallery ? .85f : crane ? 1.1f : docks ? 1.75f : 1.25f;
+                    if (lattice)
+                    {
+                        parts.Add(new CombineInstance { mesh = src,
+                            transform = target.worldToLocalMatrix * r.localToWorldMatrix });
+                        continue;
+                    }
                     var indices = LongMembers(src, r.localToWorldMatrix, limit);
                     if (indices.Length == 0) continue;
                     parts.Add(new CombineInstance { mesh = Compact(src, indices),
@@ -771,7 +835,8 @@ namespace Nightjar
                 profile.RecalculateBounds();
                 if (profile.vertexCount == 0 || profile.GetIndexCount(0) != parts.Sum(p => (int)p.mesh.GetIndexCount(0)))
                     throw new InvalidOperationException("Incomplete harbour profile " + g.name);
-                foreach (var part in parts)
+                // Lattice inputs are also the active middle tier.
+                if (!lattice) foreach (var part in parts)
                 {
                     temporary.Remove(part.mesh);
                     UnityEngine.Object.DestroyImmediate(part.mesh);

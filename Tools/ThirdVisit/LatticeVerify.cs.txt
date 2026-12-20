@@ -1,0 +1,33 @@
+  var report8=new List<string>{"zone\tpart\ttriangles\tmax_mm\tnormal_err\tattributes\toutside"};
+  foreach(int zone8 in new[]{450,451}){
+   var quarter8=distant[zone8];
+   var full8=quarter8.GetComponent<MeshFilter>().sharedMesh;
+   if(!full8.name.Contains(" lattice"))throw new Exception("District mesh not fitted "+zone8+" "+full8.name);
+   var parts8=new HashSet<Renderer>(driver.details.Skip(driver.starts[zone8]).Take(driver.starts[zone8+1]-driver.starts[zone8]));
+   var lods8=batches.Where(g=>g&&g.enabled&&g.lodCount>1&&g.fadeMode==LODFadeMode.None).Select(g=>g.GetLODs()).Where(l=>l[0].renderers.Any(parts8.Contains)).ToArray();
+   var all8=lods8.SelectMany(l=>l).SelectMany(l=>l.renderers).ToArray();
+   if(lods8.Length!=(zone8==450?5:3)||lods8.Any(l=>l.Last().screenRelativeTransitionHeight!=0))throw new Exception("Discontinuous group "+zone8);
+   var selected8=lods8.SelectMany(l=>l.Last().renderers).Concat(parts8.Except(all8)).ToList();
+   int cursor8=0;
+   var ff8=full8.triangles;var fv8=full8.vertices;var fn8=full8.normals;var fc8=full8.colors32;var fu8=full8.uv4;
+   var area8=quarter8.localBounds;area8.Expand(.0005f);
+   foreach(var item8 in selected8){
+    if(item8.sharedMaterial!=quarter8.sharedMaterial)throw new Exception("Material "+item8.name);
+    var src8=item8.GetComponent<MeshFilter>().sharedMesh;
+    var tt8=src8.triangles;var v8=src8.vertices;var n8=src8.normals;var c8=src8.colors32;var u8=src8.uv4;
+    float err8=0,nerr8=0;int bad8=0,out8=0;
+    foreach(var k8 in tt8){
+     int j8=ff8[cursor8++];
+     var p8=quarter8.localToWorldMatrix.MultiplyPoint3x4(fv8[j8]);
+     var q8=item8.localToWorldMatrix.MultiplyPoint3x4(v8[k8]);
+     err8=Mathf.Max(err8,(q8-p8).magnitude);
+     if(n8.Length>0)nerr8=Mathf.Max(nerr8,(item8.transform.TransformDirection(n8[k8])-quarter8.transform.TransformDirection(fn8[j8])).magnitude);
+     if(c8.Length>0&&!fc8[j8].Equals(c8[k8]))bad8++;
+     if(u8.Length>0&&(u8[k8]-fu8[j8]).sqrMagnitude>1e-10f)bad8++;
+     if(!area8.Contains(fv8[j8]))out8++;
+    }
+    report8.Add(string.Join("\t",zone8,src8.name,tt8.Length/3,err8*1000,nerr8,bad8,out8));
+   }
+   if(cursor8!=ff8.Length)throw new Exception("Face count mismatch");
+  }
+  System.IO.File.WriteAllLines(outdir+"Verified.tsv",report8);
