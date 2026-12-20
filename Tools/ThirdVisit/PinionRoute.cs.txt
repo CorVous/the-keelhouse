@@ -1,0 +1,80 @@
+
+ var cw=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelBreath>()).Single();
+ var shell=cw.cowl;var cog=cw.shaft;var helm=cw.capstan;
+ var outer=driver.details[12711].transform;var town=driver.distant[493].transform;
+ var scaled=distant[493].transform;
+ var group334=outer.GetComponent<LODGroup>();
+ var pilot=outdir.Contains("Pilot");var rigLive=outdir.Contains("Saved");
+ if(rigLive!=outer.IsChildOf(shell)||rigLive!=town.IsChildOf(shell)||group334.lodCount!=3||driver.starts[494]-driver.starts[493]!=3||driver.details[12711].name!="Long view 334")throw new Exception("Wrong assembly");
+ var initial=new[]{shell,helm,cog,outer,town,scaled}.ToDictionary(t=>t,t=>(p:t.localPosition,r:t.localRotation,w:t.position,q:t.rotation));
+ var surveys=new List<string>();var boundslog=new List<string>();
+ var obj=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Ride/Route.tsv").Select(r=>r.Split('\t')).ToDictionary(r=>r[0]);
+ var allg=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>0).ToArray();
+ foreach(var g in allg.Where(g=>g.GetLODs().Any(l=>l.renderers.Any(r=>r&&(r.transform.IsChildOf(shell)||r.transform.IsChildOf(cog)||r.transform.IsChildOf(helm)||r==driver.details[2370]||r==driver.details[2367]||r==driver.details[12711]||r==distant[493]||r==distant[160]))))){
+  var size=g.size*Mathf.Max(g.transform.lossyScale.x,g.transform.lossyScale.y,g.transform.lossyScale.z);
+  boundslog.Add(string.Join("\t",g.name,g.transform.TransformPoint(g.localReferencePoint).ToString("F3"),size,string.Join(" ",g.GetLODs().Select(l=>string.Join(",",l.renderers.Select(r=>r.name))+"="+(size/Math.Max(.000001f,l.screenRelativeTransitionHeight)).ToString("F2")))));
+ }
+ var det=details.Skip(starts[493]).Take(3).ToArray();
+ if(det[2]!=driver.details[12711]||det.Any(r=>r.isPartOfStaticBatch))throw new Exception("Batching");
+ void Pose(float degrees,bool fit){
+   shell.localRotation=Quaternion.AngleAxis(-22+degrees,Vector3.right);
+   cog.localRotation=Quaternion.AngleAxis(-8*degrees,Vector3.right);
+   helm.localRotation=Quaternion.AngleAxis(16*degrees,Vector3.right);
+   if(!rigLive){
+    var q=Quaternion.AngleAxis(fit?degrees:0,Vector3.right);
+    foreach(var t in new[]{outer,town})t.SetPositionAndRotation(shell.position+q*(initial[t].w-shell.position),q*initial[t].q);
+   }
+   scaled.SetPositionAndRotation(town.position,town.rotation);
+ }
+ void Coarse(bool far){
+    distant[493].enabled=far;foreach(var r in det)r.forceRenderingOff=far;
+ }
+ Color32[] Snap(string key){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+   if(key!="")System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+   return pic.GetPixels32();
+ }
+ int Changed(Color32[] a,Color32[] b){
+   int n=0;
+   for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>60)n++;
+   return n;
+ }
+ try{
+  var trace=new List<string>();
+  var lv=group334.GetLODs();
+  foreach(float angle in new[]{5.5f,27.5f,44f}){
+   Pose(angle,true);
+   int previous=-1;
+   foreach(var record in System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Ride/Route.tsv")){
+    var row=record.Split('\t');var id=row[0];
+    if(row.Length>8)previous=-1;
+    aim(row,shot);
+    var eye=host.transform.position;
+    ready=false;set(eye,id);
+    float range=Vector3.Distance(eye,group334.transform.TransformPoint(group334.localReferencePoint));
+    float screen=group334.size*QualitySettings.lodBias/(2*range*Mathf.Tan(Mathf.Deg2Rad*.5f*cam.fieldOfView));
+    int profile=distant[493].enabled?3:Array.FindIndex(lv,l=>screen>=l.screenRelativeTransitionHeight);
+    if(profile<0)throw new Exception("Missing profile "+id);
+    int verify=-1,diff=-1;
+    if(previous>=0&&profile!=previous){
+     void Apply(int level){
+      group334.ForceLOD(level<3?level:-1);
+      Coarse(level==3);
+     }
+     string label=id+"_"+angle;
+     cam.Render();var natural=Snap(label+"Auto");
+     Apply(profile);verify=Changed(natural,Snap(""));
+     Apply(previous);diff=Changed(natural,Snap(label+"Prior"));
+     group334.ForceLOD(-1);Coarse(profile==3);
+    }
+    trace.Add(string.Join("\t",id,angle,range,screen,previous,profile,verify,diff));
+    previous=profile;
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Crossings.tsv",trace);
+ }finally{
+  group334.ForceLOD(-1);Coarse(false);
+  foreach(var s in initial){s.Key.localPosition=s.Value.p;s.Key.localRotation=s.Value.r;}
+  Physics.SyncTransforms();
+ }
+

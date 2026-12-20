@@ -1,0 +1,63 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Pinion/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+
+var shell=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelBreath>()).Single().cowl;
+var det=d.details.Skip(d.starts[493]).Take(3).ToArray();
+var outer=det[2].transform;var town=d.distant[493].transform;
+var og=outer.GetComponent<LODGroup>();
+if(d.starts[494]-d.starts[493]!=3||d.starts[493]!=12709||shell.name!="Turning mouth"||!det.Take(2).All(r=>r.transform.IsChildOf(shell))||
+   !og.GetLODs().SelectMany(l=>l.renderers).SequenceEqual(det)||outer.name!="Long view 334"||town.name!="Quarter 493 - Green copper")return "Changed membership";
+var kids=new[]{outer,town};
+var parents=kids.Select(t=>t.parent).ToArray();
+var check=parents.All(t=>t==shell);
+if(!check&&(parents[0].name!="Keelhouse - Long views"||parents[1].name!="Keelhouse - Quarters"))return "Mixed parents";
+foreach(var t in kids.Append(shell)){
+ if(!t.gameObject.activeInHierarchy||t.lossyScale!=Vector3.one||GameObjectUtility.GetStaticEditorFlags(t.gameObject)!=0||
+ PrefabUtility.IsPartOfAnyPrefab(t)||t!=shell&&t.childCount>0)return "Unsafe "+t.name+" "+GameObjectUtility.GetStaticEditorFlags(t.gameObject);
+}
+var old=kids.Select(t=>(p:t.localPosition,q:t.localRotation,i:t.GetSiblingIndex())).ToArray();
+var angle=shell.localRotation;var original=shell.rotation;
+if(Quaternion.Angle(angle,Quaternion.AngleAxis(-22,Vector3.right))>.05f)return "Initial angle";
+var models=det.Append(d.distant[493]).Select(r=>r.GetComponent<MeshFilter>()).ToArray();
+var verts=models.Select(f=>f.sharedMesh.vertices).ToArray();
+var mat=models.Select(f=>f.transform.localToWorldMatrix).ToArray();
+var path=sc.path;
+if(!check&&(!System.IO.File.ReadAllBytes(path).SequenceEqual(System.IO.File.ReadAllBytes(folder+"Before.unity"))||!System.IO.File.Exists(folder+"Passed.txt")))return "Backup mismatch or trial missing";
+bool finished=false;
+float largest=0;
+try{
+ if(!check)foreach(var t in kids)t.SetParent(shell,true);
+ try{
+ foreach(int deg in Enumerable.Range(0,45).Concat(Enumerable.Range(0,44).Select(i=>i+45))){
+  float a=deg<45?deg:deg-44.5f;
+  shell.localRotation=Quaternion.AngleAxis(a-22,Vector3.right);
+  var q=shell.rotation*Quaternion.Inverse(original);
+  for(int i=0;i<models.Length;i++){
+    float error=0;var m=models[i].transform.localToWorldMatrix;var p=shell.position;
+    foreach(var v in verts[i])error=Mathf.Max(error,Vector3.Distance(m.MultiplyPoint3x4(v),p+q*(mat[i].MultiplyPoint3x4(v)-p)));
+    lines.Add(string.Join("\t",a,models[i].name,verts[i].Length,error.ToString("F7")));
+    largest=Mathf.Max(largest,error);
+    if(error>.001f||verts[i].Length==0)throw new Exception("Drift "+error);
+  }
+ }
+ }finally{shell.localRotation=angle;Physics.SyncTransforms();}
+ if(!check){
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sc);
+  if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sc))throw new Exception("Save failed");
+ }
+ finished=true;
+ System.IO.File.WriteAllLines(folder+(check?"Check":"Bind")+".tsv",lines);
+ return new{check,largest,sc.isDirty,lines.Count};
+}finally{
+ if(!check&&!finished)for(int i=0;i<2;i++){
+   var t=kids[i];t.SetParent(parents[i],false);t.localPosition=old[i].p;t.localRotation=old[i].q;t.SetSiblingIndex(old[i].i);
+ }
+}

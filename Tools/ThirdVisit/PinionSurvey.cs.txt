@@ -1,0 +1,28 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Pinion/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+
+var mech=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelBreath>()).Single();
+var parts=new[]{mech.cowl,mech.shaft,mech.capstan};
+var levels=gs.SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Select(r=>(r,g,i)))).ToLookup(x=>x.r);
+var names=new List<string>();
+foreach(var t in parts)names.Add(t.name+" "+t.position.ToString("F4")+" "+t.localRotation.ToString("F4"));
+foreach(var f in fs){
+ var r=f.GetComponent<MeshRenderer>();var m=f.sharedMesh;
+ bool follows=parts.Any(t=>f.transform.IsChildOf(t));
+ if(!follows&&!r.bounds.Intersects(new Bounds(mech.shaft.position, new Vector3(38,18,30))))continue;
+ var i=Array.IndexOf(d.details,r);var j=Array.IndexOf(d.distant,r);
+ var k=i>=0?Enumerable.Range(0,d.starts.Length-1).Single(t=>d.starts[t]<=i&&i<d.starts[t+1]):j;
+ string info=string.Join("/",levels[r].Select(e=>e.g.name+" "+e.i));
+ if(!follows&&k!=160&&k!=517&&k!=493&&k!=494&&m.name!="Pinion"&&info.Length==0)continue;
+ lines.Add(string.Join("\t",i,j,k,string.Join("",parts.Where(t=>f.transform.IsChildOf(t)).Select(t=>t.name)),info,r.name,m.name,m.triangles.Length/3,r.bounds.center.ToString("F1"),r.bounds.size.ToString("F1"),k==-1?"-":Mathf.Sqrt(reach[0][k])+"-"+Mathf.Sqrt(reach[1][k]),AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines(folder+"Gear.tsv",lines);
+return new{sc.isDirty,names,lines.Count};
