@@ -1,0 +1,18 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling)return "busy";
+var roots=scene.GetRootGameObjects();
+var d=roots.SelectMany(x=>x.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var groups=roots.SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(x=>x.enabled&&x.gameObject.activeInHierarchy&&x.lodCount==3&&x.GetLODs()[0].renderers.All(y=>y&&y.name.StartsWith("Holdfast - bank"))).ToArray();
+var rows=new List<string>{"group\tcenter\tanchor\tpoint\tdelta\tfarthest\tnear\tmedium\tend\tcolliders\ttiers"};
+foreach(var g in groups){
+ var origin=g.transform.TransformPoint(g.localReferencePoint);var lv=g.GetLODs();
+ var near=lv[0].renderers;var low=lv.Skip(1).SelectMany(l=>l.renderers).ToArray();
+ var xyz=near.SelectMany(r=>{var m=r.localToWorldMatrix;return r.GetComponent<MeshFilter>().sharedMesh.vertices.Select(v=>m.MultiplyPoint3x4(v));}).ToArray();
+ foreach(int i in Enumerable.Range(0,d.centers.Length).OrderBy(j=>(d.centers[j]-origin).sqrMagnitude).Take(4)){
+ var anchor=d.centers[i];float spread=Mathf.Sqrt(xyz.Max(v=>(v-anchor).sqrMagnitude));
+ string Count(int k)=>string.Join(",",lv[k].renderers.Select(r=>Array.IndexOf(d.details,r)));
+ rows.Add(string.Join("\t",g.name,origin,i,anchor,Vector3.Distance(anchor,origin),spread,Count(0),Count(1),Count(2),low.Count(r=>r.GetComponent<Collider>()),low.Count(r=>r.isPartOfStaticBatch)));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/PileAnchors.tsv",rows);
+return new {groups=groups.Length,count=d.centers.Length,scene.isDirty};
