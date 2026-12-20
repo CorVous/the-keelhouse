@@ -1,10 +1,10 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 08:56 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 09:11 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
-**3** in progress · **1** more editor work · **39** ready for playtesting
+**3** in progress · **40** ready for playtesting
 
 Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.
 
@@ -12,20 +12,15 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.269 ms desktop vs 4.178 in v6. 116 of 124 sites under 5 ms. Rain, Pier, ReverseCrest, Arc, LineSound, Water Backwash, Orchard and Right missed. Check Pier and Start ranges next. Package size and client timing pending. · [124 locations](Evidence/Rib/RibDAreas.tsv) · [Matched turns](Evidence/Rib/Comparison.tsv) · [First use](Evidence/Rib/AlignedIntervals.tsv) · [Source size](Evidence/Sources5c773e2e/Size.txt) |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | Rebuilt 14 distant harbour shapes. Across 850 steps, visible changes fell 39%. The crane still pops from the stairs and 42 of 70 final cutoffs got worse. Check those sightlines in motion. · [Station roofs](Evidence/Sounder/Roofs.tsv) · [850 steps](Evidence/Rib/SavedRoute.tsv) · [205 silhouettes](Evidence/Rib/SavedShapes.tsv) |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | The ten reserved groups improved 86% between levels but worsened at final disappearance. Verified 89,146 triangles and restored 3,524 mesh colliders. Continue the family audit. · [Triangle checks](Evidence/Rib/Saved/Corners.tsv) · [Held-out test](Evidence/Sounder/Order.tsv) · [Camera checks](Evidence/Shoal/Cues/README.md) |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.253 ms desktop vs 4.178 in v6. 117 of 124 locations under 5 ms. Arc, ReverseCrest, Backwash, Rain, Orchard, Pier and Water Backwash missed. Package size and client timing pending. · [124 locations](Evidence/Weir/WeirDAreas.tsv) · [Matched turns](Evidence/Rib/Comparison.tsv) · [First use](Evidence/Weir/AlignedIntervals.tsv) · [Source size](Evidence/Sources5c773e2e/Size.txt) |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | Harbour changes reduced popping on the 850-step route by 39%. Some final cutoffs got worse. Second Wash still loses raft crossbeams at the middle switch. The boat held its silhouette. · [Station roofs](Evidence/Sounder/Roofs.tsv) · [850 steps](Evidence/Rib/SavedRoute.tsv) · [205 silhouettes](Evidence/Rib/SavedShapes.tsv) |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | Compared 261 stored mesh records and 64 forced views at Second Wash. Two initial blocked views hid the raft issue. Four additional angles revealed it. Continue the family audit. · [Triangle checks](Evidence/Rib/Saved/Corners.tsv) · [Held-out test](Evidence/Sounder/Order.tsv) · [Camera checks](Evidence/Shoal/Cues/README.md) |
 
-## More editor work · 1
-
-| VOD | Work | Evidence and next check |
-| --- | --- | --- |
-| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason<br><em>Work areas and quiet stretches</em> | Rechecked the directions and nine Unity views. The route suggests Red Fen, while the visible mud rings fit First Soil. Confirm the spot and whether visitors can explain the grading tables and drying lanes. · [Crab bank](Evidence/Sounder/Marsh/Mud.jpg) · [Red Fen](Evidence/Sounder/Marsh/Beds.jpg) |
-
-## Ready for playtesting · 39
+## Ready for playtesting · 40
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
+| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason<br><em>Work areas and quiet stretches</em> | Walked from the bench to the shell farm. The harvest boat carries matching tray marks. Six boarding and six long walks passed, with 649 boat-clearance checks. Ask friends what the channels are for. The earlier wetland report remains unlocated. · [Aboard](Evidence/Weir/Saved/Pilot.jpg) · [Checks](Evidence/Weir/Saved/Walk.tsv) · [Fairways](Evidence/Weir/Saved/Traffic.tsv) · [Crab bank](Evidence/Sounder/Marsh/Mud.jpg) · [Red Fen](Evidence/Sounder/Marsh/Beds.jpg) |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole<br><em>Decks and structures</em> | All nine reports have close and wider captures. The loft tables lost 158 duplicate triangles. Checked 66 camera positions and 753 rigging comparisons. Confirm the reported hole and flicker in motion in VR. |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back<br><em>Stations and wayfinding</em> | All 20 platforms have a landmark, timed walk and return cue. Marked Bellows and aligned Crown’s 45 arrow pairs. 156 inner trips passed without stalls or lost ground. One 9 mm drift at Lockwater in both control and final. Try rejoining without a guide. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic<br><em>Suspended shells • load paths</em> | Four bridge stays now echo the large truss pins. Eight smaller joints, 910 landing samples and 3,383 camera poses checked. All 21 district switches matched. Check group movement and the view up to the towers in VR. |

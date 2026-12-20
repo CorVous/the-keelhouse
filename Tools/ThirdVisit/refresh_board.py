@@ -11,9 +11,9 @@ byid={r['id']:r for r in tasks}
 assert set(notes)==set(byid)=={k for group in modes for k in group['ids']}
 # Keep evidence linked from the active work. Omit links on a partial checkout.
 proof={
- 'B14':[('124 locations','Evidence/Rib/RibDAreas.tsv'),('Matched turns','Evidence/Rib/Comparison.tsv'),('First use','Evidence/Rib/AlignedIntervals.tsv'),('Source size','Evidence/Sources5c773e2e/Size.txt')],
+ 'B14':[('124 locations','Evidence/Weir/WeirDAreas.tsv'),('Matched turns','Evidence/Rib/Comparison.tsv'),('First use','Evidence/Weir/AlignedIntervals.tsv'),('Source size','Evidence/Sources5c773e2e/Size.txt')],
  'B03':[('Station roofs','Evidence/Sounder/Roofs.tsv'),('850 steps','Evidence/Rib/SavedRoute.tsv'),('205 silhouettes','Evidence/Rib/SavedShapes.tsv')],
- 'D07':[('Crab bank','Evidence/Sounder/Marsh/Mud.jpg'),('Red Fen','Evidence/Sounder/Marsh/Beds.jpg')],
+ 'D07':[('Aboard','Evidence/Weir/Saved/Pilot.jpg'),('Checks','Evidence/Weir/Saved/Walk.tsv'),('Fairways','Evidence/Weir/Saved/Traffic.tsv'),('Crab bank','Evidence/Sounder/Marsh/Mud.jpg'),('Red Fen','Evidence/Sounder/Marsh/Beds.jpg')],
  'E01':[('Triangle checks','Evidence/Rib/Saved/Corners.tsv'),('Held-out test','Evidence/Sounder/Order.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
 }
 out=['# The Keelhouse · Work board','',f"Updated {datetime.datetime.now().astimezone().strftime('%d %b %Y · %H:%M %Z')} · Local changes only",'', '[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)','']

@@ -57,7 +57,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:12:37](https://www.twitch.tv/videos/2962663559?t=2h12m37s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [02:12:42](https://www.twitch.tv/videos/2962663559?t=2h12m42s) | C06 · Let the rope explain what it lifts | Ready for playtesting |
 | [02:14:09](https://www.twitch.tv/videos/2962663559?t=2h14m9s) | C06 · Let the rope explain what it lifts | Ready for playtesting |
-| [02:16:22](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | D07 · Give the long gaps a reason | More editor work |
+| [02:16:22](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | D07 · Give the long gaps a reason | Ready for playtesting |
 | [02:17:09](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | B01 · Wrap crater relief around the limb | Ready for playtesting |
 | [02:17:55](https://www.twitch.tv/videos/2962663559?t=2h17m55s) | B01 · Wrap crater relief around the limb | Ready for playtesting |
 | [02:18:08](https://www.twitch.tv/videos/2962663559?t=2h18m8s) | B01 · Wrap crater relief around the limb | Ready for playtesting |
@@ -90,7 +90,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:30:06](https://www.twitch.tv/videos/2962663559?t=2h30m6s) | A07 · Fit the landings, rail ends and steep turns | Ready for playtesting |
 | [02:31:07](https://www.twitch.tv/videos/2962663559?t=2h31m7s) | A09 · Test jumping and regrouping on a moving car | Ready for playtesting |
 | [02:32:05](https://www.twitch.tv/videos/2962663559?t=2h32m5s) | D03 · Resolve the serving cylinders and row of capped shapes | Ready for playtesting |
-| [02:32:08](https://www.twitch.tv/videos/2962663559?t=2h32m8s) | D07 · Give the long gaps a reason | More editor work |
+| [02:32:08](https://www.twitch.tv/videos/2962663559?t=2h32m8s) | D07 · Give the long gaps a reason | Ready for playtesting |
 | [02:32:11](https://www.twitch.tv/videos/2962663559?t=2h32m11s) | D03 · Resolve the serving cylinders and row of capped shapes | Ready for playtesting |
 | [02:32:44](https://www.twitch.tv/videos/2962663559?t=2h32m44s) | E01 · Use independent checks for every repeated defect | In progress |
 | [02:33:08](https://www.twitch.tv/videos/2962663559?t=2h33m8s) | E01 · Use independent checks for every repeated defect | In progress |
@@ -104,7 +104,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:37:07](https://www.twitch.tv/videos/2962663559?t=2h37m7s) | C11 · Give friends a shared cause and effect | Ready for playtesting |
 | [02:37:53](https://www.twitch.tv/videos/2962663559?t=2h37m53s) | B04 · Protect horn profiles and bridge continuity | Ready for playtesting |
 | [02:38:53](https://www.twitch.tv/videos/2962663559?t=2h38m53s) | C04 · Make the music discoverable while retaining silence | Ready for playtesting |
-| [02:39:33](https://www.twitch.tv/videos/2962663559?t=2h39m33s) | D07 · Give the long gaps a reason | More editor work |
+| [02:39:33](https://www.twitch.tv/videos/2962663559?t=2h39m33s) | D07 · Give the long gaps a reason | Ready for playtesting |
 | [02:39:56](https://www.twitch.tv/videos/2962663559?t=2h39m56s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [02:40:37](https://www.twitch.tv/videos/2962663559?t=2h40m37s) | C11 · Give friends a shared cause and effect | Ready for playtesting |
 | [02:41:02](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | A04 · Test the horn and final slab separately | Ready for playtesting |
@@ -133,10 +133,10 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:56:02](https://www.twitch.tv/videos/2962663559?t=2h56m2s) | B11 · Resolve three ambiguous visual reports | Ready for playtesting |
 | [02:56:20](https://www.twitch.tv/videos/2962663559?t=2h56m20s) | A07 · Fit the landings, rail ends and steep turns | Ready for playtesting |
 | [02:57:21](https://www.twitch.tv/videos/2962663559?t=2h57m21s) | B11 · Resolve three ambiguous visual reports | Ready for playtesting |
-| [02:57:53](https://www.twitch.tv/videos/2962663559?t=2h57m53s) | D07 · Give the long gaps a reason | More editor work |
-| [02:58:15](https://www.twitch.tv/videos/2962663559?t=2h58m15s) | D07 · Give the long gaps a reason | More editor work |
-| [02:59:01](https://www.twitch.tv/videos/2962663559?t=2h59m1s) | D07 · Give the long gaps a reason | More editor work |
-| [02:59:35](https://www.twitch.tv/videos/2962663559?t=2h59m35s) | D07 · Give the long gaps a reason | More editor work |
+| [02:57:53](https://www.twitch.tv/videos/2962663559?t=2h57m53s) | D07 · Give the long gaps a reason | Ready for playtesting |
+| [02:58:15](https://www.twitch.tv/videos/2962663559?t=2h58m15s) | D07 · Give the long gaps a reason | Ready for playtesting |
+| [02:59:01](https://www.twitch.tv/videos/2962663559?t=2h59m1s) | D07 · Give the long gaps a reason | Ready for playtesting |
+| [02:59:35](https://www.twitch.tv/videos/2962663559?t=2h59m35s) | D07 · Give the long gaps a reason | Ready for playtesting |
 | [03:00:05](https://www.twitch.tv/videos/2962663559?t=3h0m5s) | C05 · Keep the abyss reveal and fix any daylight below | Ready for playtesting |
 | [03:01:45](https://www.twitch.tv/videos/2962663559?t=3h1m45s) | C05 · Keep the abyss reveal and fix any daylight below | Ready for playtesting |
 | [03:02:19](https://www.twitch.tv/videos/2962663559?t=3h2m19s) | C05 · Keep the abyss reveal and fix any daylight below | Ready for playtesting |
