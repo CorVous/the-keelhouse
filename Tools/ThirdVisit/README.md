@@ -768,7 +768,7 @@ The square posts projected a corner into each shoulder. Compared with the local 
 
 Tuned with station 14, two extreme lanes, both directions and radius 245 mm. Reserved station 126, extra widths and intermediate lanes. [Before](Evidence/Stays/StaysBefore/Mesh.tsv) vs [saved](Evidence/Stays/StaysSaved/Mesh.tsv) across both gates, 35 lanes each way at three radii. Clean crossings rose from 360 to 408 of 420. Peak deviation fell from 523 to 95 mm. All 78,888 controller moves grounded. The remaining contacts occur only at the edges with a 320 mm radius. [Eight walks](Evidence/Stays/StaysFamily/Mesh.tsv) now have 104 of 112 clear, including all 14 suspension bridge traces. The other 98 rows are unchanged from EastFamily.
 
-Reproduce on 00411321 with StaysSite and `python -B Tools/ThirdVisit/stays.py`. Stays.cs.txt uses StaysBefore, StaysPilot, StaysTrial, StaysApply, StaysSaved and Output/StaysBackup with files 5.asset and 6.asset. StaysFamily uses BowFamily.cs.txt. Preserve the earlier PliesData and BowData profiles.
+Reproduce on 00411321 with StaysSite and `python -B Tools/ThirdVisit/slings_towers.py`. Stays.cs.txt uses StaysBefore, StaysPilot, StaysTrial, StaysApply, StaysSaved and Output/StaysBackup with files 5.asset and 6.asset. StaysFamily uses BowFamily.cs.txt. Preserve the earlier PliesData and BowData profiles.
 
 ### A08 · Measuring the shoulders of a skewed walk
 
@@ -779,3 +779,5 @@ A percentage across the planks overstates the nearest distance to the edge at [B
 ### B14 · After the road rail and tower legs
 
 [Cantilever](Evidence/Cantilever/CantileverTiming.txt) averaged 4.22183 ms over 20,796 renders vs v6 at 4.17767. Weighted result includes [first waits](Evidence/Cantilever/FirstWaits.tsv), up to 22.804 ms at Start. 121/124 sites under 5 ms, with Arc 5.189, ReverseCrest 5.096 and Pier 5.069 above. Rain 4.999974 has no useful margin. 262/274 motions and 329/362 turns under target. Worst turn Arc sweep 5.419 ms. Interval p95 5.158 ms, peak 42.620 ms at Harp_7_5. 2,575/19,710 intervals at or over 5 ms vs 1,733 in Tiller. The similar means conceal a worse tail. Recheck frame pacing separately. Same 42 sources, 203 splits, scene restored clean. No client or upload.
+
+[Source change through b9a601a9](Evidence/Sourcesb9a601a9/Size.txt) totals 61,504,040 bytes vs v6. This ledger measures assets before bundling. The Slings tower generator is slings_towers.py. Keep stays.py for the separate Long Splice cable checks.
