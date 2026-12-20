@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.150 and 4.166 ms vs 4.178 in v6. 121 then 122 of 124 sites under 5 ms. Live fog checked at 620 angles. Repeat p95 5.078 ms, peak 137.025. Investigate pier turns and intermittent stalls. Package size unverified. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | After station work, 4.148 ms vs 4.178 for v6. 121/124 under 5 ms. Arc, ReverseCrest and Water_Backwash remain over. p95 5.055 ms, peak 49.997 at Pier. Package size unverified. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
