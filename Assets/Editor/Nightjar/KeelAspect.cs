@@ -128,6 +128,7 @@ namespace Nightjar
                 }
                 state.Runoff(renderers, used, root);
                 state.solids = KeelSolids.Apply(renderers.Concat(sections).Concat(distant.OfType<MeshRenderer>()));
+                state.enamel = KeelDistant.FitEnamel(renderers.Concat(pairs.Values).Concat(distant.OfType<MeshRenderer>()));
                 var districts = distant.ToHashSet();
                 state.horizon = new Changes();
                 foreach (var g in groups.Concat(mirrors.Values).Concat(state.added).Distinct())
@@ -427,7 +428,7 @@ namespace Nightjar
             internal readonly List<(LODGroup group, LOD[] levels, Vector3 center, float size)> original =
                 new List<(LODGroup, LOD[], Vector3, float)>();
             internal readonly List<LODGroup> added = new List<LODGroup>();
-            internal IDisposable shadow, models, solids;
+            internal IDisposable shadow, models, solids, enamel;
             internal Changes horizon;
             internal Light sun;
             internal LightShadows previous;
@@ -549,6 +550,7 @@ namespace Nightjar
                 foreach (var entry in changedWater) entry.Key.sharedMaterials = entry.Value;
                 foreach (var go in spills) if (go) Object.DestroyImmediate(go);
                 foreach (var mat in sharedWater) Object.DestroyImmediate(mat);
+                enamel?.Dispose();
                 solids?.Dispose();
                 models?.Dispose();
                 shadow?.Dispose();

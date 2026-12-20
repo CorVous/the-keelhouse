@@ -37,6 +37,57 @@ namespace Nightjar
             }
         }
 
+        // The final passage mesh can contain flat, back-to-back folds left
+        // by reduction. Galleries is two-sided. Run AFTER the solid/panel
+        // pass because it changes the face order. Never edit collider meshes.
+        // Regenerate with Tools/ThirdVisit/fin_cover.py on the untrimmed export.
+        internal static IDisposable FitEnamel(IEnumerable<MeshRenderer> renderers)
+        {
+            const string file = "Tools/ThirdVisit/Enamel.faces";
+            var scope = new KeelDistant();
+            try
+            {
+                var recipes = File.ReadAllLines(file).Select(x => x.Split('\t')).ToDictionary(x => x[0]);
+                using (var sha = SHA256.Create())
+                foreach (var r in renderers.Distinct())
+                {
+                    if (!r || !r.sharedMaterial || r.sharedMaterial.shader.name != "Nightjar/Galleries" ||
+                        !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh) continue;
+                    var source = f.sharedMesh;
+                    var key = source.name;
+                    if (key.EndsWith("(Clone)", StringComparison.Ordinal)) key = key.Substring(0, key.Length - 7);
+                    if (!recipes.TryGetValue(key, out var row) || row[2].Length == 0 ||
+                        !source.isReadable || source.subMeshCount != 1 || source.GetTopology(0) != MeshTopology.Triangles)
+                        continue;
+                    var indices = source.triangles;
+                    var positions = source.vertices;
+                    // Ignore unreferenced vertices left by packing. Every
+                    // referenced position and the entire index order must match.
+                    if (GeometryHash(indices.Select(i => positions[i]).ToArray(), indices, sha) != row[1])
+                    {
+                        Debug.LogWarning("Keelhouse skipped stale gallery repair for " + source.name);
+                        continue;
+                    }
+                    var drop = new HashSet<int>(row[2].Split(',').Select(int.Parse));
+                    if (drop.Any(i => i < 0 || i >= indices.Length / 3) || drop.Count >= indices.Length / 3)
+                        throw new InvalidDataException(source.name);
+                    var keep = indices.Where((v,i) => !drop.Contains(i / 3)).ToArray();
+                    var replacement = UnityEngine.Object.Instantiate(source);
+                    scope.temporary.Add(replacement);
+                    replacement.name = source.name;
+                    replacement.SetIndices(keep, MeshTopology.Triangles, 0, false);
+                    scope.originals.Add(f, source);
+                    f.sharedMesh = replacement;
+                }
+                return scope;
+            }
+            catch
+            {
+                scope.Dispose();
+                throw;
+            }
+        }
+
         public void Dispose()
         {
             foreach (var pair in originals)
