@@ -1,0 +1,11 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var filters=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var colliders=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).ToLookup(t=>t.sharedMesh);
+var rows=new List<string>();
+foreach(var f in filters.Where(f=>f.sharedMesh&&f.sharedMesh.name.StartsWith("Bloom Joined branches "))){
+ var m=f.sharedMesh;
+ var n=m.normals;var t=m.triangles;var v=m.vertices;
+ rows.Add(string.Join("\t",m.name,v.Length,t.Length,f.transform.position,f.transform.lossyScale,f.transform.rotation,colliders[m].Count(),n.Length,string.Join(",",t.Take(12)),f.transform.TransformPoint(v[t[0]]).ToString("F3"),n[t[0]].ToString("F3"),n[t[3]].ToString("F3"),m.GetVertexBufferStride(0),m.isReadable,EditorUtility.IsDirty(m)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/BaseMeshes.tsv",rows);
+return new{scene.isDirty,rows.Count};

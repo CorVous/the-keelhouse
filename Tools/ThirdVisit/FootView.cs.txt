@@ -1,0 +1,54 @@
+ var feetScenes = new[]{
+    new Vector3(-308.021f,8,-222.831f),new Vector3(-309.002f,8,-261.790f),new Vector3(-283.787f,8,-59.332f),
+    new Vector3(-248.332f,8,-61.519f),new Vector3(-171.425f,8,-222.279f),new Vector3(-69.747f,8,-147.560f),
+    new Vector3(-117.259f,8,-260.824f),new Vector3(-120.362f,8,-156.436f),
+    new Vector3(-91.543f,8,-240.957f),new Vector3(-70.851f,8,-242.326f)};
+ var limbs=gs.Where(t=>t.name.StartsWith("Bloom Joined branches ")).ToArray();
+ var stems=gs.Where(t=>t.name.StartsWith("Bloom White trunks ")).ToArray();
+ var bloomBeds=gs.Where(t=>t.name.StartsWith("Bloom Tuning beds ")).ToArray();
+ if(limbs.Length!=4||stems.Length!=9||bloomBeds.Length!=3)throw new Exception("Tree roster "+limbs.Length+" "+stems.Length+" "+bloomBeds.Length);
+ var logFeet=new List<string>();
+ void ChooseTree(LODGroup group,int k){
+  group.ForceLOD(k);
+  foreach(var lev in group.GetLODs())foreach(var mr in lev.renderers.OfType<MeshRenderer>()){
+    if(pairs.TryGetValue(mr,out var rep)&&mirrors.TryGetValue(rep,out var joint))joint.ForceLOD(k);
+  }
+ }
+ void LookFoot(string key,Vector3 eye,Vector3 target,float fov){
+  aim(new[]{key,eye.x.ToString(),eye.y.ToString(),eye.z.ToString(),target.x.ToString(),target.y.ToString(),target.z.ToString(),fov.ToString()},shot);
+  ready=false;set(eye,key);cam.Render();
+ }
+ Color32[] ReadFoot(string key){
+  cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+  if(key!=null)System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+  return pic.GetPixels32();
+ }
+ int CompareFoot(Color32[] a,Color32[] b){
+  int q=0;for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>60)q++;
+  return q;
+ }
+ try{
+  for(int n=0;n<6;n++)for(int d=0;d<4;d++){
+    var anchor=feetScenes[n];var eye=anchor+Quaternion.AngleAxis(d*90+39,Vector3.up)*Vector3.forward*12f;
+    eye.y=3.4f;string id="Base"+n+"V"+d;
+    LookFoot(id,eye,anchor+Vector3.up*2.2f,76f);
+    Color32[] reference=null;
+    for(int k=0;k<2;k++){
+     foreach(var g in stems)ChooseTree(g,k);
+     foreach(var g in limbs)ChooseTree(g,0);
+     var a=ReadFoot(id+"T"+k+"A");
+     if(reference==null)reference=a;
+     foreach(var g in limbs)ChooseTree(g,1);
+     var b=ReadFoot(id+"T"+k+"B");
+     var visible=limbs.SelectMany(g=>g.GetLODs()).SelectMany(q=>q.renderers).OfType<MeshRenderer>().Select(q=>pairs.TryGetValue(q,out var alt)?alt:q).Where(q=>!q.forceRenderingOff).Distinct().ToArray();
+     Color32[] c;
+     try{foreach(var q in visible)q.forceRenderingOff=true;c=ReadFoot(null);}
+     finally{foreach(var q in visible)q.forceRenderingOff=false;}
+     foreach(var g in limbs)ChooseTree(g,0);
+     var again=ReadFoot(null);
+     logFeet.Add(string.Join("\t",id,k,CompareFoot(a,b),CompareFoot(reference,a),CompareFoot(a,c),CompareFoot(a,again),eye.ToString("F3")));
+    }
+  }
+ }finally{foreach(var g in stems.Concat(limbs))ChooseTree(g,-1);}
+ System.IO.File.WriteAllLines(outdir+"Feet.tsv",logFeet);
+

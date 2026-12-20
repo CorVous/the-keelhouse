@@ -3,7 +3,7 @@ import sys
 t=Path(__file__).resolve().parent
 o=t/'Output'
 key=sys.argv[1]
-assert key in ('PierSweep','PierReserve','PierOuter','PierOuterRetry','PierPortal','PierPortalReserve','PierPortalTrial','PierPortalFit','PierPortalReserveFit','PierReserveFit','EndsBefore','EndsAfter','Boughs','RivetAudit','RivetLite','RivetPilot','RivetTrial','BellGrade','PierTrial','PierReserveTrial','PierRetry','PierReserveRetry')
+assert key in ('PierSweep','PierReserve','PierOuter','PierOuterRetry','PierPortal','PierPortalReserve','PierPortalTrial','PierPortalFit','PierPortalReserveFit','PierReserveFit','EndsBefore','EndsAfter','Boughs','FootView','Roots','BedStudy','BedCheck','RivetAudit','RivetLite','RivetPilot','RivetTrial','BellGrade','PierTrial','PierReserveTrial','PierRetry','PierReserveRetry')
 raw=(o/'PerchD.cs.txt').read_text(encoding='utf-8-sig')
 a=raw.index(' views=views.Concat(')
 b=raw.index(' }finally{scope?.Dispose();',a)
@@ -12,6 +12,6 @@ pre=raw[:a].replace("Tools/Visit/Output/bench/Output/PerchD/","Tools/ThirdVisit/
 end=raw[b:].replace('Tools/Visit/Output/bench/Output/PerchD.txt','Tools/ThirdVisit/Output/'+key+'.txt')
 section=read('PierScan')
 if key.startswith('Ends'):section=section.split(' var roster=')[0]+read('PassageEnds')
-if key.startswith('Rivet'):section=read(key)
+if key.startswith('Rivet') or key in ('FootView','Roots','BedStudy','BedCheck'):section=read(key)
 if key=='Boughs':section=read('Grove').split('var pics=')[0]+read('Boughs')
 (o/(key+'.cs.txt')).write_text(pre+section+'\n'+end,encoding='utf8')
