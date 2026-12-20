@@ -397,6 +397,8 @@ Shader "Mochie/Water (Keelhouse runoff)" {
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma shader_feature_local_fragment _KEEL_REST
+            #define KEEL_RUNOFF
             #pragma multi_compile_fog
             #pragma shader_feature_local _ _OPAQUE_MODE_ON
             #pragma multi_compile _ LIGHTMAP_ON

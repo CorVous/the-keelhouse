@@ -11,10 +11,10 @@ byid={r['id']:r for r in tasks}
 assert set(notes)==set(byid)=={k for group in modes for k in group['ids']}
 # Keep evidence linked from the active work. Omit links on a partial checkout.
 proof={
- 'B14':[('124 locations','Evidence/Net/NetDAreas.tsv'),('Turns','Evidence/Net/NetTiming.txt'),('First use','Evidence/Net/FirstWaits.tsv'),('Source size','Evidence/Sourcesc76b2e9f/Size.txt')],
+ 'B14':[('Before and after','Evidence/Stillwater/TwoRuns.tsv'),('124 locations','Evidence/Stillwater/StillwaterDAreas.tsv'),('Turns','Evidence/Stillwater/StillwaterTiming.txt'),('First use','Evidence/Stillwater/FirstWaits.tsv'),('Source size','Evidence/Sourcesc76b2e9f/Size.txt')],
  'B03':[('Raft switches','Evidence/Net/NetLinesSwitches.tsv'),('Underwater','Evidence/Net/NetSwim/G0_1S0D9b.jpg'),('Station roofs','Evidence/Sounder/Roofs.tsv'),('850 steps','Evidence/Rib/SavedRoute.tsv'),('205 silhouettes','Evidence/Rib/SavedShapes.tsv')],
  'D07':[('Aboard','Evidence/Weir/Saved/Pilot.jpg'),('Checks','Evidence/Weir/Saved/Walk.tsv'),('Fairways','Evidence/Weir/Saved/Traffic.tsv'),('Crab bank','Evidence/Sounder/Marsh/Mud.jpg'),('Red Fen','Evidence/Sounder/Marsh/Beds.jpg')],
- 'E01':[('Shell lines','Evidence/Net/NetLines/Source.tsv'),('Visibility controls','Evidence/Net/NetSwim/Steps.tsv'),('Triangle checks','Evidence/Rib/Saved/Corners.tsv'),('Held-out test','Evidence/Sounder/Order.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
+ 'E01':[('Water controls','Evidence/Stillwater/Guard.tsv'),('146 poses','Evidence/Stillwater/Compare.tsv'),('Shell lines','Evidence/Net/NetLines/Source.tsv'),('Visibility controls','Evidence/Net/NetSwim/Steps.tsv'),('Triangle checks','Evidence/Rib/Saved/Corners.tsv'),('Held-out test','Evidence/Sounder/Order.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
 }
 out=['# The Keelhouse · Work board','',f"Updated {datetime.datetime.now().astimezone().strftime('%d %b %Y · %H:%M %Z')} · Local changes only",'', '[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)','']
 out.extend([' · '.join(f"**{len(stage['ids'])}** {stage['name'].lower()}" for stage in modes),'','Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.',''])

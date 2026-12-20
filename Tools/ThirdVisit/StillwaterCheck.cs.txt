@@ -1,0 +1,48 @@
+ var waterSlots=allr.SelectMany(r=>r.sharedMaterials.Where(m=>m&&m.shader.name.StartsWith("Mochie/Water (Keelhouse")).Select(m=>(r,m))).ToArray();
+ var testWater=waterSlots.Select(x=>x.m).Distinct().ToArray();
+ var flagged=testWater.Where(m=>m.IsKeywordEnabled("_KEEL_REST")).ToArray();
+ var materialList=new List<string>{"object\tmaterial\tshader\tactive\trest\tproperty_block\tfoam\tdepth\tpersistent\tqueue"};
+ foreach(var item in waterSlots){
+  var m=item.m;var r=item.r;
+  materialList.Add(string.Join("\t",r.name,m.name,m.shader.name,r.enabled,m.IsKeywordEnabled("_KEEL_REST"),r.HasPropertyBlock(),m.GetFloat("_FoamToggle"),m.GetFloat("_DepthEffectsToggle"),EditorUtility.IsPersistent(m),m.renderQueue));
+ }
+ System.IO.File.WriteAllLines(outdir+"Slots.tsv",materialList);
+ if(flagged.Length==0||flagged.Any(m=>EditorUtility.IsPersistent(m)))throw new Exception("Expected transient water only");
+ var stats=new List<string>{"site\tpose\tmode\tpeak\tover2\tover8\tover32\ttotal"};
+ bool async9=ShaderUtil.allowAsyncCompilation;
+ try{
+  ShaderUtil.allowAsyncCompilation=false;
+  foreach(var v9 in views){
+   string site=v9[0];
+   aim(v9,shot);ready=false;set(host.transform.position,site);
+   var heading=host.transform.rotation;
+   bool record=new[]{"Pier","Rain","Backwash","Water_Backwash","ReverseCrest","Arc","Water_Down","Orchard","Water_Lockwater","Start","Right","ReverseReef"}.Contains(site);
+   foreach(int angle in record?new[]{0,-11,11}:new[]{0}){
+    host.transform.rotation=Quaternion.AngleAxis(angle,Vector3.up)*heading;
+    Color32[] first9=null;
+    foreach(string trialName in new[]{"Base","Saved","Control"}){
+     foreach(var m in flagged)if(trialName=="Saved")m.EnableKeyword("_KEEL_REST");else m.DisableKeyword("_KEEL_REST");
+     cam.Render();cam.Render();sync();
+     pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+     var frame=pic.GetPixels32();
+     if(first9==null)first9=frame;
+     if(angle==0&&record&&trialName!="Control")System.IO.File.WriteAllBytes(outdir+site+trialName+".jpg",pic.EncodeToJPG(93));
+     if(trialName=="Base")continue;
+     int large=0,over2=0,over8=0,over32=0; long total9=0;
+     for(int i=0;i<frame.Length;i++){
+      var x=frame[i];var y=first9[i];
+      int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.g-y.g),Math.Abs(x.b-y.b)));
+      if(d>2)over2++;if(d>8)over8++;if(d>32)over32++;large=Math.Max(d,large);total9+=d;
+     }
+     stats.Add(string.Join("\t",site,angle,trialName,large,over2,over8,over32,total9));
+    }
+   }
+   if(stats.Count%10==1)System.IO.File.WriteAllLines(outdir+"Compare.tsv",stats);
+  }
+  foreach(var shader9 in flagged.Select(m=>m.shader).Distinct())if(ShaderUtil.ShaderHasError(shader9))throw new Exception("Water shader "+shader9.name+" "+string.Join(" ",ShaderUtil.GetShaderMessages(shader9).Select(ms=>ms.message).Take(2)));
+ }finally{
+  foreach(var m in flagged)m.EnableKeyword("_KEEL_REST");
+  ShaderUtil.allowAsyncCompilation=async9;
+ }
+ System.IO.File.WriteAllLines(outdir+"Compare.tsv",stats);
+

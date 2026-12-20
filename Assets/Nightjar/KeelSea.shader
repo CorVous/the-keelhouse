@@ -390,6 +390,8 @@ Shader "Mochie/Water (Keelhouse sea)" {
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma shader_feature_local_fragment _KEEL_REST
+            #define KEEL_SEA
             #pragma multi_compile_fog
             #pragma shader_feature_local _ _OPAQUE_MODE_ON
             #pragma multi_compile _ LIGHTMAP_ON

@@ -127,6 +127,7 @@ namespace Nightjar
                     state.Fitting(r, root, radius);
                 }
                 state.Runoff(renderers, used, root);
+                state.StillWater(renderers.Concat(sections).Concat(distant.OfType<MeshRenderer>()).Concat(pairs.Values), root);
                 state.solids = KeelSolids.Apply(renderers.Concat(sections).Concat(distant.OfType<MeshRenderer>()));
                 state.enamel = KeelDistant.FitEnamel(renderers.Concat(pairs.Values).Concat(distant.OfType<MeshRenderer>()));
                 var districts = distant.ToHashSet();
@@ -624,6 +625,49 @@ namespace Nightjar
                 }
             }
 
+            // Specialize only the build copy. Keep the editable desktop water
+            // materials and any renderer with per-instance overrides untouched.
+            internal void StillWater(IEnumerable<MeshRenderer> sources, GameObject root)
+            {
+                bool preview = (root.hideFlags & HideFlags.DontSaveInEditor) != 0;
+                var copies = new Dictionary<Material, Material>();
+                var slots = new List<Material>();
+                var off = new[] { "_VertOffsetToggle", "_FlowToggle", "_RainToggle", "_EmissionToggle",
+                    "_SpecularOcclusionToggle", "_SubsurfaceToggle", "_EdgeFadeToggle", "_BaseColorStochasticToggle" };
+                bool Inactive(Material m, string key) => m.HasProperty(key) && m.GetFloat(key) == 0;
+                foreach (var r in sources.Concat(spills.Select(go => go.GetComponent<MeshRenderer>())).Distinct())
+                {
+                    if (!r || r.HasPropertyBlock() || !r.gameObject.activeInHierarchy) continue;
+                    r.GetSharedMaterials(slots);
+                    bool changed = false;
+                    for (int i = 0; i < slots.Count; ++i)
+                    {
+                        Material m = slots[i];
+                        if (!m || !m.shader) continue;
+                        string shader = m.shader.name;
+                        bool sea = shader == "Mochie/Water (Keelhouse sea)";
+                        bool runoff = shader == "Mochie/Water (Keelhouse runoff)";
+                        if (!sea && !runoff && shader != "Mochie/Water (Keelhouse pools)") continue;
+                        if (!copies.TryGetValue(m, out var copy))
+                        {
+                            // Far spray reuses the pool shader with foam enabled.
+                            if (off.Any(k => !Inactive(m, k)) || m.IsKeywordEnabled("_VERT_FLIPBOOK_ON") ||
+                                (sea && !Inactive(m, "_FoamToggle")) || (runoff && !Inactive(m, "_DepthEffectsToggle"))) continue;
+                            copy = new Material(m) { name = m.name };
+                            sharedWater.Add(copy);
+                            if (preview) copy.hideFlags = HideFlags.HideAndDontSave;
+                            copy.EnableKeyword("_KEEL_REST");
+                            copies.Add(m, copy);
+                        }
+                        slots[i] = copy;
+                        changed = true;
+                    }
+                    if (!changed) continue;
+                    if (!changedWater.ContainsKey(r)) changedWater.Add(r, r.sharedMaterials);
+                    r.sharedMaterials = slots.ToArray();
+                }
+            }
+
             internal void Replace(LODGroup g, LOD[] reference, float ratio)
             {
                 var old = g.GetLODs();
@@ -660,6 +704,10 @@ namespace Nightjar
             {
                 horizon?.Dispose();
                 if (sun) sun.shadows = previous;
+                // A preview spill owns both a temporary renderer and its LOD
+                // group. Restore its materials before destroying that group.
+                foreach (var entry in changedWater)
+                    if (entry.Key) entry.Key.sharedMaterials = entry.Value;
                 foreach (var g in added)
                 {
                     g.SetLODs(Array.Empty<LOD>());
@@ -672,7 +720,6 @@ namespace Nightjar
                     entry.group.localReferencePoint = entry.center;
                     entry.group.size = entry.size;
                 }
-                foreach (var entry in changedWater) entry.Key.sharedMaterials = entry.Value;
                 foreach (var go in spills) if (go) Object.DestroyImmediate(go);
                 foreach (var mat in sharedWater) Object.DestroyImmediate(mat);
                 enamel?.Dispose();
