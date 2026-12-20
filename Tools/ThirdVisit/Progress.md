@@ -13,7 +13,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
 | [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted shoulders, joints, grip and 235 plank corrections. Thinned inner posts. All 40 walks grounded and matched prior heights. Rest stops and VR comfort open. |
-| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Lintel stalls repaired. All 36 approaches passed, 99/112 family traces clear. Investigate East Descent step, Bobbin and Backstays. Cross bridge surface static. Retest comfort in VR. |
+| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | Lintel and East Descent repaired. 36 lintel approaches and 210 road crossings stayed grounded, 100/112 family traces clear. Inspect Tail, Bobbin and Backstays. Retest the static bridge and player comfort in VR. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | Jump allowance reviewed in code. Needs a moving car and a group. |
 ## Surfaces, distance and frame pacing
 
