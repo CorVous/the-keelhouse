@@ -813,3 +813,43 @@ Reproduce from f9656ba2 with PortSite and PortData retained from the initial Bob
 [Foothold](Evidence/Foothold/FootholdTiming.txt) includes [initial readbacks](Evidence/Foothold/FirstWaits.tsv), longest 25.737 ms at Arc. 20,796 renders averaged 4.22707 ms, 0.0494 ms above 4.17767. 120/124 sites below 5 ms. Arc 5.137, ReverseCrest 5.097, Backwash 5.079 and Pier 5.011 missed. 263/274 motions and 335/362 turns below threshold. Slowest turn Pier_6_4 at 5.657 ms. Of 19,710 intervals, 1,858 reached 5 ms. Interval p95 5.116 ms. Peaks of 95.866 ms at Pier_6_4 and 76.688 ms at LineGale_4. Restored 42 sources, 203 splits, original Undo group and clean scene. No new build or upload.
 
 [Repeated locations](Evidence/Foothold/RepeatAreas.tsv) and [turns](Evidence/Foothold/RepeatTurns.tsv) across nine successive editor courses using repeat_views.py. ReverseCrest missed all nine, Arc and Water_Backwash six each, Pier and Backwash five each. The reverse crossing of ReverseCrest and the Pier_1_4 and Pier_4_4 stress turns missed all nine. The ReverseCrest crossing had no interval above 20 ms on any run. Pier_6_4 had such a spike in four runs. Investigate steady costs separately from stalls. These successive revisions did not hold hardware load or content fixed.
+
+### B14 · Paired diagnostics at the repeated misses
+
+Source 92c1ea70. The [source inventory](Evidence/Sources92c1ea70/Size.txt) covers 455 changed paths under Assets from 61aa36d3. Net growth 61,627,837 bytes. Increases alone total 66,540,238 bytes. No new texture or audio files. The last measured Windows package was 599,956,850 bytes. Compression, generated content and the actual new package size remain open.
+
+Used the [Pier](Evidence/Sounding/Pier.jpg) and [ReverseCrest](Evidence/Sounding/ReverseCrest.jpg) turns for diagnosis. Reserve Arc, Backwash and Water_Backwash for checking a candidate before the full course. Same editor setup as FootholdD. Each comparison uses four rounds and 114 frames per turn. Turn intervals 3–113 for the comparison, retaining the initial readbacks in Intervals.tsv. Each trial sits between two unmodified controls. Figures below are the median of the four differences between mean control time and trial time in milliseconds. A negative result means the modified view was slower. A masked group can expose other geometry and change GPU workload. The numbers do not add up to a budget and the temporary masks do not enter the world.
+
+| Temporary exclusion | Pier | ReverseCrest |
+|---|---:|---:|
+| [Non-water and non-fog bounds beyond 180 m](Evidence/Sounding/Pairs.tsv) | 1.280 | 2.088 |
+| Bounds between 35 and 180 m, same exclusions | 0.846 | 0.192 |
+| Bounds within 35 m, same exclusions | 0.616 | 0.023 |
+| [Beyond 700 m, same exclusions](Evidence/SoundingDetail/Pairs.tsv) | 0.887 | 1.069 |
+| Distant Catchment | −0.012 | 0.075 |
+| Distant Outer Works | 0.056 | 0.042 |
+| Full-screen froxel resolve | 0.340 | 0.303 |
+| Local sheltered mist | 0.241 | −0.048 |
+| [Distant Clay hull](Evidence/SoundingHull/Pairs.tsv) | 0.612 | 0.774 |
+| Distant Rivetwork | 0.192 | 0.201 |
+| Distant shell, forest and bank materials | −0.037 | 0.141 |
+
+Distances use nearest point of renderer bounds. The scope is the active mesh renderer set plus the test geometry. Candidate counts use the primary material, before native LOD selection. Despite ~4.8M Catchment triangles in the ReverseCrest frustum inventory, excluding that shader saved little. Leave the district alone. HullVertices.cs.txt checked [203 export sections](Evidence/SoundingHull/Identical.tsv) by raw vertex bytes. Identical vertices account for 1,108,556 of 46,140,196 bytes. No vertices welded. All three 11,856-frame comparisons restored the scene, mesh references and 42/203 split setup. Undo group 2 remained unchanged.
+
+### B14 · Keep the existing hull sections
+
+[Smaller sections](Evidence/Scantling/Pairs.tsv) and [larger sections](Evidence/Broadside/Pairs.tsv) use the same 42 sources, 996,917 triangles, materials and centre split rule. Only the per-section triangle target changes. If a source stays whole under a higher limit the stand-in retains its original mesh. Each test produced 4,560 timed frames. No collider or distance change.
+
+| Section target | Sections | Pier ms saved | ReverseCrest ms saved |
+|---|---:|---:|---:|
+| 1,000 | 1,329 | 0.147 | −0.291 |
+| 2,800 | 489 | 0.112 | −0.174 |
+| 6,500 | 203 | control | control |
+| 13,000 | 102 | −0.135 | −0.074 |
+| 26,000 | 52 | 0.037 | −0.098 |
+
+In the [tighter splits](Evidence/Scantling/Candidates.tsv), the Pier frustum went from 556,813 to 501,542 candidate triangles and ReverseCrest from 944,321 to 923,553. At ReverseCrest this took 1,217 sections in view instead of 193. [Wider sections](Evidence/Broadside/Candidates.tsv) reached 50 in view but lost time as well. No change improved both sites. Keep 6,500. No transfer or new full-route timing warranted for rejected changes.
+
+[Standard Pier](Evidence/Scantling/PierNormal.jpg) and [standard ReverseCrest](Evidence/Scantling/ReverseCrestNormal.jpg). No pixel at Pier exceeded eight levels of difference in its largest RGB channel in either trial. Up to 197 pixels exceeded eight at ReverseCrest. Its repeated controls also varied by up to 165 pixels, so exact visual equivalence is unproven. Both tests report restored meshes and visibility, the same undo group and a clean scene.
+
+Reproduce on 92c1ea70 with timing.py prepare Foothold. Run sounding.py with Sounding, SoundingDetail or SoundingHull, or scantling.py with Scantling or Broadside. Include the argument prepare to generate Output/<name>.cs.txt, execute it on the clean scene, then repeat the Python command without prepare. Each script regenerates the tested C# and identical Pairs.tsv for all its configurations. The separate HullVertices.cs.txt survey uses the same loaded scene.

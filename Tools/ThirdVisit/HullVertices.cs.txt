@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty || scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved "+scene.path;
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelBays")).Single(t=>t!=null);
+var methods=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+var select=type.GetMethod("Candidates",methods);
+var create=type.GetMethod("Section",methods);
+var inputs=(List<MeshRenderer>)select.Invoke(null,new object[]{scene});
+var audit=new List<string>{"Material\tSource\tSection\tWidth\tVertices\tUnique\tTriangles"};
+int total=0,saved=0;
+foreach(var r in inputs){
+ var original=r.GetComponent<MeshFilter>().sharedMesh;
+ var parts=(List<Mesh>)create.Invoke(null,new object[]{original});
+ try{
+ foreach(var m in parts){
+  int w=m.GetVertexBufferStride(0),n=m.vertexCount;
+  using(var data=Mesh.AcquireReadOnlyMeshData(m)){
+   byte[] raw=data[0].GetVertexData<byte>(0).ToArray();
+   var seen=new HashSet<string>();
+   for(int i=0;i<n;i++)seen.Add(Convert.ToBase64String(raw,i*w,w));
+   audit.Add(string.Join("\t",r.sharedMaterial.name,original.name,m.name,w,n,seen.Count,m.GetIndexCount(0)/3));
+   saved+=(n-seen.Count)*w;total+=n*w;
+  }
+ }
+ }finally{foreach(var m in parts)if(m&&!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);}
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Evidence/SoundingHull/Identical.tsv",audit);
+return new{scene.isDirty,total,saved,parts=audit.Count-1};
