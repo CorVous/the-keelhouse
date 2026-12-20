@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 12:01 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 12:02 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -69,7 +69,7 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 ### B14 · Keep frame pacing during the fixes
 
-[Stalls](Evidence/Fluted/AlignedIntervals.tsv) · [First waits](Evidence/Fluted/FirstWaits.tsv) · [Crane route](Evidence/Lattice/LatticeDAreas.tsv) · [Crane timing](Evidence/Lattice/LatticeTiming.txt) · [Stalls](Evidence/Lattice/AlignedIntervals.tsv) · [Three runs](Evidence/Lattice/Baseline.tsv) · [Repeat check](Evidence/Selvage/ReverseHomes.tsv) · [Pier experiment](Evidence/Bollard/BollardWater/Summary.tsv) · [Reserved views](Evidence/Bollard/BollardWaterHold/Summary.tsv) · [Before and after](Evidence/Stillwater/TwoRuns.tsv) · [First use](Evidence/Lattice/FirstWaits.tsv) · [Source size](Evidence/Sources55f6ca61/Size.txt)
+[Stalls](Evidence/Fluted/AlignedIntervals.tsv) · [First waits](Evidence/Fluted/FirstWaits.tsv) · [Crane route](Evidence/Lattice/LatticeDAreas.tsv) · [Crane timing](Evidence/Lattice/LatticeTiming.txt) · [Stalls](Evidence/Lattice/AlignedIntervals.tsv) · [Three runs](Evidence/Lattice/Baseline.tsv) · [Repeat check](Evidence/Selvage/ReverseHomes.tsv) · [Pier experiment](Evidence/Bollard/BollardWater/Summary.tsv) · [Reserved views](Evidence/Bollard/BollardWaterHold/Summary.tsv) · [Before and after](Evidence/Stillwater/TwoRuns.tsv) · [First use](Evidence/Lattice/FirstWaits.tsv) · [Source size](Evidence/Sources0a4eb932/Size.txt)
 
 ### E01 · Use independent checks for every repeated defect
 
