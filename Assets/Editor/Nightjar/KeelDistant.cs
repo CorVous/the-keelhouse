@@ -24,6 +24,7 @@ namespace Nightjar
             var scope = new KeelDistant();
             try
             {
+                scope.FitApproaches(gs);
                 scope.FitHarbourProfiles(gs);
                 scope.FitRafts(gs);
                 scope.Install(gs, distant);
@@ -36,6 +37,68 @@ namespace Nightjar
             {
                 scope.Dispose();
                 throw;
+            }
+        }
+
+        // Follow the construction of each object across the approach. Keep
+        // complete connected timbers, rails and treads so their endpoints
+        // never migrate as the observer moves. Only replace visual meshes.
+        void FitApproaches(LODGroup[] groups)
+        {
+            var cache = new Dictionary<(Mesh, float), Mesh>();
+            Mesh SelectMembers(Renderer r, float span, bool vehicle)
+            {
+                var src = r.GetComponent<MeshFilter>().sharedMesh;
+                if (span == 0f) return src;
+                if (vehicle && cache.TryGetValue((src, span), out var shared)) return shared;
+                // Every car of a line uses the same gauge, independent of its
+                // rotation on the track. Work in car coordinates for this case.
+                var indices = LongMembers(src, vehicle ? Matrix4x4.identity : r.localToWorldMatrix, span);
+                if (indices.Length == 0) return null;
+                var part = Compact(src, indices);
+                part.name = src.name + (span >= 1f ? " outer frame" : " approach");
+                if (vehicle) cache.Add((src, span), part);
+                return part;
+            }
+            foreach (var g in groups)
+            {
+                if (!g || !g.enabled || g.lodCount < 2 || g.lodCount > 3 || g.fadeMode != LODFadeMode.None) continue;
+                var levels = g.GetLODs();
+                var near = levels[0].renderers;
+                var mid = levels[1].renderers;
+                if (near.Length == 0 || !near[0] || near.Length != mid.Length || !near[0].sharedMaterial) continue;
+                string label = near[0].name, material = near[0].sharedMaterial.name;
+                bool landing = levels.Length == 2 && KeelAspect.IsStationPart(label, " landing") && material == "Shell lime 0";
+                bool car = levels.Length == 3 && label.StartsWith("Cabin ", StringComparison.Ordinal) && material == "Car enamel";
+                bool chart = levels.Length == 3 && label.EndsWith(" chart", StringComparison.Ordinal) && material == "Foundry bronze 0";
+                bool brake = levels.Length == 3 && label.StartsWith("Tally - tide brake ", StringComparison.Ordinal);
+                bool bath = levels.Length == 3 && material == "Foundry bronze 0" && IsReturnWalk(near);
+                if (!landing && !car && !chart && !brake && !bath) continue;
+                if (levels.Last().renderers.Length != 1 || (!brake && !bath && near.Length != 1)) continue;
+                var all = levels.SelectMany(l=>l.renderers).ToArray();
+                if (all.Distinct().Count() != all.Length || all.Any(r => !(r is MeshRenderer m) || !m ||
+                    m.additionalVertexStreams || r.isPartOfStaticBatch || r.sharedMaterials.Length != 1 ||
+                    r.sharedMaterial != near[0].sharedMaterial || !r.TryGetComponent(out MeshFilter f) ||
+                    !f.sharedMesh || !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1 ||
+                    f.sharedMesh.GetTopology(0) != MeshTopology.Triangles || originals.ContainsKey(f))) continue;
+                if (near.Where((r,j)=>r.localToWorldMatrix != mid[j].localToWorldMatrix).Any()) continue;
+                if (car && (!near[0].GetComponent<MeshFilter>().sharedMesh.name.EndsWith(" observation car", StringComparison.Ordinal)
+                    || levels[2].renderers[0].localToWorldMatrix != near[0].localToWorldMatrix)) continue;
+                var replacements = new Mesh[near.Length];
+                for (int j=0; j<near.Length; j++)
+                {
+                    float span = landing ? 0f : car ? .52f : chart ? .65f : brake ? .25f :
+                        near[j].name == "Thirty treads" ? .52f : near[j].name.EndsWith("pilings", StringComparison.Ordinal) ? 1.15f : .82f;
+                    replacements[j] = SelectMembers(near[j], span, car);
+                }
+                if (replacements.Any(m=>!m)) continue;
+                var frame = car ? SelectMembers(near[0], 1.35f, true) : null;
+                if (car && !frame) continue;
+                for (int j=0; j<mid.Length; j++) ReplaceWash(mid[j], replacements[j]);
+                if (car) ReplaceWash(levels[2].renderers[0], frame);
+                // The bath's final tier is assembled by FitHarbourProfiles.
+                if (chart || brake)
+                    JoinWash(levels[2].renderers[0], mid, label + " distant frame");
             }
         }
 

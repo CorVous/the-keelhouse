@@ -27,6 +27,9 @@ proof['B14'][:0]=[('Latest route','Evidence/Fluted/FlutedDAreas.tsv'),('Timing',
 proof['B03'][:0]=[('Corrected walk','Evidence/Mirror/Walk.tsv'),('Pieces','Evidence/Mirror/Prism/Causes.tsv'),('Steps to check','Evidence/Mirror/Leaders.tsv')]
 proof['B14'][:0]=[('Corrected timing','Evidence/Mirror/MirrorTiming.txt'),('Locations','Evidence/Mirror/MirrorDAreas.tsv'),('Slow turns','Evidence/Mirror/Distributions.tsv'),('Timing comparison','Evidence/Mirror/Baseline.tsv')]
 proof['E01'][:0]=[('Original batches','Evidence/Mirror/Stock.tsv'),('Rebuilt batches','Evidence/Mirror/Aligned.tsv'),('Independent route','Evidence/Mirror/MirrorControlMoves.tsv')]
+proof['B03'][:0]=[('Approach walk','Evidence/Yard/Course/Review.tsv'),('All 850 steps','Evidence/Yard/Course/FullRoute.tsv'),('Remaining jumps','Evidence/Yard/Course/Leaders.tsv'),('Before at Lockwater','Evidence/Yard/Course/OriginalWRoad24Auto.jpg'),('After at Lockwater','Evidence/Yard/Course/UpdatedWRoad24Auto.jpg')]
+proof['B14'][:0]=[('Latest desktop test','Evidence/Yard/YardTiming.txt'),('124 locations','Evidence/Yard/YardDAreas.tsv'),('Long turns','Evidence/Yard/Distributions.tsv'),('Compare runs','Evidence/Yard/Baseline.tsv')]
+proof['E01'][:0]=[('Reserved controls','Evidence/Yard/Summary.tsv'),('Six angles','Evidence/Yard/Comparison.tsv'),('Changed distances','Evidence/Yard/Course/Bounds.tsv'),('Checked renderers','Evidence/Yard/Walk/Audit.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

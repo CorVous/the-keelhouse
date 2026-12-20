@@ -4,8 +4,8 @@ import sys
 t=Path(__file__).resolve().parent
 o=t/'Output'
 tag=sys.argv[1]
-assert tag in ('MirrorStock','MirrorAligned','MirrorWalk','MirrorControl','MirrorD','MirrorAgainD')
-walk=tag in ('MirrorWalk','MirrorControl')
+assert tag in ('MirrorStock','MirrorAligned','MirrorWalk','MirrorControl','MirrorD','MirrorAgainD','YardD','YardBase')
+walk=tag in ('MirrorWalk','MirrorControl','YardBase')
 clock=tag.endswith('D')
 s=(o/('FluteWalk.cs.txt' if walk else 'FlutedD.cs.txt')).read_text(encoding='utf-8-sig')
 if clock:s=s.replace('FlutedD',tag)
@@ -16,6 +16,22 @@ if tag not in ('MirrorStock','MirrorControl'):
  a=s.index(' var objects=pairs.Values')
  b=s.index(' var rng=new System.Random(728)',a)
  batch=s[a:b].replace('if(mesh&&!EditorUtility.IsPersistent(mesh))','if(mesh&&p.Value.isPartOfStaticBatch&&mesh!=p.Key.GetComponent<MeshFilter>().sharedMesh&&!EditorUtility.IsPersistent(mesh))')
+ if tag in ('YardBase','YardD'):
+  # A new profile may acquire a checked-face variant or exceed a batch.
+  # Check exact author IDs and names. Record and audit every exception.
+  batch=batch[:batch.index(' if(!log.OrderBy')]+r'''
+ System.IO.File.WriteAllLines(outdir+"Roster.tsv",log);
+ string Authored19(string record){
+    var fields19=record.Split('\t');
+    return fields19[0]+"\t"+fields19[1].Replace(" (checked faces)","")+"\t"+fields19[3];
+ }
+ if(!log.Select(Authored19).OrderBy(x=>x).SequenceEqual(System.IO.File.ReadAllLines("Tools/Tenth/JoinedList.tsv").Select(Authored19).OrderBy(x=>x)))
+    throw new Exception("Grouping changed");
+ foreach(var pair19 in pairs)
+    if(pair19.Key.sharedMaterial!=pair19.Value.sharedMaterial||
+       (!pair19.Value.isPartOfStaticBatch&&pair19.Key.GetComponent<MeshFilter>().sharedMesh!=pair19.Value.GetComponent<MeshFilter>().sharedMesh))
+       throw new Exception("Unmatched copy");
+ '''
  s=s[:a]+s[b:]
  hook=s.index('  int silhouettes=')
  body=(t/'MirrorAlign.cs.txt').read_text(encoding='utf-8-sig')
