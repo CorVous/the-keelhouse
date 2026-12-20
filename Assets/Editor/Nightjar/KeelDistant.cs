@@ -791,6 +791,22 @@ namespace Nightjar
                 r.name.StartsWith("Hearth Stall ", StringComparison.Ordinal);
         }
 
+        // These bays are longer than the first wide-angle switch distance.
+        // Keep the actual green arches around anyone still under the cloth.
+        // Take whole ribs and posts from the detailed model so that both
+        // their feet and their roof connections stay put.
+        void RetainClothFrames(Renderer[] near, Renderer[] courts)
+        {
+            foreach (var source in near)
+            {
+                if (!source.name.StartsWith("Wash Lace sailcloth ", StringComparison.Ordinal)) continue;
+                var match = courts.Where(r => r.name == "Across - " + source.name).ToArray();
+                if (match.Length != 1 || match[0].localToWorldMatrix != source.localToWorldMatrix) continue;
+                var mesh = source.GetComponent<MeshFilter>().sharedMesh;
+                ReplaceWash(match[0], mesh);
+            }
+        }
+
         void FitMarketDistricts((LODGroup group, LOD[] levels)[] candidates, Renderer[] distant, KeelDistance driver)
         {
             if (!driver || driver.starts.Length != distant.Length + 1) return;
@@ -828,9 +844,13 @@ namespace Nightjar
                     if (near.Length == 1 && Rail(near[0]) && levels.Length == 2 &&
                         near[0].localToWorldMatrix == end.localToWorldMatrix)
                         ReplaceWash(end, near[0].GetComponent<MeshFilter>().sharedMesh);
-                    else if (levels.Length >= 3 && near.Any(r => IsLoom(r) && r.name.Contains("Molt ")) &&
-                        previous.Length != 0 && previous.Sum(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount) < 65000)
+                    else if (levels.Length >= 3 && near.Any(IsLoom) && previous.Length != 0)
+                    {
+                        // Capture the coarse arch here before fitting the full
+                        // ribs to the approach. Only the latter needs close trim.
                         JoinWash(end, previous, end.name + " court");
+                        RetainClothFrames(near, levels[1].renderers);
+                    }
                     ends.Add(end);
                 }
                 JoinWash(target, ends, "Quarter " + index + " market");
