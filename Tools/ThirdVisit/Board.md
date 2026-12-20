@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 09:34 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 09:35 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,7 +12,7 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.273 ms desktop vs 4.178 in v6. 117 of 124 locations under 5 ms. ReverseCrest, Arc, Pier, Water Backwash, Rain, Backwash and Orchard missed. Check Lark startup, package size and client timing. · [124 locations](Evidence/Net/NetDAreas.tsv) · [Turns](Evidence/Net/NetTiming.txt) · [First use](Evidence/Net/FirstWaits.tsv) · [Source size](Evidence/Sources2ae0b17e/Size.txt) |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.273 ms desktop vs 4.178 in v6. 117 of 124 locations under 5 ms. ReverseCrest, Arc, Pier, Water Backwash, Rain, Backwash and Orchard missed. Check Lark startup, package size and client timing. · [124 locations](Evidence/Net/NetDAreas.tsv) · [Turns](Evidence/Net/NetTiming.txt) · [First use](Evidence/Net/FirstWaits.tsv) · [Source size](Evidence/Sourcesc76b2e9f/Size.txt) |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | Second Wash keeps the grids and 210 shell lines. All 36 first switches improved. Four final cutoffs worsened. Check the remaining pops while moving, especially the lone raft in a wide view. · [Raft switches](Evidence/Net/NetLinesSwitches.tsv) · [Underwater](Evidence/Net/NetSwim/G0_1S0D9b.jpg) · [Station roofs](Evidence/Sounder/Roofs.tsv) · [850 steps](Evidence/Rib/SavedRoute.tsv) · [205 silhouettes](Evidence/Rib/SavedShapes.tsv) |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | Tested 44 fresh raft comparisons and 88 repeats. Checked visibility from 12 close swimming positions. One camera was blocked. The other 11 covered all six rafts. Continue checking other families and client views. · [Shell lines](Evidence/Net/NetLines/Source.tsv) · [Visibility controls](Evidence/Net/NetSwim/Steps.tsv) · [Triangle checks](Evidence/Rib/Saved/Corners.tsv) · [Held-out test](Evidence/Sounder/Order.tsv) · [Camera checks](Evidence/Shoal/Cues/README.md) |
 
