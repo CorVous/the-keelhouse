@@ -5,7 +5,7 @@ t=Path(__file__).resolve().parent
 o=t/'Output'
 target=sys.argv[1]
 tag=sys.argv[2] if len(sys.argv)>2 else 'Offing'
-assert tag=='Offing' or (tag in ('Basin','Prism','Cove','PileDive') and target=='Course')
+assert tag=='Offing' or (tag in ('Basin','Prism','Cove','PileDive','BelowDeck') and target=='Course')
 assert target in ('Verify','Course','Walk')
 if target=='Course':
  raw=(o/(tag+'D.cs.txt')).read_text(encoding='utf-8-sig')

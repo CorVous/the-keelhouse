@@ -57,6 +57,7 @@ namespace Nightjar
             Apply(groups, driver, driver.distant, renderers, Array.Empty<MeshRenderer>(),
                 new Dictionary<MeshRenderer, MeshRenderer>(), new Dictionary<Renderer, LODGroup>(), root);
             KeelDistant.PrepareSkyline(driver, driver.distant, skylineSources);
+            KeelDistant.PrepareBanks(driver, groups);
             BindSkyline(driver);
         }
 
@@ -275,7 +276,10 @@ namespace Nightjar
                 float shelf = Mathf.Max(full + 62f, size / levels[1].screenRelativeTransitionHeight);
                 levels[0].screenRelativeTransitionHeight = size / full;
                 levels[1].screenRelativeTransitionHeight = size / shelf;
-                levels[2].screenRelativeTransitionHeight = Mathf.Min(levels[2].screenRelativeTransitionHeight, size / (shelf + 12f));
+                // The last cutoff must also clear the bank at bias 1 and
+                // 112 degrees vertical FOV, even when the last slot is detailed.
+                float endBank = Mathf.Max(shelf + 12f, (Mathf.Sqrt(span2) + 65f) * 3f);
+                levels[2].screenRelativeTransitionHeight = Mathf.Min(levels[2].screenRelativeTransitionHeight, size / endBank);
             }
             if (last == 2 && horizon.wash != null && horizon.wash.continuous.Contains(g) &&
                 first.name.StartsWith("Lace Molt fan ", StringComparison.Ordinal))

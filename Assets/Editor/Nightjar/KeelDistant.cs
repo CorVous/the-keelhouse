@@ -322,16 +322,13 @@ namespace Nightjar
                         throw new InvalidDataException("Quay profile " + near.name);
                     var middle = bank ? BankProfile(near, src, profile) : src;
                     ReplaceWash(target, middle);
-                    if (!last || bank) continue;
-                    var part = BoardProfile(near, src);
+                    if (!last) continue;
+                    // The far bank is visible from level with the seabed.
+                    // Keep the authored shafts, taper and foot positions.
+                    var part = bank ? profile : BoardProfile(near, src);
                     pieces.Add(new CombineInstance { mesh = part, transform = last.worldToLocalMatrix * near.localToWorldMatrix });
                 }
-                if (!last) continue;
-                if (!bank) ReplaceWash(last, JoinQuay(g.name + " waterline", pieces));
-                // The complete far bank now takes over beyond the visible
-                // dive approach. Keep its original pile silhouettes intact.
-                else if (originals.TryGetValue(last.GetComponent<MeshFilter>(), out var reach))
-                    ReplaceWash(last, reach);
+                if (last) ReplaceWash(last, JoinQuay(g.name + " waterline", pieces));
             }
         }
 
@@ -1596,6 +1593,96 @@ namespace Nightjar
             driver.skylineDistricts = ids.ToArray();
             driver.skylineEntry = enter.ToArray();
             driver.skylineExit = leave.ToArray();
+        }
+
+        // Unity can select even the last native LOD while a low-quality,
+        // wide-angle camera is among the piles. Keep the original visual
+        // meshes in both slots locally. The existing one-filter-per-frame
+        // controller hands them back beyond the visible dive approach.
+        internal static void PrepareBanks(KeelDistance driver, LODGroup[] groups)
+        {
+            var banks = groups.Where(g => g && g.lodCount == 3)
+                .Select(g => g.GetLODs()).Where(l => l[0].renderers.Length > 0 &&
+                    l[0].renderers.All(r => r && r.name.StartsWith("Holdfast - bank", StringComparison.Ordinal))).ToArray();
+            if (banks.Length == 0) return;
+
+            // Anchor the complete family to a single existing distance point.
+            // The containing districts have very different centres.
+            var footprint = banks[0][0].renderers[0].bounds;
+            foreach (var levels in banks)
+                foreach (var r in levels[0].renderers) footprint.Encapsulate(r.bounds);
+            int anchor = Enumerable.Range(0, driver.centers.Length)
+                .OrderBy(i => (driver.centers[i] - footprint.center).sqrMagnitude).First();
+            var origin = driver.centers[anchor];
+            var ids = driver.skylineDistricts.ToList();
+            var filters = driver.skylineFilters.ToList();
+            var detailed = driver.skylineDetailed.ToList();
+            var reduced = driver.skylineReduced.ToList();
+            var entry = driver.skylineEntry.ToList();
+            var exit = driver.skylineExit.ToList();
+
+            foreach (var levels in banks)
+            {
+                var sources = levels[0].renderers;
+                if (levels[1].renderers.Length != sources.Length || levels[2].renderers.Length != 1)
+                    throw new InvalidDataException("Changed bank levels " + sources[0].name);
+                float span2 = 0;
+                foreach (var r in sources)
+                {
+                    var world = r.localToWorldMatrix;
+                    foreach (var v in r.GetComponent<MeshFilter>().sharedMesh.vertices)
+                        span2 = Mathf.Max(span2, (world.MultiplyPoint3x4(v) - origin).sqrMagnitude);
+                }
+                float inner = Mathf.Ceil(Mathf.Sqrt(span2) + 52f);
+                float outer = inner + 18f;
+
+                void Protect(Renderer target, Renderer[] parts)
+                {
+                    if (!target || target.isPartOfStaticBatch || target.GetComponent<Collider>() ||
+                        !(target is MeshRenderer mr) || mr.additionalVertexStreams ||
+                        !target.TryGetComponent(out MeshFilter dst) || !dst.sharedMesh ||
+                        dst.sharedMesh.subMeshCount != 1 || target.sharedMaterials.Length != 1 ||
+                        filters.Contains(dst) || parts.Any(r => r.sharedMaterial != target.sharedMaterial))
+                        throw new InvalidDataException("Invalid bank renderer " + sources[0].name);
+
+                    Mesh full;
+                    if (parts.Length == 1 && target.localToWorldMatrix == parts[0].localToWorldMatrix)
+                        full = parts[0].GetComponent<MeshFilter>().sharedMesh;
+                    else
+                    {
+                        var pieces = parts.Select(r => new CombineInstance {
+                            mesh = r.GetComponent<MeshFilter>().sharedMesh,
+                            transform = target.worldToLocalMatrix * r.localToWorldMatrix }).ToArray();
+                        full = new Mesh { name = target.name + " submerged",
+                            indexFormat = pieces.Sum(p => p.mesh.vertexCount) >= 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                        full.CombineMeshes(pieces, true, true);
+                        full.RecalculateBounds();
+                        if (full.GetIndexCount(0) != pieces.Sum(p => (int)p.mesh.GetIndexCount(0)))
+                            throw new InvalidDataException("Incomplete bank " + target.name);
+                    }
+                    if (!full || full.GetIndexCount(0) <= dst.sharedMesh.GetIndexCount(0))
+                        throw new InvalidDataException("Invalid dive profile " + target.name);
+                    // Preserve source meshes and the original tier bindings.
+                    // Every slot starts with its own ordinary mesh until the
+                    // local player's first distance update.
+                    filters.Add(dst);
+                    detailed.Add(full);
+                    reduced.Add(dst.sharedMesh);
+                    ids.Add(anchor);
+                    entry.Add(inner * inner);
+                    exit.Add(outer * outer);
+                }
+
+                foreach (var part in sources)
+                    Protect(levels[1].renderers.Single(r => r && r.transform.parent == part.transform), new[] { part });
+                Protect(levels[2].renderers[0], sources);
+            }
+            driver.skylineFilters = filters.ToArray();
+            driver.skylineDetailed = detailed.ToArray();
+            driver.skylineReduced = reduced.ToArray();
+            driver.skylineDistricts = ids.ToArray();
+            driver.skylineEntry = entry.ToArray();
+            driver.skylineExit = exit.ToArray();
         }
 
         Mesh Taper(Renderer r, Mesh fine, float step)
