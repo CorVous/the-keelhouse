@@ -1,0 +1,71 @@
+ var eyeLog=new List<string>();var faceLog=new List<string>();
+ var candidates=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/GalleryOuter/Planes.tsv").Select(q=>q.Split('\t')).ToLookup(q=>q[0]);
+ Color32[] Obtain(){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);return pic.GetPixels32();
+ }
+ int Difference(Color32 a,Color32 b)=>Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+ foreach(var info in System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/GalleryOuter/Links.tsv")){
+    var col=info.Split('\t');var key=col[0];if(!candidates.Contains(key))continue;
+    var lid=int.Parse(col[6]);
+    Vector3 core;float range;MeshRenderer rawLayer;
+    if(lid<0){
+      int id=Array.FindIndex(driver.distant,m=>m.name==col[1]);
+      if(id<0)throw new Exception("No district "+key);
+      core=centers[id];range=Mathf.Sqrt(leaveSquared[id]);rawLayer=(MeshRenderer)distant[id];
+    }else{
+      var layer=gs.Single(u=>u.name==col[5]);var l=layer.GetLODs();
+      rawLayer=(MeshRenderer)l[lid].renderers.Single(m=>m.name==col[1]);
+      core=layer.transform.TransformPoint(layer.localReferencePoint);
+      range=layer.size*layer.transform.lossyScale.x*QualitySettings.lodBias/(2*l[lid-1].screenRelativeTransitionHeight);
+    }
+    var subject=pairs.TryGetValue(rawLayer,out var twinLayer)?twinLayer:rawLayer;
+    for(int angle=0;angle<6;angle++){
+      string label=key.Replace(" ","")+"V"+angle;
+      var eye=core+Quaternion.Euler(angle%2==0?-2:-7,angle*90+17,0)*Vector3.forward*(range*1.04f);
+      var aimAt=subject.bounds.center;
+      if(angle>=4){
+       var sight=rawLayer.bounds.center;
+       sight.y=rawLayer.bounds.min.y+1.65f;
+       aimAt=sight;
+       eye=sight+Vector3.right*(angle==4?1:-1)*range*1.04f;
+      }
+      aim(new[]{label,eye.x.ToString(),eye.y.ToString(),eye.z.ToString(),aimAt.x.ToString(),aimAt.y.ToString(),aimAt.z.ToString(),"90"},shot);
+      ready=false;set(eye,label);cam.Render();
+      var orig=Obtain();
+      var off=subject.forceRenderingOff;
+      Color32[] absent;
+      try{subject.forceRenderingOff=true;absent=Obtain();}finally{subject.forceRenderingOff=off;}
+      var again=Obtain();
+      bool[] pixels=new bool[orig.Length];int visibleCount=0,recheck=0;
+      for(int ix=0;ix<pixels.Length;ix++){
+        if(Difference(orig[ix],absent[ix])>24){pixels[ix]=true;visibleCount++;}
+        if(Difference(orig[ix],again[ix])>24)recheck++;
+      }
+      int count=0;
+      foreach(var row in candidates[key]){
+        var box=new Rect[2];bool behind=false;
+        for(int side=0;side<2;side++){
+          Vector2 mn=new Vector2(1e6f,1e6f),mx=-mn;
+          for(int vertex=0;vertex<3;vertex++){
+            int ix=3+side*9+vertex*3;
+            var point=rawLayer.transform.TransformPoint(new Vector3(float.Parse(row[ix]),float.Parse(row[ix+1]),float.Parse(row[ix+2])));
+            var screen=cam.WorldToViewportPoint(point);
+            if(screen.z<=0)behind=true;
+            var p2=new Vector2(screen.x*960,screen.y*540);
+            mn=Vector2.Min(mn,p2);mx=Vector2.Max(mx,p2);
+          }
+          box[side]=Rect.MinMaxRect(mn.x,mn.y,mx.x,mx.y);
+        }
+        float left=Mathf.Max(box[0].xMin,box[1].xMin),right=Mathf.Min(box[0].xMax,box[1].xMax);
+        float low=Mathf.Max(box[0].yMin,box[1].yMin),high=Mathf.Min(box[0].yMax,box[1].yMax);
+        int match=0;
+        for(int y=Math.Max(0,(int)Math.Floor(low));y<Math.Min(540,(int)Math.Ceiling(high));y++)
+         for(int x=Math.Max(0,(int)Math.Floor(left));x<Math.Min(960,(int)Math.Ceiling(right));x++)if(pixels[960*y+x])match++;
+        if(match>0)count++;
+        faceLog.Add(string.Join("\t",label,row[1],row[2],match,(right-left)*(high-low),behind));
+      }
+      if(count>0||key=="Long view 882"||key=="Quarter 507"||visibleCount>120)System.IO.File.WriteAllBytes(outdir+label+".jpg",pic.EncodeToJPG(93));
+      eyeLog.Add(string.Join("\t",label,key,range,eye.ToString("F3"),aimAt.ToString("F3"),subject.enabled,off,visibleCount,recheck,count,QualitySettings.lodBias));
+    }
+ }
+ System.IO.File.WriteAllLines(outdir+"Eyes.tsv",eyeLog);System.IO.File.WriteAllLines(outdir+"Faces.tsv",faceLog);

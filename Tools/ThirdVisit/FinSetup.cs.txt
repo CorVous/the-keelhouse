@@ -1,0 +1,65 @@
+var roster=System.IO.File.ReadAllLines(directory+"GalleryAll/Roster.tsv").Select(r=>r.Split('\t')).ToDictionary(r=>r[0]);
+var deck=System.IO.File.ReadAllLines(directory+"FinDeck.tsv").Select(r=>r.Split('\t')).ToDictionary(r=>r[0]);
+if(deck.Count!=160||deck.Values.Any(r=>int.Parse(r[1])<1||r[2]!="0"))throw new Exception("Check deck");
+var enabledSet=new HashSet<string>(System.IO.File.ReadAllLines(directory+"GalleryAll/JointRules/Test.tsv").Select(r=>r.Split('\t')).Where(r=>r[1]!="0").Select(r=>r[0]));
+var targets=filters.Where(f=>roster.ContainsKey(f.sharedMesh.name)).OrderBy(f=>f.sharedMesh.name).ToArray();
+if(targets.Length!=160||targets.Select(f=>f.sharedMesh).Distinct().Count()!=160)throw new Exception("Inventory");
+var summary=new List<string>();
+foreach(var target in targets){
+ var orig=target.sharedMesh;var key=orig.name;
+ var path=AssetDatabase.GetAssetPath(orig);
+ if(path!=roster[key][9]||EditorUtility.IsDirty(orig)||orig.subMeshCount!=1||cols[orig].Count()!=int.Parse(roster[key][7]))throw new Exception("Source changed "+key);
+ var p=orig.vertices;var t=orig.triangles;var n=orig.normals;var color=orig.colors32;
+ var uv=new List<Vector4>();orig.GetUVs(0,uv);
+ byte[] Bytes(){
+  using(var mem=new System.IO.MemoryStream())using(var w=new System.IO.BinaryWriter(mem)){
+   foreach(int j in t){
+    w.Write(j);w.Write(p[j].x);w.Write(p[j].y);w.Write(p[j].z);w.Write(n[j].x);w.Write(n[j].y);w.Write(n[j].z);
+    w.Write(color[j].r);w.Write(color[j].g);w.Write(color[j].b);w.Write(color[j].a);
+    w.Write(uv[j].x);w.Write(uv[j].y);w.Write(uv[j].z);w.Write(uv[j].w);
+   }
+   w.Flush();return mem.ToArray();
+  }
+ }
+ bool saved=tag=="FinSaved";
+ var disk=Bytes();
+ var prev=System.IO.File.ReadAllBytes(directory+(saved?"FinTrial/":"GalleryAll/")+key+".bin");
+ if(!disk.SequenceEqual(prev))throw new Exception("Input changed "+key);
+ if(!saved&&enabledSet.Contains(key)){
+  var rules=System.IO.File.ReadAllLines(directory+"GalleryAll/JointRules/"+key+".tsv");
+  var indices=new HashSet<int>();
+  foreach(var row in rules){
+   var r=row.Split('\t');
+   int i=int.Parse(r[0]),code=int.Parse(r[1]);float F(int j)=>float.Parse(r[j]);
+   var from=new Vector3(F(2),F(3),F(4));
+   var shift=new Vector3(F(5),F(6),F(7));
+   if(!indices.Add(i)||Vector3.Distance(from,p[i])>.00001f||shift.magnitude>.184f||shift.magnitude<.000001f||code<2||code>4)throw new Exception("Invalid offset "+key+" "+i);
+   if(uv[i].z<.4f)throw new Exception("Deck surface "+key);
+   p[i]+=shift;var a=uv[i];a.z+=shift.y;uv[i]=a;
+  }
+  var copy=UnityEngine.Object.Instantiate(orig);copy.name=orig.name;
+  restore.Add(target,orig);target.sharedMesh=copy;
+  copy.vertices=p;copy.SetUVs(0,uv);copy.RecalculateBounds();
+  if(copy.GetVertexBufferStride(0)!=orig.GetVertexBufferStride(0))throw new Exception("Format");
+  p=copy.vertices;t=copy.triangles;n=copy.normals;color=copy.colors32;copy.GetUVs(0,uv);
+  disk=Bytes();
+  if(tag=="FinSave"&&!disk.SequenceEqual(System.IO.File.ReadAllBytes(directory+"FinTrial/"+key+".bin")))throw new Exception("No verified preview "+key);
+ }
+ if(tag!="FinSave")System.IO.File.WriteAllBytes(outdir+key+".bin",disk);
+ summary.Add(string.Join("\t",key,path,cols[orig].Count(),p.Length,t.Length/3));
+}
+System.IO.File.WriteAllLines(outdir+"Report.tsv",summary);
+if(tag=="FinSave"){
+ if(restore.Count!=20||enabledSet.Count!=20)throw new Exception("Unexpected mesh count");
+ if(!System.IO.File.Exists(directory+"FinTrial/VerifiedJoints.tsv")||!System.IO.File.ReadAllLines(directory+"FinTrial/Report.tsv").SequenceEqual(summary))throw new Exception("Missing checks");
+ AssetDatabase.StartAssetEditing();
+ try{
+  var tex=new List<Vector4>();
+  foreach(var kv in restore){
+   var mesh=kv.Value;var edit=kv.Key.sharedMesh;
+   edit.GetUVs(0,tex);mesh.vertices=edit.vertices;mesh.SetUVs(0,tex);mesh.RecalculateBounds();
+   EditorUtility.SetDirty(mesh);AssetDatabase.SaveAssetIfDirty(mesh);
+   foreach(var c in cols[mesh]){try{c.sharedMesh=null;}finally{c.sharedMesh=mesh;}}
+  }
+ }finally{AssetDatabase.StopAssetEditing();}
+}

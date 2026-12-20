@@ -1,0 +1,25 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var dir="Tools/ThirdVisit/Output/GalleryAll/";
+System.IO.Directory.CreateDirectory(dir);
+var coll=s.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var log=new List<string>();var examples=new List<string>();
+foreach(var f in s.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.name.StartsWith("Gallery ")&&f.GetComponent<MeshRenderer>())){
+ var m=f.sharedMesh;var mr=f.GetComponent<MeshRenderer>();var path=AssetDatabase.GetAssetPath(m);
+ if(mr.sharedMaterial.name!="Passage enamel")continue;
+ var v=m.vertices;var t=m.triangles;var n=m.normals;var cs=m.colors32;var uv=new List<Vector4>();m.GetUVs(0,uv);
+ log.Add(string.Join("\t",m.name,f.name,v.Length,t.Length/3,n.Length,cs.Length,uv.Count,coll[m].Count(),mr.sharedMaterial.name,path,f.transform.position.ToString("F4"),m.subMeshCount));
+ if(t.Length==0||cs.Length!=v.Length||uv.Count!=v.Length||n.Length!=v.Length)continue;
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Open(dir+m.name+".bin",System.IO.FileMode.Create))){
+  foreach(int j in t){
+   w.Write(j);w.Write(v[j].x);w.Write(v[j].y);w.Write(v[j].z);w.Write(n[j].x);w.Write(n[j].y);w.Write(n[j].z);
+   w.Write(cs[j].r);w.Write(cs[j].g);w.Write(cs[j].b);w.Write(cs[j].a);
+   w.Write(uv[j].x);w.Write(uv[j].y);w.Write(uv[j].z);w.Write(uv[j].w);
+  }
+ }
+ if(m.name=="Gallery DRAFT 1")foreach(int face in new[]{1627,1541,2196,2090}){
+   foreach(int j in t.Skip(face*3).Take(3))examples.Add(string.Join("\t",face,j,v[j].ToString("F5"),n[j].ToString("F4"),cs[j],uv[j].ToString("F3")));
+ }
+}
+System.IO.File.WriteAllLines(dir+"Roster.tsv",log);
+System.IO.File.WriteAllLines(dir+"Example.tsv",examples);
+return new{s.isDirty,log.Count,first=log.First()};
