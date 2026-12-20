@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 08:55 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 08:56 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,7 +12,7 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.269 ms desktop vs 4.178 in v6. 116 of 124 sites under 5 ms. Rain, Pier, ReverseCrest, Arc, LineSound, Water Backwash, Orchard and Right missed. Check Pier and Start ranges next. Package size and client timing pending. · [124 locations](Evidence/Rib/RibDAreas.tsv) · [Matched turns](Evidence/Rib/Comparison.tsv) · [First use](Evidence/Rib/AlignedIntervals.tsv) · [Source size](Evidence/Sourcese3e2105d/Size.txt) |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.269 ms desktop vs 4.178 in v6. 116 of 124 sites under 5 ms. Rain, Pier, ReverseCrest, Arc, LineSound, Water Backwash, Orchard and Right missed. Check Pier and Start ranges next. Package size and client timing pending. · [124 locations](Evidence/Rib/RibDAreas.tsv) · [Matched turns](Evidence/Rib/Comparison.tsv) · [First use](Evidence/Rib/AlignedIntervals.tsv) · [Source size](Evidence/Sources5c773e2e/Size.txt) |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | Rebuilt 14 distant harbour shapes. Across 850 steps, visible changes fell 39%. The crane still pops from the stairs and 42 of 70 final cutoffs got worse. Check those sightlines in motion. · [Station roofs](Evidence/Sounder/Roofs.tsv) · [850 steps](Evidence/Rib/SavedRoute.tsv) · [205 silhouettes](Evidence/Rib/SavedShapes.tsv) |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | The ten reserved groups improved 86% between levels but worsened at final disappearance. Verified 89,146 triangles and restored 3,524 mesh colliders. Continue the family audit. · [Triangle checks](Evidence/Rib/Saved/Corners.tsv) · [Held-out test](Evidence/Sounder/Order.tsv) · [Camera checks](Evidence/Shoal/Cues/README.md) |
 
