@@ -63,12 +63,12 @@ Shader "Nightjar/Shellworks" {
     float3 base=f.c.rgb*lerp(1,clamp(grain,.22,2.1),_Map.z);
     // The surveyed deck already supplies grain, cross joints and fasteners.
     // Reserve the original world-aligned seams for unmarked timber.
-    if(_Finish==0&&!fitted){
+    if(_Finish==0&&!fitted&&f.deck.w>=-60.5){
         float fiber=tex2D(_MainTex,(a.xz+float2(.41,.89)*a.y)*float2(2.2,5)).r;
         base*=clamp(.39+2.78*fiber,.43,1.91)*float3(1,1.025,1.11);
     }
     if((_Finish==0&&fitted)||stage)base*=float3(.73,.72,.71);
-    if(_Finish==0&&!fitted&&abs(n.y)>.82){
+    if(_Finish==0&&!fitted&&f.deck.w>=-60.5&&abs(n.y)>.82){
         float2 board=float2((p.x+.001)*2.8,(p.z+.017)*.238);
         board.y+=.37*floor(board.x);
         float2 edge=min(frac(board),1-frac(board));
@@ -76,6 +76,37 @@ Shader "Nightjar/Shellworks" {
         float2 seams=(1-smoothstep(float2(.008,.001),float2(.019,.003)+grad*.52,edge))*saturate(float2(.052,.009)/grad);
         float stain=frac(sin(dot(floor(board),float2(17.21,1.72)))*419.4);
         base*=float3(.73,.72,.71)*(.81+.34*stain)*(1-.67*max(seams.x,seams.y));
+    }
+    // Curved walks carry running metres, the board number at the top, and depth.
+    // The outside and inside arcs have different lengths around every bend.
+    if(_Finish==0 && f.deck.w < -60.5){
+        float metre=f.deck.x, number=f.deck.y, depth=f.deck.z;
+        float px=max(.0002,max(fwidth(metre),fwidth(depth)));
+        float detail=1-smoothstep(.004,.024,px);
+        float2 timber=float2(.385*metre,.74*depth);
+        float3 elm=tex2Dgrad(_MainTex,timber,ddx(timber),ddy(timber)).rgb;
+        float tone=clamp(dot(elm,float3(.299,.587,.114))*_Map.y,.31,1.74);
+        float seam=abs(frac(metre/4.8+.5)-.5)*4.8;
+        float gap=1-smoothstep(.001,.004+.6*px,seam);
+        float strap=1-smoothstep(.037,.043+.54*px,seam);
+        float head=length(float2(seam-.018,abs(depth-.253)-.096));
+        float brass=1-smoothstep(.007,.011+px*.64,head);
+        float3 bearer=f.c.rgb*float3(.31,.27,.32)*(.48+.52*tone);
+        bearer=lerp(bearer,float3(.024,.057,.054),strap*detail);
+        bearer=lerp(bearer,float3(.43,.239,.083),brass*detail);
+        bearer*=1-.53*gap*detail;
+        float bias=frac(floor(number)*.618034+.256);
+        float across=frac(number)-.5;
+        float ring=length(float2((across+.63*(bias-.5))*.257,depth+.018+.079*bias));
+        float ripple=sin(ring*645+sin(depth*74+bias*8)+sin(number*25)*.36);
+        float edge=(.5-abs(across))*.257;
+        float joint=1-smoothstep(.0006,.003+.5*px,edge);
+        float3 cut=f.c.rgb*float3(.83,.69,.55)*(.83+.24*bias+.132*ripple*detail);
+        cut*=1-.64*joint*detail;
+        float aa=clamp(fwidth(depth)*.62,.0004,.018);
+        float lip=1-smoothstep(.058-aa,.058+aa,depth);
+        float recess=1-smoothstep(.003,.008+aa,abs(depth-.063));
+        base=lerp(bearer,cut,lip)*(1-.61*recess*detail);
     }
     float2 q=f.p.xz+f.p.y*float2(.42,.295);
     float2 uv=east?(q+float2(-549,1075))/float2(256,316):(q+float2(-366,1647))/float2(344,416);

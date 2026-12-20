@@ -1,0 +1,131 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="PliesSaved";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+
+var re=new Dictionary<MeshFilter,Mesh>();
+var list=new[]{"Slings East descent","Slings Between the shells","Slings Tail walk","Slings Loop to the lintel","Slings Seed tunnel","Slings From the nursery","Slings Bobbin landing","Slings Along the nacre"};
+var group=list.Select(q=>filters.Single(f=>f.name==q)).ToArray();
+
+bool one=tag=="PliesPilot",before=tag=="PliesBefore",save=tag=="PliesApply",read=tag=="PliesSaved";
+var mats=new Dictionary<MeshRenderer,Material>();Shader sh=null;Material clone=null;
+var was=ShaderUtil.allowAsyncCompilation;
+var originals=new Dictionary<MeshFilter,Mesh>();
+string data=directory+"PliesData/";
+void Pack(Mesh m,string path){
+ var p=m.vertices;var t=m.triangles;var c=m.colors32;var n=m.normals;var q=new List<Vector4>();m.GetUVs(3,q);
+ using(var file=new System.IO.BinaryWriter(System.IO.File.Create(path))){
+  file.Write(p.Length);file.Write(t.Length);
+  for(int a=0;a<p.Length;a++){
+   var b=p[a];file.Write(b.x);file.Write(b.y);file.Write(b.z);
+   file.Write(n[a].x);file.Write(n[a].y);file.Write(n[a].z);
+   file.Write(q[a].x);file.Write(q[a].y);file.Write(q[a].z);file.Write(q[a].w);
+   file.Write(c[a].r);file.Write(c[a].g);file.Write(c[a].b);file.Write(c[a].a);
+  }
+  foreach(int a in t)file.Write(a);
+ }
+}
+void Fill(Mesh m,int j){
+ using(var file=new System.IO.BinaryReader(System.IO.File.OpenRead(data+j+".bin"))){
+  int l=file.ReadInt32(),count=file.ReadInt32();if(l>=65535||l<=0||count<3)throw new Exception("Bad count");
+  var p=new Vector3[l];var n=new Vector3[l];var u=new Vector4[l];var c=new Color32[l];var t=new int[count];
+  float F()=>file.ReadSingle();
+  for(int a=0;a<l;a++){
+   p[a]=P(F(),F(),F());n[a]=P(F(),F(),F());u[a]=new Vector4(F(),F(),F(),F());c[a]=new Color32(file.ReadByte(),file.ReadByte(),file.ReadByte(),file.ReadByte());
+  }
+  for(int a=0;a<count;a++)t[a]=file.ReadInt32();
+  m.Clear(false);m.vertices=p;m.normals=n;m.colors32=c;m.SetUVs(3,u);m.triangles=t;m.RecalculateBounds();m.UploadMeshData(false);
+ }
+}
+try{
+ ShaderUtil.allowAsyncCompilation=false;
+ string code=System.IO.File.ReadAllText(directory+"SlingsFit.shader.txt");
+ string shaderFile="Assets/Nightjar/Keelhouse/Slings/Slings.shader";
+ if(save){
+ AssetDatabase.ImportAsset(shaderFile,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+ if(ShaderUtil.ShaderHasError(group[0].GetComponent<MeshRenderer>().sharedMaterial.shader))throw new Exception("Import error");
+}
+if(!read&&!before){
+  sh=ShaderUtil.CreateShaderAsset(code.Replace("Nightjar/Shellworks","Hidden/Plies/Ends"),false);
+  if(ShaderUtil.ShaderHasError(sh))throw new Exception(string.Join(",",ShaderUtil.GetShaderMessages(sh).Select(e=>e.message)));
+ }
+ for(int j=0;j<(one?1:group.Length);j++){
+  var f=group[j];var m=f.sharedMesh;var r=f.GetComponent<MeshRenderer>();var mat=r.sharedMaterial;
+  if(f.transform.localToWorldMatrix!=Matrix4x4.identity||cols[m].Any()||filters.Count(a=>a.sharedMesh==m)!=1||mat.name!="Elm"||AssetDatabase.GetAssetPath(mat.shader)!=shaderFile)throw new Exception("Identity "+j);
+  if(!read){
+   Pack(m,outdir+j+"src.bin");
+   if(!System.IO.File.ReadAllBytes(outdir+j+"src.bin").SequenceEqual(System.IO.File.ReadAllBytes(directory+"PliesSite/"+j+".bin")))throw new Exception("Source changed "+j);
+  }
+  if(!before&&!read){
+   originals[f]=m;
+   if(!clone)clone=new Material(mat){hideFlags=HideFlags.HideAndDontSave,shader=sh};
+   mats[r]=mat;r.sharedMaterial=clone;
+   var tmp=new Mesh(){name=m.name};Fill(tmp,j);re[f]=m;f.sharedMesh=tmp;m=tmp;
+  }
+  if(!before){
+   Pack(m,outdir+j+".bin");
+   if(!System.IO.File.ReadAllBytes(outdir+j+".bin").SequenceEqual(System.IO.File.ReadAllBytes(data+j+".bin")))throw new Exception("Mismatch "+j);
+  }
+  report.Add(string.Join("\t",j,f.name,m.vertexCount,m.triangles.Length/3,m.bounds,r.sharedMaterial.shader.name,f.GetComponent<MeshCollider>().sharedMesh.name));
+  var table=System.IO.File.ReadAllLines(data+j+".tsv").Select(line=>line.Split('\t').Select(float.Parse).ToArray()).ToArray();
+  var len=table.Length/2;
+  foreach(int side in new[]{0,1})foreach(float frac in j==0?new[]{.17f,.52f,.82f,.93f}:new[]{.41f}){
+   int k=Mathf.FloorToInt((len-1)*frac);
+   Vector3 Pos(int sign,int idx)=>P(table[len*sign+idx][2],table[len*sign+idx][3],table[len*sign+idx][4]);
+   var at=Vector3.Lerp(Pos(side,k),Pos(side,k+1),.52f);
+   var dir=(Pos(side,k+1)-Pos(side,k)).normalized;
+   var right=(at-Vector3.Lerp(Pos(1-side,k),Pos(1-side,k+1),.52f)).normalized;
+   var id="D"+j+"-"+side+"-"+k;
+   Shot(id+"End",at+right*.47f+Y*.119f-dir*.19f,at-Y*.034f,51);
+   Shot(id+"Edge",at+right*1.32f-Y*.06f+dir*.29f,at-Y*.21f,48);
+   if(side==0){
+     var mid=(at+Vector3.Lerp(Pos(1-side,k),Pos(1-side,k+1),.52f))*.5f;
+     Shot(id+"Foot",mid+Y*1.56f+dir*.85f,mid-dir*.74f,70);
+   }
+  }
+  if(ShaderUtil.ShaderHasError(r.sharedMaterial.shader))throw new Exception("Error "+j);
+ }
+ if(save){
+  if(sc.isDirty||originals.Count!=8||code!=System.IO.File.ReadAllText(shaderFile))throw new Exception("Install inputs");
+  foreach(var kv in originals){
+   int j=Array.IndexOf(group,kv.Key);
+   if(!System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(kv.Value)).SequenceEqual(System.IO.File.ReadAllBytes(directory+"PliesBackup/"+j+".asset")))throw new Exception("Backup "+j);
+   if(!System.IO.File.ReadAllBytes(outdir+j+".bin").SequenceEqual(System.IO.File.ReadAllBytes(directory+"PliesTrial/"+j+".bin")))throw new Exception("Trial "+j);
+  }
+  foreach(var kv in originals){
+   Fill(kv.Value,Array.IndexOf(group,kv.Key));
+   EditorUtility.SetDirty(kv.Value);AssetDatabase.SaveAssetIfDirty(kv.Value);
+  }
+ }
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);
+}finally{
+ foreach(var p in mats)p.Key.sharedMaterial=p.Value;
+ if(clone)UnityEngine.Object.DestroyImmediate(clone);if(sh)UnityEngine.Object.DestroyImmediate(sh);
+ ShaderUtil.allowAsyncCompilation=was;
+ foreach(var kv in re){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.FirstOrDefault()};

@@ -1,0 +1,59 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="PliesSite";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+
+var re=new Dictionary<MeshFilter,Mesh>();
+var list=new[]{"Slings East descent","Slings Between the shells","Slings Tail walk","Slings Loop to the lintel","Slings Seed tunnel","Slings From the nursery","Slings Bobbin landing","Slings Along the nacre"};
+var group=list.Select(q=>filters.Single(f=>f.name==q)).ToArray();
+
+try{
+for(int j=0;j<group.Length;j++){
+ var f=group[j];var m=f.sharedMesh;var r=f.GetComponent<MeshRenderer>();
+ var p=m.vertices;var t=m.triangles;var c=m.colors32;var n=m.normals;var q=new List<Vector4>();m.GetUVs(3,q);
+ report.Add(string.Join("\t",j,f.name,m.name,m.vertexCount,m.triangles.Length/3,cols[m].Count(),filters.Count(a=>a.sharedMesh==m),m.subMeshCount,string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+":"+a.dimension)),r.sharedMaterial.name,AssetDatabase.GetAssetPath(m),f.transform.position.ToString("F4"),f.GetComponent<MeshCollider>()?.sharedMesh?.name));
+ using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+j+".bin"))){
+  file.Write(p.Length);file.Write(t.Length);
+  for(int a=0;a<p.Length;a++){
+   var b=f.transform.TransformPoint(p[a]);file.Write(b.x);file.Write(b.y);file.Write(b.z);
+   file.Write(n[a].x);file.Write(n[a].y);file.Write(n[a].z);
+   file.Write(q[a].x);file.Write(q[a].y);file.Write(q[a].z);file.Write(q[a].w);
+   file.Write(c[a].r);file.Write(c[a].g);file.Write(c[a].b);file.Write(c[a].a);
+  }
+  foreach(int a in t)file.Write(a);
+ }
+}
+Shot("Bed",P(879,21.6f,-968),P(834,40,-976),78);
+Shot("First",P(859,26.58f,-961),P(827,39,-976),73);
+Shot("Turn",P(783,57.7f,-969),P(750,74,-934),72);
+Shot("Ramp",P(722,91,-873),P(685,109,-838),68);
+Shot("Porch",P(640,113.6f,-836),P(640,113,-860),78);
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);
+}finally{
+ foreach(var kv in re){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.FirstOrDefault()};
