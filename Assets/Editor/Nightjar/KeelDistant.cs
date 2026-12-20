@@ -28,6 +28,7 @@ namespace Nightjar
                 scope.FitHarbourProfiles(gs);
                 scope.FitRafts(gs);
                 scope.Install(gs, distant);
+                scope.FitCrossingAndForks(gs);
                 scope.FitWallDrains(gs);
                 scope.FitTuningBeds(gs);
                 scope.FitBedDistrict(gs, distant, driver);
@@ -287,6 +288,112 @@ namespace Nightjar
                 dst.sharedMesh = src.sharedMesh;
             }
             Debug.Log($"Keelhouse distant detail: {temporary.Count} meshes, {originals.Count} filters, {before} to {after} triangles.");
+        }
+
+        // The Crossing spans hundreds of metres. The nearest board can still
+        // be right beside the player when the group changes. Batch its actual
+        // posts and script in the existing end renderer, before static batching.
+        void FitCrossingAndForks(LODGroup[] groups)
+        {
+            foreach (var g in groups)
+            {
+                if (!g || g.lodCount < 2) continue;
+                var levels = g.GetLODs();
+                var close = levels[0].renderers;
+                if (close.Length == 0 || !close[0]) continue;
+                if (levels.Length == 2 && levels[1].renderers.Length == 1 &&
+                    close[0].transform.parent && close[0].transform.parent.name == "The Crossing")
+                {
+                    var end = levels[1].renderers[0];
+                    if (!end || !end.sharedMaterial || end.sharedMaterial.name != "Foundry bronze 0" ||
+                        close.Any(r => !r || r.transform.parent != close[0].transform.parent ||
+                            r.sharedMaterial != end.sharedMaterial || r.sharedMaterials.Length != 1 ||
+                            !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh || f.sharedMesh.subMeshCount != 1))
+                        continue;
+                    JoinWash(end, close, end.name + " wayposts");
+                }
+
+                if (levels.Length != 3 || levels[2].renderers.Length != 1) continue;
+                var tower = close.FirstOrDefault(r => r && r.name == "Bloom Tuning forks");
+                if (!tower) continue;
+                var mid = levels[1].renderers.SingleOrDefault(r => r && r.transform.parent == tower.transform);
+                var far = levels[2].renderers[0];
+                if (!mid || !far || tower.sharedMaterial != mid.sharedMaterial ||
+                    tower.sharedMaterial != far.sharedMaterial) continue;
+                FitForks(tower, mid, far);
+            }
+        }
+
+        void FitForks(Renderer tower, Renderer mid, Renderer far)
+        {
+            // ForkBl emits nine identical sequences in the source mesh. Keep
+            // every brace, cable and tine. Omit internal caps at beam junctions
+            // and between the short bars forming the curved gold fork.
+            var source = tower.GetComponent<MeshFilter>().sharedMesh;
+            var deck = far.GetComponent<MeshFilter>().sharedMesh;
+            const int stride = 3384;
+            int[] full = source.triangles;
+            if (full.Length != 9 * stride * 3 || deck.triangles.Length != 1001 * 3)
+                throw new InvalidDataException("Review BloomBanks.ForkBl and the long view");
+            var points = source.vertices;
+            var feet = new Vector3[9];
+            var reduced = new List<int>();
+            for (int j = 0; j < feet.Length; ++j)
+            {
+                int start = j * stride;
+                var bounds = new Bounds(points[full[start * 3]], Vector3.zero);
+                for (int f = start * 3; f < (start + 56) * 3; ++f) bounds.Encapsulate(points[full[f]]);
+                feet[j] = tower.localToWorldMatrix.MultiplyPoint3x4(bounds.center);
+                void Take(int offset, int count)
+                {
+                    for (int k = 3 * (start + offset); k < 3 * (start + offset + count); ++k) reduced.Add(full[k]);
+                }
+                Take(0, 72); // drum and plinth
+                foreach (int a in new[] { 72, 1352 })
+                {
+                    for (int b = 0; b < 44; ++b) Take(a + 16 * b, 8);
+                    Take(a + 704, 16);
+                    Take(a + 736, 16);
+                    for (int b = 0; b < 32; ++b) Take(a + 768 + 16 * b, 8);
+                }
+                Take(2632, 64); // top chord, counterweight, cabin
+                Take(2696, 16);
+                Take(2728, 16);
+                Take(2760, 48);
+                for (int b = 0; b < 18; ++b) Take(2808 + b * 28, 14);
+                Take(3312, 72);
+            }
+
+            // Long view 969 also includes unrelated timber crossings. Only
+            // remove fragments of the old reduction within a crane footprint.
+            var v = deck.vertices;
+            var c = deck.colors32;
+            var ix = deck.triangles;
+            var saved = new List<int>();
+            for (int i = 0; i < ix.Length; i += 3)
+            {
+                var center = far.localToWorldMatrix.MultiplyPoint3x4((v[ix[i]] + v[ix[i+1]] + v[ix[i+2]]) / 3f);
+                bool onFoot = feet.Any(p => (p.x-center.x)*(p.x-center.x) + (p.z-center.z)*(p.z-center.z) < 289f);
+                if (onFoot && c[ix[i]].r != 100 && c[ix[i]].r != 144) continue;
+                saved.Add(ix[i]); saved.Add(ix[i+1]); saved.Add(ix[i+2]);
+            }
+            if (saved.Count != 691 * 3) throw new InvalidDataException("Check Bloom crane footprints");
+            var frame = Compact(source, reduced.ToArray());
+            var rest = Compact(deck, saved.ToArray());
+            var merged = new Mesh { name = "Bloom crossings and tuning cranes" };
+            temporary.Add(merged);
+            merged.CombineMeshes(new[] {
+                new CombineInstance { mesh = rest, transform = Matrix4x4.identity },
+                new CombineInstance { mesh = frame, transform = far.worldToLocalMatrix * tower.localToWorldMatrix }
+            }, true, true);
+            if (merged.GetIndexCount(0) != saved.Count + reduced.Count)
+                throw new InvalidDataException("Incomplete Bloom frames");
+            merged.RecalculateBounds();
+            ReplaceWash(far, merged);
+            // Keep the complete model at the first change. The middle profile
+            // otherwise loses whole mast sections and leaves floating arms.
+            if (mid.localToWorldMatrix == tower.localToWorldMatrix) ReplaceWash(mid, source);
+            else JoinWash(mid, new[] { tower }, "Bloom full trusses");
         }
 
         // The tuning beds are hollow, with flared entrances on both banks.
@@ -1105,7 +1212,7 @@ namespace Nightjar
         void ReplaceWash(Renderer target, Mesh joined)
         {
             var dst = target.GetComponent<MeshFilter>();
-            originals.Add(dst, dst.sharedMesh);
+            if (!originals.ContainsKey(dst)) originals.Add(dst, dst.sharedMesh);
             var prior = target.localBounds;
             dst.sharedMesh = joined;
             if (target.localBounds.Contains(joined.bounds.min) && target.localBounds.Contains(joined.bounds.max)) return;

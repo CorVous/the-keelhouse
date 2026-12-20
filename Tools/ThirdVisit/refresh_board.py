@@ -52,6 +52,9 @@ proof['B14'][:0]=[('Timing','Evidence/Offing/OffingTiming.txt'),('124 locations'
 proof['B03'][:0]=[('Sling before','Evidence/Basin/CheckOverBefore.jpg'),('Sling after','Evidence/Basin/CheckOverFixed.jpg'),('High views','Evidence/Basin/CheckPixels.tsv'),('Other approaches','Evidence/Basin/FurtherPixels.tsv')]
 proof['E01'][:0]=[('Water seams','Evidence/Basin/WaterCuts.tsv'),('Held out','Evidence/Basin/FurtherPixels.tsv'),('Two models','Evidence/Basin/RoofOver.tsv')]
 proof['B14'][:0]=[('Timing','Evidence/Basin/BasinTiming.txt'),('124 locations','Evidence/Basin/BasinDAreas.tsv'),('Prior run','Evidence/Basin/Compare.tsv'),('Slow turns','Evidence/Basin/Distributions.tsv')]
+proof['B03'][:0]=[('850 steps','Evidence/Prism/FullRoute.tsv'),('Crane view','Evidence/Prism/Walk/RQuay35Auto.jpg'),('Flags','Evidence/Prism/Review.tsv'),('Sign view','Evidence/Prism/Walk/RYera23Auto.jpg')]
+proof['E01'][:0]=[('36 signs','Evidence/Prism/Check/Check.tsv'),('Isolated cranes','Evidence/Prism/Frames/Check.tsv'),('Footprints','Evidence/Prism/Footprints.tsv'),('Masks','Evidence/Prism/Walk/Mask.tsv')]
+proof['B14'][:0]=[('Timing','Evidence/Prism/PrismTiming.txt'),('124 locations','Evidence/Prism/PrismDAreas.tsv'),('Prior run','Evidence/Prism/Delta.tsv'),('Slow turns','Evidence/Prism/Distributions.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
