@@ -1,0 +1,39 @@
+Mesh Taper(Renderer r, Mesh fine, float step)
+        {
+            // Snap coincident corners together in world metres. Keep separate
+            // attributes at material, grain, hard normal and UV boundaries.
+            var points=fine.vertices;
+            var world=r.localToWorldMatrix;
+            var local=r.worldToLocalMatrix;
+            var cells=new Dictionary<Vector3Int,int>();
+            var cell=new int[points.Length];
+            var totals=new Vector3[points.Length];
+            var counts=new int[points.Length];
+            var origin=r.bounds.center;
+            for(int i=0;i<points.Length;i++){
+                Vector3 delta=world.MultiplyPoint3x4(points[i])-origin;
+                var key=Vector3Int.RoundToInt(delta/step);
+                if(!cells.TryGetValue(key,out int n)){n=cells.Count;cells.Add(key,n);}
+                totals[n]+=delta;
+                counts[n]++;
+                cell[i]=n;
+            }
+            for(int i=0;i<cells.Count;i++)totals[i]=local.MultiplyPoint3x4(origin+totals[i]/counts[i]);
+            var src=fine.triangles;
+            var kept=new List<int>(src.Length/3);
+            for(int i=0;i<src.Length;i+=3){
+                int a=cell[src[i]],b=cell[src[i+1]],c=cell[src[i+2]];
+                if(a==b||b==c||c==a)continue;
+                kept.Add(src[i]);kept.Add(src[i+1]);kept.Add(src[i+2]);
+            }
+            if(kept.Count==0)return fine;
+            var map=new Dictionary<int,int>();
+            var xyz=new List<Vector3>();
+            foreach(int v in kept)if(!map.ContainsKey(v)){
+                map.Add(v,xyz.Count);xyz.Add(totals[cell[v]]);
+            }
+            var output=Compact(fine,kept.ToArray());
+            output.SetVertices(xyz);
+            output.bounds=fine.bounds;
+            return output;
+        }

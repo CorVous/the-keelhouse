@@ -43,6 +43,9 @@ proof['B14'][:0]=[('Latest timing','Evidence/Clothwork/ClothworkTiming.txt'),('1
 proof['B03'][:0]=[('Walkway near','Evidence/Lintel/New/G2363L0D2a.jpg'),('Walkway far','Evidence/Lintel/New/G2363L0D2b.jpg'),('Previous far','Evidence/Lintel/Old/G2363L0D2b.jpg'),('850 steps','Evidence/Lintel/Course/FullRoute.tsv'),('12 flags','Evidence/Lintel/Course/Focus.tsv'),('Districts','Evidence/Lintel/DistrictSummary.tsv')]
 proof['E01'][:0]=[('46 groups','Evidence/Lintel/Summary.tsv'),('Worse pairs','Evidence/Lintel/Increases.tsv'),('All model pairs','Evidence/Lintel/All.tsv'),('District pairs','Evidence/Lintel/Boundaries.tsv'),('Batch changes','Evidence/Lintel/Batch.tsv')]
 proof['B14'][:0]=[('Local geometry','Evidence/Lintel/Cost.tsv'),('Latest timing','Evidence/Lintel/LintelTiming.txt'),('124 locations','Evidence/Lintel/LintelDAreas.tsv'),('Compare runs','Evidence/Lintel/Baseline.tsv'),('Slow turns','Evidence/Lintel/Distributions.tsv'),('First waits','Evidence/Lintel/FirstWaits.tsv')]
+proof['B03'][:0]=[('Long-range profiles','Evidence/Breakwater/Family.tsv'),('Full','Evidence/Breakwater/BreakCheck/G60Q497D9R875a.jpg'),('Reduced','Evidence/Breakwater/BreakCheck/G60Q497D9R875b.jpg'),('Water trace','Evidence/Breakwater/BreakTrace/Trace.tsv')]
+proof['E01'][:0]=[('360 comparisons','Evidence/Breakwater/Matched.tsv'),('Repetitions','Evidence/Breakwater/Repeatability.tsv'),('Water controls','Evidence/Breakwater/BreakTrace/Controls.tsv')]
+proof['B14'][:0]=[('18 slow views','Evidence/Breakwater/SlowViews.tsv'),('Temporary omissions','Evidence/Breakwater/Summary.tsv'),('District meshes','Evidence/Breakwater/BreakTurns/Inventory.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
