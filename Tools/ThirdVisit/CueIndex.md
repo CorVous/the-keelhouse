@@ -15,8 +15,8 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [01:35:34](https://www.twitch.tv/videos/2962663559?t=1h35m34s) | A01 · Find the first swim trap | Ready for playtesting |
 | [01:35:40](https://www.twitch.tv/videos/2962663559?t=1h35m40s) | A01 · Find the first swim trap | Ready for playtesting |
 | [01:35:49](https://www.twitch.tv/videos/2962663559?t=1h35m49s) | A01 · Find the first swim trap | Ready for playtesting |
-| [01:36:24](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | B02 · Recheck flicker and the small hole | In progress |
-| [01:37:36](https://www.twitch.tv/videos/2962663559?t=1h37m36s) | B02 · Recheck flicker and the small hole | In progress |
+| [01:36:24](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
+| [01:37:36](https://www.twitch.tv/videos/2962663559?t=1h37m36s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [01:39:10](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | D01 · Make the organ read from the aisle | Ready for playtesting |
 | [01:39:14](https://www.twitch.tv/videos/2962663559?t=1h39m14s) | D01 · Make the organ read from the aisle | Ready for playtesting |
 | [01:39:46](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | D02 · Show what the rising bar handles | Ready for playtesting |
@@ -33,14 +33,14 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [01:45:49](https://www.twitch.tv/videos/2962663559?t=1h45m49s) | D08 · Give two theories evidence people can compare | Ready for playtesting |
 | [01:48:40](https://www.twitch.tv/videos/2962663559?t=1h48m40s) | C10 · Test whether the language can actually be learned | Ready for playtesting |
 | [01:48:40](https://www.twitch.tv/videos/2962663559?t=1h48m40s) | D08 · Give two theories evidence people can compare | Ready for playtesting |
-| [01:49:29](https://www.twitch.tv/videos/2962663559?t=1h49m29s) | B02 · Recheck flicker and the small hole | In progress |
+| [01:49:29](https://www.twitch.tv/videos/2962663559?t=1h49m29s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [01:49:33](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | D03 · Resolve the serving cylinders and row of capped shapes | Ready for playtesting |
 | [01:49:45](https://www.twitch.tv/videos/2962663559?t=1h49m45s) | D03 · Resolve the serving cylinders and row of capped shapes | Ready for playtesting |
 | [01:51:02](https://www.twitch.tv/videos/2962663559?t=1h51m2s) | D08 · Give two theories evidence people can compare | Ready for playtesting |
-| [01:53:34](https://www.twitch.tv/videos/2962663559?t=1h53m34s) | B02 · Recheck flicker and the small hole | In progress |
+| [01:53:34](https://www.twitch.tv/videos/2962663559?t=1h53m34s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [01:59:22](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | B07 · Resolve equipment entering the hull | Ready for playtesting |
 | [01:59:28](https://www.twitch.tv/videos/2962663559?t=1h59m28s) | B07 · Resolve equipment entering the hull | Ready for playtesting |
-| [01:59:44](https://www.twitch.tv/videos/2962663559?t=1h59m44s) | B02 · Recheck flicker and the small hole | In progress |
+| [01:59:44](https://www.twitch.tv/videos/2962663559?t=1h59m44s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [02:01:04](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | E01 · Use independent checks for every repeated defect | In progress |
 | [02:02:13](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | A06 · Find the bumps on the flat road | Ready for playtesting |
 | [02:03:02](https://www.twitch.tv/videos/2962663559?t=2h3m2s) | A06 · Find the bumps on the flat road | Ready for playtesting |
@@ -54,7 +54,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:11:59](https://www.twitch.tv/videos/2962663559?t=2h11m59s) | C01 · Distinguish a request from arrival | Ready for playtesting |
 | [02:12:08](https://www.twitch.tv/videos/2962663559?t=2h12m8s) | C01 · Distinguish a request from arrival | Ready for playtesting |
 | [02:12:33](https://www.twitch.tv/videos/2962663559?t=2h12m33s) | C01 · Distinguish a request from arrival | Ready for playtesting |
-| [02:12:37](https://www.twitch.tv/videos/2962663559?t=2h12m37s) | B02 · Recheck flicker and the small hole | In progress |
+| [02:12:37](https://www.twitch.tv/videos/2962663559?t=2h12m37s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [02:12:42](https://www.twitch.tv/videos/2962663559?t=2h12m42s) | C06 · Let the rope explain what it lifts | Ready for playtesting |
 | [02:14:09](https://www.twitch.tv/videos/2962663559?t=2h14m9s) | C06 · Let the rope explain what it lifts | Ready for playtesting |
 | [02:16:22](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | D07 · Give the long gaps a reason | More editor work |
@@ -94,7 +94,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:32:11](https://www.twitch.tv/videos/2962663559?t=2h32m11s) | D03 · Resolve the serving cylinders and row of capped shapes | Ready for playtesting |
 | [02:32:44](https://www.twitch.tv/videos/2962663559?t=2h32m44s) | E01 · Use independent checks for every repeated defect | In progress |
 | [02:33:08](https://www.twitch.tv/videos/2962663559?t=2h33m8s) | E01 · Use independent checks for every repeated defect | In progress |
-| [02:33:36](https://www.twitch.tv/videos/2962663559?t=2h33m36s) | B02 · Recheck flicker and the small hole | In progress |
+| [02:33:36](https://www.twitch.tv/videos/2962663559?t=2h33m36s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [02:34:14](https://www.twitch.tv/videos/2962663559?t=2h34m14s) | D06 · Give a stop a destination and a way back | Ready for playtesting |
 | [02:35:07](https://www.twitch.tv/videos/2962663559?t=2h35m7s) | B04 · Protect horn profiles and bridge continuity | Ready for playtesting |
 | [02:35:42](https://www.twitch.tv/videos/2962663559?t=2h35m42s) | C10 · Test whether the language can actually be learned | Ready for playtesting |
@@ -105,7 +105,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:37:53](https://www.twitch.tv/videos/2962663559?t=2h37m53s) | B04 · Protect horn profiles and bridge continuity | Ready for playtesting |
 | [02:38:53](https://www.twitch.tv/videos/2962663559?t=2h38m53s) | C04 · Make the music discoverable while retaining silence | Ready for playtesting |
 | [02:39:33](https://www.twitch.tv/videos/2962663559?t=2h39m33s) | D07 · Give the long gaps a reason | More editor work |
-| [02:39:56](https://www.twitch.tv/videos/2962663559?t=2h39m56s) | B02 · Recheck flicker and the small hole | In progress |
+| [02:39:56](https://www.twitch.tv/videos/2962663559?t=2h39m56s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [02:40:37](https://www.twitch.tv/videos/2962663559?t=2h40m37s) | C11 · Give friends a shared cause and effect | Ready for playtesting |
 | [02:41:02](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | A04 · Test the horn and final slab separately | Ready for playtesting |
 | [02:41:16](https://www.twitch.tv/videos/2962663559?t=2h41m16s) | A04 · Test the horn and final slab separately | Ready for playtesting |
@@ -167,7 +167,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [03:15:19](https://www.twitch.tv/videos/2962663559?t=3h15m19s) | A08 · Separate physical sway from visual instability | Ready for playtesting |
 | [03:15:19](https://www.twitch.tv/videos/2962663559?t=3h15m19s) | B06 · Give boards believable ends and thickness | Ready for playtesting |
 | [03:17:23](https://www.twitch.tv/videos/2962663559?t=3h17m23s) | C08 · Connect the stitch to a visible result | Ready for playtesting |
-| [03:17:33](https://www.twitch.tv/videos/2962663559?t=3h17m33s) | B02 · Recheck flicker and the small hole | In progress |
+| [03:17:33](https://www.twitch.tv/videos/2962663559?t=3h17m33s) | B02 · Recheck flicker and the small hole | Ready for playtesting |
 | [03:17:42](https://www.twitch.tv/videos/2962663559?t=3h17m42s) | C08 · Connect the stitch to a visible result | Ready for playtesting |
 | [03:18:08](https://www.twitch.tv/videos/2962663559?t=3h18m8s) | C08 · Connect the stitch to a visible result | Ready for playtesting |
 | [03:18:21](https://www.twitch.tv/videos/2962663559?t=3h18m21s) | C08 · Connect the stitch to a visible result | Ready for playtesting |

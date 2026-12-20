@@ -1,0 +1,27 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||scene.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isPlayingOrWillChangePlaymode)return "Check scene";
+string dir="Tools/ThirdVisit/Output/ShoalStock/";
+System.IO.Directory.CreateDirectory(dir);
+var rows=new List<string>();var seen=new Dictionary<Mesh,string>();
+var groups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>0);
+foreach(var g in groups){
+ var ls=g.GetLODs();
+ var f=ls[0].renderers.FirstOrDefault();
+ if(!f||!(f.name.StartsWith("Cabin ")||f.name.EndsWith(" canopy")||f.name.StartsWith("Open tide")||g.name=="Long view 968"||g.name=="Long view 1363"||g.name=="Long view 1364"))continue;
+ for(int k=0;k<ls.Length;k++)foreach(var r in ls[k].renderers){
+ if(!r||!r.TryGetComponent(out MeshFilter mf))continue;
+ var m=mf.sharedMesh;
+ if(!seen.TryGetValue(m,out var bin)){
+ bin=seen.Count+".bin";seen.Add(m,bin);
+ using(var wr=new System.IO.BinaryWriter(System.IO.File.Create(dir+bin))){
+   wr.Write(m.vertexCount);wr.Write(m.triangles.Length);
+   foreach(var a in m.vertices.Concat(m.normals)){wr.Write(a.x);wr.Write(a.y);wr.Write(a.z);}
+   var tint=m.colors32;wr.Write(tint.Length);
+   foreach(var a in tint){wr.Write(a.r);wr.Write(a.g);wr.Write(a.b);wr.Write(a.a);}
+   foreach(var i in m.triangles)wr.Write(i);
+  }
+ }
+ rows.Add(string.Join("\t",g.name,k,r.name,m.name,bin,m.vertexCount,m.triangles.Length/3,r.sharedMaterial.name,r.sharedMaterial.shader.name,g.transform.TransformPoint(g.localReferencePoint).ToString("F3"),m.bounds.center,m.bounds.size,r.transform.position.ToString("F3"),AssetDatabase.GetAssetPath(m),g.size/ls[k].screenRelativeTransitionHeight,r.transform.rotation.ToString("F3"),m.colors32.Length,m.normals.Length,m.uv.Length,m.uv2.Length));
+ }}
+System.IO.File.WriteAllLines(dir+"Models.tsv",rows);
+return new{rows.Count,models=seen.Count,scene.isDirty};

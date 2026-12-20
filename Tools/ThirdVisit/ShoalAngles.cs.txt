@@ -1,0 +1,10 @@
+   if(level==5){
+    var tower7=P(421.759f,165.239f,-1480.083f);
+    for(int j=0;j<24;j++){
+     float fov7=new[]{78f,90f,104f}[j%3];
+     float dist7=(j%2==0?77.6f:86.3f)/Mathf.Tan(fov7*.5f*Mathf.Deg2Rad);
+     var dir7=Quaternion.Euler(j%2==0?5:-8,j*137f,0)*Vector3.forward;
+     Frame("Sweep"+j,j/24f,tower7+dir7*dist7,tower7,fov7);
+    }
+   }
+

@@ -1,0 +1,15 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||scene.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isPlayingOrWillChangePlaymode)return "Check scene";
+string dir="Tools/ThirdVisit/Output/ShoalProbe/";
+System.IO.Directory.CreateDirectory(dir);
+var lines=new List<string>();
+Physics.SyncTransforms();
+foreach(int x in new[]{0,84,86,90,93,114,168,192,196,200,202,205,207,209,211,214,218,222}){
+ for(int z=-12;z<=193;z++){
+ var hits=Physics.RaycastAll(new Vector3(x,27,z),Vector3.down,32,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.72f).OrderBy(h=>h.point.y);
+ foreach(var h in hits)lines.Add(string.Join("\t",x,z,h.point.y,h.collider.name,h.normal.y));
+ }}
+System.IO.File.WriteAllLines(dir+"Feet.tsv",lines);
+var marks=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Renderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.bounds.center.x>30&&r.bounds.center.x<320&&Math.Abs(r.bounds.center.z)<245&&r.bounds.center.y<120).Select(r=>string.Join("\t",r.name,r.bounds.center.ToString("F2"),r.bounds.extents.ToString("F2"))).ToArray();
+System.IO.File.WriteAllLines(dir+"Marks.tsv",marks);
+return new{lines.Count,marks.Length,QualitySettings.lodBias,scene.isDirty};

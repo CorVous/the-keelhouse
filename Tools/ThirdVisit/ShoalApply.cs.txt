@@ -1,0 +1,15 @@
+ if(tag=="ShoalTableApply"||done7){
+  foreach(string item in new[]{"Triangles","Shots","Swaps","Views"})if(!System.IO.File.ReadAllLines(outdir+item+".tsv").SequenceEqual(System.IO.File.ReadAllLines(directory+"ShoalTableTrial/"+item+".tsv")))throw new Exception("Changed "+item);
+ }
+ if(tag=="ShoalTableApply"){
+  loft7.sharedMesh=data7;restore7.Clear();
+  if(sc.isDirty||Digest7(file7)!=parts7[2]||AssetDatabase.LoadAllAssetsAtPath(file7).Any(z=>z&&EditorUtility.IsDirty(z)))throw new Exception("Unsaved or changed");
+  string backup7=outdir+parts7[2]+".original";
+  if(!System.IO.File.Exists(backup7))System.IO.File.Copy(file7,backup7,false);
+  if(Digest7(backup7)!=parts7[2])throw new Exception("Backup failed");
+  data7.SetTriangles(expect7,0,false);
+  EditorUtility.SetDirty(data7);AssetDatabase.SaveAssetIfDirty(data7);
+  AssetDatabase.ImportAsset(file7,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+  if(!loft7.sharedMesh.triangles.SequenceEqual(expect7))throw new Exception("Post import");
+ }
+

@@ -129,6 +129,11 @@ namespace Nightjar
             }
             // Never modify a filter also used for the close view.
             targets.ExceptWith(near);
+            // The bath already has an authored far model. A second reduction
+            // collapsed its fluted openings as seen from the crane approach.
+            targets.RemoveWhere(r => r && r.name == "Open tide at distance" &&
+                r.TryGetComponent(out MeshFilter f) && f.sharedMesh &&
+                f.sharedMesh.name.StartsWith("Far_Open_tide", StringComparison.Ordinal));
             var filters = new List<MeshFilter>();
             foreach (var r in targets.OfType<MeshRenderer>())
             {

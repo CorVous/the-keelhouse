@@ -222,6 +222,7 @@ namespace Nightjar
             ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
+            ProtectShore(first, levels, size);
             ProtectPassage(first, levels, size, radius);
             for (int j = 0; j <= last; j++)
             {
@@ -262,6 +263,63 @@ namespace Nightjar
                 distance = Mathf.Max(distance, size / height);
                 levels[i].screenRelativeTransitionHeight = size / distance;
                 distance += 84f;
+            }
+        }
+
+        // The first shoreline walk sees the sides of the cars through the stair
+        // canopy and the white dwellings through the crane. Keep those openings
+        // while the observer is close. Distances are for bias 2 at 90 degrees.
+        static void ProtectShore(Renderer first, LOD[] levels, float size)
+        {
+            if (levels.Length < 2 || levels.Length > 3) return;
+            string id = first.name;
+            float near, middle;
+            if (id.StartsWith("Cabin ", StringComparison.Ordinal) &&
+                first.TryGetComponent(out MeshFilter filter) && filter.sharedMesh &&
+                filter.sharedMesh.name.EndsWith(" observation car", StringComparison.Ordinal))
+            {
+                near = 64f;
+                middle = 104f;
+            }
+            else if (id.EndsWith(" canopy", StringComparison.Ordinal) &&
+                     (id.StartsWith("Sound ", StringComparison.Ordinal) ||
+                      id.StartsWith("Salt ", StringComparison.Ordinal) ||
+                      id.StartsWith("Gale ", StringComparison.Ordinal)))
+            {
+                near = 86f;
+                middle = 120f;
+            }
+            else if (id == "Open tide")
+            {
+                near = 76f;
+                middle = 112f;
+            }
+            else if (id.EndsWith(" chart", StringComparison.Ordinal) &&
+                     levels[1].renderers.Any(r => r && r.name == "Distant profile"))
+            {
+                near = 72f;
+                middle = 105f;
+            }
+            else if (id.StartsWith("Bloom Lace stair mantle ", StringComparison.Ordinal))
+            {
+                near = 73f;
+                middle = 124f;
+            }
+            else if (id == "Bloom 16 By the steam yard")
+            {
+                // A single group spans the piers on both sides of the basin.
+                near = 185f;
+                middle = 242f;
+            }
+            else return;
+
+            // Keep the existing final cut and enough room for the other levels.
+            for (int j = levels.Length - 2; j >= 0; j--)
+            {
+                float height = Mathf.Max(size / (j == 0 ? near : middle),
+                    levels[j + 1].screenRelativeTransitionHeight * 1.05f);
+                levels[j].screenRelativeTransitionHeight =
+                    Mathf.Min(levels[j].screenRelativeTransitionHeight, height);
             }
         }
 
