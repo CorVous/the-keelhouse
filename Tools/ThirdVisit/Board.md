@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 05:42 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 06:03 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,10 +12,10 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Refitted nine Gale bridge ends. In 189 paired views the draw order affected six pixels, down from 22,513. All 90 walks stayed grounded. Check the lift, wheel, shell machinery, remaining market views and hole in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.240 ms vs 4.178 ms in v6. 118 of 124 sites and 327 of 362 turns under 5 ms. Rain, Pier, Backwash, ReverseCrest, Water_Backwash and Arc missed. Inspect the slower turns, stalls and package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Matched the distant Gale bridges to the road and fixed a skewed corner at North. All 27 road profiles meet the decks. Crown, Splice, 24 shells and 689 trees also checked. Check shoreline, movement and headset settings. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Kept Loom, Bell and North out of the first bridge cut. Bell caught a test assumption and North exposed a distant seam. The revised checks pass at all nine stops. Continue with fresh examples. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Gale crossings refitted. Both Long Splice landings tested in 156 paired views and 360 lift poses. Residual distant rail and workbench flicker. Check the wheel, shell machinery, remaining market views and hole in motion. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.236 ms vs 4.178 ms in v6. 120 of 124 sites and 329 of 362 turns under 5 ms. Pier, Arc, Rain and Water_Backwash missed. Investigate sustained Pier cost, long waits and package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt four distant tool racks at Long Splice. All 60 forced views match the close silhouettes more closely. Checked 27 Gale road profiles. Check shoreline, movement and headset settings. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Held out the west landing from the east trial. The sides share one distant mesh. West exposed workbench overlap, and reference images caught lost coil openings. Continue with fresh examples. |
 
 ## More editor work · 1
 

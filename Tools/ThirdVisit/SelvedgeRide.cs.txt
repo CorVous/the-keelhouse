@@ -1,0 +1,144 @@
+var first=tag=="SelvedgeEast"||tag=="SelvedgeTrial";
+var survey=tag=="SelvedgeEast"||tag=="SelvedgeBoth";
+var towers=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelCounterlift>();
+var decks=new List<string>();var objects=new List<string>();
+void Report(string name,List<string> list){System.IO.File.WriteAllLines(outdir+name+".tsv",list);}
+var shots=new List<string>();var swaps=new List<string>();var triRows=new List<string>();
+var asyncState=ShaderUtil.allowAsyncCompilation;
+Shader s=null;Material test=null;Texture2D lookup=null;RenderTexture pixels=null;
+var cleanup=new List<UnityEngine.Object>();
+try{
+ ShaderUtil.allowAsyncCompilation=false;
+ s=ShaderUtil.CreateShaderAsset(@"Shader ""Hidden/Selvedge"" {
+  SubShader { Pass { ZWrite On ZTest LEqual Cull Off
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include ""UnityCG.cginc""
+   struct O {float4 pos:SV_POSITION;float4 c:COLOR;};
+   O vert(float4 p:POSITION,float4 c:COLOR){O o;o.pos=UnityObjectToClipPos(p);o.c=c;return o;}
+   float4 frag(O i):SV_Target{return i.c;}
+   ENDCG
+  }}
+ }",false);
+ if(!s||ShaderUtil.ShaderHasError(s))throw new Exception("Diagnostic shader");
+ test=new Material(s);
+ pixels=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear,1);
+ lookup=new Texture2D(800,450,TextureFormat.RGBA32,false,true);
+ void Trace(string key,int level,float doorX,Vector3 center,List<Vector3> points,List<string> sources){
+  var flat=new Mesh();cleanup.Add(flat);
+  flat.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+  flat.SetVertices(points);
+  flat.colors32=Enumerable.Range(0,points.Count).Select(i=>{int j=1+i/3;return new Color32((byte)(j&255),(byte)((j>>8)&255),(byte)((j>>16)&255),255);}).ToArray();
+  var faces=Enumerable.Range(0,points.Count).ToArray();
+  flat.triangles=faces;
+  var rev=UnityEngine.Object.Instantiate(flat);cleanup.Add(rev);rev.triangles=faces.Select(i=>faces.Length-3-3*(i/3)+i%3).ToArray();
+  var cb=new UnityEngine.Rendering.CommandBuffer();
+  int mask=cam.cullingMask;var clear=cam.clearFlags;var bg=cam.backgroundColor;var hdr=cam.allowHDR;
+  cam.cullingMask=0;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.allowHDR=false;
+  cam.targetTexture=pixels;cam.aspect=16f/9;
+  cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb);
+  try{
+   int Code(Color32 v)=>v.r+(v.g<<8)+(v.b<<16);
+   Color32[] Pix(Mesh m){
+    cb.Clear();cb.DrawMesh(m,Matrix4x4.identity,test,0,0);
+    cam.Render();RenderTexture.active=pixels;lookup.ReadPixels(new Rect(0,0,800,450),0,0);lookup.Apply();return lookup.GetPixels32();
+   }
+   void Frame(string label,Vector3 eye,Vector3 aim,float fov=73){
+    holder.transform.position=eye+center;holder.transform.LookAt(center+aim);cam.fieldOfView=fov;
+    var a=Pix(flat);var b=Pix(rev);int seen=0,changes=0,gaps=0;
+    var count=new Dictionary<(int,int),int>();
+    for(int j=0;j<a.Length;j++){
+     int u=Code(a[j]),v=Code(b[j]);
+     if(u>0)seen++;if(u==v)continue;
+     if(u==0||v==0){gaps++;continue;}
+     var k=(u-1,v-1);count[k]=count.TryGetValue(k,out int prev7)?prev7+1:1;changes++;
+    }
+    shots.Add(string.Join("\t",key,level,label,eye.ToString("F4"),aim.ToString("F4"),sources.Count,seen,changes,gaps));
+    foreach(var entry in count)swaps.Add(string.Join("\t",key,level,label,sources[entry.Key.Item1],sources[entry.Key.Item2],entry.Value));
+   }
+   for(int j=0;j<7;j++){
+    Frame("Pan"+j,P(-1.73f+j*.53f,1.535f+.063f*Mathf.Cos(j),-1.85f),P(-4+j*1.36f,j<3?.09f:.54f,1.57f));
+    Frame("Sill"+j,P(doorX+.17f*Mathf.Sin(j),1.52f,5.12f-.72f*j),P(doorX,.36f,6.5f));
+   }
+   Frame("Threshold",P(doorX+.14f,1.29f,3.99f),P(doorX,.08f,5.31f),69);
+  }finally{cam.RemoveCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb);cb.Release();cam.cullingMask=mask;cam.clearFlags=clear;cam.backgroundColor=bg;cam.allowHDR=hdr;}
+ }
+
+ foreach(int side in new[]{1,-1}){
+  if(first&&side<0)continue;
+  string key=side>0?"East":"West";
+  var c=P(side>0?822:298,575,-2523);
+  var tower=towers.OrderBy(t=>(Vector3.ProjectOnPlane(t.transform.position-c,Y)).magnitude).First();
+  objects.Add(string.Join("\t",key,tower.name,tower.transform.position.ToString("F4"),tower.height,string.Join(" ",tower.cars.Select(t=>t.position.ToString("F4")))));
+  var moving=tower.cars.Concat(tower.falls).Concat(tower.shutters).Concat(tower.markers).Concat(tower.carDoors).Distinct().ToDictionary(t=>t,t=>(t.localPosition,t.localScale));
+  var bank=key;
+  try{
+  foreach(int rider in new[]{1,0})for(int phase=0;phase<6;phase++){
+   float down=phase==0?1.38f:phase==1?.28f:0f;
+   float open=Mathf.SmoothStep(0,1,Mathf.Max(0,phase-2)/3f);
+   key=bank+rider+"P"+phase;
+   for(int i=0;i<2;i++){
+    float y=rider==i?tower.height-down:down;
+    tower.cars[i].localPosition=P(0,y,i==0?-2.08f:2.08f);
+    tower.carDoors[i].localPosition=Y*open*2.33f;
+    tower.falls[i].localScale=P(1,tower.height+5.19f-y,1);
+    for(int j=0;j<3;j++){
+     tower.shutters[j*2+i].localPosition=Y*(j==(i==rider?2:0)?2.33f*open:0f);
+     tower.markers[j*2+i].localPosition=Y*1.54f*y/tower.height;
+    }
+   }
+   var local=tower.cars[rider].position-c;
+   float doorX=local.x;
+   if(Mathf.Abs(local.y+down)>.00015f||Mathf.Abs(Mathf.Abs(doorX)-2.08f)>.0003f)throw new Exception("Lift placement");
+   objects.Add(string.Join("\t",key,local.ToString("F5"),open,tower.shutters[4+rider].position.ToString("F4")));
+  var region=new Bounds(c,P(14,5,15));region.center+=Y*1.25f;
+  var parts=filters.Where(f=>f.sharedMesh.isReadable&&f.GetComponent<Renderer>().bounds.Intersects(region)).ToArray();
+  var pt=Enumerable.Range(0,3).Select(i=>new List<Vector3>()).ToArray();
+  var ids=Enumerable.Range(0,3).Select(i=>new List<string>()).ToArray();
+  int id=0;
+  foreach(var f in parts){
+   var r=f.GetComponent<Renderer>();var m=f.sharedMesh;var mat=r.sharedMaterial;
+   var mt=f.transform.localToWorldMatrix;var v=m.vertices.Select(p=>mt.MultiplyPoint3x4(p)-c).ToArray();var tri=m.triangles;
+   int layer=7;
+   if(f.name.StartsWith("Quarter "))layer=4;
+   else if(f.name.StartsWith("Long view "))layer=2;
+   else if(f.name=="Horizon detail"||f.name=="Splice - distant strands")layer=2;
+   else if(f.name=="Gossamer long view")layer=4;
+   else if(f.GetComponentInParent<LODGroup>()||mat.name=="Iron"||mat.name=="Boards")layer=1;
+   if(!f.gameObject.activeInHierarchy)layer=0;
+   int count=0;
+   for(int i=0;i<tri.Length;i+=3){
+    var a=v[tri[i]];var b=v[tri[i+1]];var d=v[tri[i+2]];
+    var lo=Vector3.Min(a,Vector3.Min(b,d));var hi=Vector3.Max(a,Vector3.Max(b,d));
+    if(lo.x>6.5f||hi.x< -6.5f||lo.z>7||hi.z< -6.5f||lo.y>2.6f||hi.y<-.89f)continue;
+    for(int l=0;l<3;l++)if((layer&(1<<l))!=0){
+     pt[l].Add(a+c);pt[l].Add(b+c);pt[l].Add(d+c);ids[l].Add(id+"\t"+i/3);
+    }
+    count++;
+
+   }
+   if(count==0)continue;
+   var lod=r.GetComponentInParent<LODGroup>();
+   report.Add(string.Join("\t",key,id,f.name,m.name,count,mat?mat.name:"-",r.enabled,r.gameObject.activeInHierarchy,lod?lod.name:"-",AssetDatabase.GetAssetPath(m),cols[m].Count(),f.transform.position.ToString("F4"),f.transform.parent.name));
+   id++;
+  }
+  Trace(key,0,doorX,c,pt[0],ids[0]);
+  if(phase!=1&&phase!=4){
+    Shot(key+"Head",c+P(doorX*.69f,1.57f,.48f),c+P(doorX,1.21f,5.6f),62);
+    Shot(key+"Foot",c+P(doorX+.14f,1.29f,3.99f),c+P(doorX,.08f,5.31f),69);
+  }
+  }
+  }finally{
+    foreach(var pair in moving){pair.Key.localPosition=pair.Value.localPosition;pair.Key.localScale=pair.Value.localScale;}
+    Physics.SyncTransforms();
+    foreach(var pair in moving)if(pair.Key.localPosition!=pair.Value.localPosition||pair.Key.localScale!=pair.Value.localScale)throw new Exception("Motion restore");
+  }
+ }
+ Report("Shots",shots);Report("Swaps",swaps);
+ Report("Geometry",decks);Report("Items",report);Report("Drive",objects);Report("Views",rows);
+}finally{
+ ShaderUtil.allowAsyncCompilation=asyncState;
+ if(pixels)RenderTexture.ReleaseTemporary(pixels);if(lookup)UnityEngine.Object.DestroyImmediate(lookup);
+ if(test)UnityEngine.Object.DestroyImmediate(test);if(s)UnityEngine.Object.DestroyImmediate(s);
+ foreach(var obj in cleanup)if(obj)UnityEngine.Object.DestroyImmediate(obj);
