@@ -213,12 +213,49 @@ namespace Nightjar
                     levels[last - 1].screenRelativeTransitionHeight * .96f);
             if (levels[last].renderers.Any(IsFlightProfile))
                 levels[last].screenRelativeTransitionHeight = 0;
+            ProtectIntakes(first, levels, size);
             for (int j = 0; j <= last; j++)
             {
                 levels[j].screenRelativeTransitionHeight *= ratio;
                 if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
             }
             horizon.Replace(g, levels, ratio);
+        }
+
+        // Gale sees the three throats end-on. The movable throat is its own
+        // district, but it belongs to the same skyline as the other two.
+        // Keep the ironwork through the local district handoff. The middle
+        // profile still has the rotating shaft and the separate diagonal stays.
+        static void ProtectIntakes(Renderer first, LOD[] levels, float size)
+        {
+            if (!first.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) return;
+            int last = levels.Length - 1;
+            float range;
+            switch (filter.sharedMesh.name)
+            {
+                case "Quarter 493":
+                    range = 1750f; // Quarter 494 reaches 1731 m at bias 2 and 90 degrees.
+                    break;
+                case "Draft Ninety six teeth":
+                    range = 1100f;
+                    break;
+                case "Draft Thrust block 1":
+                case "Draft Thrust block 2":
+                    if (last != 2) return;
+                    // Quarter 160 releases at 490 m and its centre is up to
+                    // 203 m off-axis. Allow for a 98 degree field of view.
+                    levels[1].screenRelativeTransitionHeight =
+                        Mathf.Min(levels[1].screenRelativeTransitionHeight, size / 810f);
+                    range = 880f;
+                    break;
+                case "Draft Thrust block 0":
+                case "Pinion":
+                    range = 810f;
+                    break;
+                default: return;
+            }
+            levels[last].screenRelativeTransitionHeight =
+                Mathf.Min(levels[last].screenRelativeTransitionHeight, size / range);
         }
 
         // Nominal screen diameter at 1080p, 90 degree vertical field and desktop detail bias two.
