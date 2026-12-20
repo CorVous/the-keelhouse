@@ -1,0 +1,148 @@
+ var pool=gs.Concat(shadowRoot.GetComponentsInChildren<LODGroup>(true)).ToArray();
+ string Id(LODGroup g)=>g.GetLODs().First().renderers[0].name;
+ var wanted=new HashSet<string>(new[]{"Slings Approach trusses","Slings Darning pins","Slings Mending shell","Slings Seed case","Slings Short collar","Slings Long collar","Slings Between the shells","Slings Backstays","Slings Along the nacre","Slings Seed tunnel","Slings East descent","Slings Tide feet","Slings Facing ends","Slings Through the sill","Slings Three landings"});
+ var pieces=pool.Where(g=>g.GetLODs().First().renderers.Any(r=>r&&wanted.Contains(r.name))).Distinct().ToArray();
+ var bank=outdir.Contains("Bank");
+ var reserve=outdir.Contains("Reserve")||bank;
+ var pilot=outdir.Contains("Pilot");
+ var startsAt=pieces.Select(g=>(g,lv:g.GetLODs(),c:g.localReferencePoint,s:g.size)).ToArray();
+ if(pieces.Length!=14||Math.Abs(QualitySettings.lodBias-2)>.0001f)throw new Exception("Unexpected Slings layout or bias");
+
+ void TestLevels(float sim){
+  if(sim==1&&!outdir.Contains("Trial"))return;
+  foreach(var a in startsAt){
+   var g=a.g;var l=a.lv.ToArray();var id=Id(g);
+   if(outdir.Contains("Trial")){
+    __TUNE__
+   }
+   // Scaling the group preserves relative distances at lower lodBias without changing editor preferences.
+   g.SetLODs(l);g.localReferencePoint=a.c;g.size=a.s*sim;
+  }
+ }
+ try{
+ TestLevels(1);
+ var meta=pieces.Select(g=>string.Join("\t",Id(g),g.size,g.transform.TransformPoint(g.localReferencePoint),string.Join(" ",g.GetLODs().Select(l=>g.size/l.screenRelativeTransitionHeight)),string.Join(" ",g.GetLODs().SelectMany(l=>l.renderers).Select(r=>r.name)),g.GetLODs().SelectMany(l=>l.renderers).Any(r=>r is MeshRenderer mr&&pairs.ContainsKey(mr)))).ToArray();
+ System.IO.File.WriteAllLines(outdir+"Groups.tsv",meta);
+ var records=new List<string>();var events=new List<string>();
+ int[] quarters=new[]{180,521,522};
+ void District(int k,bool far){
+  distant[k].enabled=far;
+  for(int j=starts[k];j<starts[k+1];j++)details[j].forceRenderingOff=far;
+ }
+ float Range(LODGroup g)=>g.size*Mathf.Max(g.transform.lossyScale.x,g.transform.lossyScale.y,g.transform.lossyScale.z)*QualitySettings.lodBias/(2*Mathf.Tan(Mathf.Deg2Rad*.5f*cam.fieldOfView));
+ int Level(LODGroup g,Vector3 eye){
+  var lv=g.GetLODs();float screen=Range(g)/Vector3.Distance(eye,g.transform.TransformPoint(g.localReferencePoint));
+  return Array.FindIndex(lv,l=>screen>=l.screenRelativeTransitionHeight);
+ }
+ Color32[] Snap(string key){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+   if(key!="")System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+   return pic.GetPixels32();
+ }
+ int Changed(Color32[] a,Color32[] b){
+   int n=0;
+   for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>60)n++;
+   return n;
+ }
+
+ var site=new Dictionary<string,int>();
+ var saves=new Dictionary<Renderer,bool>();
+ void Restore(){foreach(var s in saves)s.Key.forceRenderingOff=s.Value;saves.Clear();}
+ void Force(LODGroup g,int priorLevel){
+  if(priorLevel>=0){g.ForceLOD(priorLevel);return;}
+  foreach(var r in g.GetLODs().SelectMany(l=>l.renderers)){
+   saves[r]=r.forceRenderingOff;r.forceRenderingOff=true;
+  }
+ }
+
+ try{
+  var itinerary=new List<string>();
+  void Add(string name,Vector3 eyePt,Vector3 focus,float field,bool clear,bool shoot){
+   itinerary.Add(string.Join("\t",name,eyePt.x,eyePt.y,eyePt.z,focus.x,focus.y,focus.z,field,clear,shoot));
+  }
+  foreach(var which in new[]{"RiggingSaved","RiggingOuterSaved"}){
+   foreach(var rowText in System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Rigging/"+which+"/Eyes.tsv")){
+    var z=rowText.Split('\t');
+    if(!reserve){if(!pilot||z[0].StartsWith("Cross1")||z[0].StartsWith("Reverse"))itinerary.Add(rowText);continue;}
+    if(!z[0].StartsWith("Walk"))continue;
+    var pos=new Vector3(float.Parse(z[1]),float.Parse(z[2]),float.Parse(z[3]));
+    var look=new Vector3(float.Parse(z[4]),float.Parse(z[5]),float.Parse(z[6]));
+    var shift=Vector3.up*(z[0].Contains("A") ? .31f:-.29f);
+    Add("Wide"+z[0],pos+shift,look+shift,z[0].Contains("A")?108:102,bool.Parse(z[8]),false);
+   }
+  }
+  // Cross both shells on long approaches, including views from above the water.
+  for(int k=0;k<(reserve?12:2);k++){
+   float angle=reserve?(k*137.51f+31f):k*90;
+   var center=(k%2==0?new Vector3(471,162.8f,-1485):new Vector3(628,125.65f,-952));
+   var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+   float fov=reserve?new[]{70f,85f,96f,106f}[k%4]:105;
+   for(int j=0;j<=148;j++){
+    float radial=34+j*12.5f;
+    var pos=center+dir*radial;
+    pos.y=reserve?new[]{6.2f,95f,231.3f,53.7f,152f,26f}[k%6]:center.y-14;
+    Add((reserve?"Survey":"Range")+k+"x"+j,pos,center,fov,j==0,false);
+   }
+  }
+  if(bank){
+   itinerary.Clear();
+   foreach(int i in Enumerable.Range(0,8)){
+    string dataPath=i==2?"HeelData":i==3?"BowData":"PliesData";
+    var banks=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/"+dataPath+"/"+i+".tsv").Select(text=>text.Split('\t')).Select(t=>new Vector3(float.Parse(t[2]),float.Parse(t[3]),float.Parse(t[4]))).ToArray();
+    int count=banks.Length/2;
+    foreach(bool reverse in new[]{false,true}){
+     var bankPoints=Enumerable.Range(0,count).Select(j=>Vector3.Lerp(banks[j],banks[j+count],reverse ? .15f:.85f)+Vector3.up*(reverse?2.04f:1.09f)).ToArray();
+     if(reverse)Array.Reverse(bankPoints);
+     for(int j=0;j<count;j++){
+      var origin=bankPoints[j];var forward=bankPoints[Mathf.Min(count-1,j+5)]-bankPoints[Mathf.Min(j,count-2)];
+      var focus=origin+Quaternion.AngleAxis((reverse?-1:1)*(22+19*Mathf.Cos(j*.19f)),Vector3.up)*forward.normalized*9-Vector3.up*2;
+      Add("WideWalk"+i+(reverse?"B":"A")+j,origin,focus,reverse?112:98,j==0,false);
+     }
+    }
+   }
+   for(int k=0;k<4;k++){
+    var center=k%2==0?new Vector3(471,162.8f,-1485):new Vector3(628,125.65f,-952);
+    for(int j=0;j<=154;j++){
+     var pos=center+(Quaternion.AngleAxis(k*71+54+j*.94f,Vector3.up)*Vector3.forward)*(115+j*7.2f);
+     pos.y=k<2?12.4f:167.3f;
+     Add("Sweep"+k+"x"+j,pos,center,k%2==0?112:81,j==0,false);
+    }
+   }
+  }
+  if(reserve){
+   var first=itinerary.ToArray();
+   foreach(string line in first)itinerary.Add("Low"+line);
+  }
+  System.IO.File.WriteAllLines(outdir+"Eyes.tsv",itinerary);
+  foreach(var entry in itinerary){
+   var cols=entry.Split('\t');var row=cols[0];if(bool.Parse(cols[8]))site.Clear();
+   if(row=="LowWideWalk0A0")TestLevels(.5f);aim(cols,shot);var eye=host.transform.position;
+   ready=false;set(eye,row);
+   if(row=="Cross1x87"||row=="Walk1B71"||row=="Reverse94"||row=="Reverse187"||row=="WideWalk1A90"||row=="LowWideWalk1B71"){cam.Render();Snap(row);}
+   foreach(int k in quarters){if(k==180)continue;
+    string qid="District"+k;
+    int bit=distant[k].enabled?1:0;
+    if(site.TryGetValue(qid,out int old)&&bit!=old){
+      string key=row+"_"+qid;
+      cam.Render();var act=Snap(key+"Auto");District(k,old==1);var alt=Snap(key+"Prior");District(k,bit==1);
+      events.Add(string.Join("\t",key,qid,old,bit,Changed(act,Snap("")),Changed(act,alt)));
+    }
+    site[qid]=bit;
+   }
+   foreach(var g in pieces){
+    int cur=Level(g,eye);var id=Id(g);int last=site.TryGetValue(id,out int previous)?previous:cur;site[id]=cur;
+    bool visible=g.GetLODs().SelectMany(l=>l.renderers).Any(r=>r.enabled&&!r.forceRenderingOff);
+    records.Add(string.Join("\t",row,id,cur,visible,Vector3.Distance(eye,g.transform.TransformPoint(g.localReferencePoint))));
+    if(!visible||last==cur)continue;
+    if(!(id=="Slings Mending shell"||id=="Slings Seed case"||id=="Slings East descent"||id=="Slings Between the shells"||id=="Slings Seed tunnel"||id=="Slings Loop to the lintel"))continue;
+    string label=row+"_"+Array.IndexOf(pieces,g);
+    cam.Render();var normal=Snap(label+"Auto");
+    Force(g,last);var priorImage=Snap(label+"Prior");g.ForceLOD(-1);Restore();
+    Force(g,cur);int match=Changed(normal,Snap(""));g.ForceLOD(-1);Restore();
+    events.Add(string.Join("\t",label,id,last,cur,match,Changed(normal,priorImage)));
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Route.tsv",records);
+  System.IO.File.WriteAllLines(outdir+"Events.tsv",events);
+ }finally{Restore();foreach(var g in pieces)g.ForceLOD(-1);}
+ }finally{if(reserve||outdir.Contains("Trial"))foreach(var a in startsAt){a.g.SetLODs(a.lv);a.g.localReferencePoint=a.c;a.g.size=a.s;}}

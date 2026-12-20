@@ -168,8 +168,8 @@ namespace Nightjar
             }
         }
 
-        // Start from the per-material limits so an already short near level
-        // never grows longer. Protect the volume occupied by the whole group.
+        // Begin with the material limits. Extend the near range on connected
+        // walks where an observer can stand far from the group's centre.
         static void AdjustHorizon(LODGroup g, HashSet<Renderer> districts, Changes horizon)
         {
             if (!g || !g.enabled || !g.gameObject.activeInHierarchy || g.fadeMode != LODFadeMode.None) return;
@@ -218,6 +218,7 @@ namespace Nightjar
                               first.name == "Slings Long collar" || first.name == "Slings Short collar";
             if (suspension || levels[last].renderers.Any(IsFlightProfile))
                 levels[last].screenRelativeTransitionHeight = 0;
+            ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);
             for (int j = 0; j <= last; j++)
             {
@@ -225,6 +226,40 @@ namespace Nightjar
                 if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
             }
             horizon.Replace(g, levels, ratio);
+        }
+
+        // At 112 degrees vertical FOV and LOD bias 1, Unity changes levels at
+        // about one third of the nominal distance. A walk can reach the end
+        // of any member's bounds while the viewer is still on the planks.
+        static void ProtectSlings(Renderer first, LOD[] levels, float size, float radius)
+        {
+            switch (first.name)
+            {
+                case "Slings East descent":
+                case "Slings Between the shells":
+                case "Slings Loop to the lintel":
+                case "Slings Seed tunnel":
+                    if (levels.Length != 4) return;
+                    float span = (radius + 20f) * 3f;
+                    for (int i = 0; i < 3; i++)
+                        levels[i].screenRelativeTransitionHeight = Mathf.Min(
+                            levels[i].screenRelativeTransitionHeight, size / (span + 48f * i));
+                    // Quarters 521 and 522 own the transition to the distant walk.
+                    break;
+                case "Slings Mending shell":
+                    if (levels.Length != 2) return;
+                    // The farthest point of the fluted lip is 197.4 m from centre.
+                    levels[0].screenRelativeTransitionHeight = Mathf.Min(
+                        levels[0].screenRelativeTransitionHeight, size / 700f);
+                    break;
+                case "Slings Seed case":
+                    if (levels.Length != 1) return;
+                    break;
+                default: return;
+            }
+            // The two shells have no quarter proxy. Keep their silhouettes
+            // with their suspension and avoid an empty collar on the horizon.
+            levels[levels.Length - 1].screenRelativeTransitionHeight = 0;
         }
 
         // Gale sees the three throats end-on. The movable throat is its own

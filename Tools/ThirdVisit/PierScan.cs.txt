@@ -1,0 +1,108 @@
+ // Compare the same image with distance choices held from the previous position.
+ // Candidate views are ranked without looking at any reserved camera.
+ var pool=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true))
+  .Where(g=>g&&g.gameObject.activeInHierarchy&&g.enabled&&g.lodCount>0).Distinct().ToArray();
+ var members=pool.Select(g=>g.GetLODs()).ToArray();
+ var centersLocal=pool.Select(g=>g.transform.TransformPoint(g.localReferencePoint)).ToArray();
+ var sizes=pool.Select(g=>{
+  var scale=g.transform.lossyScale;
+  return g.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+ }).ToArray();
+ var oldOff=new Dictionary<Renderer,bool>();
+ var forced=new HashSet<int>();
+ void OverrideLevel(int idx,int k){
+  if(k>=0){pool[idx].ForceLOD(k);forced.Add(idx);return;}
+  foreach(var l in members[idx])foreach(var r in l.renderers)if(r&&!oldOff.ContainsKey(r)){
+   oldOff.Add(r,r.forceRenderingOff);r.forceRenderingOff=true;
+  }
+ }
+ void ResetLevels(){
+  foreach(int idx in forced)pool[idx].ForceLOD(-1);
+  foreach(var pair in oldOff)pair.Key.forceRenderingOff=pair.Value;
+  oldOff.Clear();forced.Clear();
+ }
+ int[] Compute(Vector3 spot){
+  float f=QualitySettings.lodBias/(2*Mathf.Tan(Mathf.Deg2Rad*.5f*cam.fieldOfView));
+  var answer=new int[pool.Length];
+  for(int i=0;i<pool.Length;i++){
+   float dist=Vector3.Distance(spot,centersLocal[i]);answer[i]=-1;
+   for(int j=0;j<members[i].Length;j++)if(sizes[i]*f>=dist*members[i][j].screenRelativeTransitionHeight){answer[i]=j;break;}
+  }
+  return answer;
+ }
+ Color32[] Snap(){
+  cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+  return pic.GetPixels32();
+ }
+ void Save(Color32[] x,string key){
+  pic.SetPixels32(x);pic.Apply(false);
+  System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+ }
+ int Diff(Color32[] x,Color32[] y){
+  int n=0;
+  for(int i=0;i<x.Length;i++)if(Math.Abs(x[i].r-y[i].r)+Math.Abs(x[i].g-y[i].g)+Math.Abs(x[i].b-y[i].b)>60)n++;
+  return n;
+ }
+ var roster=new List<string>();var cuts=new List<string>();var moves=new List<string>();
+ var paths=new List<string>();
+ void Leg(string name,Vector3 a,Vector3 b,float height,float fov,int n,float turn){
+  for(int i=0;i<=n;i++){
+   var eye=Vector3.Lerp(a,b,(float)i/n)+Vector3.up*height;
+   var aimPt=eye+Quaternion.AngleAxis(turn,Vector3.up)*(b-a).normalized*18+Vector3.up*.85f;
+   paths.Add(string.Join("\t",name+i,eye.x,eye.y,eye.z,aimPt.x,aimPt.y,aimPt.z,fov,i==0));
+  }
+ }
+ Vector3 P(float x,float z)=>new Vector3(x,0,z);
+ if(outdir.Contains("Reserve")){
+  Leg("Out",P(.61f,-6),P(.61f,17.2f),1.22f,104,37,48);
+  Leg("In",P(-.56f,17),P(-.56f,-5),1.84f,81,37,-34);
+  Leg("Cross",P(1.9f,17.45f),P(10,25.55f),1.35f,101,20,-31);
+  Leg("Crane",P(12,24.5f),P(83,24.5f),1.7f,94,72,-38);
+  Leg("Wharf",P(86.7f,27),P(86.7f,44),1.72f,80,22,-79);
+ }else{
+  Leg("Pier",P(0,-6),P(0,17.5f),1.6f,90,38,0);
+  Leg("Look",P(0,17.5f),P(0,-5),1.6f,90,32,-111);
+  Leg("Bend",P(2,18),P(9,25),1.6f,90,16,0);
+  Leg("Toward",P(10,25),P(85,25),1.6f,90,75,-6);
+ }
+ System.IO.File.WriteAllLines(outdir+"Eyes.tsv",paths);
+ int[] oldLevels=null;bool[] oldFar=null;
+ var prev=Vector3.zero;
+ for(int i=0;i<pool.Length;i++){
+  string names=string.Join(" | ",members[i].Select(l=>string.Join("+",l.renderers.Where(r=>r).Select(r=>r.name))));
+  roster.Add(string.Join("\t",i,pool[i].name,names,centersLocal[i].ToString("F3"),string.Join(" ",members[i].Select(l=>sizes[i]/l.screenRelativeTransitionHeight))));
+ }
+ System.IO.File.WriteAllLines(outdir+"Pool.tsv",roster);
+ try{
+  foreach(var raw in paths){
+   var col=raw.Split('\t');string key=col[0];
+   aim(col,shot);var eye=host.transform.position;
+   ready=false;set(eye,key);
+   var now=Compute(eye);
+   var far=distant.Select(r=>r.enabled).ToArray();
+   cam.Render();var current=Snap();
+   if(bool.Parse(col[8])){Save(current,key);oldLevels=now;oldFar=far;prev=eye;continue;}
+   var toggled=Enumerable.Range(0,now.Length).Where(i=>oldLevels[i]!=now[i]).ToArray();
+   var switches=Enumerable.Range(0,far.Length).Where(i=>oldFar[i]!=far[i]).ToArray();
+   ready=false;set(prev,key+"Prev");
+   foreach(var i in toggled)OverrideLevel(i,oldLevels[i]);
+   var before=Snap();int score=Diff(current,before);
+   ResetLevels();ready=false;set(eye,key+"Again");
+   int restoredScore=Diff(current,Snap());
+   if(score>120||moves.Count%8==0){Save(current,key+"Auto");Save(before,key+"Prior");}
+   moves.Add(string.Join("\t",key,score,restoredScore,toggled.Length,switches.Length));
+   var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+   foreach(int i in toggled){
+    int contribution=-1;
+    if(score>120&&members[i].Any(l=>l.renderers.Any(r=>r&&r.enabled&&!r.forceRenderingOff&&GeometryUtility.TestPlanesAABB(planes,r.bounds)))){
+     OverrideLevel(i,oldLevels[i]);var other=Snap();contribution=Diff(current,other);ResetLevels();
+     if(contribution>120)Save(other,key+"G"+i);
+    }
+    cuts.Add(string.Join("\t",key,i,oldLevels[i],now[i],contribution));
+   }
+   foreach(int k in switches)cuts.Add(string.Join("\t",key,"Q"+k,oldFar[k],far[k],-1));
+   oldLevels=now;oldFar=far;prev=eye;
+  }
+ }finally{ResetLevels();}
+ System.IO.File.WriteAllLines(outdir+"Moves.tsv",moves);
+ System.IO.File.WriteAllLines(outdir+"Cuts.tsv",cuts);
