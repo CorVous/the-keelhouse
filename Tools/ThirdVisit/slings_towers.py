@@ -66,10 +66,12 @@ for i,starts,l in [(5,[84,256,444,616],16),(6,[68,184,312,428],12)]:
    for side in [-1,1]:
     s=np.cross(r,Y)
     block(toe+r*.51+side*.41*s-Y*.735,r,.071,.073,.071,"f1bb6a")
-  print(i,station,round(min((V[g]-deck)@r for g in ids if V[g][1]<hi)-1.93,3))
+  clearance=min((V[g]-deck)@r for g in ids if V[g][1]<hi)-1.93
+  assert clearance>.14
+  assert all(np.array_equal(V[g],p[g]) for g in ids if p[g,1]==hi)
+  print(i,station,round(clearance,3))
  v=np.asarray(V,dtype='<f4');tri=np.asarray(T,dtype='<i4')
  attrs=np.hstack((v,np.array(N,'<f4'),np.zeros((len(v),4),'<f4'),np.array(C,'u1').view('<f4'))).astype('<f4')
  assert np.isfinite(attrs[:,:10]).all()
  with (D/f'{i}.bin').open('wb') as out:
   out.write(np.array([len(v),tri.size],'<i4').tobytes());out.write(attrs.tobytes());out.write(tri.tobytes())
-
