@@ -78,7 +78,45 @@ Shader "Nightjar/Ropewalk" {
         c*=.94-.13*(1-smoothstep(.003,.013,seam))*saturate(1-d*.026);
         c+=float3(.095,.058,.021)*g;
     }
-    if(_Grade.w==1&&i.deck.w<40){
+    // Negative IDs are whole faces on the fixed Splice landings and high walk.
+    // -51 is cut across the fibres, -52 is a long edge, -53 is fascia.
+    if(_Grade.w==1 && i.deck.w < -50.5){
+        float u=i.deck.x, depth=i.deck.y;
+        float du=max(fwidth(u),.00001);
+        float dv=max(fwidth(depth)*(i.deck.w < -52.5 ? .2 : 1),.00001);
+        float visible=1-smoothstep(.002,.014,max(du,dv));
+        if(i.deck.w > -51.5){
+            float pitch=i.deck.z;
+            float t=u*pitch, index=floor(t);
+            float seed=frac(index*.618034+.23);
+            float across=frac(t)-.5;
+            float radius=length(float2((across+.65*(seed-.5))/pitch,depth+.026+.047*seed));
+            float rings=radius*676+sin(58*depth+2*seed)+.37*sin(t*22);
+            float edge=(.5-abs(across))/pitch;
+            float joint=1-smoothstep(.0005,.0028+du*.62,edge);
+            float ripple=sin(rings)*.14+sin(2*rings+.3)*.05;
+            float endValue=1.31+.30*seed+.06*g+visible*ripple;
+            c=i.c.rgb*float3(1.08,1.01,.88)*endValue*(1-.67*joint*visible);
+        }else{
+            float phase=i.deck.z*1.918;
+            float grain=tex2Dgrad(_MainTex,float2(u*.39,depth*.16+phase),
+                float2(ddx(u)*.39,ddx(depth)*.16),float2(ddy(u)*.39,ddy(depth)*.16)).r;
+            c=i.c.rgb*clamp(grain*_Grade.y*.64+.39,.56,1.5);
+            if(i.deck.w < -52.5){
+                // Stagger the butt joints. Shallow paired coach bolts secure each strap.
+                float stock=(u+phase)*.2;
+                float seam=abs(frac(stock+.5)-.5)*5;
+                float edge=1-smoothstep(.001,.004+du*.56,seam);
+                float band=1-smoothstep(.039,.045+du*.4,seam);
+                float rivet=length(float2(seam-.018,(depth-.5)*.20));
+                float head=1-smoothstep(.006,.010+du*.4,rivet);
+                c*=.78+.16*frac(phase+.31);
+                c=lerp(c,float3(.025,.053,.051),band*visible);
+                c=lerp(c,float3(.37,.205,.071),head*visible);
+                c*=1-.52*edge*visible;
+            }
+        }
+    }else if(_Grade.w==1&&i.deck.w<40){
         float board=p.z*5.25;
         float2 tile=float2(board,(p.x+floor(board)*1.83)*.21);
         float2 r=abs(frac(tile+.5)-.5);

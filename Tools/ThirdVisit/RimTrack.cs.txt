@@ -1,0 +1,46 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="RimTrack";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+
+var user=EditorUtility.CreateGameObjectWithHideFlags("Splice approach walk",HideFlags.HideAndDontSave);
+try{
+ var ctl=user.AddComponent<CharacterController>();ctl.enabled=false;ctl.height=1.72f;ctl.radius=.245f;ctl.center=Y*.86f;ctl.minMoveDistance=0;ctl.skinWidth=.018f;ctl.stepOffset=.19f;
+ var why=new List<string>();
+ var points=new[]{new Vector3(298,575,-2523),new Vector3(822,575,-2523),new Vector3(390,575,-2526),new Vector3(670,575,-2526)};
+ for(int k=0;k<points.Length;k++)foreach(float lane in new[]{-2f,-1f,0f,1f,2f})foreach(int orient in new[]{1,-1}){
+  var axis=k<2?Z:X;var side=k<2?X:Z;
+  var p=points[k]+lane*side;
+  var start=p-axis*orient*1.9f;
+  ctl.enabled=false;user.transform.position=start+Y*.048f;ctl.enabled=true;Physics.SyncTransforms();ctl.Move(-Y*.13f);
+  int air=0,block=0,holes=0;float high=0,dis=0;
+  var floors=new HashSet<string>();
+  for(int i=1;i<=76;i++){
+   var q=start+axis*orient*(.05f*i);
+   var old=user.transform.position;
+   var moves=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(q-old,Y),.06f)-Y*.062f);
+   var pos=user.transform.position;
+   if(Mathf.Abs(pos.y-old.y)>.002f){
+    var nearest=Physics.OverlapCapsule(pos+Y*.245f,pos+Y*1.47f,.285f,-1,QueryTriggerInteraction.Ignore).Where(c=>c!=ctl);
+    why.Add(string.Join("\t",k,lane,orient,i,old.ToString("F4"),pos.ToString("F4"),string.Join(";",nearest.Select(c=>c.name+" "+c.GetType().Name))));
+   }
+   if((moves&CollisionFlags.Below)==0)air++;
+   if((moves&CollisionFlags.Sides)!=0)block++;
+   high=Mathf.Max(high,Math.Abs(pos.y-old.y));dis=Mathf.Max(dis,Vector3.ProjectOnPlane(q-pos,Y).magnitude);
+   if(Physics.Raycast(q+Y*.31f,-Y,out var hh,.39f,-1,QueryTriggerInteraction.Ignore)&&hh.collider.gameObject!=user)floors.Add(hh.collider.name);else holes++;
+  }
+  rows.Add(string.Join("\t",k,lane,orient,air,block,high,dis,holes,string.Join(",",floors)));
+ }
+System.IO.File.WriteAllLines(outdir+"Contacts.tsv",why);
+}finally{UnityEngine.Object.DestroyImmediate(user);}
+System.IO.File.WriteAllLines(outdir+"Walk.tsv",rows);
+return new{sc.isDirty,count=rows.Count,one=rows.First()};
