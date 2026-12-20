@@ -9,6 +9,13 @@ modes=json.loads((T/'Stages.json').read_text(encoding='utf-8-sig'))
 assert len({key for stage in modes for key in stage['ids']})==sum(len(stage['ids']) for stage in modes)==43
 byid={r['id']:r for r in tasks}
 assert set(notes)==set(byid)=={k for group in modes for k in group['ids']}
+# Keep evidence linked from the active work. Omit links on a partial checkout.
+proof={
+ 'B14':[('124 locations','Evidence/Shoal/ShoalDAreas.tsv'),('Rail turns','Evidence/RailAngle/Comparison.tsv'),('Source size','Evidence/Sources5c4d352a/Size.txt')],
+ 'B03':[('Silhouette checks','Evidence/Shoal/Profiles.tsv')],
+ 'D07':[('Crab bank','Evidence/Fiddler/Saved/Path.jpg')],
+ 'E01':[('Order test','Evidence/Shoal/Sequence/Comparison.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
+}
 out=['# The Keelhouse · Work board','',f"Updated {datetime.datetime.now().astimezone().strftime('%d %b %Y · %H:%M %Z')} · Local changes only",'', '[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)','']
 out.extend([' · '.join(f"**{len(stage['ids'])}** {stage['name'].lower()}" for stage in modes),'','Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.',''])
 data=[]
@@ -21,7 +28,9 @@ for stage in modes:
   for cue in r['vod'].split(', '):
    h,m,s=map(int,cue.split(':'))
    links.append([cue,f'https://www.twitch.tv/videos/2962663559?t={h}h{m}m{s}s'])
-  out.append(f"| [{key}]({links[0][1]}) | {r['task']} | {notes[key]} |")
+  evidence=[f'[{caption}]({path})' for caption,path in proof.get(key,()) if (T/path).is_file()]
+  detail=' · '.join([notes[key]]+evidence)
+  out.append(f"| [{key}]({links[0][1]}) | {r['task']}<br><em>{r['site']}</em> | {detail} |")
   data.append(dict(id=key,t=r['task'],s=r['site'],note=notes[key],p=r['acceptance'],stage=stage['name'],c=links))
  out.append('')
 if '--json-only' not in sys.argv:
