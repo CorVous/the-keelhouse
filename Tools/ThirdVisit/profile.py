@@ -15,4 +15,3 @@ else:
 s=s[:i]+insert+'\n }\n '+s[j:]
 s=s.replace('FiddlerD',label)
 (O/(label+'.cs.txt')).write_text(s,encoding='utf-8')
-

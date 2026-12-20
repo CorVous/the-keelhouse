@@ -17,4 +17,3 @@ for label in sys.argv[1:]:
             for path in sorted(D.glob(name+'*.png')):
                 diff=np.abs(frame(path)-base).max(axis=2)
                 wr.writerow([name,path.stem[len(name):],np.count_nonzero(diff),np.sum(diff>8),diff.max(),diff.mean()])
-

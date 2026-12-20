@@ -24,4 +24,3 @@ foreach(var name in new[]{"ReverseCrest","Water_Backwash","Pier"}){
 }finally{RenderTexture.ReleaseTemporary(half);}
 System.IO.File.WriteAllLines(outdir+"Views.tsv",hist);
 System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);
-

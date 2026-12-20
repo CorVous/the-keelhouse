@@ -24,4 +24,3 @@ if (D/'Views.tsv').exists():
   sub=[(shader,*vals) for (view,shader),vals in g.items() if view==name]
   print(name,sum(r[1] for r in sub),sum(r[2] for r in sub))
   for line in sorted(sub,key=lambda q:-q[2])[:9]:print(*line)
-

@@ -42,4 +42,3 @@ void Sample(string id,int n,float angle=22){
  int collections=System.GC.CollectionCount(0)-gc;
  for(int i=0;i<n;i++)sampling.Add(string.Join("\t",id,i,begin[i],drawn[i],doneAt[i],doneAt[i]-(i==0?0:doneAt[i-1]),collections));
 }
-
