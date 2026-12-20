@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Six signs and High Lip remade. Repaired nursery and Bobbin. 84 walks passed, no folds in 6,200 marked triangles. Loft lookout cue and visitor check pending. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Canopy 4.230 ms vs 4.178 ms. 121/124 sites under 5 ms. ReverseCrest, Pier and LineSound over. 36.08 ms worst interval at ReverseOrchard. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Grade 4.256 ms vs 4.178 ms. 120/124 sites under 5 ms. Arc, Water_Backwash, ReverseCrest and Harp over. Harp_7_5 interval spiked to 576.68 ms. Investigate before declaring stable. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -58,7 +58,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Nursery and loft linked by red cord and drilled samples to the three forks, mould and bench in the hollow reef. All 40 earlier tree profiles, 25 new meshes, nine cuts and 12 approach walks checked. Animated clearance and two visitors’ interpretations still open. |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Draft return marked at ten points. Six full trips and 12 sections verified. Check the opposite lift and remaining platforms, then test with new visitors. |
-| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Open · Work areas and quiet stretches |
+| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | All seven clips reviewed. Six shell gauges and two transfer stations. Six walks passed between open benches and farm. Visitor interpretation and off-camera wetland rings still open. |
 | [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Four pairs of charts share distinct socket patterns. Verified from both directions and in the saved geometry. Fork beds and independent visitor reading still open. |
 ## Quality checks
 
