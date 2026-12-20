@@ -1,24 +1,24 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 00:29 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 00:46 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
-## In progress · 3
+## In progress · 4
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central and 605 shoreline trees repaired. New pier scan caught Vela’s lit windows disappearing, a change in the roof and two mature shells popping near the crane. Test the affected groups and reserve the other approaches. Check arches too. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.141 ms vs 4.178 ms in v6. 122/124 locations below 5 ms. Rain 5.147 and Water_Backwash 5.049 ms. Investigate slow turns and pier spike. Bundle size pending. |
+| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Gale and Slings repaired. Both shells stayed visible through 6,110 walking positions. Reproduced missing rails, changing walls and a support appearing at Reef. Next, keep those profiles stable and test four independent entrances. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 84 central trees and 605 shoreline trees repaired. Vela windows, roof, Cantor guards and five shells held longer. Total abrupt pixel changes fell 89% on four walks and 65% on five reserved walks. Cantor’s planks still change underfoot. Recheck tuning beds, arches and distant windows. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop mean 4.177 ms vs 4.178 in v6. 120 of 124 locations below 5 ms. ReverseCrest 5.107, Water_Backwash 5.065, Backwash 5.059, Water_Down 5.011 ms. Pier averaged 4.938 with a 20 ms spike. Check slow turns and package size. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
-## More editor work · 5
+## More editor work · 4
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All nine Gale stops marked to the inland turn and back. Three lanes each way at 20 platforms, 120 trips passed. Draft reading room and Cape boathouse traced. Check inner destinations, opposite lift and new visitors. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Lark roof, 182 stair edges, 34 paired posts and distant deck corrected. Both tiers measured after saving. Recheck in motion, investigate remaining contacts and other cues. Splice lift overlaps also addressed. Galley floor remade on both tiers. 3,048 probes, no gaps. Exact VOD target uncertain. All 159 gallery benches refitted in two profiles. 5,622 cap/plank overlaps fell to zero. |
-| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Gale and Slings changes installed. 6,110 walking positions kept full detail. Both shells stayed visible. Check the 02:29:38 exterior entrance separately, then confirm highlights, distant fittings and continuity in VR. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four open spans and eight seated pin joints. Verified production sectioning and timing. Repeat a smaller joint and check the motion views. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 

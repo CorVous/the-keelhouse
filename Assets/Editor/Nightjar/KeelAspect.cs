@@ -220,12 +220,44 @@ namespace Nightjar
                 levels[last].screenRelativeTransitionHeight = 0;
             ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);
+            ProtectHarbour(first, levels, size);
             for (int j = 0; j <= last; j++)
             {
                 levels[j].screenRelativeTransitionHeight *= ratio;
                 if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
             }
             horizon.Replace(g, levels, ratio);
+        }
+
+        // From the station a single switch used to remove the whole row
+        // of chimehouse lights or the ribs of the arched roof at once.
+        static void ProtectHarbour(Renderer first, LOD[] levels, float size)
+        {
+            float near, middle, far;
+            switch (first.name)
+            {
+                case "Teku - western weather shed":
+                case "Vela - winding stair 1":
+                case "Vela - the six tide ribs":
+                    near = 93f;
+                    middle = 165f;
+                    far = 238f;
+                    break;
+                case "Cantor Guard 1":
+                case "Cantor Guard 3":
+                    near = 78f;
+                    middle = 145f;
+                    far = 205f;
+                    break;
+                default:
+                    if (!first.name.StartsWith("Mature shell ", StringComparison.Ordinal) || levels.Length != 2) return;
+                    levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / 100f);
+                    return;
+            }
+            if (levels.Length != 3) return;
+            levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / near);
+            levels[1].screenRelativeTransitionHeight = Mathf.Min(levels[1].screenRelativeTransitionHeight, size / middle);
+            levels[2].screenRelativeTransitionHeight = Mathf.Min(levels[2].screenRelativeTransitionHeight, size / far);
         }
 
         // At 112 degrees vertical FOV and LOD bias 1, Unity changes levels at

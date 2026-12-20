@@ -2,6 +2,39 @@
  // Candidate views are ranked without looking at any reserved camera.
  var pool=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true))
   .Where(g=>g&&g.gameObject.activeInHierarchy&&g.enabled&&g.lodCount>0).Distinct().ToArray();
+        // From the station a single switch used to remove the whole row
+        // of chimehouse lights or the ribs of the arched roof at once.
+        void ProtectHarbour(Renderer first, LOD[] levels, float size)
+        {
+            float near, middle, far;
+            switch (first.name)
+            {
+                case "Teku - western weather shed":
+                case "Vela - winding stair 1":
+                case "Vela - the six tide ribs":
+                    near = 93f;
+                    middle = 165f;
+                    far = 238f;
+                    break;
+                case "Cantor Guard 1":
+                case "Cantor Guard 3":
+                    near = 78f;
+                    middle = 145f;
+                    far = 205f;
+                    break;
+                default:
+                    if (!first.name.StartsWith("Mature shell ", StringComparison.Ordinal) || levels.Length != 2) return;
+                    levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / 100f);
+                    return;
+            }
+            if (levels.Length != 3) return;
+            levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / near);
+            levels[1].screenRelativeTransitionHeight = Mathf.Min(levels[1].screenRelativeTransitionHeight, size / middle);
+            levels[2].screenRelativeTransitionHeight = Mathf.Min(levels[2].screenRelativeTransitionHeight, size / far);
+        }
+ var savedLayers=new Dictionary<LODGroup,LOD[]>();
+ try{
+ if(outdir.Contains("Trial"))foreach(var g in pool){var l=g.GetLODs();var r=l[0].renderers.FirstOrDefault();if(!r)continue;var a=g.size;var c=g.localReferencePoint;var s=g.transform.lossyScale;var backup=g.GetLODs();ProtectHarbour(r,l,a*Mathf.Max(s.x,s.y,s.z));if(l.Where((v,j)=>v.screenRelativeTransitionHeight!=backup[j].screenRelativeTransitionHeight).Any()){savedLayers.Add(g,backup);g.SetLODs(l);g.localReferencePoint=c;g.size=a;}}
  var members=pool.Select(g=>g.GetLODs()).ToArray();
  var centersLocal=pool.Select(g=>g.transform.TransformPoint(g.localReferencePoint)).ToArray();
  var sizes=pool.Select(g=>{
@@ -53,7 +86,46 @@
   }
  }
  Vector3 P(float x,float z)=>new Vector3(x,0,z);
- if(outdir.Contains("Reserve")){
+ if(outdir.Contains("Portal")){
+  var sites=outdir.Contains("Reserve")?new[]{"DRAFT","POOLS","CLAY","BELL"}:new[]{"REEF"};
+  foreach(var site in sites){
+   var b=renderers.Single(r=>r.name==site+" passage deck").bounds;
+   var q=new Vector3(b.min.x,b.max.y,b.center.z);
+   void Walk(string code,float side,float dy,float start,float end,float field,int steps,float head){
+    for(int n=0;n<=steps;n++){
+     var eye=q+Vector3.right*Mathf.Lerp(start,end,(float)n/steps)+Vector3.up*dy+Vector3.forward*side;
+     var look=eye+Quaternion.AngleAxis(head,Vector3.up)*(end>start?Vector3.right:Vector3.left)*17f+Vector3.down*.4f;
+     paths.Add(string.Join("\t",site+code+n,eye.x,eye.y,eye.z,look.x,look.y,look.z,field,n==0));
+    }
+   }
+   if(site=="REEF"){
+    Walk("Hall",0,1.68f,-166,30,78,98,0);
+    Walk("Right",-1.3f,1.36f,-98,25,102,62,19);
+    Walk("Back",1.3f,1.8f,25,-108,89,67,-12);
+   }else{
+    Walk("Hall",.5f,1.59f,-132,29,86,54,4);
+    Walk("Back",-1.2f,1.24f,26,-96,103,41,8);
+   }
+  }
+ }else if(outdir.Contains("Outer")){
+  foreach(var g in new[]{"Vela - winding stair 1","Vela - the six tide ribs","Teku - western weather shed","Cantor Guard 1","Cantor Guard 3","Mature shell 1","Mature shell 2","Mature shell 3","Mature shell 4","Mature shell 5"}){
+   int index=Array.FindIndex(members,l=>l[0].renderers.Any(r=>r&&r.name==g));
+   var ctr=centersLocal[index];
+   for(int angle=0;angle<3;angle++){
+    float fov=new[]{90,105,81}[angle];
+    var dir=Quaternion.AngleAxis(new[]{24,-88,161}[angle],Vector3.up)*Vector3.forward;
+    for(int level=0;level<members[index].Length;level++){
+     float dist=sizes[index]*QualitySettings.lodBias/(2*Mathf.Tan(Mathf.Deg2Rad*.5f*fov)*members[index][level].screenRelativeTransitionHeight);
+     if(float.IsInfinity(dist))continue;
+     var dy=ctr.y-1.65f;
+     foreach(float bias in new[]{-.35f,.35f}){
+      var eye=ctr-dir*Mathf.Sqrt((dist+bias)*(dist+bias)-dy*dy)-Vector3.up*dy;
+      paths.Add(string.Join("\t","R"+index+"A"+angle+"L"+level+(bias>0?"B":"A"),eye.x,eye.y,eye.z,ctr.x,ctr.y,ctr.z,fov,bias<0));
+     }
+    }
+   }
+  }
+ }else if(outdir.Contains("Reserve")){
   Leg("Out",P(.61f,-6),P(.61f,17.2f),1.22f,104,37,48);
   Leg("In",P(-.56f,17),P(-.56f,-5),1.84f,81,37,-34);
   Leg("Cross",P(1.9f,17.45f),P(10,25.55f),1.35f,101,20,-31);
@@ -89,7 +161,7 @@
    var before=Snap();int score=Diff(current,before);
    ResetLevels();ready=false;set(eye,key+"Again");
    int restoredScore=Diff(current,Snap());
-   if(score>120||moves.Count%8==0){Save(current,key+"Auto");Save(before,key+"Prior");}
+   if(score>120||moves.Count%8==0||new[]{"Pier6","Pier31","Toward57","Look29","Look18","Toward67","Toward4"}.Contains(key)){Save(current,key+"Auto");Save(before,key+"Prior");}
    moves.Add(string.Join("\t",key,score,restoredScore,toggled.Length,switches.Length));
    var planes=GeometryUtility.CalculateFrustumPlanes(cam);
    foreach(int i in toggled){
@@ -106,3 +178,4 @@
  }finally{ResetLevels();}
  System.IO.File.WriteAllLines(outdir+"Moves.tsv",moves);
  System.IO.File.WriteAllLines(outdir+"Cuts.tsv",cuts);
+ }finally{foreach(var e in savedLayers){var g=e.Key;var a=g.size;var c=g.localReferencePoint;g.SetLODs(e.Value);g.localReferencePoint=c;g.size=a;}}

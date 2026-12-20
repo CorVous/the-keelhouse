@@ -3,7 +3,7 @@ import sys
 t=Path(__file__).resolve().parent
 o=t/'Output'
 key=sys.argv[1]
-assert key in ('PierSweep','PierReserve','PierRetry','PierReserveRetry')
+assert key in ('PierSweep','PierReserve','PierOuter','PierOuterRetry','PierPortal','PierPortalReserve','PierTrial','PierReserveTrial','PierRetry','PierReserveRetry')
 raw=(o/'PerchD.cs.txt').read_text(encoding='utf-8-sig')
 a=raw.index(' views=views.Concat(')
 b=raw.index(' }finally{scope?.Dispose();',a)
