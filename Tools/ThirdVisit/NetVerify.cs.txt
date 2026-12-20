@@ -1,0 +1,81 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.isDirty||sc.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var roots=sc.GetRootGameObjects();
+var gs=roots.SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(g=>g&&g.gameObject.activeInHierarchy&&g.enabled&&g.lodCount>0).Distinct().ToArray();
+var all=roots.SelectMany(x=>x.GetComponentsInChildren<MeshFilter>(true)).ToDictionary(f=>f,f=>f.sharedMesh);
+var cols=roots.SelectMany(x=>x.GetComponentsInChildren<MeshCollider>(true)).ToDictionary(f=>f,f=>f.sharedMesh);
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.KeelDistant")).Single(x=>x!=null);
+var report=new List<string>{"cluster\tsource\ttriangles\tposition_mm\tnormal_max\tcolour_errors\tuv_errors\tmaterial_equal\tmiddle_shared\tline_faces"};
+int count=0,startUndo=Undo.GetCurrentGroup();
+using(var scope=(IDisposable)Activator.CreateInstance(type,true)){
+ type.GetMethod("FitRafts",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(scope,new object[]{gs});
+ count=all.Count(p=>p.Value!=p.Key.sharedMesh);
+ if(count!=14||cols.Any(p=>p.Value!=p.Key.sharedMesh))throw new Exception("Unexpected filter count or collider change "+count);
+ foreach(var g in gs){
+  var l=g.GetLODs();if(l.Length<3||!l[0].renderers.Any(r=>r&&r.name.StartsWith("Wash Batea ")))continue;
+  var dst=l.Last().renderers.Single();
+  var m=dst.GetComponent<MeshFilter>().sharedMesh;int off=0;
+  var b=m.triangles;var bv=m.vertices;var bn=m.normals;var bc=m.colors32;var bu=new List<Vector4>();m.GetUVs(3,bu);
+  foreach(var r in l[1].renderers){
+   var src=r.GetComponent<MeshFilter>().sharedMesh;var a=src.triangles;var av=src.vertices;var an=src.normals;var ac=src.colors32;var au=new List<Vector4>();src.GetUVs(3,au);
+   var grid=all[r.GetComponent<MeshFilter>()];
+   int extra=(a.Length-grid.triangles.Length)/3;
+   if(grid.name.StartsWith("Wash far Batea ")){
+    if(extra!=1820)throw new Exception("Missing droppers");
+    var near=l[0].renderers.Single(x=>x.name==grid.name.Replace("Wash far ","Wash "));
+    if(r.localToWorldMatrix!=near.localToWorldMatrix||near.sharedMaterial!=r.sharedMaterial)throw new Exception("Frame");
+    var full=all[near.GetComponent<MeshFilter>()];
+    var fv=full.vertices;var fc=full.colors32;var ft=full.triangles;
+    var fu=new List<Vector4>();full.GetUVs(3,fu);var fn=full.normals;
+    int cursor=0;
+    var gu=new List<Vector4>();grid.GetUVs(3,gu);
+    var gv=grid.vertices;var gn=grid.normals;var gc=grid.colors32;
+    foreach(var i in grid.triangles){
+     int k=a[cursor++];
+     if(gv[i]!=av[k]||gn[i]!=an[k]||!gc[i].Equals(ac[k])||gu[i]!=au[k])throw new Exception("Grid mismatch");
+    }
+    var stems=new HashSet<Vector2>();var covers=new HashSet<Vector2>();
+    for(int i=0;i<ft.Length;i+=3){
+     var tone=fc[ft[i]];
+     bool stem=tone.Equals(new Color32(94,70,52,255));bool cover=tone.Equals(new Color32(54,59,57,255));
+     if(!stem&&!cover)continue;
+     if(Mathf.Min(fv[ft[i]].y,fv[ft[i+1]].y,fv[ft[i+2]].y)>-.18f)continue;
+     if(Mathf.Min(fv[ft[i]].y,fv[ft[i+1]].y,fv[ft[i+2]].y)<-3.2f)continue;
+     if(Mathf.Max(fv[ft[i]].y,fv[ft[i+1]].y,fv[ft[i+2]].y)>.12f)continue;
+     for(int z=0;z<3;z++){
+      int j=ft[i+z];
+      (stem?stems:covers).Add(new Vector2(fv[j].x,fv[j].z));
+     }
+    }
+    int last=-1,wood=0,coat=0;
+    while(cursor<a.Length){
+     int j=a[cursor++];var pt=new Vector2(av[j].x,av[j].z);
+     if(ac[j].Equals(new Color32(94,70,52,255))&&stems.Contains(pt))wood++;
+     else if(ac[j].Equals(new Color32(54,59,57,255))&&covers.Contains(pt))coat++;
+     else throw new Exception("Outside paired lines "+src.name);
+     do{last++;}while(last<ft.Length&&(fv[ft[last]]!=av[j]||fn[ft[last]]!=an[j]||!fc[ft[last]].Equals(ac[j])||fu[ft[last]]!=au[j]));
+     if(last>=ft.Length)throw new Exception("Unmatched corner");
+    }
+    if(wood!=35*72||coat!=35*84)throw new Exception("Line family");
+   }else if(grid!=src)throw new Exception("Foot changed");
+   bool shared=l.Length==3||l[2].renderers.Count(y=>y.GetComponent<MeshFilter>().sharedMesh==src&&r.localToWorldMatrix==y.localToWorldMatrix)==1;
+   int colour=0,uv=0;float err=0,normal=0;
+   for(int i=0;i<a.Length;i++){
+    int j=a[i],k=b[off++];
+    err=Mathf.Max(err,Vector3.Distance(r.transform.TransformPoint(av[j]),dst.transform.TransformPoint(bv[k])));
+    normal=Mathf.Max(normal,Vector3.Distance(r.transform.TransformDirection(an[j]),dst.transform.TransformDirection(bn[k])));
+    if(!ac[j].Equals(bc[k]))colour++;
+    if(au[j]!=bu[k])uv++;
+   }
+   if(err>.0005f||normal>.0001f||colour+uv!=0||r.sharedMaterial!=dst.sharedMaterial||!shared)throw new Exception("Final mesh mismatch "+err+" "+normal+" "+colour+" "+uv);
+   report.Add(string.Join("\t",dst.name,src.name,a.Length/3,err*1000,normal,colour,uv,r.sharedMaterial==dst.sharedMaterial,shared,extra));
+  }
+  if(off!=b.Length)throw new Exception("Triangle order");
+ }
+}
+var restored=all.All(p=>p.Value==p.Key.sharedMesh)&&cols.All(p=>p.Value==p.Key.sharedMesh);
+var dir="Tools/ThirdVisit/Output/NetLines/";
+System.IO.File.WriteAllLines(dir+"Source.tsv",report);
+var note=new{count,rows=report.Count-1,restored,filters=all.Count,colliders=cols.Count,sc.isDirty,undo=startUndo==Undo.GetCurrentGroup()};
+System.IO.File.WriteAllText(dir+"Check.txt",note.ToString());
+return note;

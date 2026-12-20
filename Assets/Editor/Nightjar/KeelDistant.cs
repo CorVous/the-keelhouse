@@ -25,6 +25,7 @@ namespace Nightjar
             try
             {
                 scope.FitHarbourProfiles(gs);
+                scope.FitRafts(gs);
                 scope.Install(gs, distant);
                 scope.FitWallDrains(gs);
                 scope.FitTuningBeds(gs);
@@ -528,6 +529,110 @@ namespace Nightjar
                 kept.Add(triangles[i + 2]);
             }
             return kept.ToArray();
+        }
+
+        // A batea stays legible by the grid connecting its floats. Reducing the
+        // grid again leaves disconnected drums, especially from above the water.
+        // Share the first coarse meshes until the cluster becomes one draw.
+        // One cluster also includes a shell foot. Include its full coarse shape.
+        void FitRafts(LODGroup[] groups)
+        {
+            foreach (var group in groups)
+            {
+                if (!group || group.lodCount < 3 || group.lodCount > 4) continue;
+                var levels = group.GetLODs();
+                if (!levels[0].renderers.Any(r => r && r.name.StartsWith("Wash Batea ", StringComparison.Ordinal))) continue;
+                var end = levels.Last().renderers;
+                var parts = levels[1].renderers;
+                if (end.Length != 1 || parts.Length == 0 || !end[0] || !end[0].sharedMaterial) continue;
+                bool Eligible(Renderer r)
+                {
+                    return r is MeshRenderer mr && mr && !mr.additionalVertexStreams && !mr.isPartOfStaticBatch &&
+                        mr.sharedMaterial == end[0].sharedMaterial && mr.sharedMaterials.Length == 1 && mr.lightmapIndex < 0 &&
+                        mr.TryGetComponent(out MeshFilter f) && !originals.ContainsKey(f) &&
+                        f.sharedMesh && f.sharedMesh.isReadable && f.sharedMesh.subMeshCount == 1 &&
+                        f.sharedMesh.GetTopology(0) == MeshTopology.Triangles;
+                }
+                if (!Eligible(end[0]) || !parts.All(Eligible)) continue;
+                var far = end[0].GetComponent<MeshFilter>();
+                var source = parts.Select(r => r.GetComponent<MeshFilter>()).ToArray();
+                if (source.Any(f => !f.sharedMesh.name.StartsWith("Wash far Batea ", StringComparison.Ordinal) &&
+                                    !f.sharedMesh.name.StartsWith("Wash far Shell foot ", StringComparison.Ordinal))) continue;
+                var aliases = new Dictionary<MeshFilter, Mesh>();
+                // The dropper spindle and its sleeve remain visible from swimming
+                // height. Keep their original faces, leaving only the small
+                // individual shells for the close model.
+                foreach (var part in source)
+                {
+                    var grid = part.sharedMesh;
+                    if (!grid.name.StartsWith("Wash far Batea ", StringComparison.Ordinal)) continue;
+                    var near = levels[0].renderers.Single(r => r && r.name == grid.name.Replace("Wash far ", "Wash "));
+                    if (!Eligible(near) || near.localToWorldMatrix != part.transform.localToWorldMatrix)
+                        throw new InvalidOperationException("Changed raft layout " + near.name);
+                    var full = near.GetComponent<MeshFilter>().sharedMesh;
+                    var v = full.vertices;
+                    var indices = full.triangles;
+                    var keep = new List<int>();
+                    // These are the two cap planes of each authored type in
+                    // Second Wash. Tall corner posts are already in the grid.
+                    int Plane(int i)
+                    {
+                        float y = v[i].y;
+                        if (Mathf.Abs(y - .058f) < .0002f || Mathf.Abs(y + 3.052f) < .0002f) return 1;
+                        if (Mathf.Abs(y + .302f) < .0002f || Mathf.Abs(y + 2.662f) < .0002f) return 2;
+                        return 0;
+                    }
+                    int spindles = 0, sleeves = 0;
+                    for (int j = 0; j < indices.Length; j += 3)
+                    {
+                        int p = Plane(indices[j]);
+                        if (p == 0 || Plane(indices[j + 1]) != p || Plane(indices[j + 2]) != p) continue;
+                        if (p == 1) spindles++; else sleeves++;
+                        keep.Add(indices[j]);
+                        keep.Add(indices[j + 1]);
+                        keep.Add(indices[j + 2]);
+                    }
+                    if (spindles != 35 * 24 || sleeves != 35 * 28)
+                        throw new InvalidOperationException("Changed shell lines " + grid.name);
+                    var lines = Compact(full, keep.ToArray());
+                    var fixedGrid = new Mesh { name = grid.name,
+                        indexFormat = grid.vertexCount + lines.vertexCount >= 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                    temporary.Add(fixedGrid);
+                    fixedGrid.CombineMeshes(new[] { new CombineInstance { mesh = grid }, new CombineInstance { mesh = lines } }, true, false);
+                    fixedGrid.RecalculateBounds();
+                    aliases.Add(part, fixedGrid);
+                }
+                Mesh Coarse(MeshFilter part) => aliases.TryGetValue(part, out var mesh) ? mesh : part.sharedMesh;
+                if (levels.Length == 4)
+                {
+                    var targets = levels[2].renderers;
+                    if (targets.Length != parts.Length || !targets.All(Eligible)) continue;
+                    foreach (var r in targets)
+                    {
+                        var f = r.GetComponent<MeshFilter>();
+                        var model = source.FirstOrDefault(x => "Gossamer " + x.sharedMesh.name == f.sharedMesh.name);
+                        if (!model || model.transform.localToWorldMatrix != f.transform.localToWorldMatrix) break;
+                        aliases.Add(f, Coarse(model));
+                    }
+                    if (aliases.Count != parts.Length * 2 || aliases.Values.Distinct().Count() != parts.Length) continue;
+                }
+
+                var joined = new Mesh { name = far.sharedMesh.name + " raft frames",
+                    indexFormat = source.Sum(f => Coarse(f).vertexCount) >= 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                temporary.Add(joined);
+                joined.CombineMeshes(source.Select(f => new CombineInstance {
+                    mesh = Coarse(f), transform = end[0].worldToLocalMatrix * f.transform.localToWorldMatrix
+                }).ToArray(), true, true);
+                joined.RecalculateBounds();
+                if (joined.vertexCount == 0 || joined.GetIndexCount(0) != source.Sum(f => (int)Coarse(f).GetIndexCount(0)))
+                    throw new InvalidOperationException("Incomplete raft " + group.name);
+                aliases.Add(far, joined);
+                foreach (var pair in aliases)
+                {
+                    originals.Add(pair.Key, pair.Key.sharedMesh);
+                    pair.Key.sharedMesh = pair.Value;
+                }
+            }
         }
 
         void FitHarbourProfiles(LODGroup[] groups)

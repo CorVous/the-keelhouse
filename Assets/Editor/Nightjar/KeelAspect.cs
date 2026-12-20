@@ -224,6 +224,22 @@ namespace Nightjar
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size);
             ProtectWaterfront(first, levels, size);
+            // Give the complete raft time to recede before its final cutoff.
+            // The bias-one view sees only about a third of these nominal ranges.
+            if (levels[0].renderers.Any(r => r && r.name.StartsWith("Wash Batea ", StringComparison.Ordinal)) &&
+                levels[last].renderers.Length == 1 && levels[last].renderers[0] &&
+                levels[last].renderers[0].TryGetComponent(out MeshFilter raft) && raft.sharedMesh &&
+                raft.sharedMesh.name.Contains(" raft frames"))
+            {
+                float reach = levels[0].renderers.Length > 1 ? 660f : 395f;
+                // Allow a swimmer to clear the entire footprint before the
+                // individual shells recede, even at 112 degrees and bias one.
+                float close = (radius + 14f) * 2.98f;
+                for (int tier = 0; tier < last; tier++)
+                    levels[tier].screenRelativeTransitionHeight = Mathf.Min(levels[tier].screenRelativeTransitionHeight,
+                        size / (close + tier * 14f));
+                levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
+            }
             ProtectPassage(first, levels, size, radius);
             for (int j = 0; j <= last; j++)
             {
