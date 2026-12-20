@@ -1,0 +1,18 @@
+var table=System.IO.File.ReadAllLines(directory+"InlandAfter/Checks.tsv").Select(l=>l.Split('\t')).ToArray();
+var matched=table.Select(a=>filters.Single(f=>f.sharedMesh.name==a[0]&&AssetDatabase.GetAssetPath(f.sharedMesh)==a[1])).ToArray();
+var stored=matched.Select(f=>f.sharedMesh).ToArray();
+void Grade(string cue){
+ try{
+  foreach(int level in new[]{0,1,2}){
+   for(int j=0;j<6;j++)matched[j].sharedMesh=stored[j<3?new[]{0,2,1}[level]:3+level];
+   Shot(cue+"Corner"+level,P(207.14f,90.49f,-1672.2f),P(207.62f,89.2f,-1676.7f),67);
+   Shot(cue+"Low"+level,P(207.95f,91.05f,-1680.31f),P(207.47f,89.2f,-1675.6f),72);
+   Shot(cue+"Pipes"+level,P(-355.7f,47.73f,1747.81f),P(-343.40f,49.13f,1745),73);
+   Shot(cue+"Turn"+level,P(167.32f,107.59f,1743.57f),P(183.29f,110.75f,1745),71);
+  }
+ }finally{for(int j=0;j<6;j++)matched[j].sharedMesh=stored[j];}
+}
+Grade("Day");
+// NIGHT HERE
+if(matched.Where((f,i)=>f.sharedMesh!=stored[i]).Any())throw new Exception("Cleanup");
+System.IO.File.WriteAllLines(outdir+"Pose.tsv",rows);

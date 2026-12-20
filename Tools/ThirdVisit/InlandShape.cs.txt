@@ -1,0 +1,142 @@
+var mode=tag.Substring("Inland".Length);
+bool trial=mode=="Shape",save=mode=="Cut",load=mode=="Cast";
+var input=System.IO.File.ReadAllLines(directory+"InlandAfter/Checks.tsv").Take(3).Select(l=>l.Split('\t')).ToArray();
+var faces=input.Select(a=>filters.Single(f=>f.sharedMesh.name==a[0]&&AssetDatabase.GetAssetPath(f.sharedMesh)==a[1])).ToArray();
+var src=faces.Select(f=>f.sharedMesh).ToArray();
+var work=new List<Mesh>();var check=new List<string>();var marks=new List<string>();
+string digest7(byte[] data){
+ using(var hash=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
+}
+string geometry7(Mesh m){
+ using(var stream=new System.IO.MemoryStream())using(var bw=new System.IO.BinaryWriter(stream)){
+  foreach(var pt in m.vertices.Concat(m.normals)){bw.Write(pt.x);bw.Write(pt.y);bw.Write(pt.z);}
+  foreach(var col in m.colors32){bw.Write(col.r);bw.Write(col.g);bw.Write(col.b);bw.Write(col.a);}
+  foreach(var i in m.triangles)bw.Write(i);
+  var uv=new List<Vector4>();m.GetUVs(3,uv);
+  foreach(var t in uv){bw.Write(t.x);bw.Write(t.y);bw.Write(t.z);bw.Write(t.w);}
+  return digest7(stream.ToArray());
+ }
+}
+
+
+try{
+ var original=src[0].vertices;
+ var probe=directory+"InlandShape/";
+ for(int i=0;i<3;i++){
+  var m=src[i];
+  if(m.subMeshCount!=1||EditorUtility.IsDirty(m)||cols[m].Any()||filters.Count(f=>f.sharedMesh==m)!=1||faces[i].transform.localToWorldMatrix!=Matrix4x4.identity||m.GetVertexAttributes().Length!=3)throw new Exception("Unexpected binding "+m.name);
+  if(load){check.Add(string.Join("\t",m.name,input[i][1],geometry7(m),m.vertexCount,m.triangles.Length/3));continue;}
+  if(geometry7(m)!=input[i][2])throw new Exception("Source changed "+m.name);
+  var vs=new List<Vector3>();var ns=new List<Vector3>();var cs=new List<Color32>();var ts=new List<int>();
+  void Vertex(Vector3 q,Vector3 n,Color32 c){vs.Add(q);ns.Add(n);cs.Add(c);}
+  void Tri(int a,int b,int c){
+   var normal=Vector3.Cross(vs[b]-vs[a],vs[c]-vs[a]);
+   if(normal.sqrMagnitude<1e-10f)throw new Exception("Collapsed triangle");
+   if(Vector3.Dot(normal,ns[a])<0)(b,c)=(c,b);
+   ts.Add(a);ts.Add(b);ts.Add(c);
+  }
+  for(int j=0;j<90;j++){
+   int base7=j*12;
+   var ahead=Vector3.ProjectOnPlane(j%2==0?original[base7+2]-original[base7+3]:original[base7+1]-original[base7],Y).normalized;
+   var right=Vector3.Cross(Y,ahead);
+   var center=original.Skip(j/2*24).Take(24).Aggregate(Vector3.zero,(acc,q)=>acc+q)/24f;
+   var mark=center+right*.258f;
+   // Both lines keep left or right consistently along their own direction.
+   if(Vector3.Dot(original.Skip(base7).Take(6).Aggregate(Vector3.zero,(acc,q)=>acc+q)/6f-mark,right)<-.19f)throw new Exception("Handedness "+j);
+   float low=1,high=-1;
+   Vector3 Point(float x,float z){
+    var flat=mark+right*x+ahead*z;
+    var h=Physics.RaycastAll(flat+Y*.4f,-Y,.8f,~0,QueryTriggerInteraction.Ignore).Where(a=>a.collider.name.StartsWith("11  Walking")).OrderByDescending(a=>a.point.y).First();
+    var q=h.point+Y*.023f;
+    var supports=Physics.RaycastAll(q+Y*.26f,-Y,.56f,~0,QueryTriggerInteraction.Ignore).Where(a=>a.normal.y>.87f).OrderByDescending(a=>a.point.y).ToArray();
+    float gap=q.y-supports[0].point.y;low=Mathf.Min(low,gap);high=Mathf.Max(high,gap);
+    return q;
+   }
+   var edge=new[]{Point(0,.307f),Point(.218f,.022f),Point(.218f,-.224f),Point(0,.055f),Point(-.218f,-.224f),Point(-.218f,.022f)};
+   var core=new[]{Point(0,.257f),Point(.184f,.010f),Point(.184f,-.130f),Point(0,.108f),Point(-.184f,-.130f),Point(-.184f,.010f)};
+   var brass=new Color32(217,154,78,255);var pigment=j%2==0?new Color32(19,92,80,0):new Color32(130,55,24,0);
+   int first=vs.Count;
+   foreach(var pt in edge.Concat(core))Vertex(pt,Y,brass);
+   foreach(var pt in core)Vertex(pt,Y,pigment);
+   for(int k=0;k<6;k++){
+    int a=first+k,b=first+(k+1)%6;
+    Tri(a,b,b+6);Tri(a,b+6,a+6);
+    if(i==0){
+     int off=vs.Count;var side=Vector3.Cross(vs[b]-vs[a],Y).normalized;
+     foreach(var pt in new[]{vs[a],vs[b],vs[b]-Y*.030f,vs[a]-Y*.030f})Vertex(pt,side,brass);
+     Tri(off,off+1,off+2);Tri(off,off+2,off+3);
+    }
+   }
+   int v=first+12;Tri(v,v+1,v+3);Tri(v+1,v+2,v+3);Tri(v+3,v+4,v+5);Tri(v+3,v+5,v);
+   marks.Add(string.Join("\t",i,j,mark.ToString("F4"),ahead.ToString("F5"),low,high));
+  }
+  var copy=UnityEngine.Object.Instantiate(m);work.Add(copy);
+  copy.Clear();copy.SetVertices(vs);copy.SetNormals(ns);copy.SetColors(cs);copy.SetTriangles(ts,0);copy.RecalculateBounds();
+  faces[i].sharedMesh=copy;
+  check.Add(string.Join("\t",m.name,input[i][1],geometry7(copy),copy.vertexCount,copy.triangles.Length/3));
+ }
+ System.IO.File.WriteAllLines(outdir+"Panels.tsv",check);
+ System.IO.File.WriteAllLines(outdir+"Locations.tsv",marks);
+ if(!trial&&!System.IO.File.ReadAllLines(probe+"Panels.tsv").SequenceEqual(check))throw new Exception("Different surfaces");
+ if(save&&!System.IO.File.ReadAllLines(probe+"Locations.tsv").SequenceEqual(marks))throw new Exception("Placement drift");
+ var actual=faces.Select(f=>f.sharedMesh).ToArray();
+ var cuts=new List<string>();
+ for(int i=0;i<3;i++){
+  var pts=actual[i].vertices;var ns=actual[i].normals;var cs=actual[i].colors32;
+  int stride=i==0?42:18;
+  if(pts.Length!=90*stride)throw new Exception("Incomplete");
+  var cutsIndex=actual[i].triangles;
+  for(int j=0;j<90;j++){
+   int a=j*stride;float area=0,low=1,hi=-1;var sourcePoints=actual[0].vertices;
+   for(int k=0;k<18;k++){
+    if(pts[a+k]!=sourcePoints[j*42+k])throw new Exception("Profile mismatch");
+    if(k<6&&pts[a+k+6]!=pts[a+k+12])throw new Exception("Open joint");
+   }
+   int tris=i==0?28:16;
+   int samples=0;
+   for(int k=j*tris;k<(j+1)*tris;k++){
+    int id=cutsIndex[k*3];if(ns[id].y<.9f)continue;
+    var u=pts[id];var v=pts[cutsIndex[k*3+1]];var w=pts[cutsIndex[k*3+2]];
+    float cell=Vector3.Cross(v-u,w-u).y*.5f;
+    if(cell<.0018f)throw new Exception("Degenerate");
+    area+=cell;var mid=(u+v+w)/3f;
+    var ground=Physics.RaycastAll(mid+Y*.26f,-Y,.56f,~0,QueryTriggerInteraction.Ignore).Where(q=>q.normal.y>.87f).OrderByDescending(q=>q.point.y).First();
+    var gap=mid.y-ground.point.y;low=Mathf.Min(low,gap);hi=Mathf.Max(hi,gap);samples++;
+   }
+   if(samples!=16||Mathf.Abs(area-.108564f)>.0003f)throw new Exception("Outline "+area);
+   cuts.Add(string.Join("\t",i,j,samples,area,low,hi));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Cuts.tsv",cuts);
+ if(save&&!System.IO.File.ReadAllLines(probe+"Cuts.tsv").SequenceEqual(cuts))throw new Exception("Clearance");
+ void Draw7(string phase){
+  for(int i=0;i<3;i++){
+   foreach(var f in faces)f.sharedMesh=actual[i];
+   Shot(phase+"Corner"+i,P(207.14f,90.49f,-1672.2f),P(207.62f,89.2f,-1676.7f),67);
+   Shot(phase+"Low"+i,P(207.95f,91.05f,-1680.31f),P(207.47f,89.2f,-1675.6f),72);
+   Shot(phase+"Salt"+i,P(299.5f,114.55f,-1632.33f),P(299.63f,112.14f,-1634.5f),65);
+   Shot(phase+"Compass"+i,P(247.7f,93.61f,-1720.63f),P(253.9f,92.7f,-1718.71f),70);
+   Shot(phase+"East"+i,P(296.8f,102.6f,-1673.7f),P(296.47f,103.22f,-1665),69);
+  }
+ }
+ Draw7("Day");
+ // NIGHT HERE
+ if(save){
+  for(int i=0;i<3;i++){
+   string path=input[i][1];var backup=outdir+System.IO.Path.GetFileName(path)+".original";
+   if(!System.IO.File.Exists(backup))System.IO.File.Copy(path,backup);
+   if(!System.IO.File.ReadAllBytes(backup).SequenceEqual(System.IO.File.ReadAllBytes(path)))throw new Exception("Backup changed "+path);
+  }
+  for(int i=0;i<3;i++){
+   faces[i].sharedMesh=src[i];var m=src[i];var copy=work[i];
+   m.Clear();m.vertices=copy.vertices;m.normals=copy.normals;m.colors32=copy.colors32;m.triangles=copy.triangles;m.RecalculateBounds();
+   if(geometry7(m)!=geometry7(copy))throw new Exception("Copy check");
+   EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+  }
+  foreach(var r in input)AssetDatabase.ImportAsset(r[1],ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+ }
+}finally{
+ for(int i=0;i<3;i++)faces[i].sharedMesh=src[i];
+ foreach(var m in work)UnityEngine.Object.DestroyImmediate(m);
+}
+System.IO.File.WriteAllLines(outdir+"Pose.tsv",rows);

@@ -1,10 +1,10 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 04:59 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 05:26 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
-**3** in progress · **3** more editor work · **37** ready for playtesting
+**3** in progress · **2** more editor work · **38** ready for playtesting
 
 Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.
 
@@ -12,22 +12,22 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.252 ms vs 4.178 ms in v6. 118 of 124 sites and 324 of 362 turns under 5 ms. Rain, Backwash, Arc, Water_Backwash, Pier and ReverseCrest missed. Investigate stalls and check package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Fixed the pier arches dropping their signs at wide angles. All 27 approach views passed. Earlier checks covered 24 shells and 689 trees. Check the shoreline, moving views and headset settings. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Twelve fresh angles matched the six marked faces and six plain backs. Close views exposed texture errors in a faster hull experiment, which stayed out of the world. Continue independent checks on open families. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.242 ms against 4.178 ms in v6. 117 of 124 sites and 320 of 362 turns under 5 ms. Rain, ReverseCrest, Arc, Pier, ReverseNursery, Water_Backwash and Backwash missed. Check sustained cost, stalls and package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt all three Crown profiles after the far arrows changed shape. Checked 30 day and night views. Earlier checks cover both Splice signs, 24 shells and 689 trees. Check shoreline, movement and headset settings. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Voice and Lantern first. A held-out transfer exposed a guardrail pinch. Larger capsules and fresh angles caught a small drift at Lockwater and a missing pair at Salt. Preserve the control and keep testing the other families. |
 
-## More editor work · 3
+## More editor work · 2
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Nine Gale stops marked. Added the return across Long Splice to Lark. All 36 walks passed. About 8 min 21 s on foot plus lifts. Check destinations at 11 inner stops and have visitors try the route. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Market support repair cleared all 207 limestone contacts. In 44 visible poses, draw order affected five pixels, down from 1,008. Gallery tests still show two at Quarter 507. Check the remaining VOD views, motion and reported hole. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 
-## Ready for playtesting · 37
+## Ready for playtesting · 38
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
+| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All 20 platforms have a landmark, timed walk and return cue. Marked Bellows and aligned Crown’s 45 arrow pairs. 156 inner trips passed without stalls or lost ground. One 9 mm drift at Lockwater in both control and final. Try rejoining without a guide. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four bridge stays now echo the large truss pins. Eight smaller joints, 910 landing samples and 3,383 camera poses checked. All 21 district switches matched. Check group movement and the view up to the towers in VR. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | 480 simulated trolley trips on 40 legs. No lost rider during jumps and no VR yaw writes. Check the moving platform in VR with five or more people and regroup at the next stop. |

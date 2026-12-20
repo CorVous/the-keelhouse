@@ -1,0 +1,35 @@
+var log7=new List<string>();
+var ref7=filters.Single(q=>q.name=="Crown inlaid crossing");
+var lob7=ref7.GetComponentInParent<LODGroup>();var markers7=lob7.GetLODs().SelectMany(l=>l.renderers).Select(r=>r.GetComponent<MeshFilter>()).ToList();
+var lift7=filters.Single(q=>q.name=="The lung bore lifts");
+var lane7=filters.Single(q=>q.name=="Bellows feeder wind deck");
+markers7.AddRange(new[]{lift7,lane7}.SelectMany(f=>f.GetComponentInParent<LODGroup>().GetLODs().SelectMany(l=>l.renderers).Select(r=>r.GetComponent<MeshFilter>())));
+int ix=0;
+foreach(var f in markers7){
+ var mesh7=f.sharedMesh;
+ var r=f.GetComponent<MeshRenderer>();
+ log7.Add(string.Join("\t",ix,mesh7.name,mesh7.vertexCount,mesh7.subMeshCount,mesh7.GetIndexCount(0),filters.Count(q=>q.sharedMesh==mesh7),cols[mesh7].Count(),f.transform.position.ToString(),r.sharedMaterial.shader.name,AssetDatabase.GetAssetPath(mesh7),string.Join(",",mesh7.GetVertexAttributes().Select(a=>a.ToString()))));
+ var v=mesh7.vertices;var t=mesh7.triangles;var c=mesh7.colors32;var n=mesh7.normals;
+ System.IO.File.WriteAllLines(outdir+"V"+ix+".tsv",v.Select((q,i)=>{var pt=f.transform.TransformPoint(q);return string.Join("\t",i,pt.x,pt.y,pt.z,c.Length>0?c[i].ToString():"-",n.Length>0?n[i].ToString():"-");}));
+ ix++;
+}
+System.IO.File.WriteAllLines(outdir+"Meshes.tsv",log7);
+var cells=new List<string>();
+for(int i=0;i<141;i++){
+ float z=-1672-i*.25f;
+ float mid=207.5f-.085f*(z+1676);
+ var m=P(mid,96,z);
+ var h=Physics.RaycastAll(m,-Y,12,~0,QueryTriggerInteraction.Ignore).First(q=>q.collider.name.StartsWith("11  Walking"));
+ foreach(float gap in new[]{.12f,.4f,1.02f}){
+ var q=h.point+Y*gap;
+ var a=Physics.Raycast(q,-X,out var aa,4f,~0,QueryTriggerInteraction.Ignore);
+ var b=Physics.Raycast(q,X,out var bb,4f,~0,QueryTriggerInteraction.Ignore);
+ cells.Add(string.Join("\t",z,gap,h.point.y,a?aa.point.x:-1,b?bb.point.x:-1,a?aa.collider.name:"-",b?bb.collider.name:"-"));
+ }}
+System.IO.File.WriteAllLines(outdir+"Cells.tsv",cells);
+Shot("First",P(207.55f,91.65f,-1672.6f),P(207.45f,89.20f,-1676),66);
+Shot("Far",P(209.13f,92.93f,-1696),P(207.6f,89.6f,-1673),65);
+Shot("Lung",P(-354,47.62f,1745),P(-345.4f,47.5f,1745),65);
+Shot("Road",P(170,108.1f,1745),P(186,109,1745),65);
+Shot("Ramp",P(196,108.95f,1745),P(183,109,1745),65);
+

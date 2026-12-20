@@ -1,0 +1,12 @@
+var lines=new List<string>();Physics.SyncTransforms();
+for(int j=-30;j<=30;j++){
+ var q=P(208.2817f+j*.024f,11.74f,52.57119f+j*.0015f);
+ foreach(var h in Physics.RaycastAll(q+Y*.62f,-Y,1,~0,QueryTriggerInteraction.Ignore)){
+ lines.Add(string.Join("\t",j,h.collider.name,h.point.ToString("F5"),h.normal.ToString("F5"),h.triangleIndex));
+ }
+ if(j==0)foreach(var c in Physics.OverlapCapsule(q+Y*.30f,q+Y*1.625f,.292f,~0,QueryTriggerInteraction.Ignore))lines.Add("near\t"+c.name);
+}
+System.IO.File.WriteAllLines(outdir+"Touch.tsv",lines);
+Shot("Joint",P(208.29f,13.42f,52.58f),P(208.29f,11.74f,52.57f));
+Shot("Across",P(210,13.17f,52.6f),P(206,12.6f,52.6f));
+Shot("Post",P(206,13.26f,53),P(209,12.7f,53));

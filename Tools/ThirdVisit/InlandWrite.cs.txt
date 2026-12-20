@@ -1,0 +1,21 @@
+if(apply7){
+ if(pending7.Count!=6||pending7.Select(e=>e.path).Distinct().Count()!=4||walk.Count!=156||drifts.Count!=1||!drifts[0].StartsWith("SoundLOCKWATERTall\t-0.38\t1\t901\t")||jumps.Count!=0)throw new Exception("Candidate issues "+walk.Count);
+ foreach(var file in new[]{"Walk","Drifts","Joints","Path","Checks","Inlays","Ties","Icons","Cameras"}){
+  var a=System.IO.File.ReadAllLines(outdir+file+".tsv");
+  if(!a.SequenceEqual(System.IO.File.ReadAllLines(root7+file+".tsv")))throw new Exception("Replay drift "+file);
+ }
+ foreach(var file in new[]{"Walk","Drifts","Joints","Path","Cameras"})if(!System.IO.File.ReadAllLines(outdir+file+".tsv").SequenceEqual(System.IO.File.ReadAllLines(directory+"InlandGuide/"+file+".tsv")))throw new Exception("Control changed "+file);
+ foreach(var path in pending7.Select(e=>e.path).Distinct()){
+  var backup=outdir+System.IO.Path.GetFileName(path)+".original";
+  if(!System.IO.File.Exists(backup))System.IO.File.Copy(path,backup);
+  if(digest7(System.IO.File.ReadAllBytes(path))!=digest7(System.IO.File.ReadAllBytes(backup)))throw new Exception("Backup");
+ }
+ foreach(var e in pending7){
+  e.filter.sharedMesh=e.src;var mesh=e.src;var mock=e.mock;
+  mesh.Clear();mesh.vertices=mock.vertices;mesh.normals=mock.normals;mesh.colors32=mock.colors32;var uv=new List<Vector4>();mock.GetUVs(3,uv);if(uv.Count>0)mesh.SetUVs(3,uv);mesh.triangles=mock.triangles;mesh.RecalculateBounds();
+  if(geometry7(mesh)!=geometry7(mock))throw new Exception("Copy");
+  EditorUtility.SetDirty(mesh);
+ }
+ foreach(var e in pending7)AssetDatabase.SaveAssetIfDirty(e.src);
+ foreach(var path in pending7.Select(e=>e.path).Distinct())AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+}

@@ -1,0 +1,163 @@
+bool preview=tag=="InlandTrial",apply7=tag=="InlandSave",reload=tag=="InlandAfter";
+var prev7=new Dictionary<MeshFilter,Mesh>();var mock7=new List<Mesh>();
+var checks7=new List<string>();var proof7=new List<string>();var anchors7=new List<string>();
+string digest7(byte[] data){
+ using(var hash=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
+}
+string geometry7(Mesh m){
+ using(var stream=new System.IO.MemoryStream())using(var bw=new System.IO.BinaryWriter(stream)){
+  foreach(var pt in m.vertices.Concat(m.normals)){bw.Write(pt.x);bw.Write(pt.y);bw.Write(pt.z);}
+  foreach(var col in m.colors32){bw.Write(col.r);bw.Write(col.g);bw.Write(col.b);bw.Write(col.a);}
+  foreach(var i in m.triangles)bw.Write(i);
+  var uv=new List<Vector4>();m.GetUVs(3,uv);
+  foreach(var t in uv){bw.Write(t.x);bw.Write(t.y);bw.Write(t.z);bw.Write(t.w);}
+  return digest7(stream.ToArray());
+ }
+}
+
+var pending7=new List<(MeshFilter filter,Mesh src,Mesh mock,string path)>();
+var root7=directory+"InlandTrial/";
+var angles=new List<string>();
+if(preview||apply7||reload){
+ var script7=System.IO.File.ReadAllLines(directory+"InlandInk/Meshes.tsv").Concat(System.IO.File.ReadAllLines(directory+"InlandWidth/Meshes.tsv").Skip(3)).ToArray();
+ var hashes7=new[]{"086F34377A0B61FAD549338B626799AD68A9BDF2DD3DA362D668E6CFD738E27D","154FBCFC173A6A6AAD65B5C3196C8511B3C1F2376CEEFEBD72FF3CBD4A04B2A8","6836A427DB6E4659083BCC777756511A0CE3FBD6F2F388C9BED41418477F54AF","CB964A1A0AD530A2EC8EAA5D995027C5CB09A7C634B35DFA1A376DDA967DF99F","CB964A1A0AD530A2EC8EAA5D995027C5CB09A7C634B35DFA1A376DDA967DF99F","CB964A1A0AD530A2EC8EAA5D995027C5CB09A7C634B35DFA1A376DDA967DF99F"};
+ for(int u7=0;u7<6;u7++){
+  var row7=script7[u7].Split('\t');string title7=row7[1];var file=row7[9];var iron7=u7<3;
+  var f=filters.Single(q=>q.sharedMesh.name==title7&&AssetDatabase.GetAssetPath(q.sharedMesh)==file);
+  var m=f.sharedMesh;
+  if(cols[m].Any()||filters.Count(q=>q.sharedMesh==m)!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity||m.subMeshCount!=1||!m.isReadable||EditorUtility.IsDirty(m)||m.GetVertexAttributes().Length!=(iron7?3:4)||f.GetComponent<Renderer>().sharedMaterial.shader.name!=row7[8])throw new Exception("Binding changed "+title7);
+  var expected=root7+u7+".hash";
+  if(reload){
+   if(geometry7(m)!=System.IO.File.ReadAllText(expected))throw new Exception("Wrong mesh after reload "+title7);
+   checks7.Add(string.Join("\t",title7,file,geometry7(m),m.vertexCount,m.triangles.Length/3,cols[m].Count()));continue;
+  }
+  if(digest7(System.IO.File.ReadAllBytes(file))!=hashes7[u7]||m.vertexCount!=int.Parse(row7[2]))throw new Exception("Source changed "+file);
+  var mock=UnityEngine.Object.Instantiate(m);mock7.Add(mock);
+  if(iron7){
+   var v=m.vertices;var moved=new bool[v.Length];
+   float[] zs={-1673,-1675.5833f,-1680.75f,-1685.9167f,-1691.0833f,-1696.25f,-1701.4167f};
+   float[] xc={206.525f,207.58f,208.025f,208.295f,208.545f,208.795f,209.045f};
+   float[] old={206.385f,207.16833f,207.605f,208.042f,208.428f,208.725f,209.022f};
+   float[] far={206.525f,207.795f,208.045f,208.295f,208.545f,208.795f,209.045f};
+   for(int j=0;j<zs.Length;j++){
+    float x=u7==0?old[j]:far[j];float dx=xc[j]-x;
+    int count7=0;float min7=1,max7=-1;
+    float Road7(Vector3 q){
+     var r=Physics.RaycastAll(q+.3f*Y,-Y,.65f,~0,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.StartsWith("11  Walking")).OrderByDescending(h=>h.point.y).First();
+     return r.point.y;
+    }
+    for(int i=0;i<v.Length;i++){
+     var q=v[i];
+     if(Mathf.Abs(q.z-zs[j])>.61f||Mathf.Abs(q.x-x)>.59f)continue;
+     float before=Road7(q);var t=q+X*dx;float after=Road7(t);
+     if(dx!=0){v[i]=t+(after-before)*Y;moved[i]=true;}
+     count7++;float gap=v[i].y-after;
+     min7=Mathf.Min(min7,gap);max7=Mathf.Max(max7,gap);
+    }
+    if(count7<3||u7==0&&count7!=24||u7==2&&count7!=144)throw new Exception("Inlay selection "+u7+" "+j+" "+count7);
+    angles.Add(string.Join("\t",u7,zs[j],x,xc[j],dx,count7,min7,max7));
+   }
+   var t7=m.triangles;
+   for(int i=0;i<t7.Length;i+=3)if(moved[t7[i]]!=moved[t7[i+1]]||moved[t7[i]]!=moved[t7[i+2]])throw new Exception("Torn arrow");
+   mock.vertices=v;
+  }else{
+   var pts=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var ix=m.triangles.ToList();
+  var uv=new List<Vector4>();m.GetUVs(3,uv);
+  if(!iron7&&uv.Count!=pts.Count)throw new Exception("Missing board data");
+  var enamel=new Color32(19,62,66,255);var dark=new Color32(24,42,46,255);
+  var brass=new Color32(194,122,54,255);var amber=new Color32(205,121,25,0);var white=new Color32(168,168,134,0);
+  void Quad(Vector3 mid,Vector3 a,Vector3 b,Color32 col){
+   var norm=Vector3.Cross(a,b).normalized;int at=pts.Count;
+   if(norm.sqrMagnitude<.99f)throw new Exception("Collapsed face");
+   foreach(var pt in new[]{mid-a-b,mid+a-b,mid+a+b,mid-a+b}){pts.Add(pt);cs.Add(col);ns.Add(norm);uv.Add(Vector4.zero);}
+   ix.AddRange(new[]{at,at+1,at+2,at,at+2,at+3});
+  }
+  void Box(Vector3 mid,float w,float h,float d,Color32 col){
+   var a=X*(w*.5f);var b=Y*(h*.5f);var c=Z*(d*.5f);
+   foreach(int sg in new[]{1,-1}){Quad(mid+sg*c,sg*a,b,col);Quad(mid+sg*a,sg*b,c,col);Quad(mid+sg*b,sg*c,a,col);}
+  }
+  void Casing(Vector3 mid,Vector3 face,float w,float h){
+   bool cross=face==X;
+   Box(mid,cross?.112f:w,h,cross?w:.112f,enamel);
+   foreach(int s in new[]{1,-1})Box(mid+Y*(h*.5f+.017f)*s,cross?.158f:w+.066f,.034f,cross?w+.066f:.158f,brass);
+  }
+  // Looking toward a panel, viewer's right is the horizontal vector u.
+  void Write(Vector3 at,Vector3 face,int turn,int lift,float scale,bool trolley,bool frame){
+   var u=Vector3.Cross(face,Y);
+   int strokes=0;
+   void Bar(float x,float y,float w,float h,Color32 col){
+    Quad(at+scale*(u*x+Y*y),u*(w*.5f*scale),Y*(h*.5f*scale),col);strokes++;
+   }
+   void Leg(float ax,float ay,float bx,float by,float width,Color32 col,int level){
+    var one=at+scale*(u*ax+Y*ay);var two=at+scale*(u*bx+Y*by);
+    Quad((one+two)*.5f+face*(level*.004f),(two-one)*.5f,Vector3.Cross(face,two-one).normalized*width*.5f*scale,col);strokes++;
+   }
+   if(trolley){
+    float t=turn==0?0:-turn*.39f;
+    Bar(t,.292f,.596f,.048f,amber);Bar(t,.206f,.077f,.122f,amber);
+    Bar(t,.116f,.51f,.055f,white);Bar(t,-.207f,.47f,.079f,white);
+    Bar(t,-.038f,.04f,.25f,white);
+    foreach(int sg in new[]{1,-1}){
+     Bar(t+.211f*sg,-.038f,.048f,.25f,white);Bar(t+.139f*sg,-.288f,.078f,.053f,amber);
+    }
+   }
+   if(lift!=0){
+    float b=trolley?.26f:0;
+    foreach(int sg in new[]{1,-1}){
+     Bar(b+sg*.236f,0,.04f,.572f,white);
+     Bar(b,.304f*sg,.51f,.036f,white);
+     Leg(b+.137f*sg,lift*.019f,b,lift*.161f,.054f,amber,sg>0?1:2);
+    }
+    Bar(b,-.024f*lift,.049f,.327f,amber);
+   }
+   if(turn!=0){
+    float x=turn*(lift==0?.313f:.78f);
+    Bar(x,0,.582f,.067f,amber);
+    foreach(int sg in new[]{1,-1})Leg(x+.064f*turn,sg*.195f,x+.285f*turn,0,.078f,amber,sg>0?1:2);
+   }
+   if(frame)foreach(int sg in new[]{1,-1})Bar(sg*1.033f,0,.022f,.467f,brass);
+   proof7.Add(string.Join("\t",title7,at.ToString("F4"),face.ToString(),turn,lift,(u*turn).ToString(),strokes));
+  }
+
+   for(int g7=0;g7<2;g7++){
+    bool atRoad=g7==1;
+    float x=atRoad?183.29f:-343.4f;var centre=P(x,0,1745);
+    var h=Physics.RaycastAll(centre+Y*(atRoad?109:47),-Y,2,~0,QueryTriggerInteraction.Ignore).Single(r=>r.collider.name=="Bellows feeder wind deck"&&r.normal.y>.9f);
+    var deck=h.point;var mid=deck+Y*3.04f;
+    // The existing rail stanchions carry two bronze collars and a crosshead.
+    foreach(int s in new[]{-1,1}){
+     var axis=deck+Z*s*2.16f;
+     int ties=pts.Count(p=>Mathf.Abs(p.x-axis.x)<.105f&&Mathf.Abs(p.z-axis.z)<.105f&&p.y>deck.y+.94f&&p.y<deck.y+1.31f);
+     if(u7==5){Box(axis+Y*.51f,.093f,1.07f,.093f,dark);ties+=8;}
+     if(ties<1)throw new Exception("Missing leg");
+     anchors7.Add(string.Join("\t",title7,axis.ToString("F5"),ties,h.collider.name));
+     Box(axis+Y*1.096f,.184f,.178f,.184f,brass);
+     Box(axis+Y*2.43f,.113f,2.51f,.113f,dark);
+     Box(axis+Y*3.55f,.197f,.148f,.191f,brass);
+     Box(mid+Z*s*.758f+Y*.5f,.106f,.28f,.055f,brass);
+    }
+    Box(mid+Y*.592f,.128f,.134f,4.3f,enamel);
+    Casing(mid,X,1.963f,.856f);
+    Write(mid-X*.065f,-X,atRoad?1:0,0,1.094f,true,false);
+    // Three graduated pipes echo the wind organ on the way in.
+    foreach(int k in new[]{-1,0,1}){
+      float ht=.41f+.138f*k;
+      var a7=mid+X*.065f+Z*(k*.211f)-Y*.251f;
+      Quad(a7+Y*(ht*.5f),Y*(ht*.5f),Z*.058f,white);
+      Quad(a7+Y*(ht+.042f),Y*.022f,Z*.078f,amber);
+    }
+    Quad(mid+X*.065f-Y*.301f,Y*.022f,Z*.364f,amber);
+   }
+   mock.Clear();mock.SetVertices(pts);mock.SetNormals(ns);mock.SetColors(cs);mock.SetUVs(3,uv);mock.SetTriangles(ix,0);
+   var uvOld=new List<Vector4>();var uvNew=new List<Vector4>();m.GetUVs(3,uvOld);mock.GetUVs(3,uvNew);
+   if(!pts.Take(m.vertexCount).SequenceEqual(m.vertices)||!uvOld.SequenceEqual(uvNew.Take(m.vertexCount))||!ix.Take(m.triangles.Length).SequenceEqual(m.triangles))throw new Exception("Old deck");
+  }
+  mock.RecalculateBounds();
+  string digest=geometry7(mock);
+  if(preview)System.IO.File.WriteAllText(expected,digest);else if(digest!=System.IO.File.ReadAllText(expected))throw new Exception("Different candidate");
+  checks7.Add(string.Join("\t",title7,file,digest,mock.vertexCount,mock.triangles.Length/3,cols[m].Count()));
+  pending7.Add((f,m,mock,file));prev7.Add(f,m);f.sharedMesh=mock;
+ }
+ System.IO.File.WriteAllLines(outdir+"Checks.tsv",checks7);
+ System.IO.File.WriteAllLines(outdir+"Inlays.tsv",angles);System.IO.File.WriteAllLines(outdir+"Ties.tsv",anchors7);System.IO.File.WriteAllLines(outdir+"Icons.tsv",proof7);
+}
