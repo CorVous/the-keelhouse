@@ -1,0 +1,37 @@
+
+ var cases=new[]{"Normal","HullLate","FrameLate","HullFirst","FrameFirst","BothLate","Runoff","Normal2"};
+ var pool=Shader.Find("Mochie/Water (Keelhouse pools)");
+ var owned=allr.Where(r=>new[]{"Nightjar/Outer Works","Nightjar/Keelhouse Clay","Mochie/Water (Keelhouse runoff)"}.Contains(r.sharedMaterial.shader.name)&&r.sharedMaterials.Length==1).ToDictionary(r=>r,r=>r.sharedMaterial);
+ var clones=new Dictionary<(Material,int),Material>();
+ Material Config(Material m,string k){
+  string sh=m.shader.name;
+  bool hull=sh=="Nightjar/Keelhouse Clay",frame=sh=="Nightjar/Outer Works";
+  int q=0;
+  if(sh=="Mochie/Water (Keelhouse runoff)"){if(k=="Runoff")q=-1;}
+  else if(m.renderQueue==2000){
+   if(k=="HullFirst"&&hull||k=="FrameFirst"&&frame)q=1980;
+   if(k=="HullLate"&&hull||k=="FrameLate"&&frame||k=="BothLate")q=hull?2020:2010;
+  }
+  if(q==0)return m;
+  if(!clones.TryGetValue((m,q),out var c)){
+   c=new Material(m){hideFlags=HideFlags.HideAndDontSave};
+   if(q<0){c.shader=pool;c.shaderKeywords=m.shaderKeywords;c.renderQueue=m.renderQueue;}
+   else c.renderQueue=q;
+   clones.Add((m,q),c);
+  }
+  return c;
+ }
+ try{
+  foreach(string key in shortViews){
+   Ready(key);
+   for(int j=0;j<3;j++)foreach(var item in j==1?cases.Reverse():cases.AsEnumerable()){
+    foreach(var pair in owned)pair.Key.sharedMaterial=Config(pair.Value,item);
+    if(j==0){cam.Render();sync();SaveFrame(key+item);}
+    Measure(key,item,j,60);
+   }
+  }
+ }finally{
+  foreach(var pair in owned)pair.Key.sharedMaterial=pair.Value;
+  foreach(var m in clones.Values)UnityEngine.Object.DestroyImmediate(m);
+ }
+ System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);

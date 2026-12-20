@@ -1,0 +1,56 @@
+
+ var counts=new List<string>();
+ var small=new Dictionary<Mesh,(int[] ids,float[] length,float[] width)>();
+ var settings=new[]{"Base","Short4","Short12","Thin1","Thin3","Base2"};
+ foreach(string key in shortViews){
+  Ready(key);
+  var places=allr.Where(r=>r.enabled&&!r.forceRenderingOff&&r.sharedMaterial.renderQueue<=2500&&r.sharedMaterials.Length==1&&r.bounds.SqrDistance(host.transform.position)>1400*1400&&r.GetComponent<MeshFilter>().sharedMesh.isReadable&&r.GetComponent<MeshFilter>().sharedMesh.subMeshCount==1&&r.GetComponent<MeshFilter>().sharedMesh.GetTopology(0)==MeshTopology.Triangles&&new[]{"Nightjar/Keelhouse Clay","Nightjar/Outer Works","Nightjar/Shellworks","Nightjar/Bank nacre"}.Contains(r.sharedMaterial.shader.name)).Select(r=>r.GetComponent<MeshFilter>()).Distinct().ToDictionary(f=>f,f=>f.sharedMesh);
+  var alternatives=new Dictionary<(MeshFilter,string),Mesh>();
+  try{
+   foreach(var pair in places){
+    var f=pair.Key;var m=pair.Value;
+    if(!small.TryGetValue(m,out var info)){
+     var p=m.vertices;var idx=m.triangles;
+     var links=Enumerable.Range(0,p.Length).ToArray();
+     int Parent(int i){while(i!=links[i]){links[i]=links[links[i]];i=links[i];}return i;}
+     void Join(int a,int b){links[Parent(a)]=Parent(b);}
+     var seen=new Dictionary<Vector3,int>();
+     for(int i=0;i<p.Length;i++){if(seen.TryGetValue(p[i],out int j))Join(i,j);else seen[p[i]]=i;}
+     for(int i=0;i<idx.Length;i+=3){Join(idx[i],idx[i+1]);Join(idx[i],idx[i+2]);}
+     var bounds=p.Select(pt=>new Bounds(pt,Vector3.zero)).ToArray();
+     for(int i=0;i<p.Length;i++)bounds[Parent(i)].Encapsulate(p[i]);
+     var length2=new float[idx.Length/3];var width2=new float[idx.Length/3];
+     for(int i=0;i<idx.Length;i+=3){
+      var b=bounds[Parent(idx[i])].size;
+      length2[i/3]=b.magnitude;
+      width2[i/3]=Mathf.Sqrt(Mathf.Max(0,b.sqrMagnitude-Mathf.Pow(Mathf.Max(b.x,Mathf.Max(b.y,b.z)),2)));
+     }
+     info=(idx,length2,width2);small.Add(m,info);
+    }
+    var r=f.GetComponent<MeshRenderer>();float d=Mathf.Sqrt(r.bounds.SqrDistance(host.transform.position));
+    var scale=f.transform.lossyScale;float mul=Mathf.Max(Mathf.Abs(scale.x),Mathf.Max(Mathf.Abs(scale.y),Mathf.Abs(scale.z)))*540/d;
+    var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+    foreach(var item in settings){
+     if(item.StartsWith("Base"))continue;
+     var keep=new List<int>();int[] ix=info.ids;
+     for(int i=0;i<ix.Length;i+=3){
+      if(item=="Short4"?info.length[i/3]*mul<4:item=="Short12"?info.length[i/3]*mul<12:item=="Thin1"?info.width[i/3]*mul<1:info.width[i/3]*mul<3)continue;
+      keep.Add(ix[i]);keep.Add(ix[i+1]);keep.Add(ix[i+2]);
+     }
+     if(GeometryUtility.TestPlanesAABB(planes,r.bounds))counts.Add(string.Join("\t",key,item,m.name,r.sharedMaterial.name,d,ix.Length/3,keep.Count/3));
+     if(keep.Count==ix.Length)continue;
+     var c=UnityEngine.Object.Instantiate(m);alternatives[(f,item)]=c;c.SetTriangles(keep,0,false);
+    }
+   }
+   for(int j=0;j<2;j++)foreach(var item in j==0?settings:settings.Reverse()){
+    foreach(var pair in places)pair.Key.sharedMesh=alternatives.TryGetValue((pair.Key,item),out var alt2)?alt2:pair.Value;
+    if(j==0){cam.Render();sync();SaveFrame(key+item);}
+    Measure(key,item,j,54);
+   }
+  }finally{
+   foreach(var pair in places)pair.Key.sharedMesh=pair.Value;
+   foreach(var m in alternatives.Values)UnityEngine.Object.DestroyImmediate(m);
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Parts.tsv",counts);
+ System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);

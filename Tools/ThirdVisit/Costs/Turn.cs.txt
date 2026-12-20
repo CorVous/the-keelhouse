@@ -1,0 +1,27 @@
+ var allr=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Concat(root.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.gameObject.activeInHierarchy&&r.sharedMaterial&&r.GetComponent<MeshFilter>()?.sharedMesh!=null).Distinct().ToArray();
+ var shortViews=new[]{"Pier","ReverseCrest","Backwash"};
+ void SaveFrame(string path){
+  cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);System.IO.File.WriteAllBytes(outdir+path+".jpg",pic.EncodeToJPG(95));
+ }
+ void Ready(string key){
+  var v=views.Single(x=>x[0]==key);
+  aim(v,shot);ready=false;set(host.transform.position,key);
+  for(int i=0;i<5;i++)cam.Render();sync();
+ }
+ void Measure(string key,string modeName,int pass,int count){
+  var heading=host.transform.rotation;
+  cam.Render();cam.Render();cam.Render();sync();
+  var marks=new UnityEngine.Rendering.AsyncGPUReadbackRequest[count];
+  double[] startAt=new double[count],after=new double[count],endAt=new double[count];
+  int done=0;sw.Restart();
+  for(int i=0;i<count;i++){
+   host.transform.rotation=Quaternion.AngleAxis((i-(count-1)*.5f)*(pass%2==1?-1:1)*22f/(count-1),Vector3.up)*heading;
+   startAt[i]=sw.Elapsed.TotalMilliseconds;cam.Render();marks[i]=UnityEngine.Rendering.AsyncGPUReadback.Request(shot,0,0,1,0,1,0,1);after[i]=sw.Elapsed.TotalMilliseconds;
+   while(done<=i&&(i-done>=2||i==count-1)){
+    marks[done].WaitForCompletion();if(marks[done].hasError)throw new Exception("Read error");
+    endAt[done++]=sw.Elapsed.TotalMilliseconds;
+   }
+  }
+  sw.Stop();sync();host.transform.rotation=heading;
+  for(int i=0;i<count;i++)results.Add(string.Join("\t",key,modeName,pass,i,after[i]-startAt[i],endAt[i]-(i==0?0:endAt[i-1])));
+ }

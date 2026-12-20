@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 19 Dec 2026 · 21:38 Pacific Standard Time · Local changes only
+Updated 19 Dec 2026 · 21:54 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -8,7 +8,7 @@ Updated 19 Dec 2026 · 21:38 Pacific Standard Time · Local changes only
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.172 ms vs 4.178 for v6. 121/124 locations under 5 ms. ReverseCrest, Pier and Backwash over. p95 5.109 ms, peak 129.874 at Pier. Package size unverified. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.172 ms vs 4.178 for v6. 121/124 below 5 ms. ReverseCrest, Pier and Backwash over. Tested distant fittings, draw order and waterfall refraction. Kept the detail. Next isolate shader cost. Peak 129.874 ms at Pier. Package unverified. |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Ongoing. Frozen fieldbook split and independent examples by family. |
 
 ## More editor work · 8
