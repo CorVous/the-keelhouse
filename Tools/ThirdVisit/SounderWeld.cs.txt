@@ -1,0 +1,22 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var st=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.KeelStreams")).Single(x=>x!=null);
+var method=st.GetMethod("Candidates",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var batches=(IEnumerable<IGrouping<Mesh,MeshFilter>>)method.Invoke(null,new object[]{scene});
+var lines=new List<string>{"name\tvertices\tunique\tindices\tstride\tformat\tshader\tpath"};
+var tab=new HashSet<ulong>();
+var bytes=new byte[0];
+foreach(var group in batches.Where(g=>g.Key.vertexCount>=12000)){
+ var m=group.Key;int stride=m.GetVertexBufferStride(0);
+ int n=stride*m.vertexCount;
+ if(bytes.Length<n)bytes=new byte[n];
+ using(var data=Mesh.AcquireReadOnlyMeshData(m))Unity.Collections.NativeArray<byte>.Copy(data[0].GetVertexData<byte>(0),bytes,n);
+ tab.Clear();
+ for(int k=0;k<n;k+=stride){
+   ulong hash=14695981039346656037UL;
+   for(int j=k;j<k+stride;j+=4)hash=unchecked((hash^BitConverter.ToUInt32(bytes,j))*1099511628211UL);
+   tab.Add(hash);
+ }
+ lines.Add(string.Join("\t",m.name,m.vertexCount,tab.Count,m.GetIndexCount(0),stride,m.indexFormat,group.First().GetComponent<MeshRenderer>().sharedMaterial.shader.name,AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SounderWeld.tsv",lines);
+return new{scene.isDirty,lines.Count};

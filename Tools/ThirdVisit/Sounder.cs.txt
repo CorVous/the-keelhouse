@@ -1,0 +1,62 @@
+ var all8=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(false)).Concat(root.GetComponentsInChildren<MeshRenderer>(false)).Distinct().Where(r=>r.sharedMaterial&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+ var level8=new Dictionary<Renderer,(LODGroup g,int lod)>();
+ foreach(var g in batches.Where(g=>g&&g.enabled)){
+   var ls=g.GetLODs();
+   for(int index=0;index<ls.Length;index++)foreach(var r in ls[index].renderers)if(r)level8[r]=(g,index);
+ }
+ foreach(string site8 in new[]{"Rail2_5","Rain","Pier","ReverseCrest"}){
+  var v=views.Single(x=>x[0]==site8);
+  aim(v,shot);ready=false;set(host.transform.position,site8);
+  var heading=host.transform.rotation;
+  var picks8=new Dictionary<LODGroup,int>();
+  foreach(var g in batches.Where(g=>g&&g.enabled)){
+    float d=Vector3.Distance(g.transform.TransformPoint(g.localReferencePoint),host.transform.position);
+    var sc=g.transform.lossyScale;
+    float h=g.size*Mathf.Max(Mathf.Abs(sc.x),Mathf.Abs(sc.y),Mathf.Abs(sc.z))*QualitySettings.lodBias/(2*d*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f));
+    picks8[g]=Array.FindIndex(g.GetLODs(),l=>l.screenRelativeTransitionHeight<=h);
+  }
+  var pool8=all8.Where(r=>r.enabled&&!r.forceRenderingOff&&r.gameObject.activeInHierarchy&&( !level8.TryGetValue(r,out var l8)||l8.lod==picks8[l8.g])).ToArray();
+  var report8=new List<string>{"first\tlast\tname\tmesh\tmaterial\tshader\tvertices\tbounds"};
+  var seen8=new Dictionary<MeshRenderer,List<int>>();
+  for(int i=-19;i<=19;i++){
+   host.transform.rotation=Quaternion.AngleAxis(i*.58f,Vector3.up)*heading;
+   var fr=GeometryUtility.CalculateFrustumPlanes(cam);
+   foreach(var r in pool8)if(GeometryUtility.TestPlanesAABB(fr,r.bounds)){
+    if(!seen8.ContainsKey(r))seen8[r]=new List<int>();seen8[r].Add(i);
+   }
+   if((site8=="Rail2_5"&&(i==10||i==13))||i==0){
+    cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();
+    System.IO.File.WriteAllBytes(outdir+site8+"_"+i+".jpg",pic.EncodeToJPG(92));
+   }
+  }
+  foreach(var kv in seen8){
+   var r=kv.Key;
+   var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+   report8.Add(string.Join("\t",kv.Value.First(),kv.Value.Last(),r.name,mesh.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,mesh.vertexCount,r.bounds));
+  }
+  System.IO.File.WriteAllLines(outdir+site8+".tsv",report8);
+  if(site8=="Rail2_5")continue;
+  var visible8=all8.Where(r=>r.enabled&&!r.forceRenderingOff).ToArray();
+  var groups8=seen8.Keys.GroupBy(r=>r.sharedMaterial.shader.name).OrderByDescending(g=>g.Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.vertexCount)).Take(5).Select(g=>g.Key).ToList();
+  groups8.AddRange(new[]{"WaterOnly","MistOnly","OffDepth","Control"});
+  for(int pass8=0;pass8<4;pass8++){
+   foreach(string kind8 in pass8%2==0?groups8.AsEnumerable():groups8.AsEnumerable().Reverse()){
+    var off8=visible8.Where(r=>{
+      var sh=r.sharedMaterial.shader.name;
+      if(kind8=="WaterOnly")return sh.StartsWith("Mochie/Water");
+      if(kind8=="MistOnly")return sh.ToLower().Contains("mist")||sh.ToLower().Contains("fog");
+      return sh==kind8;
+    }).ToArray();
+    try{
+     if(kind8=="OffDepth")cam.depthTextureMode=DepthTextureMode.None;
+     foreach(var r in off8)r.forceRenderingOff=true;
+     host.transform.rotation=heading;
+     bench(site8,kind8,pass8,13);
+    }finally{
+     cam.depthTextureMode=DepthTextureMode.Depth;
+     foreach(var r in off8)r.forceRenderingOff=false;
+    }
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Bench.tsv",results);
+ }

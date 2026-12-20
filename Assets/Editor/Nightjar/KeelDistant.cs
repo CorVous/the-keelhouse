@@ -192,11 +192,13 @@ namespace Nightjar
                 }
                 if (gzip.ReadByte() != -1) throw new InvalidDataException("Trailing data in " + TablePath);
             }
-            // A whole shelf was disappearing within sight of the promenade.
-            // Keep that final tier on the medium profile, including its holes.
+            // The shelf holes and station roof ribs collapse at the last switch.
+            // Share the existing middle mesh through the final visibility range.
+            // Keep the renderer, so district ownership and LOD membership stay intact.
             foreach (var group in gs)
             {
-                if (!group || group.name != "Bloom White Forest shelves") continue;
+                if (!group || (group.name != "Bloom White Forest shelves" &&
+                    !KeelAspect.IsStationPart(group.name, " canopy"))) continue;
                 var levels = group.GetLODs();
                 if (levels.Length != 3 || levels[1].renderers.Length != 1 || levels[2].renderers.Length != 1) continue;
                 var from = levels[1].renderers[0];

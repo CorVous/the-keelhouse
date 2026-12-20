@@ -1,0 +1,16 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var roots=scene.GetRootGameObjects();
+var owned=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers).ToHashSet();
+var driver=roots.SelectMany(g=>g.GetComponentsInChildren<MonoBehaviour>(true)).Single(x=>x&&x.GetType().Name=="KeelDistance");
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+var assigned=new HashSet<Renderer>();
+foreach(string k in new[]{"details","distant"})assigned.UnionWith((Renderer[])driver.GetType().GetField(k,flags).GetValue(driver));
+var log=new List<string>{"name\tmesh\tmaterial\tshader\tvertices\ttriangles\tmeters\towner\tlod\tflags\tidentity\tprobe\treflections\tstreams\tmono\tlm\tcollider\tpath"};
+foreach(var r in roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>())){
+ if(!r.enabled||!r.sharedMaterial||!r.TryGetComponent(out MeshFilter f)||!f.sharedMesh)continue;
+ var m=f.sharedMesh;
+ if(m.vertexCount<35000&&r.name!="Salt cushions")continue;
+ log.Add(string.Join("\t",r.name,m.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,m.vertexCount,m.GetIndexCount(0)/3,Mathf.Round(r.bounds.size.magnitude),assigned.Contains(r),owned.Contains(r),GameObjectUtility.GetStaticEditorFlags(r.gameObject),r.transform.localToWorldMatrix==Matrix4x4.identity,r.lightProbeUsage,r.reflectionProbeUsage,m.vertexBufferCount,r.GetComponentsInParent<MonoBehaviour>(true).Length,r.lightmapIndex,r.GetComponent<MeshCollider>()!=null,AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SounderSurvey.tsv",log);
+return new{log.Count,scene.isDirty};

@@ -1,0 +1,11 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var log=new List<string>();
+foreach(var g in scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>()).Where(g=>g.name.EndsWith(" canopy")&&g.lodCount==3)){
+ var tiers=g.GetLODs();
+ foreach(var r in tiers.SelectMany(l=>l.renderers)){
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  log.Add(string.Join("\t",g.name,r.name,m.name,m.GetIndexCount(0)/3,r.sharedMaterial.name,r.localToWorldMatrix==tiers[1].renderers[0].localToWorldMatrix,r.sharedMaterial==tiers[1].renderers[0].sharedMaterial,GameObjectUtility.GetStaticEditorFlags(r.gameObject)));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SounderRoof.tsv",log);
+return new{log.Count,scene.isDirty};

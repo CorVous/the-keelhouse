@@ -11,10 +11,10 @@ byid={r['id']:r for r in tasks}
 assert set(notes)==set(byid)=={k for group in modes for k in group['ids']}
 # Keep evidence linked from the active work. Omit links on a partial checkout.
 proof={
- 'B14':[('124 locations','Evidence/Shoal/ShoalDAreas.tsv'),('Rail turns','Evidence/RailAngle/Comparison.tsv'),('Source size','Evidence/Sources5c4d352a/Size.txt')],
- 'B03':[('Silhouette checks','Evidence/Shoal/Profiles.tsv')],
- 'D07':[('Crab bank','Evidence/Fiddler/Saved/Path.jpg')],
- 'E01':[('Order test','Evidence/Shoal/Sequence/Comparison.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
+ 'B14':[('124 locations','Evidence/Sounder/SounderDAreas.tsv'),('Rail turns','Evidence/RailAngle/Comparison.tsv'),('First use','Evidence/Sounder/AlignedIntervals.tsv'),('Source size','Evidence/Sources5c4d352a/Size.txt')],
+ 'B03':[('Station roofs','Evidence/Sounder/Roofs.tsv'),('850 steps','Evidence/Sounder/Route.tsv')],
+ 'D07':[('Crab bank','Evidence/Sounder/Marsh/Mud.jpg'),('Red Fen','Evidence/Sounder/Marsh/Beds.jpg')],
+ 'E01':[('Held-out test','Evidence/Sounder/Order.tsv'),('Camera checks','Evidence/Shoal/Cues/README.md')]
 }
 out=['# The Keelhouse · Work board','',f"Updated {datetime.datetime.now().astimezone().strftime('%d %b %Y · %H:%M %Z')} · Local changes only",'', '[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)','']
 out.extend([' · '.join(f"**{len(stage['ids'])}** {stage['name'].lower()}" for stage in modes),'','Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.',''])

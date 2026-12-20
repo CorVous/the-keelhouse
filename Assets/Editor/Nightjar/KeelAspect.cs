@@ -269,6 +269,14 @@ namespace Nightjar
         // The first shoreline walk sees the sides of the cars through the stair
         // canopy and the white dwellings through the crane. Keep those openings
         // while the observer is close. Distances are for bias 2 at 90 degrees.
+        internal static bool IsStationPart(string id, string suffix)
+        {
+            return id.EndsWith(suffix, StringComparison.Ordinal) &&
+                (id.StartsWith("Sound ", StringComparison.Ordinal) ||
+                 id.StartsWith("Salt ", StringComparison.Ordinal) ||
+                 id.StartsWith("Gale ", StringComparison.Ordinal));
+        }
+
         static void ProtectShore(Renderer first, LOD[] levels, float size)
         {
             if (levels.Length < 2 || levels.Length > 3) return;
@@ -281,11 +289,20 @@ namespace Nightjar
                 near = 64f;
                 middle = 104f;
             }
-            else if (id.EndsWith(" canopy", StringComparison.Ordinal) &&
-                     (id.StartsWith("Sound ", StringComparison.Ordinal) ||
-                      id.StartsWith("Salt ", StringComparison.Ordinal) ||
-                      id.StartsWith("Gale ", StringComparison.Ordinal)))
+            else if (IsStationPart(id, " landing"))
             {
+                // The landing is centred about 18 m from the canopy. Keep its
+                // foundation through the roof transition and the frame beyond it.
+                int end = levels.Length - 1;
+                levels[end].screenRelativeTransitionHeight = Mathf.Min(
+                    levels[end].screenRelativeTransitionHeight, size / 320f);
+                return;
+            }
+            else if (IsStationPart(id, " canopy"))
+            {
+                int end = levels.Length - 1;
+                levels[end].screenRelativeTransitionHeight = Mathf.Min(
+                    levels[end].screenRelativeTransitionHeight, size / 286f);
                 near = 86f;
                 middle = 120f;
             }

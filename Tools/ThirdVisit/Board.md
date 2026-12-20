@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 08:10 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 08:36 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,15 +12,15 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | Desktop average 4.253 ms vs 4.178 in v6. Six sites still average at least 5 ms — Backwash, Rain, ReverseCrest, Pier, Down and Orchard. The rail stall followed the same angle on three first passes and cleared on repeats. Check what enters view and measure the Windows package. · [124 locations](Evidence/Shoal/ShoalDAreas.tsv) · [Rail turns](Evidence/RailAngle/Comparison.tsv) · [Source size](Evidence/Sources5c4d352a/Size.txt) |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | Checked both shoreline approaches and all 32 cars and 20 station roofs. Cumulative change at switches fell 45%. Ten steps worsened by over 120 pixels. Check the eight roofs with a third level and the return past Vela. · [Silhouette checks](Evidence/Shoal/Profiles.tsv) |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | Two reserved rail starts reproduced the delay at the predicted angle. Checked all 4,124 distance groups and repeated 279 silhouette comparisons. The lower return view exposed a shell regression. Audit remaining families. · [Order test](Evidence/Shoal/Sequence/Comparison.tsv) · [Camera checks](Evidence/Shoal/Cues/README.md) |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.256 ms desktop vs 4.178 in v6. 118 of 124 sites under 5 ms. Arc, Water Backwash, Rain, ReverseCrest, Pier and Backwash remain over. Isolated the first rail delay to Salt cushions. Package measurement and client timing pending. · [124 locations](Evidence/Sounder/SounderDAreas.tsv) · [Rail turns](Evidence/RailAngle/Comparison.tsv) · [First use](Evidence/Sounder/AlignedIntervals.tsv) · [Source size](Evidence/Sources5c4d352a/Size.txt) |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | Checked 20 roofs and landings from five directions. All 40 second roof switches matched. Six final cutoffs worsened by 3–13 pixels. Compared 850 shore steps. Vela stairs, Return 18 and Cantor remain the largest changes. · [Station roofs](Evidence/Sounder/Roofs.tsv) · [850 steps](Evidence/Sounder/Route.tsv) |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | Rejected a hull drawing change after all three reserved sites slowed. Logged all 440 station switches including the final cutoff, and 850 walks between camera poses. Continue the family audit. · [Held-out test](Evidence/Sounder/Order.tsv) · [Camera checks](Evidence/Shoal/Cues/README.md) |
 
 ## More editor work · 1
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason<br><em>Work areas and quiet stretches</em> | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. · [Crab bank](Evidence/Fiddler/Saved/Path.jpg) |
+| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason<br><em>Work areas and quiet stretches</em> | Rechecked the directions and nine Unity views. The route suggests Red Fen, while the visible mud rings fit First Soil. Confirm the spot and whether visitors can explain the grading tables and drying lanes. · [Crab bank](Evidence/Sounder/Marsh/Mud.jpg) · [Red Fen](Evidence/Sounder/Marsh/Beds.jpg) |
 
 ## Ready for playtesting · 39
 
