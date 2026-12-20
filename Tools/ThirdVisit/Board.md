@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 07:08 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 07:31 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -12,10 +12,10 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Closed four open ramp ends at the Heel. All 2,332 depth checks passed after refreshing collision. The footage leaves the exact hole uncertain. Next, check the canal rail and upper shop. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.237 ms desktop vs 4.178 in v6. 118 of 124 sites and 325 of 362 turns below 5 ms. Pier missed on all six recent runs. Rain, Arc, ReverseCrest, Water_Backwash and Backwash missed on five. Check package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Rebuilt the distant ramps and three ring decks. All 248 distance checks stayed stable after closing the ends. Check shore silhouettes on approach from spawn and the station. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Tested Oil first and held back the Upper climb for comparison. End views exposed a gap the silhouette test missed. Checked all 16 end profiles and 61,152 floor positions. Repeat this method at the market. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Fitted both Grease Cup thresholds and extended both canal rails. Across 649 forced views, pixels affected by draw order fell from 333,704 to 850. One view got worse by one pixel. Check remaining VOD cues, especially 03:17:33. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.272 ms desktop average vs 4.178 in v6. 117 of 124 sites below 5 ms. Check the Orchard turns, a 100.6 ms spike at Right and package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | All three canal models agree at 1,771 floor samples. The distant model differs from its close silhouette by 29 more pixels across the tests. Check the shoreline from spawn and the station. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Reserved reverse and low views exposed remaining overlaps. Rechecked 1,285 threshold profiles and 814 automatic distance comparisons after saving. Audit which sites remain untested. |
 
 ## More editor work · 1
 

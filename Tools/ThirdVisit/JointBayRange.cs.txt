@@ -1,0 +1,136 @@
+void Save(string name,List<string> data){System.IO.File.WriteAllLines(outdir+name+".tsv",data);}
+var shots=new List<string>();var swaps=new List<string>();var triRows=new List<string>();
+var asyncState=ShaderUtil.allowAsyncCompilation;
+Shader s=null;Material test=null;Texture2D lookup=null;RenderTexture pixels=null;
+
+var contact=filters.Single(f=>f.name=="Heel entrance").GetComponent<MeshCollider>();
+var priorContact=contact.sharedMesh;
+ var hand=filters.Single(f=>f.sharedMesh.name=="Bloom 32 Orchard incline").GetComponent<MeshCollider>();
+ var priorHand=hand.sharedMesh;
+var restore=new Dictionary<MeshFilter,Mesh>();var cleanup=new List<UnityEngine.Object>();
+try{
+ ShaderUtil.allowAsyncCompilation=false;
+ s=ShaderUtil.CreateShaderAsset(@"Shader ""Hidden/TurnDeck"" {
+  SubShader { Pass { ZWrite On ZTest LEqual Cull Off
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include ""UnityCG.cginc""
+   float4 _Colour;struct O {float4 pos:SV_POSITION;float4 c:COLOR;};
+   O vert(float4 p:POSITION,float4 c:COLOR){O o;o.pos=UnityObjectToClipPos(p);o.c=_Colour;return o;}
+   float4 frag(O i):SV_Target{return i.c;}
+   ENDCG
+  }}
+ }",false);
+ if(!s||ShaderUtil.ShaderHasError(s))throw new Exception("Diagnostic shader");
+ test=new Material(s);
+ pixels=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear,1);
+ lookup=new Texture2D(800,450,TextureFormat.RGBA32,false,true);
+
+ Mesh Flip(Mesh orig){
+  var back=UnityEngine.Object.Instantiate(orig);cleanup.Add(back);var ids=orig.triangles;
+  back.SetTriangles(ids.Select((q,i)=>ids[ids.Length-3-3*(i/3)+i%3]).ToArray(),0,false);return back;
+ }
+ var byR=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>0).SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Where(r=>r).Select(r=>(r,g,i)))).ToLookup(x=>x.r);
+
+
+ var list=new List<string>();var floor=new List<string>();
+ var keep=new Dictionary<int,HashSet<MeshFilter>>();
+ var entryNames=new[]{"Heel entrance","Heel deck 25","Shift galley","Urns and tokens","Grease cup service","Meals for the night crew","Gatehouse trim"};
+ var lineNames=new[]{"Keelson 794","Bloom Piers end","Bloom Landing oak 71","Bloom Landing oak 94","Seed run meridian 1","Seed run meridian 2","Bloom 32 Orchard incline","Bloom Planks 32","Wash Lace from cloth wood","Static 12","Camber 108","Tidemark 336","Seed chart","Imprint Sound 06 Cloth gate"};
+ var seed=entryNames.Concat(lineNames).Select(n=>filters.Single(f=>f.sharedMesh.name==n&&f.gameObject.activeInHierarchy&&f.GetComponent<MeshRenderer>().enabled)).ToArray();
+ var groups=seed.SelectMany(f=>byR[f.GetComponent<MeshRenderer>()].Select(e=>e.g)).Distinct().OrderBy(g=>g.name).ToArray();
+ var b0=new Bounds(P(167,26,-3239),P(34,9,34));var b1=new Bounds(P(80,5,145),P(39,8,52));
+ bool Nearby(MeshRenderer r)=>b0.Intersects(r.bounds)||b1.Intersects(r.bounds);
+ var upper=new HashSet<MeshFilter>();
+ foreach(var g in groups){
+  report.Add(string.Join("\t",g.name,g.size,g.localReferencePoint.ToString("F3"),g.transform.position.ToString("F3"),g.transform.lossyScale,g.fadeMode,QualitySettings.lodBias,QualitySettings.maximumLODLevel,g.transform.rotation));
+  var levels=g.GetLODs();
+  for(int i=0;i<levels.Length;i++){
+   foreach(var r in levels[i].renderers.OfType<MeshRenderer>().Where(e=>e&&e.gameObject.activeInHierarchy&&e.enabled&&Nearby(e))){
+    var f=r.GetComponent<MeshFilter>();
+    if(!f||!f.sharedMesh)continue;
+    list.Add(string.Join("\t",g.name,i,f.sharedMesh.name,levels[i].screenRelativeTransitionHeight,r.sharedMaterial.shader.name));
+    if(!keep.ContainsKey(i))keep[i]=new HashSet<MeshFilter>();
+    keep[i].Add(f);
+    if(b0.Intersects(r.bounds))upper.Add(f);
+   }
+  }
+ }
+ foreach(var f in seed.Where(f=>!byR[f.GetComponent<MeshRenderer>()].Any())){
+  keep[0].Add(f);list.Add("-\t0\t"+f.sharedMesh.name);
+  if(entryNames.Contains(f.sharedMesh.name))upper.Add(f);
+ }
+ Save("Groups",report);report.Clear();Save("Levels",list);
+ var all=keep.Values.SelectMany(g=>g).Distinct().ToArray();
+ if(seed.Except(all).Any())throw new Exception("Missing "+string.Join(",",seed.Except(all).Select(f=>f.sharedMesh.name)));
+ var used=sc.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Renderer>(true)).Select(x=>x.gameObject.layer).ToHashSet();
+ int layer=Enumerable.Range(8,23).Reverse().First(i=>!used.Contains(i));
+ cam.cullingMask=1<<layer;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.allowHDR=false;cam.useOcclusionCulling=false;cam.targetTexture=pixels;cam.aspect=16f/9;
+ Color32[] Read(){
+  cam.Render();RenderTexture.active=pixels;lookup.ReadPixels(new Rect(0,0,800,450),0,0);lookup.Apply();return lookup.GetPixels32();
+ }
+ foreach(var g in groups.Where(g=>new[]{"Long view 1469","Long view 969","Long view 968","Long view 547","Long view 546","Shift galley","Grease cup service","Long view 83","Long view 990","Long view 1182","Wash Lace from cloth wood"}.Contains(g.name))){
+  var parent=EditorUtility.CreateGameObjectWithHideFlags("Temporary range",HideFlags.HideAndDontSave);
+  try{
+   var root=parent.transform;root.position=g.transform.position;root.rotation=g.transform.rotation;root.localScale=g.transform.lossyScale;
+   var q=parent.AddComponent<LODGroup>();var lv=g.GetLODs();
+   for(int j=0;j<lv.Length;j++){
+    var mat=new Material(s);cleanup.Add(mat);mat.SetVector("_Colour",new Vector4((j+1)*.2f,1,1,1));
+    var targets=new List<Renderer>();
+    foreach(var src in lv[j].renderers.Where(r=>r&&r.enabled&&r.gameObject.activeInHierarchy)){
+     var obj=EditorUtility.CreateGameObjectWithHideFlags("Copy",HideFlags.HideAndDontSave);obj.layer=layer;
+     obj.transform.SetParent(root,false);obj.transform.position=src.transform.position;obj.transform.rotation=src.transform.rotation;
+     if(src.transform.lossyScale!=Vector3.one||root.lossyScale!=Vector3.one)throw new Exception("Scale");
+     obj.AddComponent<MeshFilter>().sharedMesh=src.GetComponent<MeshFilter>().sharedMesh;
+     var rr=obj.AddComponent<MeshRenderer>();rr.sharedMaterial=mat;
+     if((rr.bounds.center-src.bounds.center).magnitude>.001f)throw new Exception("Clone moved");
+     targets.Add(rr);
+    }
+    lv[j].renderers=targets.ToArray();
+   }
+   q.SetLODs(lv);q.size=g.size;q.localReferencePoint=g.localReferencePoint;q.fadeMode=g.fadeMode;
+   var center=root.TransformPoint(q.localReferencePoint);
+   int h=0;
+   void Sample(string label,Vector3 eye,Vector3 aim,float fov){
+    holder.transform.position=eye;holder.transform.LookAt(aim);cam.fieldOfView=fov;
+    q.ForceLOD(-1);var a=Read();q.ForceLOD(0);var b=Read();q.ForceLOD(-1);
+    int seen=0,missing=0,extra=0,refcount=0,wrong=0,level=-1;
+    for(int k=0;k<a.Length;k++){
+     bool hit=a[k].g>0,refhit=b[k].g>0;
+     if(hit){
+      int l=Mathf.RoundToInt(a[k].r/51f)-1;
+      if(level<0)level=l;
+      if(l!=level)wrong++;
+      seen++;if(!refhit)extra++;
+     }
+     if(refhit){refcount++;if(!hit)missing++;if(b[k].r!=51)wrong++;}
+    }
+    if(wrong!=0||level>3)throw new Exception("Range "+label+" "+level+" "+wrong+" "+refcount+" "+a.Max(z=>z.r));
+    report.Add(string.Join("\t",g.name,label,eye.ToString("F4"),fov,(eye-center).magnitude,level,seen,refcount,missing,extra));
+   }
+   foreach(float fov in new[]{60f,84f}){
+    for(int j=0;j<lv.Length-1;j++){
+     float radius=g.size*QualitySettings.lodBias/(2*lv[j].screenRelativeTransitionHeight*Mathf.Tan(fov*Mathf.Deg2Rad*.5f));
+     foreach(var dir in new[]{P(.72f,.27f,.491f),P(-.68f,-.18f,.303f),P(.342f,.91f,-.19f),P(-.2f,.22f,-.95f)}){
+      foreach(float f in new[]{.94f,.995f,1.005f,1.06f})Sample("Edge"+j+"_"+h+"_"+f,center+dir.normalized*radius*f,center,fov);
+      h++;
+     }
+    }
+   }
+   for(int i=0;i<10;i++){
+    float t=i/9f;
+    if(center.z<0)Sample("Door"+i,P(169-11*t,26.56f,-3250+4*t),P(159,25,-3245+10*t),74);
+    else Sample("Canal"+i,P(86-13*t,7.12f-t*.6f,134.6f),P(80,5.54f,135+t*8),77);
+   }
+  }finally{UnityEngine.Object.DestroyImmediate(parent);}
+ }
+ Save("Transitions",report);
+}finally{
+ foreach(var e in restore)e.Key.sharedMesh=e.Value;
+ ShaderUtil.allowAsyncCompilation=asyncState;
+ if(pixels)RenderTexture.ReleaseTemporary(pixels);if(lookup)UnityEngine.Object.DestroyImmediate(lookup);
+ if(test)UnityEngine.Object.DestroyImmediate(test);if(s)UnityEngine.Object.DestroyImmediate(s);
+ foreach(var obj in cleanup)if(obj)UnityEngine.Object.DestroyImmediate(obj);
+
+
