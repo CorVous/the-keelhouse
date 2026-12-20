@@ -1,0 +1,16 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rs=sc.GetRootGameObjects();
+var fs=rs.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var coll=rs.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var records=new List<string>();var d=rs.SelectMany(o=>o.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var gr=rs.SelectMany(o=>o.GetComponentsInChildren<LODGroup>(true)).SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Select(r=>(r,i,g.name)))).ToLookup(x=>x.r);
+foreach(var f in fs.Where(x=>x.name.Contains("Splice")||x.name.Contains("Sound LARK")||x.name.Contains("Sound CROWN"))){
+ var r=f.GetComponent<MeshRenderer>();var m=f.sharedMesh;if(!r||!m||!r.sharedMaterial)continue;
+ var b=r.bounds;if(!b.Intersects(new Bounds(new Vector3(530,323,-2526),new Vector3(958,620,200)))&&!r.name.Contains("Sound"))continue;
+ string level=string.Join(",",gr[r].Select(x=>x.name+"/"+x.i));
+ var mat=r.sharedMaterial;
+ records.Add(string.Join("\t",f.name,m.name,m.vertexCount,m.triangles.Length/3,coll.Count(c=>c.sharedMesh==m),level,Array.IndexOf(d.details,r),Array.IndexOf(d.distant,r),r.enabled,r.bounds.center.ToString("F2"),r.bounds.size.ToString("F2"),mat.name,mat.shader.name,mat.HasProperty("_Grade")?mat.GetVector("_Grade").ToString():"-",AssetDatabase.GetAssetPath(m),string.Join(",",m.GetVertexAttributes().Select(a=>a.ToString())),fs.Count(z=>z.sharedMesh==m),f.transform.localToWorldMatrix==Matrix4x4.identity));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Reach/Fittings.tsv",records);
+return new{sc.isDirty,records.Count};

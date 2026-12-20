@@ -1,0 +1,213 @@
+bool preview=tag=="ReachTrial",apply7=tag=="ReachSave",reload=tag=="ReachAfter";
+var prev7=new Dictionary<MeshFilter,Mesh>();var mock7=new List<Mesh>();
+var checks7=new List<string>();var proof7=new List<string>();var anchors7=new List<string>();
+string digest7(byte[] data){
+ using(var hash=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
+}
+string geometry7(Mesh m){
+ using(var stream=new System.IO.MemoryStream())using(var bw=new System.IO.BinaryWriter(stream)){
+  foreach(var pt in m.vertices.Concat(m.normals)){bw.Write(pt.x);bw.Write(pt.y);bw.Write(pt.z);}
+  foreach(var col in m.colors32){bw.Write(col.r);bw.Write(col.g);bw.Write(col.b);bw.Write(col.a);}
+  foreach(var i in m.triangles)bw.Write(i);
+  var uv=new List<Vector4>();m.GetUVs(3,uv);
+  foreach(var t in uv){bw.Write(t.x);bw.Write(t.y);bw.Write(t.z);bw.Write(t.w);}
+  return digest7(stream.ToArray());
+ }
+}
+try{
+if(preview||apply7||reload){
+ var pending7=new List<(MeshFilter f,Mesh src,Mesh test,string name,string path)>();
+ foreach(string title7 in new[]{"Splice Pier path -1","Splice Pier path 1","Splice Boardwalk 0","Splice Boardwalk 2","Splice Pier frames -1","Splice Pier frames 1"}){
+  bool iron7=title7.StartsWith("Splice Pier frames");var f=filters.Single(q=>q.name==title7);var m=f.sharedMesh;
+  string file=AssetDatabase.GetAssetPath(m);
+  if(cols[m].Any()||filters.Count(q=>q.sharedMesh==m)!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity||m.subMeshCount!=1||!m.isReadable||EditorUtility.IsDirty(m)||m.GetVertexAttributes().Length!=(iron7?3:4)||f.GetComponent<Renderer>().sharedMaterial.shader.name!="Nightjar/Ropewalk")throw new Exception("Unexpected binding "+title7);
+  var reportPath=directory+"ReachTrial/"+title7+".hash";
+  if(reload){
+   if(geometry7(m)!=System.IO.File.ReadAllText(reportPath))throw new Exception("Failed reimport "+title7);
+   checks7.Add(string.Join("\t",title7,file,geometry7(m),m.vertexCount,m.triangles.Length/3,cols[m].Count()));continue;
+  }
+  var sig=digest7(System.IO.File.ReadAllBytes(file));
+  if(!new[]{"5286CDFD2ADBF91EB4628A2BD0B62DEBBBF9B554EEA1B0185C462E0C9865B17D","9BD920277D80EC56737A924B24CD0D628D7E8C9BD8D77A0B1A971B03EBEB0531","D21F11C8476D69CF944D374FF59D052F63EF7807E2F237EC17E0553335B409FC","7F7472AE993D00FA0B287CE196BB7AF6A9E79D0D33E1F5C7D3A4199B98CD23BF","E650883DD862C41766BB191F815F1E163C99E04A772F32F14C581E228139AE78","A96315E24661ABA958CA50701A4AD07FF44E0C6856A3FDB747D233A014F99E6C"}.Contains(sig))throw new Exception("Source changed "+title7);
+  var pts=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var ix=m.triangles.ToList();
+  var uv=new List<Vector4>();m.GetUVs(3,uv);
+  if(!iron7&&uv.Count!=pts.Count)throw new Exception("Missing board data");
+  var enamel=new Color32(19,62,66,255);var dark=new Color32(24,42,46,255);
+  var brass=new Color32(194,122,54,255);var amber=new Color32(205,121,25,0);var white=new Color32(168,168,134,0);
+  void Quad(Vector3 mid,Vector3 a,Vector3 b,Color32 col){
+   var norm=Vector3.Cross(a,b).normalized;int at=pts.Count;
+   if(norm.sqrMagnitude<.99f)throw new Exception("Collapsed face");
+   foreach(var pt in new[]{mid-a-b,mid+a-b,mid+a+b,mid-a+b}){pts.Add(pt);cs.Add(col);ns.Add(norm);uv.Add(Vector4.zero);}
+   ix.AddRange(new[]{at,at+1,at+2,at,at+2,at+3});
+  }
+  void Box(Vector3 mid,float w,float h,float d,Color32 col){
+   var a=X*(w*.5f);var b=Y*(h*.5f);var c=Z*(d*.5f);
+   foreach(int sg in new[]{1,-1}){Quad(mid+sg*c,sg*a,b,col);Quad(mid+sg*a,sg*b,c,col);Quad(mid+sg*b,sg*c,a,col);}
+  }
+  void Casing(Vector3 mid,Vector3 face,float w,float h){
+   bool cross=face==X;
+   Box(mid,cross?.112f:w,h,cross?w:.112f,enamel);
+   foreach(int s in new[]{1,-1})Box(mid+Y*(h*.5f+.017f)*s,cross?.158f:w+.066f,.034f,cross?w+.066f:.158f,brass);
+  }
+  // Looking toward a panel, viewer's right is the horizontal vector u.
+  void Write(Vector3 at,Vector3 face,int turn,int lift,float scale,bool trolley,bool frame){
+   var u=Vector3.Cross(face,Y);
+   int strokes=0;
+   void Bar(float x,float y,float w,float h,Color32 col){
+    Quad(at+scale*(u*x+Y*y),u*(w*.5f*scale),Y*(h*.5f*scale),col);strokes++;
+   }
+   void Leg(float ax,float ay,float bx,float by,float width,Color32 col,int level){
+    var one=at+scale*(u*ax+Y*ay);var two=at+scale*(u*bx+Y*by);
+    Quad((one+two)*.5f+face*(level*.004f),(two-one)*.5f,Vector3.Cross(face,two-one).normalized*width*.5f*scale,col);strokes++;
+   }
+   if(trolley){
+    float t=turn==0?0:-turn*.39f;
+    Bar(t,.292f,.596f,.048f,amber);Bar(t,.206f,.077f,.122f,amber);
+    Bar(t,.116f,.51f,.055f,white);Bar(t,-.207f,.47f,.079f,white);
+    Bar(t,-.038f,.04f,.25f,white);
+    foreach(int sg in new[]{1,-1}){
+     Bar(t+.211f*sg,-.038f,.048f,.25f,white);Bar(t+.139f*sg,-.288f,.078f,.053f,amber);
+    }
+   }
+   if(lift!=0){
+    float b=trolley?.26f:0;
+    foreach(int sg in new[]{1,-1}){
+     Bar(b+sg*.236f,0,.04f,.572f,white);
+     Bar(b,.304f*sg,.51f,.036f,white);
+     Leg(b+.137f*sg,lift*.019f,b,lift*.161f,.054f,amber,sg>0?1:2);
+    }
+    Bar(b,-.024f*lift,.049f,.327f,amber);
+   }
+   if(turn!=0){
+    float x=turn*(lift==0?.313f:.78f);
+    Bar(x,0,.582f,.067f,amber);
+    foreach(int sg in new[]{1,-1})Leg(x+.064f*turn,sg*.195f,x+.285f*turn,0,.078f,amber,sg>0?1:2);
+   }
+   if(frame)foreach(int sg in new[]{1,-1})Bar(sg*1.033f,0,.022f,.467f,brass);
+   proof7.Add(string.Join("\t",title7,at.ToString("F4"),face.ToString(),turn,lift,(u*turn).ToString(),strokes));
+  }
+  void Pylon(Vector3 foot,float top){
+   var ray=Physics.RaycastAll(foot+.22f*Y,-Y,.45f,~0,QueryTriggerInteraction.Ignore).OrderBy(h=>Mathf.Abs(h.point.y-foot.y)).FirstOrDefault();
+   if(!ray.collider||Mathf.Abs(ray.point.y-foot.y)>.032f)throw new Exception("No footing "+foot);
+   anchors7.Add(string.Join("\t",title7,foot.ToString("F4"),ray.collider.name,ray.point.y-foot.y));
+   Box(foot+Y*.037f,.195f,.092f,.195f,brass);
+   Box(foot+Y*((top+.080f)*.5f),.104f,top-.080f,.104f,dark);
+  }
+  if(title7=="Splice Pier path -1"){
+   // The road is towards -X. Lark is on the -Z arm of the junction.
+   var mid=P(298,76.31f,-2533.785f);
+   foreach(float dx in new[]{-.99f,.99f})Pylon(P(298+dx,74.4869f,mid.z),1.364f);
+   Casing(mid,Z,2.59f,.91f);
+   Write(mid+.071f*Z,Z,1,0,1.08f,true,true);
+  }else if(title7=="Splice Pier frames -1"){
+   Write(P(210.306f,78.3769f,-2531),X,-1,0,.97f,true,true);
+  }else if(title7=="Splice Pier frames 1"){
+   // Keep the local script in the centre of the street arch.
+   Write(P(880.53f,78.79f,-2532.296f),X,0,1,.88f,false,false);
+   Write(P(880.53f,78.79f,-2529.704f),X,0,0,.88f,true,false);
+  }else if(title7=="Splice Pier path 1"){
+   var mid=P(816.773f,76.724f,-2531);
+   foreach(float dz in new[]{-.99f,.99f})Pylon(P(mid.x,74.9f,mid.z+dz),1.364f);
+   Casing(mid,X,2.85f,.91f);
+   Write(mid+.071f*X,X,1,1,1.12f,true,false);
+  }else if(title7=="Splice Boardwalk 2"){
+   var mid=P(822,576.87f,-2528.73f);
+   foreach(float dx in new[]{-1.01f,1.01f})Pylon(P(822+dx,575,mid.z),1.405f);
+   Casing(mid,Z,2.76f,.916f);
+   Write(mid+.071f*Z,Z,1,0,1.17f,true,true);
+  }else{
+   var foot7=P(298,575,-2528.731f);
+   Pylon(foot7,3.700f);
+   Box(foot7+Y*3.641f+Z*1.524f,.112f,.136f,2.949f,brass);
+   var mid=foot7+Y*3.003f+Z*1.591f;
+   foreach(int s in new[]{1,-1})Box(mid+Y*.532f+s*Z*.93f,.055f,.093f,.054f,dark);
+   Casing(mid,X,2.57f,.91f);
+   foreach(int s in new[]{1,-1})Write(mid+s*.071f*X,s*X,s,-1,1.06f,true,false);
+  }
+  var mock=UnityEngine.Object.Instantiate(m);mock7.Add(mock);mock.SetVertices(pts);mock.SetNormals(ns);mock.SetColors(cs);if(!iron7)mock.SetUVs(3,uv);mock.SetTriangles(ix,0);mock.RecalculateBounds();
+  if(!mock.vertices.Take(m.vertexCount).SequenceEqual(m.vertices)||!mock.normals.Take(m.vertexCount).SequenceEqual(m.normals)||!mock.colors32.Take(m.vertexCount).SequenceEqual(m.colors32)||!mock.triangles.Take(m.triangles.Length).SequenceEqual(m.triangles))throw new Exception("Old surface mismatch");
+  if(preview)System.IO.File.WriteAllText(reportPath,geometry7(mock));
+  if(apply7&&geometry7(mock)!=System.IO.File.ReadAllText(reportPath))throw new Exception("Trial changed");
+  pending7.Add((f,m,mock,title7,file));
+  checks7.Add(string.Join("\t",title7,file,geometry7(mock),m.vertexCount,pts.Count,m.triangles.Length/3,ix.Count/3));
+ }
+ foreach(var entry in pending7){
+  if(preview){prev7.Add(entry.f,entry.src);entry.f.sharedMesh=entry.test;}
+  if(apply7){
+   var backup=outdir+entry.name+".original";
+   if(!System.IO.File.Exists(backup))System.IO.File.Copy(entry.path,backup);
+   if(digest7(System.IO.File.ReadAllBytes(backup))!=digest7(System.IO.File.ReadAllBytes(entry.path)))throw new Exception("Backup mismatch");
+   var m=entry.src;var src=entry.test;
+   m.SetVertices(src.vertices);m.SetColors(src.colors32);m.SetNormals(src.normals);
+   var uv=new List<Vector4>();src.GetUVs(3,uv);if(uv.Count>0)m.SetUVs(3,uv);m.SetTriangles(src.triangles,0);m.RecalculateBounds();
+   if(geometry7(m)!=geometry7(src))throw new Exception("Save mismatch");
+   EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+   AssetDatabase.ImportAsset(entry.path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Checks.tsv",checks7);
+ System.IO.File.WriteAllLines(outdir+"Marks.tsv",proof7);
+ System.IO.File.WriteAllLines(outdir+"Footings.tsv",anchors7);
+}
+void Reach(string key, Vector3 head, Vector3 end){
+ Shot(key,head+Y*1.62f,end+Y*1.34f,71);
+}
+void Floor(string label,Vector3 a,Vector3 b){
+ int n=Mathf.CeilToInt(Vector3.Distance(a,b)*4);
+ for(int j=0;j<=n;j++){
+  var p=Vector3.Lerp(a,b,(float)j/n);
+  var h=Physics.RaycastAll(p+3*Y,-Y,6,~0,QueryTriggerInteraction.Ignore).OrderByDescending(v=>v.point.y).ToArray();
+  report.Add(string.Join("\t",label,p.x,p.y,p.z,string.Join(";",h.Select(k=>k.collider.name+"="+k.point.y.ToString("F4")))));
+ }
+}
+foreach(int side in tag=="ReachPort"?new[]{-1}:new[]{-1,1}){
+ float x=side<0?298:822,roadX=side<0?198.88f:892.18f,y=side<0?74.4869f:74.9f;
+ var key=side<0?"Port":"Star";
+ ctl.enabled=false;
+ var door=P(x,y,-2519.4f);var corner=P(x,y,-2531);var road=P(roadX,y,-2531);
+ var top=P(x,575,-2519.4f);var deck=P(x,575,-2526);
+ Reach(key+"Road",road-Z*19+X*.18f-Y*(side<0?3.12f:1.9f),road+X*side*3);
+ Reach(key+"Cross",road,corner);
+ Reach(key+"Out",corner+side*X*15,road);
+ Reach(key+"Lower",door,corner);
+ Reach(key+"Turn",corner,door);
+ Reach(key+"Top",top,deck);
+ Reach(key+"Span",deck,deck-side*X*46);
+ Reach(key+"Return",deck+side*X*19,deck+Z*3.5f);
+ Floor(key+"Lower",door,corner);Floor(key+"Pier",corner,road);
+ Floor(key+"Top",top,deck);
+ foreach(float gap in new[]{0f,-.42f,.42f}){
+  Pathway(key+"Pier",new[]{door+gap*X,corner+gap*X+gap*Z,road+gap*Z},gap);
+  Pathway(key+"Deck",new[]{top+gap*X,deck+gap*X+Z*gap,deck-X*side*24+gap*Z},gap);
+ }
+}
+
+if(tag!="ReachPort"){
+ctl.enabled=false;
+Reach("SoundTurn",P(215,74.48f,-2531),P(198,74.5f,-2531));
+Reach("Outbound",P(209,74.48f,-2531),P(199,73.5f,-2537));
+Reach("Viaduct",P(169,74,-2531),P(240,80,-2531));
+Reach("PortFind",P(317,575,-2526),P(298,575,-2525));
+Reach("StarChoose",P(837,74.88f,-2531),P(822,74.90f,-2531));
+Reach("StarFind",P(892.2f,74.9f,-2531),P(822,74.9f,-2531));
+foreach(float gap in new[]{0f,-.4f,.4f}){
+ Pathway("Crossing",new[]{P(822+gap,575,-2519.4f),P(822+gap,575,-2526+gap),P(298+gap,575,-2526+gap),P(298+gap,575,-2519.4f)},gap);
+ Pathway("Lark",new[]{P(298+gap,74.49f,-2519.4f),P(298+gap,74.49f,-2531+gap),P(198.88f+gap,74.5f,-2531+gap),P(202+gap,35,-2770),P(202+gap,25,-3110),P(202+gap,25,-3247),P(204.86f+gap,25,-3250.7f),P(204.86f+gap,25,-3254),P(202+gap,33,-3289),P(202+gap,33,-3298)},gap);
+}
+
+}
+if(preview||reload){
+ Reach("StarAlong",P(831,74.9f,-2531),P(816.77f,75.28f,-2531));
+ Reach("PortChange",P(307,575,-2526),P(298,576,-2526));
+ Reach("PortSign",P(222,74.49f,-2531),P(210,78,-2531));
+ Reach("StarGate",P(891,74.9f,-2531),P(880,78,-2531));
+ Reach("PortView",P(298,74.49f,-2524),P(298,74.9f,-2534));
+ foreach(float sg in new[]{1f,-1f}){
+  Reach("Far"+sg,P(298+sg*45,575,-2526),P(298,576,-2526));
+  Reach("Farther"+sg,P(298+sg*83,575,-2526),P(298,576,-2526));
+ }
+ // NIGHT HERE
+}
+}finally{
+ foreach(var pair in prev7)pair.Key.sharedMesh=pair.Value;
+ foreach(var m in mock7)if(m)UnityEngine.Object.DestroyImmediate(m);
+}

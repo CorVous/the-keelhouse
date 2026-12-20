@@ -1,0 +1,95 @@
+ var panel=new[]{"Keelhouse"};
+ var originalShaders=panel.ToDictionary(t=>t,t=>AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/"+t+".shader"));
+ var attached=allr.Where(r=>r.sharedMaterials.Any(m=>m&&originalShaders.Values.Contains(m.shader))).ToDictionary(r=>r,r=>r.sharedMaterials);
+ var available=attached.Values.SelectMany(v=>v).Where(m=>m&&originalShaders.Values.Contains(m.shader)).Distinct().ToArray();
+ System.IO.File.WriteAllLines(outdir+"Properties.tsv",available.Select(m=>string.Join("\t",m.name,m.shader.name,string.Join(" ",m.shaderKeywords),string.Join(" ",m.GetTexturePropertyNames().Where(s=>m.GetTexture(s)).Select(s=>s+"="+m.GetTexture(s).name)))));
+ var owns=new List<Shader>();var made=new List<Material>();
+ var sets=new Dictionary<string,Dictionary<Material,Material>>();
+ void NewVariant(string modeName,string t,Func<string,string> edit){
+  var originalShader=originalShaders[t];
+  if(!sets.TryGetValue(modeName,out var swaps))sets.Add(modeName,swaps=new Dictionary<Material,Material>());
+  string source=System.IO.File.ReadAllText("Assets/Nightjar/"+t+".shader");
+  string edited=edit(source);
+  if(edited==source)throw new Exception("Missing anchor "+modeName);
+  var shader=ShaderUtil.CreateShaderAsset(edited.Replace("\""+originalShader.name+"\"","\"Hidden/Nightjar/Probe"+t+modeName+"\""),false);
+  owns.Add(shader);
+  if(!shader||shader.name==originalShader.name||ShaderUtil.ShaderHasError(shader))throw new Exception("Shader "+t+" "+modeName+" "+string.Join(" ",ShaderUtil.GetShaderMessages(shader).Select(m=>m.message).Take(4)));
+  foreach(var material in available.Where(m=>m.shader==originalShader)){
+   var clone=new Material(material){hideFlags=HideFlags.HideAndDontSave};made.Add(clone);
+   clone.shader=shader;clone.shaderKeywords=material.shaderKeywords;clone.renderQueue=material.renderQueue;
+   swaps.Add(material,clone);
+  }
+ }
+ var oldAsync=ShaderUtil.allowAsyncCompilation;
+ var folded=new Dictionary<MeshRenderer,(MeshFilter f,Mesh oldMesh,Mesh changed,Material oldMat)>();
+ var notes7=new List<string>{"name\tvertices\treused\ttriangles\tminCosine\tshader"};
+ try{
+  ShaderUtil.allowAsyncCompilation=false;
+  foreach(var r in splits){
+   var mat=r.sharedMaterial;
+   if(mat.shader!=originalShaders["Keelhouse"]||r.additionalVertexStreams||r.HasPropertyBlock()||r.isPartOfStaticBatch)continue;
+   var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;
+   if(m.subMeshCount!=1||!m.isReadable||m.GetVertexAttributes().Length!=3||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+   var v=m.vertices;var n=m.normals;var c=m.colors32;var tr=m.triangles;
+   if(n.Length!=v.Length||c.Length!=v.Length)continue;
+   float worst=1;
+   for(int j=0;j<tr.Length;j+=3){
+    Vector3 norm=Vector3.Cross(v[tr[j+1]]-v[tr[j]],v[tr[j+2]]-v[tr[j]]).normalized;
+    for(int k=0;k<3;k++)worst=Mathf.Min(worst,Math.Abs(Vector3.Dot(norm,n[tr[j+k]].normalized)));
+   }
+   if(worst<.9999f)continue;
+   var table=new Dictionary<(Vector3,Color32),int>();
+   var pp=new List<Vector3>();var cc=new List<Color32>();
+   for(int j=0;j<tr.Length;j++){
+    int t=tr[j];var item=(v[t],c[t]);
+    if(!table.TryGetValue(item,out int to)){
+     table.Add(item,to=pp.Count);pp.Add(v[t]);cc.Add(c[t]);
+    }
+    tr[j]=to;
+   }
+   var compressed=new Mesh(){name=m.name+" silhouette"};meshes.Add(compressed);
+   compressed.SetVertices(pp);compressed.SetColors(cc);compressed.SetIndices(tr,MeshTopology.Triangles,0,false);compressed.bounds=m.bounds;
+   folded.Add(r,(f,m,compressed,mat));
+   notes7.Add(string.Join("\t",m.name,v.Length,pp.Count,tr.Length/3,worst,mat.name));
+  }
+  System.IO.File.WriteAllLines(outdir+"Folded.tsv",notes7);
+  if(folded.Count<10)throw new Exception("Unexpected bounds "+folded.Count);
+  string Derived(string source,bool relative){
+   return source.Replace("float3 normal:NORMAL;","")
+    .Replace("o.normal=UnityObjectToWorldNormal(v.normal);",relative?"o.normal=o.world-_WorldSpaceCameraPos;":"o.normal=0;")
+    .Replace("float3 n=normalize(i.normal);",relative?"float3 n=normalize(cross(ddy(i.normal),ddx(i.normal)));":"float3 n=normalize(cross(ddy(i.world),ddx(i.world)));");
+  }
+  NewVariant("Control","Keelhouse",s=>s+"\n// Control");
+  NewVariant("Offset","Keelhouse",s=>Derived(s,true));
+  NewVariant("World","Keelhouse",s=>Derived(s,false));
+  void Fold(string passName){
+   foreach(var pair in folded){
+    var tuple=pair.Value;
+    bool use=passName=="World"||passName=="Offset";
+    tuple.f.sharedMesh=use?tuple.changed:tuple.oldMesh;
+    pair.Key.sharedMaterial=use||passName=="Control"?sets[passName][tuple.oldMat]:tuple.oldMat;
+   }
+  }
+  var labels=new[]{"Original","Control","World","Offset","Repeat"};
+  foreach(string key in new[]{"Rain","Pier"}){
+   Ready(key);
+   foreach(string test in labels){
+    Fold(test);cam.Render();cam.Render();sync();
+    SaveFrame(key+test);
+    System.IO.File.WriteAllBytes(outdir+key+test+".rgb",pic.GetRawTextureData());
+   }
+   if(owns.Any(s=>ShaderUtil.ShaderHasError(s)))throw new Exception("Shader compile failed");
+   for(int j=0;j<8;j++)for(int h=0;h<labels.Length;h++){
+    var test=labels[(j%2==0?h:labels.Length-1-h)];
+    Fold(test);Measure(key,test,j,54);
+   }
+   System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+  }
+ }finally{
+  foreach(var pair in folded){pair.Key.sharedMaterial=pair.Value.oldMat;pair.Value.f.sharedMesh=pair.Value.oldMesh;}
+  ShaderUtil.allowAsyncCompilation=oldAsync;
+  foreach(var m in made)if(m)UnityEngine.Object.DestroyImmediate(m);
+  foreach(var s in owns)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ }
+
+

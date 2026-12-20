@@ -1,0 +1,9 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+
+var file="Assets/Editor/Nightjar/KeelAspect.cs";
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("Nightjar.KeelAspect")).Single(t=>t!=null);
+var stamp=System.IO.File.GetLastWriteTimeUtc(type.Assembly.Location);
+var current=System.IO.File.GetLastWriteTimeUtc(file);
+if(stamp<current)AssetDatabase.ImportAsset(file,ImportAssetOptions.ForceUpdate);
+return new{stamp=stamp.ToString("o"),current=current.ToString("o"),EditorApplication.isCompiling,sc.isDirty};

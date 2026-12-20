@@ -1,0 +1,70 @@
+ var route7=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/ReachAfter/Views.tsv").Select(x=>x.Split('\t')).ToArray();
+ var list7=new List<string>();
+ Vector3 vec7(string value){
+  var a=value.Trim('(',')').Split(',');return new Vector3(float.Parse(a[0]),float.Parse(a[1]),float.Parse(a[2]));
+ }
+ var targets7=new[]{"Splice Boardwalk 2","Splice Boardwalk 0","Splice Pier path -1","Splice Pier path 1","Splice Pier frames 1","Splice Pier frames -1"};
+ var at7=targets7.ToDictionary(k=>k,k=>allr.Single(x=>x.name==k));
+ var lod7=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Concat(root.GetComponentsInChildren<LODGroup>(true)).Distinct().Where(g=>g.enabled).ToArray();
+ var metric7=new List<string>();
+ foreach(var pair in at7){
+  var r=pair.Value;
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  foreach(var g in lod7){
+   var lv=g.GetLODs();
+   if(!lv.Any(x=>x.renderers.Contains(r)))continue;
+   metric7.Add(string.Join("\t",r.name,m.name,m.vertexCount,m.GetIndexCount(0)/3,g.name,g.size,g.localReferencePoint.ToString(),string.Join(",",lv.Select(z=>z.screenRelativeTransitionHeight))));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Levels.tsv",metric7);
+ var scaler7=lod7.Where(g=>g.GetLODs().Any(l=>l.renderers.Any(r=>r&&at7.Values.Contains(r as MeshRenderer)))).Distinct().ToDictionary(g=>g,g=>g.size);
+ float bias7=QualitySettings.lodBias;
+ try{
+ foreach(var kv in scaler7)kv.Key.size=kv.Value/bias7;
+ var poses7=new Dictionary<string,string>{{"StarGate",targets7[4]},{"StarAlong",targets7[3]},{"StarTop",targets7[0]},{"PortChange",targets7[1]},{"PortLower",targets7[2]},{"PortSign",targets7[5]},{"PortReturn",targets7[1]},{"StarCross",targets7[4]},{"SoundTurn",targets7[5]}};
+ foreach(string extraName in new[]{"WestNearRail","EastNearRail","WestPierLook","EastPierLook"})poses7.Add(extraName,targets7[extraName.StartsWith("West")?5:4]);
+ foreach(var kv in poses7){
+  var row=route7.SingleOrDefault(x=>x[0]==kv.Key);
+  bool west=kv.Key.StartsWith("West");
+  bool street=kv.Key.EndsWith("NearRail");
+  Vector3 center7=row!=null?vec7(row[1]):west?(street?new Vector3(199,70.84f,-2563):new Vector3(246,76.14f,-2531)):(street?new Vector3(893,79.5f,-2501):new Vector3(846,76.53f,-2531));
+  Vector3 look7=row!=null?vec7(row[2]):west?new Vector3(210,78.37f,-2531):new Vector3(880,78.79f,-2531);
+  var perp=Vector3.Cross(Vector3.up,look7-center7).normalized;
+  var r=at7[kv.Value];
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  foreach(int shift7 in new[]{0,1,-1}){
+   var eye7=center7+perp*(shift7*.76f)+Vector3.up*(shift7*.33f);
+   host.transform.position=eye7;host.transform.LookAt(look7);
+   cam.targetTexture=shot;cam.fieldOfView=112;cam.aspect=16f/9;
+   ready=false;set(eye7,kv.Key);
+   cam.Render();cam.Render();sync();
+   if(shift7==0)SaveFrame(kv.Key);
+   byte[] Read7(){
+    cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);return pic.GetRawTextureData();
+   }
+   var v1=Read7();
+   // Trim only the new sign triangles on a disposable mesh.
+   var filter7=r.GetComponent<MeshFilter>();var clone7=UnityEngine.Object.Instantiate(m);
+   var src7=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/ReachTrial/Checks.tsv").Select(x=>x.Split('\t')).Single(x=>x[0]==r.name);
+   var first7=int.Parse(src7[3]);int[] t7=m.triangles;
+   byte[] bare;
+   try{
+    if(m.vertexCount!=int.Parse(src7[4])||m.GetIndexCount(0)!=3*int.Parse(src7[6]))throw new Exception("Packed profile changed "+r.name+" "+m.vertexCount);
+    clone7.SetIndices(t7.Take(3*int.Parse(src7[5])).ToArray(),MeshTopology.Triangles,0,false);
+    filter7.sharedMesh=clone7;bare=Read7();
+   }finally{filter7.sharedMesh=m;UnityEngine.Object.DestroyImmediate(clone7);}
+   var v2=Read7();
+   int ink=0,hard=0,other=0;
+   for(int i=0;i<v1.Length;i+=3){
+    if(v1[i]!=v2[i]||v1[i+1]!=v2[i+1]||v1[i+2]!=v2[i+2]){other++;continue;}
+    int dif=Math.Max(Math.Abs(bare[i]-v1[i]),Math.Max(Math.Abs(bare[i+1]-v1[i+1]),Math.Abs(bare[i+2]-v1[i+2])));
+    if(dif>8)ink++;
+    if(dif>32)hard++;
+   }
+   list7.Add(string.Join("\t",kv.Key,shift7,kv.Value,eye7.ToString("F3"),r.enabled,r.forceRenderingOff,ink,hard,other));
+  }
+  System.IO.File.WriteAllLines(outdir+"Marks.tsv",list7);
+ }
+ }finally{foreach(var kv in scaler7)kv.Key.size=kv.Value;}
+ System.IO.File.WriteAllText(outdir+"Basis.txt",string.Join("\t",bias7,scaler7.Count,scaler7.All(kv=>kv.Key.size==kv.Value)));
+

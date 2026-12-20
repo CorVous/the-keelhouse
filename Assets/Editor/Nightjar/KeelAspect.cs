@@ -241,6 +241,9 @@ namespace Nightjar
             float margin;
             if (id == "Transfer truss") margin = 80f;
             else if (id.StartsWith("Caisson ", StringComparison.Ordinal)) margin = 70f;
+            // The sign and handrails are part of the full pier frame. Its centre is
+            // below the road, so a wide view can switch both off at the lift junction.
+            else if (id == "Splice Pier frames -1" || id == "Splice Pier frames 1") margin = 36f;
             else if (id.EndsWith(" passage frames", StringComparison.Ordinal) ||
                      (id.StartsWith("Feeder ", StringComparison.Ordinal) &&
                       id.EndsWith(" frames", StringComparison.Ordinal))) margin = 40f;

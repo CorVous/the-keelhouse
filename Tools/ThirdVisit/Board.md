@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 04:24 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 04:59 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv)
 
@@ -12,15 +12,15 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.249 ms vs 4.178 ms in v6. 118 of 124 sites under 5 ms. Rain, Pier, both Backwash views, ReverseCrest and Arc missed. LineGale and Pier stalled for 109 and 95 ms. Recheck stalls, sustained costs and package size. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Checked 24 tuning-bed shells, 62 profiles and 1,798 opening rays. Fixed the four-shell regression. The district switch improved in all 21 visible angles. 689 trees and 143 branch ends repaired earlier. Check shoreline, moving views and headset settings. |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Tested west limestone first. East views exposed stepped edges. After smoothing, eight fresh visible poses went from 846 affected pixels to zero. Four fresh poses were blocked. Unrelated geometry and all 40,465 other structural contact pairs matched. Continue on open families. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.252 ms vs 4.178 ms in v6. 118 of 124 sites and 324 of 362 turns under 5 ms. Rain, Backwash, Arc, Water_Backwash, Pier and ReverseCrest missed. Investigate stalls and check package size. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Fixed the pier arches dropping their signs at wide angles. All 27 approach views passed. Earlier checks covered 24 shells and 689 trees. Check the shoreline, moving views and headset settings. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Twelve fresh angles matched the six marked faces and six plain backs. Close views exposed texture errors in a faster hull experiment, which stayed out of the world. Continue independent checks on open families. |
 
 ## More editor work · 3
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All nine Gale stops marked to the inland turn and back. Three lanes each way at 20 platforms, 120 trips passed. Draft reading room and Cape boathouse traced. Check inner destinations, opposite lift and new visitors. |
+| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | Nine Gale stops marked. Added the return across Long Splice to Lark. All 36 walks passed. About 8 min 21 s on foot plus lifts. Check destinations at 11 inner stops and have visitors try the route. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Market support repair cleared all 207 limestone contacts. In 44 visible poses, draw order affected five pixels, down from 1,008. Gallery tests still show two at Quarter 507. Check the remaining VOD views, motion and reported hole. |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Seven clips reviewed, six gauge stations, two transfer tables, six walks. Replaced all eight distant crab cylinders with matching crabs. Wetland cue off camera and identification unconfirmed. |
 
