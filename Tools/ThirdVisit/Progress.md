@@ -21,7 +21,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Reprojected the surface of all three moons. Checked the view from different camera positions in Unity. Confirm depth and crater edges in a headset. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | All nine reports have close and wider captures. The loft tables lost 158 duplicate triangles. Checked 66 camera positions and 753 rigging comparisons. Confirm the reported hole and flicker in motion in VR. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 22 flagged steps across 850, down from 28. Both large Return bath jumps cleared on this route. Check the Hearth roof, Molt courts, Bloom piers, car 10 and the chart deck at long range. High views of the tuning beds remain open. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 13 of 850 steps flagged, down from 22. Hearth roof, causeway rail and Molt changes cleared on this route. Check a new jump on the Dawn Wing stair, Bloom piers, Tide, Vela, car 10 and the high shell beds. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.334 ms mean vs 4.178 in v6. 115 of 124 under 5 ms. Nine misses and six stalls over 10 ms. The longer sightlines cost about 0.16 ms at Pier. ReverseCrest needs a separate fix. Check compressed size. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.453 ms mean vs 4.178 in v6. 115 of 124 locations under 5 ms. Seven stalls of at least 10 ms. Pier averaged 5.498 ms. Recheck ReverseHomes and the six repeat misses. Compressed size pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Checked all 92 groups, including the fifth brake. The 488 reserved high views had 75 flags, down from 129. Across 976 scene comparisons, 42 got worse. Recheck Return 16 from the side and the high Orchard chart cutoff. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Checked 74 groups and 15 districts. District flags fell from 88 to 15. Of 262 reserved high comparisons outside the pilot groups, eight worsened. Recheck the hinge pier and sailcloth support at wide angles. |

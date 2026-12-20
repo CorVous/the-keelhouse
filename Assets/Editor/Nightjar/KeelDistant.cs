@@ -770,6 +770,78 @@ namespace Nightjar
             return true;
         }
 
+        // The district scheduler already determines when to retire an entire
+        // market. Give it the actual final shells and frames instead of an
+        // independently simplified copy. Include both sides of a crossing.
+        internal readonly Dictionary<Renderer, float> marketReach = new Dictionary<Renderer, float>();
+
+        internal static bool IsLoom(Renderer r)
+        {
+            if (!r) return false;
+            return r.name.StartsWith("Wash Lace ", StringComparison.Ordinal) ||
+                r.name.StartsWith("Wash Molt ", StringComparison.Ordinal);
+        }
+
+        internal static bool IsHearth(Renderer r)
+        {
+            if (!r) return false;
+            return r.name.StartsWith("Hearth Roof and frame ", StringComparison.Ordinal) ||
+                r.name.StartsWith("Hearth Workshop ", StringComparison.Ordinal) ||
+                r.name.StartsWith("Hearth Living room ", StringComparison.Ordinal) ||
+                r.name.StartsWith("Hearth Stall ", StringComparison.Ordinal);
+        }
+
+        void FitMarketDistricts((LODGroup group, LOD[] levels)[] candidates, Renderer[] distant, KeelDistance driver)
+        {
+            if (!driver || driver.starts.Length != distant.Length + 1) return;
+            // 238 already carries the adjoining stalls with the fluted bath.
+            for (int index = 0; index < distant.Length; index++)
+            {
+                var target = distant[index];
+                if (!target || !target.sharedMaterial) continue;
+                string mat = target.sharedMaterial.name;
+                if (mat != "Window light" && mat != "The Needle" && mat != "The Exchange") continue;
+                var members = new HashSet<Renderer>(driver.details.Skip(driver.starts[index])
+                    .Take(driver.starts[index + 1] - driver.starts[index]));
+                bool Rail(Renderer r) => r && r.name.StartsWith("Wash Needle causeway rails ", StringComparison.Ordinal);
+                if (mat == "Window light" ? index == 238 || !members.Any(IsHearth) :
+                    mat == "The Needle" ? !members.Any(Rail) : !members.Any(IsLoom)) continue;
+                bool Ready(Renderer r) => r is MeshRenderer mr && mr && !mr.additionalVertexStreams &&
+                    !r.isPartOfStaticBatch && r.sharedMaterials.Length == 1 && r.sharedMaterial == target.sharedMaterial &&
+                    !r.HasPropertyBlock() && r.TryGetComponent(out MeshFilter f) && f.sharedMesh && f.sharedMesh.isReadable &&
+                    f.sharedMesh.subMeshCount == 1 && f.sharedMesh.GetTopology(0) == MeshTopology.Triangles &&
+                    !originals.ContainsKey(f);
+                if (!Ready(target) || !members.All(Ready)) continue;
+                var linked = candidates.Where(x => x.levels[0].renderers.Any(members.Contains)).ToArray();
+                var covered = linked.SelectMany(x => x.levels).SelectMany(l => l.renderers).ToArray();
+                if (linked.Length == 0 || linked.Any(x => x.levels.Last().renderers.Length != 1) ||
+                    covered.Length != members.Count || !members.SetEquals(covered)) continue;
+                var ends = new List<Renderer>();
+                foreach (var entry in linked)
+                {
+                    var levels = entry.levels;
+                    var near = levels[0].renderers;
+                    var end = levels.Last().renderers[0];
+                    var previous = levels[levels.Length - 2].renderers;
+                    // Rail posts carried the long run of handrail, and the
+                    // courts already have a shared, simplified timber frame.
+                    if (near.Length == 1 && Rail(near[0]) && levels.Length == 2 &&
+                        near[0].localToWorldMatrix == end.localToWorldMatrix)
+                        ReplaceWash(end, near[0].GetComponent<MeshFilter>().sharedMesh);
+                    else if (levels.Length >= 3 && near.Any(r => IsLoom(r) && r.name.Contains("Molt ")) &&
+                        previous.Length != 0 && previous.Sum(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount) < 65000)
+                        JoinWash(end, previous, end.name + " court");
+                    ends.Add(end);
+                }
+                JoinWash(target, ends, "Quarter " + index + " market");
+                continuous.UnionWith(linked.Select(x => x.group));
+                // Leave the final model visible beyond both switching radii,
+                // including the widest lens at bias one.
+                marketReach.Add(target, (Mathf.Sqrt(driver.leaveSquared[index]) +
+                    Vector3.Distance(target.bounds.center, driver.centers[index]) + 16f) * 2.98f);
+            }
+        }
+
         internal static KeelDistant FitWash(LODGroup[] groups, Renderer[] distant, KeelDistance driver)
         {
             var scope = new KeelDistant();
@@ -777,6 +849,7 @@ namespace Nightjar
             {
                 var candidates = groups.Where(g => g && g.enabled && g.lodCount > 1 && g.fadeMode == LODFadeMode.None)
                     .Select(g => (group: g, levels: g.GetLODs())).ToArray();
+                scope.FitMarketDistricts(candidates, distant, driver);
                 foreach (int index in new[] { 295, 504, 450, 451, 3, 6, 8, 9, 238, 497 })
                 {
                     if (!driver || index >= distant.Length || driver.starts.Length <= index + 1) continue;

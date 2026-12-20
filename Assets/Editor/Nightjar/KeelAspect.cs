@@ -253,8 +253,27 @@ namespace Nightjar
                 levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
             }
             ProtectPassage(first, levels, size, radius);
+            if (last == 0 && horizon.wash != null && horizon.wash.marketReach.TryGetValue(first, out float marketReach))
+                levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / marketReach);
             if (horizon.wash != null && horizon.wash.continuous.Contains(g))
+            {
+                // A Hearth room must not drop its furnishings while the
+                // visitor is still inside. Keep linked stalls on one rhythm.
+                bool hearth = KeelDistant.IsHearth(first);
+                bool loom = !hearth && levels[0].renderers.Any(KeelDistant.IsLoom);
+                if (hearth || loom)
+                {
+                    float reach = hearth ? 52f : Mathf.Min(166f, (radius + 9f) * 2.98f);
+                    for (int j = 0; j < last; j++)
+                    {
+                        if (levels[j].screenRelativeTransitionHeight <= 0) break;
+                        reach = Mathf.Max(reach, size / levels[j].screenRelativeTransitionHeight);
+                        levels[j].screenRelativeTransitionHeight = size / reach;
+                        reach += hearth ? 42f : 30f;
+                    }
+                }
                 levels[last].screenRelativeTransitionHeight = 0;
+            }
             // Both district models and their stand-alone members must
             // survive the fittings cutoff while the controller shows them.
             if (last == 0 && horizon.wash != null &&

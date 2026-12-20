@@ -34,6 +34,9 @@ proof['B03'][:0]=[('Remaining steps','Evidence/Sill/Course/Focus.tsv'),('All 850
 proof['E01'][:0]=[('92 groups','Evidence/Sill/Family.tsv'),('Reserved views','Evidence/Sill/Summary.tsv'),('Regressions','Evidence/Sill/Regressions.tsv'),('All views','Evidence/Sill/Pairs.tsv'),('Renderer checks','Evidence/Sill/Walk/Audit.tsv')]
 proof['B14'][:0]=[('Latest desktop run','Evidence/Sill/SillTiming.txt'),('124 locations','Evidence/Sill/SillDAreas.tsv'),('Compare runs','Evidence/Sill/Baseline.tsv'),('Slow turns','Evidence/Sill/Distributions.tsv'),('First waits','Evidence/Sill/FirstWaits.tsv')]
 proof['B14'] += [('Range experiment','Evidence/Sill/Cost/Summary.tsv'),('Visible groups','Evidence/Sill/Cost/Sight.tsv')]
+proof['B03'][:0]=[('13 flagged steps','Evidence/Loom/Course/Focus.tsv'),('District switches','Evidence/Loom/DistrictSummary.tsv'),('Before and after','Evidence/Loom/Course/Review.tsv'),('All 850 steps','Evidence/Loom/Course/FullRoute.tsv'),('Stair before switch','Evidence/Loom/Course/UpdatedWStair38Prior.jpg'),('Stair after switch','Evidence/Loom/Course/UpdatedWStair38Auto.jpg'),('Upper approach','Evidence/Loom/EdgesNew/Q318D5S0b.jpg')]
+proof['E01'][:0]=[('74 groups','Evidence/Loom/Family.tsv'),('Reserved views','Evidence/Loom/Summary.tsv'),('Regressions','Evidence/Loom/Regressions.tsv'),('Districts','Evidence/Loom/Boundaries.tsv'),('Removed cutoffs','Evidence/Loom/Retired.tsv')]
+proof['B14'][:0]=[('Latest timing','Evidence/Loom/LoomTiming.txt'),('124 locations','Evidence/Loom/LoomDAreas.tsv'),('Compare runs','Evidence/Loom/Baseline.tsv'),('Slow turns','Evidence/Loom/Distributions.tsv'),('First waits','Evidence/Loom/FirstWaits.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
