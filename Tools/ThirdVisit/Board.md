@@ -1,6 +1,6 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 19:05 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 19:20 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
@@ -14,7 +14,7 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | 4.547 ms vs 4.178 in v6. 111/124 under 5 ms. Pier 5.887, Right 5.848, interval p95 5.965. Rejected early market cuts after testing nine more sites. Package and client tests pending. · [Camera counts](Evidence/Loft/Across/Route.tsv) · [Market cost](Evidence/Loft/Seams/Cost.tsv) · [Other cameras](Evidence/Loft/Held/Cost.tsv) |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | Last route before the new rail joints and moon guard averaged 4.547 ms vs 4.178 in v6. 111/124 under 5 ms. Repeat after changes. Package and client pending. · [Camera counts](Evidence/Loft/Across/Route.tsv) · [Market cost](Evidence/Loft/Seams/Cost.tsv) · [Other cameras](Evidence/Loft/Held/Cost.tsv) |
 | [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | Route measurements checked across A01–A09. Independent approaches caught two hazards and verified the fixes. Surface, sound and discovery review remains open. · [Route coverage](RouteChecks.md) · [Isolated districts](Evidence/Loft/Held/Singles.tsv) · [Visual changes](Evidence/Loft/Held/Frames.tsv) |
 
 ## Ready for playtesting · 41
@@ -37,7 +37,7 @@ Ready for playtesting means the local checks are recorded. Visitor, headset and 
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight<br><em>Slings • nursery</em> | 105,840 installed bridge samples clear. The old orchard curve hits a rail. Both nursery paths and seven views checked. See A07 for lateral hazards. · [Orchard](Evidence/Footfall/North.jpg) · [Installed paths](Evidence/Footfall/Rest.tsv) |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road<br><em>High road by the crane</em> | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability<br><em>Suspension bridge</em> | 112/112 original walks and 160/160 clearance walks passed after setting the four Bobbin posts back. Additional weaving tests still touch the rails. Confirm motion comfort and head tracking in VR. |
-| [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb<br><em>Three moons</em> | Reprojected the surface of all three moons. Checked the view from different camera positions in Unity. Confirm depth and crater edges in a headset. |
+| [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb<br><em>Three moons</em> | All three relief maps reprojected. Corrected a narrow atlas bleed on Rust and Ice. 96 isolation checks and 24 camera views repeated. Verify moving limbs in stereo. · [Rust](Evidence/TransitSky/SavedAllRust0.png) · [Ice](Evidence/TransitSky/SavedAllIce37.png) · [Sky isolation](Evidence/TransitSky/SavedEdgeAll.tsv) |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze<br><em>Long Splice • yellow sails</em> | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness<br><em>Timber edges and spans</em> | Splice landings, three bridge bays and eight shell walks refitted. Corrected Tail Walk threshold and matched the 49 subdivided spans at close range. Four simpler tiers differ by up to 34 mm in height. Stereo transitions pending. |
 | [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull<br><em>Construction cranes</em> | Four roof openings fitted. 129,248 clearance checks, 12,672 rim samples, both lift envelopes and installed camera views passed. Check in client. |

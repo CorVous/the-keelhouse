@@ -1,0 +1,85 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var source=RenderSettings.skybox;
+if(source.shader.name!="Nightjar/Landfall"||ShaderUtil.ShaderHasError(source.shader))return "Shader unavailable";
+var real=source.GetTexture("_Companions");
+var dir="Tools/ThirdVisit/Output/TransitSky/";
+System.IO.Directory.CreateDirectory(dir);
+string pass="$PASS";
+var names=new[]{"Sun","Watch","Moon","Rust","Ice"}.Select(s=>"_Udon_Keel"+s).ToArray();
+var old=names.Select(n=>Shader.GetGlobalVector(n)).ToArray();
+var go=EditorUtility.CreateGameObjectWithHideFlags("Isolated atlas probe",HideFlags.HideAndDontSave);
+var cam=go.AddComponent<Camera>();cam.enabled=false;cam.cullingMask=0;cam.clearFlags=CameraClearFlags.Skybox;cam.allowHDR=true;
+var mat=new Material(source);var local=go.AddComponent<Skybox>();local.material=mat;
+var prev=RenderTexture.active;
+bool edge=pass.Contains("Edge");
+int size=edge?508:384;
+var rt=RenderTexture.GetTemporary(size,size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(size,size,TextureFormat.RGB24,false);
+var diagnostic=new Texture2D(real.width,real.height,TextureFormat.RGBA32,true,true);
+diagnostic.filterMode=real.filterMode;diagnostic.anisoLevel=real.anisoLevel;diagnostic.wrapMode=real.wrapMode;diagnostic.mipMapBias=real.mipMapBias;
+Shader probe=null;var asyncMode=ShaderUtil.allowAsyncCompilation;
+var lines=new List<string>{"Moon\tFov\tRoll\tX\tY\tOffset\tPixelsChanged\tPeak\tPositive\tControlPeak\tRepeat"};
+try{
+ ShaderUtil.allowAsyncCompilation=false;
+ if(pass.StartsWith("Probe")||pass.StartsWith("Safe")||pass.StartsWith("Guard")){
+  var code=System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(source.shader));
+  if(pass.StartsWith("Safe"))code=code.Replace("float2 limit=float2(.010,.020);","float2 limit=float2(.005,.010);");
+  if(pass.StartsWith("Guard"))code=code.Replace("clamp(chart,-1,1)","clamp(chart,float2(-.953125,-1),float2(.953125,1))");
+  probe=ShaderUtil.CreateShaderAsset(code.Replace("Nightjar/Landfall","Hidden/Limb/Testing"),false);
+  if(ShaderUtil.ShaderHasError(probe))throw new Exception(string.Join(",",ShaderUtil.GetShaderMessages(probe).Select(e=>e.message)));
+  mat.shader=probe;
+ }
+ cam.targetTexture=rt;cam.aspect=1;
+ void Set(int i,Vector3 v)=>Shader.SetGlobalVector(names[i],new Vector4(v.x,v.y,v.z,1));
+ System.IO.File.WriteAllText(dir+pass+"Pixels.tsv","Side\tFov\tRoll\tDx\tX\tY\tOtherDark\tOtherBright\n");
+ var data=new Color32[real.width*real.height];
+ Color32[] Shot(int side,int fill){
+  for(int j=0;j<data.Length;j++){
+   bool target=(j%real.width<real.width/2?0:1)==side;
+   byte c=(byte)(target?(fill==2?235:93):(fill==0?0:255));
+   data[j]=new Color32(c,128,128,255);
+  }
+  diagnostic.SetPixels32(data);diagnostic.Apply(true,false);mat.SetTexture("_Companions",diagnostic);
+  cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,size,size),0,0);pic.Apply();
+  return pic.GetPixels32();
+ }
+ (int,int) Diff(Color32[] a,Color32[] b){
+  int n=0,peak=0;
+  for(int i=0;i<a.Length;i++){
+   var v=a[i];var w=b[i];int d=Math.Max(Math.Abs(v.r-w.r),Math.Max(Math.Abs(v.g-w.g),Math.Abs(v.b-w.b)));
+   if(d>0)n++;
+   peak=Math.Max(peak,d);
+  }
+  return (n,peak);
+ }
+ foreach(int side in new[]{0,1})foreach(float fov in (edge?new[]{29f,73f,103f,118f}:new[]{9f,47f,91f,114f}))foreach(float roll in (edge?new[]{13f,53f,89f}:new[]{0f,37f,71f}))foreach(float dx in new[]{-.032f,.032f}){
+  bool pilot=side==0&&roll==0&&dx<0;
+  if(!pass.EndsWith("All")&&pilot!=(pass.EndsWith("Pilot")))continue;
+  Vector3 m=(edge?new Vector3(-.73f,.31f,roll*.008f):roll==0?new Vector3(.61f,.68f,-.12f):roll==37?new Vector3(.001f,.995f,.083f):new Vector3(-.17f,.36f,.76f)).normalized;
+  var e=Vector3.Cross(Vector3.up,m).normalized;
+  Set(0,(-m*.92f+e*.32f).normalized);Shader.SetGlobalVector(names[1],new Vector4(0,1,0,.5f));
+  Set(2,-m);Set(3,side==0?m:-m);Set(4,side==1?m:-m);
+  go.transform.rotation=Quaternion.LookRotation(m,Vector3.up)*(edge?Quaternion.Euler(0,0,roll)*Quaternion.Euler(-.069f*fov,(dx<0?-.311f:.356f)*fov,0):Quaternion.Euler(.23f,-.33f,roll));
+  go.transform.position=new Vector3(1165.5f+dx,12,-3651);cam.fieldOfView=fov;
+  var a=Shot(side,0);var b=Shot(side,1);var c=Shot(side,2);var z=Shot(side,0);
+  var (n,p)=Diff(a,b);
+  if(n!=0){
+   var bad=Enumerable.Range(0,a.Length).Where(k=>!a[k].Equals(b[k])).Select(k=>string.Join("\t",side,fov,roll,dx,k%size,k/size,a[k],b[k]));
+   System.IO.File.AppendAllLines(dir+pass+"Pixels.tsv",bad);
+  }var (valid,peak)=Diff(b,c);var (repeat,_)=Diff(a,z);
+  lines.Add(string.Join("\t",side==0?"Rust":"Ice",fov,roll,m.x,m.y,dx,n,p,valid,peak,repeat));
+  if((fov==9||fov==29)&&dx<0){
+   mat.SetTexture("_Companions",real);cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,size,size),0,0);pic.Apply();
+   System.IO.File.WriteAllBytes(dir+pass+(side==0?"Rust":"Ice")+roll+".png",pic.EncodeToPNG());
+  }
+ }
+ System.IO.File.WriteAllLines(dir+pass+".tsv",lines);
+}finally{
+ for(int i=0;i<names.Length;i++)Shader.SetGlobalVector(names[i],old[i]);
+ cam.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);
+ ShaderUtil.allowAsyncCompilation=asyncMode;
+ foreach(var item in new UnityEngine.Object[]{pic,diagnostic,go,mat})UnityEngine.Object.DestroyImmediate(item);
+ if(probe)UnityEngine.Object.DestroyImmediate(probe);
+}
+return new{sc.isDirty,real.width,real.height,filter=real.filterMode.ToString(),real.anisoLevel,real.mipMapBias,count=lines.Count-1,first=lines[1]};

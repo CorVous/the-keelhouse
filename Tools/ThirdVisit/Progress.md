@@ -19,7 +19,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | Reprojected the surface of all three moons. Checked the view from different camera positions in Unity. Confirm depth and crater edges in a headset. |
+| [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | All three relief maps reprojected. Corrected a narrow atlas bleed on Rust and Ice. 96 isolation checks and 24 camera views repeated. Verify moving limbs in stereo. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | All nine reports have close and wider captures. The loft tables lost 158 duplicate triangles. Checked 66 camera positions and 753 rigging comparisons. Confirm the reported hole and flicker in motion in VR. |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | 850 steps with no flags. The 15 elevated chart flags cleared. Hovering under Harbour still showed a 114-pixel loss. Check that platform, cabins 248 and 304 and underwater pilings in client. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | 4.547 ms vs 4.178 in v6. 111/124 under 5 ms. Pier 5.887, Right 5.848, interval p95 5.965. Rejected early market cuts after testing nine more sites. Package and client tests pending. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Last route before the new rail joints and moon guard averaged 4.547 ms vs 4.178 in v6. 111/124 under 5 ms. Repeat after changes. Package and client pending. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |

@@ -79,7 +79,9 @@ Shader "Nightjar/Landfall"
     float2 chart=MoonChart(uv,r2,z);
     // A grazing pixel can span a large part of the chart. Keep both
     // trilinear levels inside this half of the 1024x512 atlas (mip <= 4).
-    float2 at=float2(.25+.5*ice,.5)+clamp(chart,-1,1)*float2(.242,.484);
+    // Reserve 19.8 texels at each atlas seam for oblique samples.
+    // Only the very outer horizontal limb reaches this guard.
+    float2 at=float2(.25+.5*ice,.5)+clamp(chart,float2(-.953125,-1),float2(.953125,1))*float2(.242,.484);
     float2 limit=float2(.010,.020);
     float3 detail=tex2Dgrad(_Companions,at,clamp(ddx(at),-limit,limit),clamp(ddy(at),-limit,limit)).rgb;
     float3 normal=MoonRelief(uv,z,m,east,north,.5*(detail.gb-.5));
