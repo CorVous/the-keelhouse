@@ -14,6 +14,8 @@ if sys.argv[1:]==['operculum']:a,b='SamphireWalk','OperculumWalk'
 if sys.argv[1:]==['bend']:a,b='OperculumWalk','BendWalk'
 if sys.argv[1:]==['sextant']:a,b='BendWalk','SextantWalk'
 if sys.argv[1:]==['spanreach']:a,b='SextantWalk','SpanReachWalk'
+if sys.argv[1:]==['quay']:a,b='SpanReachWalk','QuayWalk'
+if sys.argv[1:]==['quayrepeat']:a,b='QuayWalk','QuayRepeat'
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def integrity(k):
@@ -21,7 +23,20 @@ def integrity(k):
  assert all(x in s for x in ['restored = True','isDirty = False','Count = 1370','same = True','reverted = 0'])
  assert s.split('activeUndo = ')[1].split(',')[0]==s.split('afterUndo = ')[1].split(',')[0]
  sky=read(U/k/'Skyline.tsv')
- if k in ('SextantWalkD','SpanReachWalkD'):
+ if k in ('QuayWalkD','QuayRepeatD'):
+  prior=read(U/'SpanReachWalkD'/'Skyline.tsv')
+  assert len(sky)==36 and len(prior)==35
+  assert sky[2]['district']=='12' and sky[2]['full']=='30868' and sky[2]['reduced']=='7044'
+  assert all(int(x['index'])==i for i,x in enumerate(sky))
+  assert [dict(r,index=str(i)) for i,r in enumerate(sky[:2]+sky[3:])]==prior
+  visits=read(U/k/'SkylineViews.tsv')
+  before=read(U/'SpanReachWalkD'/'SkylineViews.tsv')
+  assert len(visits)==len(before)==362
+  for x,y in zip(visits,before):
+   mask=int(x['mask'])
+   assert x['view']==y['view'] and ((mask&3)|((mask>>3)<<2))==int(y['mask'])
+   assert int(x['faces_removed'])-int(y['faces_removed'])==(30868-7044 if mask&4 else 0)
+ elif k in ('SextantWalkD','SpanReachWalkD'):
   pack=read(E/'Bundlefef7dfc0/Candidate/Serialized.tsv')
   assert len(sky)==len(pack)==35 and sky==read(E/'Bundlefef7dfc0/Sextant/Skyline.tsv')
   assert all(x[f]==y[f] for x,y in zip(sky,pack) for f in ('index','district','near','far','full','reduced'))

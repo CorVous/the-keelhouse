@@ -150,6 +150,9 @@ proof['B14'][:0]=[('Installed course', 'Evidence/SpanReachWalk/SpanReachWalkTimi
 proof['B03'].insert(1,('Market bearing', 'Evidence/SpanReach/Bearing/README.md'))
 proof['B14'][:0]=[('Dive replay', 'Evidence/DivingReplay/README.md'),('Surface area', 'Evidence/FlakeArea/README.md')]
 proof['E01'][:0]=[('Complete levels', 'Evidence/BridgeTiers/README.md')]
+proof['B03'][:0]=[('Weather sheds', 'Evidence/QuayLens/README.md')]
+proof['B14'][:0]=[('Two courses', 'Evidence/QuayLens/Timing.md')]
+proof['E01'][:0]=[('Three directions', 'Evidence/QuayLens/QuayCompare/Checks.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

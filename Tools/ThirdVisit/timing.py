@@ -12,10 +12,15 @@ if prefix!='Gust':
     evidence=evidence/prefix
     evidence.mkdir(exist_ok=True)
 single=('Quiet','Lark','LarkRepeat','Pale','Wash','Draft','Coast','Stay','Grove','Tine','Reef','Yarn','Shunt','Plank','Cordage','Shelter','Canopy','Chord','Grade','Fiddler','Sail','Pitch','PitchReturn','Cooper','Tiller','Cantilever','Foothold','Cantrail','Crossing','CrossingRepeat','Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','Skein','Calcite','Facet','Reach','ReachFinal','Inland','Crestline','Gutter','Selvedge','Tackle','TackleRepeat','Bolt','Heelspan','HeelStop','JointBay','Shoal','Sounder','Rib','Weir','Net','Stillwater','StillwaterRepeat','Warp','Selvage','Lattice','Fluted','Mirror','MirrorAgain','Yard','Sill','Loom','Clothwork','Lintel','Offing','Basin','Prism','Cove','PileDive','BelowDeck','Vela','VelaRepeat','Steam','Stern','Swell','FarSide','OakSides','OakRepeat','EdgeWalk','LaceWalk','CanalWalk','PetalWalk','PlatformWalk','TrussWalk','AbutWalk','AbutRepeat','AisleWalk','SailRepeat')
-if prefix in ('ShoreWalk','VeilWalk','SamphireWalk','OperculumWalk','BendWalk','SextantWalk','CapeTrialWalk','SoundingsWalk','SpanReachWalk'):
+if prefix in ('ShoreWalk','VeilWalk','SamphireWalk','OperculumWalk','BendWalk','SextantWalk','CapeTrialWalk','SoundingsWalk','SpanReachWalk','QuayWalk','QuayRepeat'):
     single=(*single,prefix)
     if sys.argv[1:2]==['prepare']:
-        if prefix=='SoundingsWalk':
+        if prefix in ('QuayWalk','QuayRepeat'):
+            subprocess.run([sys.executable,'-B',str(here/'shore_install.py'),'timing','SpanReachWalk'],check=True)
+            from quay_verify import extend
+            base=(out/'SpanReachWalkD.cs.txt').read_text(encoding='utf-8-sig')
+            (out/(prefix+'D.cs.txt')).write_text(extend(base).replace('SpanReachWalkD',prefix+'D'),encoding='utf8')
+        elif prefix=='SoundingsWalk':
             subprocess.run([sys.executable,'-B',str(here/'span_reach.py'),prefix+'D'],check=True)
         elif prefix=='CapeTrialWalk':
             subprocess.run([sys.executable,'-B',str(here/'cape.py'),prefix+'D'],check=True)

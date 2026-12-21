@@ -1507,6 +1507,57 @@ namespace Nightjar
             }
         }
 
+        // The western weather shed, net loft and quay shops occupy one whole
+        // quarter. The old hull approximation stripped out their storefronts.
+        // Select connected members from the same 22 buildings and fittings at
+        // each distance, in the coordinate frame of the actual destination.
+        void FitShedRow((LODGroup group, LOD[] levels)[] candidates, Renderer[] distant, KeelDistance driver)
+        {
+            const int index = 12;
+            if (!driver || distant.Length <= index || driver.starts.Length <= index + 1) return;
+            var district = distant[index];
+            if (!district || !district.sharedMaterial || district.sharedMaterial.name != "Lockwater daylight") return;
+            var members = driver.details.Skip(driver.starts[index])
+                .Take(driver.starts[index + 1] - driver.starts[index]).ToHashSet();
+            if (members.Count != 45) return;
+            var linked = candidates.Where(c => c.levels[0].renderers.Any(members.Contains)).ToArray();
+            if (linked.Length != 1 || linked[0].levels.Length != 3) return;
+            var levels = linked[0].levels;
+            var near = levels[0].renderers;
+            var middle = levels[1].renderers;
+            if (near.Length != 22 || middle.Length != near.Length || levels[2].renderers.Length != 1 ||
+                !members.SetEquals(levels.SelectMany(l => l.renderers))) return;
+            foreach (var r in members.Append(district))
+            {
+                if (!(r is MeshRenderer mr) || !mr || mr.additionalVertexStreams || r.isPartOfStaticBatch ||
+                    r.HasPropertyBlock() || r.sharedMaterials.Length != 1 || !r.sharedMaterial ||
+                    (r.sharedMaterial != district.sharedMaterial && r.sharedMaterial.name != "Lockwater daylight (checked faces)") ||
+                    !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable ||
+                    filter.sharedMesh.subMeshCount != 1 || filter.sharedMesh.GetTopology(0) != MeshTopology.Triangles) return;
+            }
+            if (near[0].name != "Teku - western weather shed" ||
+                !near.Any(r => r.name == "Naku - drying net and window bays")) return;
+            for (int i = 0; i < near.Length; i++)
+                if (middle[i].name != "Across - " + near[i].name) return;
+            for (int i = 0; i < near.Length; i++)
+            {
+                var source = near[i].GetComponent<MeshFilter>().sharedMesh;
+                var keep = LongMembers(source, near[i].localToWorldMatrix, .60f);
+                var piece = keep.Length > 0 ? Compact(source, keep) : source;
+                var part = new Mesh { name = near[i].name + " frontage", indexFormat = piece.indexFormat };
+                temporary.Add(part);
+                part.CombineMeshes(new[] { new CombineInstance { mesh = piece,
+                    transform = middle[i].worldToLocalMatrix * near[i].localToWorldMatrix } }, true, true);
+                if (part.GetIndexCount(0) != piece.GetIndexCount(0)) throw new InvalidDataException(part.name);
+                part.RecalculateBounds();
+                ReplaceWash(middle[i], part);
+            }
+            JoinWash(levels[2].renderers[0], near, "Weather shed row", minimum: 1.50f);
+            JoinWash(district, near, "Quarter 12 shed row", minimum: 2.50f);
+            continuous.Add(linked[0].group);
+            skyline.Add(district);
+        }
+
         internal static KeelDistant FitWash(LODGroup[] groups, Renderer[] distant, KeelDistance driver)
         {
             var scope = new KeelDistant();
@@ -1516,6 +1567,7 @@ namespace Nightjar
                     .Select(g => (group: g, levels: g.GetLODs())).ToArray();
                 scope.FitMarketDistricts(candidates, distant, driver);
                 scope.FitCrossings(candidates, distant, driver);
+                scope.FitShedRow(candidates, distant, driver);
                 scope.FitSamphire(candidates);
                 foreach (int index in new[] { 295, 504, 450, 451, 3, 6, 8, 9, 238, 497 })
                 {

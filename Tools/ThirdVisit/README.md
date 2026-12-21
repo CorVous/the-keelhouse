@@ -2691,3 +2691,7 @@ The repeated 124-location course averaged 4.555 ms against 4.178 on v6. Nine sit
 ## B14 and E01 · Replaying the dive and comparing distance choices
 
 The [dive replay](Evidence/DivingReplay/README.md) found other long waits but no repeatable stall at the reported angle. [Small surfaces](Evidence/FlakeArea/README.md) and [earlier complete models](Evidence/BridgeTiers/README.md) both cost visible detail without bringing Pier below 5 ms. The forced last level damaged the market view. Keep production unchanged and reserve the other sites. A future test should isolate the expensive groups and inspect normal switching on the way in and out.
+
+## B03, B14 and E01 · Lockwater weather sheds
+
+[Facade checks](Evidence/QuayLens/README.md) traced a forced failure to the western weather shed row and reproduced automatic switches on a wide approach. The local levels and district now follow the original timbers. Of 48 independent samples, 42 could see the row. The [two desktop runs](Evidence/QuayLens/Timing.md) averaged 4.691 and 4.571 ms. Neither met the target everywhere. Check the additional quarter 12 skyline slot and the previously extended bridge ranges at the next local build. The upload remains unchanged.
