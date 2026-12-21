@@ -2669,3 +2669,9 @@ The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-
 The lower quality setting could change the inside of the shell while crossing the bridge. [Installed proof](Evidence/Operculum/Installed.md) shows the distance rule, the two failed approaches to the problem, the protected route, the reserved orbit and remaining limits. All 55 approach views matched the full profile. Of 96 additional views, 28 had sufficient visible surface to assess the handoff. The previous 34 controller entries and original collision mesh survived.
 
 [Desktop course](Evidence/OperculumWalk/OperculumWalkTiming.txt) averaged 4.618 ms. 104 of 124 locations under 5, down from 106. [Nine persistent misses](Evidence/OperculumPacing/BySite.tsv) and [long waits](Evidence/OperculumPacing/Stalls.tsv) remain. Final package, headset and multiplayer checks remain open.
+
+## A06, B06, B14 and E01 · The inner corner at the crane landing
+
+The [Tail Walk comparison](Evidence/Camber/README.md) retained the distant tops. Checking all eight shell walks against their actual floors found a steep turn on Along the nacre. [Lowering the cross-section](Evidence/Camber/Installed.md) brought the grade from 43.46° to 25°. No new side contacts on 198 return and approach walks. The same 24 edge routes brushed a rail. [All 38 profiles](Evidence/Camber/CamberAfter/Floors.tsv) are within the floor and normal limits on the original grid apart from the four documented distant height differences.
+
+A [fixed material trial](Evidence/Smelter/README.md) gave insufficient speedup. [Full desktop timing](Evidence/BendWalk/BendWalkTiming.txt) after the bend averaged 4.611 ms, with 107/124 site means under 5. Nine sites still miss consistently. Headset, multiuser and final package checks remain separate. No upload.

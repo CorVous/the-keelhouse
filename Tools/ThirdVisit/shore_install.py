@@ -5,7 +5,7 @@ t=Path(__file__).resolve().parent
 o=t/'Output'
 timing=sys.argv[1:2]==['timing']
 route=sys.argv[2] if timing and len(sys.argv)>2 else 'ShoreWalk'
-assert route in ('ShoreWalk','VeilWalk','SamphireWalk','OperculumWalk')
+assert route in ('ShoreWalk','VeilWalk','SamphireWalk','OperculumWalk','BendWalk')
 if timing or not (o/'AisleWalkD.cs.txt').exists():
  subprocess.run([sys.executable,'-B',str(t/'timing.py'),'prepare','AisleWalk'],check=True)
 base=(o/'AisleWalkD.cs.txt').read_text(encoding='utf-8-sig')
@@ -25,7 +25,7 @@ if timing:
  old='foreach(var x in live){x.r.enabled=false;foreach(var item in x.p)item.forceRenderingOff=false;}'
  assert base.count(key)==1 and base.count(old)==5
  output=base.replace(key,key+install).replace(old,reset).replace('AisleWalkD',route+'D')
- if route=='OperculumWalk':
+ if route in ('OperculumWalk','BendWalk'):
   from operculum_proof import fit
   output=fit(output,False)
  (o/(route+'D.cs.txt')).write_text(output,encoding='utf8')

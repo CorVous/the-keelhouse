@@ -1,0 +1,67 @@
+ var roster142=new[]{(1368,0),(1366,0),(1365,2),(1365,0),(1367,0),(1367,2),(648,0),(1365,1)};
+ var guard142=EditorUtility.CreateGameObjectWithHideFlags("Shell walk raycaster",HideFlags.HideAndDontSave);
+ var probe142=guard142.AddComponent<MeshCollider>();
+ var rosterLines142=new List<string>{"site\tgroup\tname\tcolliders\tobject\tdistrict\tlevels\tspans"};
+ var gap142=new List<string>{"site\tlevel\tname\tasset\tfaces\tcount\tnoFloor\tnoVisible\twallOnFloor\twallOnVisible\tover2mm\tover25mm\tover50mm\tmaxDelta\tmeanAbs\tworstPoint\tspan\twidth\tlength"};
+ var span142=new List<string>{"site\tlevel\tspan\tsamples\tmisses\tmaxDelta\tminSigned\tmaxSigned\tmeanAbs"};
+ try{
+  for(int site=0;site<8;site++){
+   var (which,sub)=roster142[site];
+   var g=batches.Single(v=>v.name=="Long view "+which);
+   var tiers=g.GetLODs();
+   var first=tiers[0].renderers[sub];
+   var coll=first.GetComponents<MeshCollider>().Where(c=>c.enabled&&c.sharedMesh&&!c.isTrigger).ToArray();
+   var line=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Camber/Stations"+site+".tsv").Select(z=>z.Split('\t').Select(float.Parse).ToArray()).ToArray();
+   int length142=line.Length/2;
+   Vector3 At142(int side,int k){var a=line[side*length142+k];return new Vector3(a[2],a[3],a[4]);}
+   int nDetail=Array.IndexOf(details,first);
+   int district=nDetail<0?-1:Array.FindLastIndex(starts,k=>k<=nDetail);
+   rosterLines142.Add(string.Join("\t",site,which,first.name,coll.Length,string.Join("|",coll.Select(c=>c.sharedMesh.name)),district,tiers.Length,length142-1));
+   System.IO.File.WriteAllLines(outdir+"Roster.tsv",rosterLines142);
+   if(coll.Length!=1)continue;
+   var actual=coll.Single();
+   var points=new List<Vector3>();var baseY=new List<float>();
+   int fail=0,edge=0;
+   for(int section=0;section<length142-1;section++)for(int k=0;k<27;k++)for(int w=0;w<37;w++){
+    float f=.042f+.916f*(w+.431f)/37;
+    var a=Vector3.Lerp(At142(0,section),At142(1,section),f);
+    var b=Vector3.Lerp(At142(0,section+1),At142(1,section+1),f);
+    var point=Vector3.Lerp(a,b,(k+.32f)/27);
+    points.Add(point);
+    bool ok=actual.Raycast(new Ray(point+Vector3.up*.2f,Vector3.down),out var hit,.4f);
+    if(!ok)fail++;else if(hit.normal.y<=.82f)edge++;
+    baseY.Add(ok&&hit.normal.y>.82f?hit.point.y:float.NaN);
+   }
+   for(int lev=0;lev<tiers.Length+(district<0?0:1);lev++){
+    var r=(MeshRenderer)(lev==tiers.Length?distant[district]:tiers[lev].renderers[lev==tiers.Length-1?0:sub]);
+    if(pairs.TryGetValue(r,out var other142))r=other142;
+    var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+    if(mesh.subMeshCount!=1||r.isPartOfStaticBatch||r.transform.lossyScale!=Vector3.one)throw new Exception("Check "+site+" "+lev);
+    guard142.transform.SetPositionAndRotation(r.transform.position,r.transform.rotation);probe142.sharedMesh=mesh;Physics.SyncTransforms();
+    int miss=0,wall=0,above2=0,above25=0,above50=0,peak=0,cnt=0;
+    double sum=0,acc=0;float worst=0,low=0,high=0;
+    for(int j=0;j<points.Count;j++){
+     var point=points[j];
+     if(!probe142.Raycast(new Ray(point+Vector3.up*.2f,Vector3.down),out var hit,.4f))miss++;
+     else if(hit.normal.y<=.82f)wall++;
+     else if(!float.IsNaN(baseY[j])){
+      float dy=hit.point.y-baseY[j],ad=Mathf.Abs(dy);
+      if(ad>worst){worst=ad;peak=j;}
+      if(ad>.002f)above2++;
+      if(ad>.025f)above25++;
+      if(ad>.05f)above50++;
+      low=Mathf.Min(low,dy);high=Mathf.Max(high,dy);
+      acc+=ad;cnt++;sum+=ad;
+     }
+     if(j%999==998){
+      span142.Add(string.Join("\t",site,lev,j/999,cnt,999-cnt,Mathf.Max(-low,high),low,high,acc/Math.Max(1,cnt)));
+      cnt=0;acc=0;low=0;high=0;
+     }
+    }
+    gap142.Add(string.Join("\t",site,lev,r.name,mesh.name,mesh.GetIndexCount(0)/3,points.Count,fail,miss,edge,wall,above2,above25,above50,worst,sum/points.Count,points[peak].ToString("F5"),peak/999,peak%37,peak/37%27));
+    probe142.sharedMesh=null;
+   }
+   System.IO.File.WriteAllLines(outdir+"Floors.tsv",gap142);
+   System.IO.File.WriteAllLines(outdir+"Spans.tsv",span142);
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(guard142);}

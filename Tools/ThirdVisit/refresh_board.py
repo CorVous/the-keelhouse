@@ -129,6 +129,10 @@ proof['B14'][:0]=[('Small parts trial','Evidence/Caliper/README.md')]
 proof.setdefault('B04', [])[:0]=[('Shell guard','Evidence/Operculum/Installed.md'),('Bridge','Evidence/Operculum/Installed/LowWideWalk1B108Actual.jpg')]
 proof['B14'][:0]=[('Full timing','Evidence/OperculumWalk/OperculumWalkTiming.txt'),('Slow turns','Evidence/OperculumPacing/BySite.tsv'),('Waits','Evidence/OperculumPacing/Stalls.tsv')]
 proof['E01'][:0]=[('Approaches','Evidence/Operculum/Installed/Appearance.tsv'),('Controller','Evidence/Operculum/Installed/Lag.tsv')]
+proof.setdefault('A06',[])[:0]=[('Nacre bend','Evidence/Camber/Installed.md'),('Walk results','Evidence/Camber/BendSaved/Walks.tsv')]
+proof.setdefault('B06',[])[:0]=[('Bridge grade','Evidence/Camber/Installed.md'),('Tail Walk','Evidence/Camber/README.md'),('Inner rail','Evidence/Camber/BendSaved/AfterInner.jpg')]
+proof['B14'][:0]=[('Course','Evidence/BendWalk/BendWalkTiming.txt'),('Misses','Evidence/BendPacing/BySite.tsv'),('Material trial','Evidence/Smelter/README.md')]
+proof['E01'][:0]=[('Eight walks','Evidence/Camber/CamberAfter/Floors.tsv'),('Reserved views','Evidence/Camber/Summary.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

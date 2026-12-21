@@ -1,0 +1,165 @@
+ var key141="$TEST";
+ bool pilot141=key141=="CamberPilot";
+ var group141=batches.Single(q=>q.GetLODs().Any(level=>level.renderers.Contains(target141[5])));
+ if(group141.lodCount!=4||ids141.Count!=1||!ids141.Contains(521)||QualitySettings.lodBias!=2)throw new Exception("Tail levels");
+ target141[13]=(MeshRenderer)distant[521];
+ var collision141=cols141[0].sharedMesh;
+ var size141=group141.size;var pivot141=group141.transform.TransformPoint(group141.localReferencePoint);
+ var top141=new Dictionary<int,int[]>();
+ var rest141=new Dictionary<int,int[]>();
+ var origin141=target141.ToDictionary(kv=>kv.Key,kv=>kv.Value.GetComponent<MeshFilter>().sharedMesh);
+ var profile141=System.IO.File.ReadAllLines(folder141+"Deck.tsv").Select(l=>l.Split('\t').Select(float.Parse).ToArray()).ToArray();
+ Vector3 At141(int side,int k){var a=profile141[side*77+k];return new Vector3(a[2],a[3],a[4]);}
+ var selected141=pilot141?new[]{5,6}:new[]{5,6,7,12,13};
+ var records141=new List<string>{"id\ttop\tother\tthresholdMin\tthresholdMax\tfarEndMin\tfarEndMax"};
+ foreach(int id in selected141){
+  var m=origin141[id];var rend=target141[id];
+  if(rend.isPartOfStaticBatch||m.subMeshCount!=1||rend.GetComponents<MeshCollider>().Any(mc=>mc.sharedMesh==m)||rend.transform.rotation!=Quaternion.identity||rend.transform.lossyScale!=Vector3.one)throw new Exception("Deck binding "+id);
+  int[] ix=m.triangles;var c=new List<Vector4>();m.GetUVs(3,c);var p=m.vertices.Select(pt=>rend.transform.TransformPoint(pt)).ToArray();
+  bool Top(int j){return c[j].w==42&&p[j].z< -1519.90f&&p[j].x>430&&p[j].x<465;}
+  var deck=new List<int>();var rest=new List<int>();
+  for(int n=0;n<ix.Length;n+=3){
+   int a=ix[n],b=ix[n+1],d=ix[n+2];
+   var dst=Top(a)&&Top(b)&&Top(d)?deck:rest;
+   dst.Add(a);dst.Add(b);dst.Add(d);
+  }
+  if(deck.Count!=(id==5?2774:152)*3)throw new Exception("Deck "+id+" faces "+deck.Count/3);
+  top141[id]=deck.ToArray();rest141[id]=rest.ToArray();
+  var north=deck.Where(i=>Mathf.Abs(c[i].y)<.001f).Select(i=>p[i].z+1520f).ToArray();
+  var south=deck.Where(i=>Mathf.Abs(c[i].y-568)<.001f).Select(i=>p[i].z).ToArray();
+  records141.Add(string.Join("\t",id,deck.Count/3,rest.Count/3,north.Min(),north.Max(),south.Min(),south.Max()));
+ }
+ System.IO.File.WriteAllLines(outdir+"Tops.tsv",records141);
+ var trials141=new List<Mesh>();
+ var measurements141=new List<string>{"case\tid\tfield\tbias\tpivotDistance\tdistrictDistance\tposition\tlook\tvisible\tcorrected\toriginalHidden\tcorrectedHidden\tredraw\tautoOriginal\tautoCorrected"};
+ var cuts141=new List<string>{"id\tshots\tmisses\tmaxDelta\tspan\twidth\tlength\tworld\tmeanDelta"};
+ var guide141=EditorUtility.CreateGameObjectWithHideFlags("Deck rays",HideFlags.HideAndDontSave);
+ var probe141=guide141.AddComponent<MeshCollider>();
+ var sample141=new List<float>();
+ var focus141=new Dictionary<int,Vector3>();
+ var hidden141=new Dictionary<int,Mesh>();var exact141=new Dictionary<int,Mesh>();
+ try{
+  foreach(int id in new[]{1}.Concat(selected141)){
+   if(id==1){guide141.transform.position=cols141[0].transform.position;probe141.sharedMesh=cols141[0].sharedMesh;}
+   else{
+    guide141.transform.position=target141[id].transform.position;probe141.sharedMesh=origin141[id];
+   }
+   Physics.SyncTransforms();
+   int sent=0,miss=0,worst=0;float max=0;Vector3 spot=Vector3.zero;double sum=0;
+   for(int section=0;section<76;section++)for(int k=0;k<27;k++)for(int w=0;w<37;w++){
+    float f=.042f+.916f*(w+.431f)/37;
+    var a=Vector3.Lerp(At141(0,section),At141(1,section),f);
+    var b=Vector3.Lerp(At141(0,section+1),At141(1,section+1),f);
+    var loc=Vector3.Lerp(a,b,(k+.32f)/27);
+    bool ok=probe141.Raycast(new Ray(loc+Vector3.up*.20f,Vector3.down),out var h,.4f)&&h.normal.y>.82f;
+    if(!ok)miss++;
+    float y=ok?h.point.y:float.NaN;
+    if(id==1)sample141.Add(y);
+    else if(ok&&!float.IsNaN(sample141[sent])){
+     float dy=Mathf.Abs(y-sample141[sent]);sum+=dy;
+     if(dy>max){max=dy;spot=h.point;worst=sent;}
+    }
+    sent++;
+   }
+   cuts141.Add(string.Join("\t",id,sent,miss,max,worst/999,worst%37,worst/37%27,spot.ToString("F5"),sum/sent));
+   focus141[id]=spot;
+   probe141.sharedMesh=null;
+  }
+  System.IO.File.WriteAllLines(outdir+"Cuts.tsv",cuts141);
+  foreach(int id in selected141){
+   var m=origin141[id];var near=origin141[5];var off=target141[5].transform.position-target141[id].transform.position;
+   var trimmed=UnityEngine.Object.Instantiate(m);trials141.Add(trimmed);
+   trimmed.triangles=rest141[id];trimmed.bounds=m.bounds;hidden141[id]=trimmed;
+   if(id==5){exact141[id]=m;continue;}
+   var indices=top141[5].Distinct().ToArray();
+   var map=indices.Select((k,i)=>(k,i)).ToDictionary(q=>q.k,q=>q.i+m.vertexCount);
+   var alt=new Mesh();trials141.Add(alt);
+   var p=near.vertices;var n=near.normals;var colors=near.colors32;
+   var uv=new List<Vector4>();var v=new List<Vector4>();near.GetUVs(3,uv);m.GetUVs(3,v);
+   alt.vertices=m.vertices.Concat(indices.Select(k=>p[k]+off)).ToArray();
+   alt.normals=m.normals.Concat(indices.Select(k=>n[k])).ToArray();
+   alt.colors32=m.colors32.Concat(indices.Select(k=>colors[k])).ToArray();
+   v.AddRange(indices.Select(k=>uv[k]));alt.SetUVs(3,v);
+   alt.triangles=rest141[id].Concat(top141[5].Select(k=>map[k])).ToArray();
+   alt.bounds=m.bounds;exact141[id]=alt;
+  }
+  byte[] Grab141(string name){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   if(name.Length>0)System.IO.File.WriteAllBytes(outdir+name+".jpg",pic.EncodeToJPG(96));
+   return pic.GetRawTextureData();
+  }
+  int Diff141(byte[] a,byte[] b){
+   int n=0;
+   for(int j=0;j<a.Length;j+=3)if(Math.Abs(a[j]-b[j])+Math.Abs(a[j+1]-b[j+1])+Math.Abs(a[j+2]-b[j+2])>60)n++;
+   return n;
+  }
+  cam.targetTexture=shot;cam.aspect=16f/9;
+  void Capture141(string name,Vector3 pos,Vector3 point,float field,float bias,bool keep,bool inbound){
+   host.transform.position=pos;host.transform.LookAt(point);cam.fieldOfView=field;group141.size=size141*bias*.5f;
+   ready=false;set(centers[521]+(pos-centers[521]).normalized*(inbound?800:35),name+"_start");
+   ready=false;set(pos,name);
+   var levels141=group141.GetLODs();
+   float d=Vector3.Distance(pos,pivot141);
+   int chosen=Array.FindIndex(levels141,z=>group141.size*group141.transform.lossyScale.x>=d*Mathf.Tan(field*.5f*Mathf.Deg2Rad)*z.screenRelativeTransitionHeight);
+   int id=distant[521].enabled?13:new[]{5,6,7,12}[chosen];
+   if(!selected141.Contains(id)){
+    measurements141.Add(string.Join("\t",name,id,field,bias,d,Vector3.Distance(pos,centers[521]),pos.ToString("F4"),point.ToString("F4"),"deferred"));return;
+   }
+   var rend=target141[id];var mf=rend.GetComponent<MeshFilter>();
+   if(!rend.enabled||rend.forceRenderingOff||mf.sharedMesh!=origin141[id])throw new Exception("Control "+name);
+   string Photo(string suffix)=>keep?name+suffix:"";
+   cam.Render();sync();var initial=Grab141(Photo("Original"));
+   if(id!=13)group141.ForceLOD(chosen);
+   var baseline=Grab141("");
+   mf.sharedMesh=exact141[id];var fit=Grab141(Photo("Exact"));
+   mf.sharedMesh=hidden141[id];var missing=Grab141("");
+   mf.sharedMesh=origin141[id];var repeat=Grab141("");
+   group141.ForceLOD(-1);
+   int a=Diff141(baseline,missing),b=Diff141(fit,missing);
+   measurements141.Add(string.Join("\t",name,id,field,bias,d,Vector3.Distance(pos,centers[521]),pos.ToString("F4"),point.ToString("F4"),Math.Min(a,b)>120,Diff141(baseline,fit),a,b,Diff141(baseline,repeat),Diff141(initial,baseline),Diff141(initial,fit)));
+  }
+  Vector3 side141=(At141(0,0)+At141(1,0))*.5f;
+  Vector3 mid141=(At141(0,38)+At141(1,38))*.5f;
+  Vector3 end141=(At141(0,76)+At141(1,76))*.5f;
+  int view141=0;
+  foreach(int tier in (pilot141?new[]{0}:new[]{0,1,2})){
+   float threshold=size141*group141.transform.lossyScale.x/group141.GetLODs()[tier].screenRelativeTransitionHeight;
+   foreach(float yaw in (pilot141?new[]{-72f,-18f,50f}:new[]{0f,-7f,11f,33f,83f,167f,215f,297f})){
+    foreach(float h in (pilot141?new[]{10f}:new[]{-116f,5f,113f})){
+     foreach(int step in new[]{-1,1}){
+      float range=(threshold*.5f/Mathf.Tan(56*Mathf.Deg2Rad))+step*3;
+      var eye=pivot141+Vector3.up*h+Quaternion.AngleAxis(yaw,Vector3.up)*Vector3.back*Mathf.Sqrt(range*range-h*h);
+      var point=Mathf.Abs(yaw)<18?end141:mid141;
+      Capture141("Level"+view141++,eye,point,112,1,step>0&&Mathf.Abs(yaw)<35&&h==5,false);
+     }
+    }
+   }
+   System.IO.File.WriteAllLines(outdir+"Views.tsv",measurements141);
+  }
+  if(!pilot141){
+   foreach(float angle in new[]{0f,-10f,12f,42f,-65f,106f,180f,229f}){
+    foreach(bool incoming in new[]{true,false})foreach(float height in new[]{-125f,36f,128f}){
+     float range=incoming?Mathf.Sqrt(enterSquared[521])+4:Mathf.Sqrt(leaveSquared[521])+5;
+     var eye=centers[521]+Vector3.up*height+Quaternion.AngleAxis(angle,Vector3.up)*Vector3.back*Mathf.Sqrt(range*range-height*height);
+     Capture141("District"+view141++,eye,angle==0?end141:mid141,76,2,angle==0&&incoming,incoming);
+    }
+   }
+   for(int j=0;j<=76;j+=4){
+    var p=(At141(0,j)+At141(1,j))*.5f;
+    var q=(At141(0,Math.Max(0,j-3))+At141(1,Math.Max(0,j-3)))*.5f;
+    Capture141("Walk"+j,p+Vector3.up*1.55f,j==0?mid141:q,112,1,j==40,false);
+   }
+  }
+  // A deliberately out-of-range forced view must distinguish the old top from the reference.
+  var close141=focus141[6];
+  var raised141=close141+new Vector3(0,1.56f,1.15f);
+  float midSwitch141=.5f*size141*(1/group141.GetLODs()[0].screenRelativeTransitionHeight+1/group141.GetLODs()[1].screenRelativeTransitionHeight);
+  if(!pilot141)Capture141("Forced",raised141,close141,90,2*Vector3.Distance(raised141,pivot141)/midSwitch141,true,false);
+  System.IO.File.WriteAllLines(outdir+"Views.tsv",measurements141);
+ }finally{
+  group141.ForceLOD(-1);group141.size=size141;
+  foreach(int id in selected141)target141[id].GetComponent<MeshFilter>().sharedMesh=origin141[id];
+  UnityEngine.Object.DestroyImmediate(guide141);
+  foreach(var item in trials141)UnityEngine.Object.DestroyImmediate(item);
+ }
+ if(cols141[0].sharedMesh!=collision141||group141.size!=size141||target141.Any(kv=>kv.Value.GetComponent<MeshFilter>().sharedMesh!=origin141[kv.Key]))throw new Exception("Deck restore");
