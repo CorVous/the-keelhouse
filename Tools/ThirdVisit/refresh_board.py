@@ -87,6 +87,7 @@ proof['E01'][:0]=[('Route coverage','RouteChecks.md')]
 proof.setdefault('A03',[])[:0]=[('Delayed arrivals','Evidence/Uneven/Reserve.tsv')]
 proof.setdefault('A05',[])[:0]=[('Orchard','Evidence/Footfall/North.jpg'),('Installed paths','Evidence/Footfall/Rest.tsv')]
 proof.setdefault('A07',[])[:0]=[('Lateral checks','Evidence/Footfall/EdgeOther.tsv')]
+proof['A07'][:0]=[('Tow rail','Evidence/Splice/Saved/Tow.jpg'),('Seed landing','Evidence/Splice/Saved/West.jpg'),('Nursery','Evidence/Splice/Saved/Bed.jpg'),('Reserved tests','Evidence/Splice/HoldSaved/Cross.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

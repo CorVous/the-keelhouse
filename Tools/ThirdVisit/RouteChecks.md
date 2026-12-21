@@ -34,7 +34,7 @@ Six old-path runs hit the rail on the −0.72 m Orchard lane near (630.18, 104.0
 
 [Short approach](Evidence/Footfall/North.jpg) · [tall return](Evidence/Footfall/South.jpg) · [overhead](Evidence/Footfall/Lip.jpg) · [Tow](Evidence/Footfall/Tow.jpg) · [suspension bridge](Evidence/Footfall/Flying.jpg) · [Seed](Evidence/Footfall/Seed.jpg) · [east descent](Evidence/Footfall/East.jpg)
 
-**Open visual finding** at [Seed](Evidence/Footfall/RestViews.tsv), eye (632.6, 105.56, −966), looking toward (632, 104, −971) at 77°. The right-hand rail visibly ends before the next rail and the plate covers only the middle of the joint. Inspect the end supports and outer edge before treating the landing as finished. The camera shows a clear centre crossing. The tests do not establish whether a capsule can fall through the outside gap.
+**Initial visual finding** at [Seed](Evidence/Footfall/RestViews.tsv), eye (632.6, 105.56, −966), looking toward (632, 104, −971) at 77°. The right-hand rail visibly ends before the next rail and the plate covers only the middle of the joint. Inspect the end supports and outer edge before treating the landing as finished. The camera shows a clear centre crossing. The tests do not establish whether a capsule can fall through the outside gap.
 
 Run `python -B Tools/ThirdVisit/footfall.py` with Pilot, Other, Bridge and Rest in order. Execute Output/Footfall.cs.txt after each. Bridge and Rest read the five copied PliesData station tables. Retain the geometry and camera lists beside the images.
 
@@ -43,3 +43,5 @@ Run `python -B Tools/ThirdVisit/footfall.py` with Pilot, Other, Bridge and Rest 
 [Seed exit pilot](Evidence/Footfall/EdgePilot.tsv) 186 sideways walks, no drop over 30 cm. [Other ends](Evidence/Footfall/EdgeOther.tsv) 1,488 walks, 18 drops over 30 cm at the opposite Seed end (4) and Tow (14). The first end is at (621, 115, −1054.04) on the west and the second at (431, 165, −1443.06) on the east. Check in both directions. Reaching over 2.6 m is normal on the flat landing side. A fall is determined from height, not distance from the centre.
 
 Run SeedRim.cs.txt replacing $FLAG with true for the pilot, false for the other eight. Radius 17, 24.5 or 32 cm, 31 start positions per side at 5 cm intervals. The far east road junction continues onto an open roadway and is excluded. Reserve diagonal approaches with a different radius for after the joint trial.
+
+**Repair verified in Unity.** The three saddles now carry the corner plates and rail connections. [Tow](Evidence/Splice/Saved/Tow.jpg) · [Seed](Evidence/Splice/Saved/West.jpg) · [bed](Evidence/Splice/Saved/Bed.jpg). [Full outcome and limitations](README.md#a07--guard-joints-on-the-shell-bridges). The 97 initial drops over 30 cm became zero across 6,138 repeated challenges. All [162 longitudinal walks](Evidence/Splice/HoldSaved/Forward.tsv) stayed grounded. Headset and passing checks remain open.

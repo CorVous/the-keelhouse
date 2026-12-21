@@ -2338,3 +2338,21 @@ Generate from the FarSideD preparation with `loft.py`. Execute LoftProbe, LoftGe
 ## E01 · A01–A09 · Route review
 
 [Coverage, independent cases, client checks and open findings](RouteChecks.md). New delayed lift arrivals and bidirectional shell walks, with saved measurements and seven photographs from the production scene. The old Orchard trace intersects the guard. The actual bridge centre stays clear. A separate lateral challenge exposed two unsafe rail joints at Seed and Tow. A07 reopened. No asset changes during diagnosis.
+
+### A07 · Guard joints on the shell bridges
+
+[Before](Evidence/Splice/Before/Tow.jpg) · [rail only](Evidence/Splice/Trial/Tow.jpg) · [Tow](Evidence/Splice/Saved/Tow.jpg) · [Seed west](Evidence/Splice/Saved/West.jpg) · [nursery return](Evidence/Splice/Saved/Bed.jpg) · [camera positions](Evidence/Splice/Saved/Views.tsv)
+
+The Seed exit looked open but its first 186 sideways probes stayed on the structure. Testing eight other ends found falls on the opposite side of the tunnel and on the walk along the nacre. The meeting rails were 41 to 62 cm apart in plan at the three photographed joints. Continued both rails, fitted sockets and collars, and tied the posts into the existing saddles. With rails alone, a small visitor could still drop through the triangular deck opening before reaching the guard. Added a fitted metal corner to each saddle, 16 mm above the nominal floor, tied back under the central crossing plate. The [three existing meshes](Evidence/Splice/Saved/Meshes.tsv) each serve their renderer and collider. No new renderer, texture, layer or invisible wall. 2,112 additional vertices. These small plates and rails only occupy the existing close hardware meshes. Distant transitions and VR sightlines remain to check.
+
+| Challenge | First | Rail only | Fitted plate and rail, saved |
+|---|---|---|---|
+| 1,674 lateral walks | [18 drops](Evidence/Splice/Before/Cross.tsv) | [7](Evidence/Splice/Trial/Cross.tsv) | [0](Evidence/Splice/Saved/Cross.tsv) |
+| 2,232 walks at ±17° | [40 drops](Evidence/Splice/DiagonalBefore/Cross.tsv) | [4](Evidence/Splice/Diagonal/Cross.tsv) | [0](Evidence/Splice/Final/Cross.tsv) |
+| 2,232 reserved walks at ±27°, radii 210 and 270 mm | [39 drops](Evidence/Splice/HoldBefore/Cross.tsv) | Held back | [0](Evidence/Splice/HoldSaved/Cross.tsv) |
+
+A drop here is over 30 cm below nominal deck height. The entire saved result matches the full trial for every lateral and diagonal trajectory. All 4,092 trajectories on unmodified ends equal the control. Peak drop 89.04 mm on the outer pushes. In 48 lateral and 28 of the 17° runs, the controller briefly lacked its grounded flag. [162 through crossings](Evidence/Splice/HoldSaved/Forward.tsv) at three radii and nine lanes in both directions stayed grounded without side contact, as before. Worst vertical change remained 9.09 mm per 35 mm move. Try in VR with people passing each other. No claims about shared play from this probe.
+
+The first serialized copy had the new vertex counts on disk but [still showed the old rail](Evidence/Splice/StaleSaved/Tow.jpg) and all 97 original falls in the open editor. Rewrote the mesh via vertex, colour, normal and triangle setters, verified arrays and rebound the colliders. All three subsequent read-only tests used the scene references without binding substitutes. The clean scene remained unchanged. Use the data setters on future edits.
+
+Reproduce from 676d7464 in a clean editor with `python -B Tools/ThirdVisit/splice.py TAG` and execute Output/Splice.cs.txt. Order Before, Trial, DiagonalBefore, Diagonal, Patch, Angle, HoldBefore, HoldTrial. Before backs up all three meshes. Apply now uses the corrected setters directly. Saved, Final and HoldSaved verify the persisted result. Rebind is only for the earlier refresh failure. Copy the measurement tables from Output/Splice by tag into Evidence/Splice and run `python -B Tools/ThirdVisit/splice_check.py`. The [route review](RouteChecks.md) retains the initial failure locations.

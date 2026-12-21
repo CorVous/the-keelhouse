@@ -12,7 +12,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
 | [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 105,840 installed bridge samples clear. The old orchard curve hits a rail. Both nursery paths and seven views checked. See A07 for lateral hazards. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Nine bays and 40 through routes checked. Reopened after 18 falls in sideways tests at two shell bridge ends. Fit guard joints and repeat. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted three shell bridge joints after the lateral checks found two fall hazards. 97 drops became zero in 6,138 tests. All 162 forward and reverse walks stayed grounded. Check passing in VR. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | 112/112 original walks and 160/160 clearance walks passed after setting the four Bobbin posts back. Additional weaving tests still touch the rails. Confirm motion comfort and head tracking in VR. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | 480 simulated trolley trips on 40 legs. No lost rider during jumps and no VR yaw writes. Check the moving platform in VR with five or more people and regroup at the next stop. |
 ## Surfaces, distance and frame pacing
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Route evidence checked for A01–A09. Independent sideways tests found two hazards missed on the centre paths. Surface, sound and discovery review still open. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Route measurements checked across A01–A09. Independent approaches caught two hazards and verified the fixes. Surface, sound and discovery review remains open. |
