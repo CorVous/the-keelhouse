@@ -19,6 +19,12 @@ Build one complete journey early enough that a failure changes the kit everyone 
 | Spend a minute here with the signs covered and the music quiet. | A visitor can point to what moves, what drives it and who uses it. Check a worn or repaired detail at hand height. Listen from both sides of a wall and underwater. Check fog, light and shadow at night as well as in daylight. |
 | Compare a representative cluster to the empty route under identical settings. | Record typical and slow frames, stalls, visible geometry, memory and size separately. Inspect the costliest turn visually before simplifying it. Keep a rollback point. |
 
+## Prove the test can fail
+
+Before trusting a clean result, replay one known fault and one intact example. For a bridge, force the earlier rail to disappear at the bend. The measurement should catch it and leave the intact rail alone. If neither changes, check the camera, the selected group and the test itself.
+
+Count what the test actually exercised. List eligible pieces, changed pieces and skipped pieces with reasons. Stop if the expected example was absent or the candidate never changed anything. Compare an unchanged redraw to itself to measure noise. Record the visible difference and the frame cost of the same turn. Keep the original result when a test fails and explain what changed before repeating it.
+
 ## When the kit changes
 
 - **Every edit** — replay the case that failed and a nearby case that used to pass. Keep before and after images, the settings and the worst result. Fix shared geometry, material or grouping rules at their source.
@@ -34,6 +40,7 @@ First example / exact failure rule
 Reserved example / when opened
 Route / settings / density / starting cost
 Shared change / rollback revision
+Known failure caught / intact control unchanged / eligible and exercised counts
 Original case / reserve / family passed out of total / exceptions
 Worst visual change / slowest turn / evidence link
 Still needs a visitor, headset or two clients

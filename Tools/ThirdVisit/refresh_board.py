@@ -100,6 +100,8 @@ proof.setdefault('E01',[])[:0]=[('First walk workflow','../../Concepts/Keelhouse
 proof.setdefault('B03',[])[:0]=[('Lace views','Evidence/Lace/Summary.tsv'),('Bridge walk','Evidence/Lace/Walk.tsv'),('On the bridge','Evidence/Lace/Final/Return/RCloth7Auto.jpg')]
 proof.setdefault('B14',[])[:0]=[('Lace route','Evidence/LaceWalk/LaceWalkDAreas.tsv'),('Matched turns','Evidence/Lace/Timing.tsv')]
 proof.setdefault('E01',[])[:0]=[('B01–04 checks','ViewChecks.md')]
+proof['E01'][:0]=[('B05–13 checks','FittingChecks.md')]
+proof['B14'][1:1]=[('Reserved turns','Evidence/Impulse/HeldHull/Costs.tsv'),('202 views','Evidence/Impulse/HeldHull/Images.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
