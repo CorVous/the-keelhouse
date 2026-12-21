@@ -458,17 +458,31 @@ namespace Nightjar
             }
         }
 
+        internal static bool IsBeaconWalk(Renderer[] near)
+        {
+            return near.Length == 3 && near[0] && near[0].name == "Teku - island paving" &&
+                near[1] && near[1].name == "Vela - balustrades and beacon shades" &&
+                near[2] && near[2].name == "Vela - landing and pit rails";
+        }
+
         static void ProtectWaterfront(Renderer first, LOD[] levels, float size, float radius)
         {
             float near, middle, end;
-            if (first.name == "Vela - outer galleries" && levels.Length == 2)
+            if (levels.Length == 2 && IsBeaconWalk(levels[0].renderers))
             {
-                near = 88f; middle = 0f; end = 290f;
+                // Leave room beyond the last rail on the widest approach.
+                near = (radius + 10f) * 2.98f; middle = 0f; end = Mathf.Max(290f, near + 45f);
+            }
+            else if (first.name == "Vela - outer galleries" && levels.Length == 2)
+            {
+                near = Mathf.Max(88f, (radius + 22f) * 2.98f); middle = 0f; end = Mathf.Max(320f, near + 45f);
             }
             else if (levels.Length != 3) return;
             else if (first.name == "Vela - winding stair 1" || first.name == "Vela - the six tide ribs")
             {
-                near = 93f; middle = 184f; end = 445f;
+                near = Mathf.Max(93f, (radius + 10f) * 2.98f);
+                middle = Mathf.Max(184f, near + 48f);
+                end = Mathf.Max(first.name == "Vela - winding stair 1" ? 590f : 445f, middle + 45f);
             }
             else if (first.name.StartsWith("Cantor Guard ", StringComparison.Ordinal))
             {

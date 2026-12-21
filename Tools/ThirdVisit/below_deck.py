@@ -23,7 +23,10 @@ def snippet(name,s):
  (o/('BelowDeckFinal'+name+'.cs.txt')).write_text(s.replace('Output/PileDiveWalk','Output/BelowDeckFinal'+name),encoding='utf8')
 s=prepare((o/'PileDiveWalk.cs.txt').read_text(encoding='utf-8-sig'))
 snippet('Walk',s)
-course=o/'BelowDeckD.cs.txt'
+import sys
+tag=sys.argv[1] if len(sys.argv)>1 else 'BelowDeck'
+assert tag in ('BelowDeck','Vela','VelaRepeat')
+course=o/(tag+'D.cs.txt')
 if course.exists():
  d=course.read_text(encoding='utf-8-sig')
  if 'GetMethod("PrepareBanks"' not in d:course.write_text(prepare(d),encoding='utf8')

@@ -64,6 +64,9 @@ proof['B14'][:0]=[('Timing','Evidence/PileDive/PileDiveTiming.txt'),('124 locati
 proof['B03'][:0]=[('Dive views','Evidence/BelowDeck/Final/Summary.tsv'),('Bank 20','Evidence/BelowDeck/Final/Dives/BiasOne2932K0a.jpg'),('Flags','Evidence/BelowDeck/Final/Review.tsv'),('Profiles','Evidence/BelowDeck/Probe/Probe.tsv')]
 proof['E01'][:0]=[('Swim pace','Evidence/BelowDeck/Final/Pace.tsv'),('Checks','Evidence/BelowDeck/Final/Check/Controller.tsv'),('Meshes','Evidence/BelowDeck/Final/Check/Geometry.tsv'),('480 samples','Evidence/BelowDeck/Final/Dives/Dives.tsv'),('850 steps','Evidence/BelowDeck/Final/FullRoute.tsv')]
 proof['B14'][:0]=[('Timing','Evidence/BelowDeck/BelowDeckTiming.txt'),('124 locations','Evidence/BelowDeck/BelowDeckDAreas.tsv'),('Prior run','Evidence/BelowDeck/Delta.tsv'),('Slow turns','Evidence/BelowDeck/Distributions.tsv')]
+proof['B03'][:0]=[('Vela','Evidence/Vela/Reach/Summary.tsv'),('Approach','Evidence/Vela/Walk/WYera13Auto.jpg'),('Flags','Evidence/Vela/Review.tsv'),('Switch clearance','Evidence/Vela/Reach/Clearance.tsv')]
+proof['E01'][:0]=[('Reserved','Evidence/Vela/Reach/Reserved.tsv'),('First revision','Evidence/Vela/Final/Summary.tsv'),('850 steps','Evidence/Vela/FullRoute.tsv'),('Pilot','Evidence/Vela/Pilot/Trial.tsv')]
+proof['B14'][:0]=[('Course','Evidence/Vela/VelaTiming.txt'),('Repeat','Evidence/VelaRepeat/VelaRepeatTiming.txt'),('Recurring','Evidence/Vela/Recurring.tsv'),('Slow turns','Evidence/Vela/Distributions.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

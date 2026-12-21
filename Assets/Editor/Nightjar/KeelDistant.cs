@@ -1480,6 +1480,39 @@ namespace Nightjar
             return true;
         }
 
+        // Vela's old intermediate meshes move the hanging facade and split
+        // the verticals at the joints. Start both tiers with complete pieces
+        // from the original frame, including the arcs of the winding stairs.
+        bool FitBellTower(Renderer[] near, Renderer[] middle, Material paint)
+        {
+            if (near.Length != middle.Length || near.Length == 0) return false;
+            var selected = new List<(MeshFilter dst, Mesh src, int[] faces)>();
+            for (int j = 0; j < near.Length; j++)
+            {
+                var r = near[j];
+                var mate = middle[j];
+                if (!(r is MeshRenderer model) || !model || model.additionalVertexStreams ||
+                    model.isPartOfStaticBatch || r.sharedMaterials.Length != 1 || r.sharedMaterial != paint ||
+                    r.localToWorldMatrix != mate.localToWorldMatrix || mate.name != "Across - " + r.name ||
+                    !r.TryGetComponent(out MeshFilter f) || !f.sharedMesh || mate.sharedMaterials.Length != 1 ||
+                    !mate.TryGetComponent(out MeshFilter dst) || originals.ContainsKey(dst)) return false;
+                var mesh = f.sharedMesh;
+                if (!mesh.isReadable || mesh.subMeshCount != 1 ||
+                    mesh.GetTopology(0) != MeshTopology.Triangles) return false;
+                var faces = LongMembers(mesh, r.localToWorldMatrix, .60f);
+                if (faces.Length == 0) return false;
+                selected.Add((dst, mesh, faces));
+            }
+            foreach (var item in selected)
+            {
+                var mesh = Compact(item.src, item.faces);
+                mesh.name = item.src.name + " frame";
+                originals.Add(item.dst, item.dst.sharedMesh);
+                item.dst.sharedMesh = mesh;
+            }
+            return true;
+        }
+
         void FitHarbourProfiles(LODGroup[] groups)
         {
             foreach (var g in groups)
@@ -1493,7 +1526,8 @@ namespace Nightjar
                 bool tower = near[0].name == "Vela - winding stair 1" || near[0].name == "Vela - the six tide ribs";
                 bool crane = near[0].name.StartsWith("Cantor Guard ", StringComparison.Ordinal);
                 bool docks = IsReturnWalk(near);
-                if (!gallery && !tower && !crane && !docks) continue;
+                bool rails = KeelAspect.IsBeaconWalk(near) && levels.Length == 2;
+                if (!gallery && !tower && !crane && !docks && !rails) continue;
 
                 var target = levels.Last().renderers[0];
                 var sources = levels[levels.Length - 2].renderers;
@@ -1506,14 +1540,19 @@ namespace Nightjar
                     !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1)) continue;
                 if (originals.ContainsKey(dst)) continue;
                 bool lattice = crane && levels.Length == 3 && FitCantor(near, sources, target.sharedMaterial);
+                bool bellFrame = tower && levels.Length == 3 && FitBellTower(near, sources, target.sharedMaterial);
+                // Keep the facade, arcade and winding drums together at the
+                // second handoff. Only consolidate the draws into one mesh.
+                bool combineOnly = lattice || (bellFrame && near[0].name == "Vela - winding stair 1");
                 var parts = new List<CombineInstance>();
                 foreach (var r in sources)
                 {
                     var src = r.GetComponent<MeshFilter>().sharedMesh;
                     // Hold the gallery railing and the stair flights. On the
                     // returns retain timber spans, tents and their vertical piles.
-                    float limit = gallery ? .85f : crane ? 1.1f : docks ? 1.75f : 1.25f;
-                    if (lattice)
+                    float limit = rails ? .50f : gallery ? .85f : crane ? 1.1f : docks ? 1.75f :
+                        bellFrame ? 2.15f : 1.25f;
+                    if (combineOnly)
                     {
                         parts.Add(new CombineInstance { mesh = src,
                             transform = target.worldToLocalMatrix * r.localToWorldMatrix });
@@ -1532,8 +1571,8 @@ namespace Nightjar
                 profile.RecalculateBounds();
                 if (profile.vertexCount == 0 || profile.GetIndexCount(0) != parts.Sum(p => (int)p.mesh.GetIndexCount(0)))
                     throw new InvalidOperationException("Incomplete harbour profile " + g.name);
-                // Lattice inputs are also the active middle tier.
-                if (!lattice) foreach (var part in parts)
+                // Combined inputs are also the active middle tier.
+                if (!combineOnly) foreach (var part in parts)
                 {
                     temporary.Remove(part.mesh);
                     UnityEngine.Object.DestroyImmediate(part.mesh);
