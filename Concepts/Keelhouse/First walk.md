@@ -1,6 +1,6 @@
 # Before the second bridge
 
-Build one complete journey early enough that a failure changes the kit everyone will use. Try this alongside the [creative brief](Creative%20brief.md). Keep each trial small enough to throw away.
+Start with the [kickoff prompt and two checklists](Next%20world.md). Build one complete journey early enough that a failure changes the kit everyone will use. Try this alongside the [creative brief](Creative%20brief.md). Keep each trial small enough to throw away.
 
 ## On the first day
 

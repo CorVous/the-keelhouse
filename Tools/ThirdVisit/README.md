@@ -2623,3 +2623,9 @@ The same 20,796-render desktop run, 1080p with four samples and depth, was execu
 [Harp history](Evidence/HarpRepeat/Turns.tsv) includes six 75-frame turns at each of 21 revisions or repetitions. The original 97.541 ms interval was at +1.5°. [The same angle](Evidence/HarpRepeat/Window.tsv) was under 6 ms in 124 of 126 turns. It reached 29.986 ms in AbutRepeat at sample 32 in the second reverse turn (Harp_3). Two other stalls at Harp in AbutWalk were at −1.2° and −2.1°. [Long intervals at all eight sites](Evidence/HarpRepeat/AllStalls.tsv) list every interval of at least 16.67 ms after the first three per turn. Submission time was 3.208 ms at the 29.986 ms interval. The outstanding request queue can overlap several frames. No single asset has been isolated.
 
 Use timing.py prepare and audit with AbutWalk and AbutRepeat on either side of the corresponding Unity runs. Use abut_compare.py without arguments and with repeat. Use harp_intervals.py current to reproduce the history.
+
+## Windows package for the Needle return span
+
+The [local SDK package](Evidence/Bundlec4e6611e/Windows.txt) for c4e6611e measured 630,862,805 bytes, up 30,905,955 from Windows v6. The SDK result, file size and UnityFS length agree. The report records the Unity failure line and shader warnings separately. This verifies the B14 size budget. Slow turns, stalls and client rendering remain open. No upload.
+
+The [next world kickoff](../../Concepts/Keelhouse/Next%20world.md) pairs the first playable walk with separate records for shared parts and individual places.
