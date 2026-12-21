@@ -189,7 +189,7 @@ namespace Nightjar
                 var source=mesh.triangles;
                 var visible=masks.Remove(mesh,ref positions,source,sha,out var fitted,out int count);
                 int[] indices;
-                try {indices = positions.Length<256 ? null : Exterior(positions,visible);}
+                try {indices = DeckSkins(fitted ? fitted : mesh,positions,visible) ?? (positions.Length<256 ? null : Exterior(positions,visible));}
                 catch { if(fitted) Object.DestroyImmediate(fitted); throw; }
                 if (source!=visible)
                 {
@@ -241,6 +241,52 @@ namespace Nightjar
             }
             foreach (var m in packed.Values) if (m) Object.DestroyImmediate(m);
             foreach (var m in materials.Values) Object.DestroyImmediate(m);
+        }
+
+        // Some distant walkways flatten the soffit onto the plank tops.
+        // Give the two finishes their own viewing sides, leaving every other
+        // face visible from both sides as with the incoming Cull Off material.
+        static int[] DeckSkins(Mesh mesh, Vector3[] points, int[] faces)
+        {
+            if (!mesh.name.StartsWith("Quarter ", StringComparison.Ordinal) ||
+                !mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord3)) return null;
+            var uv = new List<Vector4>();
+            mesh.GetUVs(3, uv);
+            if (uv.Count != points.Length || !uv.Any(x => x.w == 42)) return null;
+            Vector3 P(int i) => points[faces[i]];
+            bool Panel(int j, float kind, float side)
+            {
+                if (faces[j] != faces[j + 3] || faces[j + 2] != faces[j + 4]) return false;
+                for (int k = j; k < j + 6; k++)
+                    if (uv[faces[k]].w != kind || P(k).y != P(j).y) return false;
+                return Vector3.Cross(P(j+1)-P(j), P(j+2)-P(j)).y * side > .0001f &&
+                       Vector3.Cross(P(j+2)-P(j), P(j+5)-P(j)).y * side > .0001f;
+            }
+            List<int> result = null;
+            int head = 0;
+            void Both(int end)
+            {
+                for (; head < end; head += 3)
+                {
+                    result.Add(faces[head]); result.Add(faces[head+1]); result.Add(faces[head+2]);
+                    result.Add(faces[head]); result.Add(faces[head+2]); result.Add(faces[head+1]);
+                }
+            }
+            for (int j = 0; j + 12 <= faces.Length; j += 3)
+            {
+                // Exact vertex equality and positive areas across both diagonals
+                // establish the same convex quad, even with opposite triangle cuts.
+                if (uv[faces[j+6]].w != 42 || !Panel(j, 0, -1) || !Panel(j+6, 42, 1) ||
+                    !P(j).Equals(P(j+7)) || !P(j+1).Equals(P(j+6)) ||
+                    !P(j+2).Equals(P(j+11)) || !P(j+5).Equals(P(j+8))) continue;
+                if (result == null) result = new List<int>(faces.Length * 2);
+                Both(j);
+                for (; head < j + 12; head++) result.Add(faces[head]);
+                j += 9;
+            }
+            if (result == null) return null;
+            Both(faces.Length);
+            return result.ToArray();
         }
 
         static int[] Exterior(Vector3[] vertices,int[] indices)
