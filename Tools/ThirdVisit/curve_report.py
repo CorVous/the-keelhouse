@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 t=Path(__file__).resolve().parent
 o=t/'Output'
 import sys
-name=sys.argv[1] if len(sys.argv)>1 else 'Facet'
+name=sys.argv[1] if len(sys.argv)>1 else 'CurveTrial'
 assert name.isalnum()
 e=t/'Evidence'/name
 e.mkdir(exist_ok=True)
