@@ -1,5 +1,7 @@
 # A brief for an autonomous world build
 
+**Start with one playable route.** Follow [Before the second bridge](First%20walk.md) during blockout. Before repeating a design, try the far end on Low, put a temporary crowd of copies in view, and test an example held back from tuning.
+
 Take creative control. Decide what the place is for, who lives here, what to build next and how to make it feel real. Use the art I’ve collected to learn my taste. Pull from real places, literature, anime, film and everyday life. Surprise me with a material, a custom or a way of living that belongs specifically to this world. Have fun.
 
 Give me a sense of enormous scale. The outside should read as one purposeful structure. Inside, I want to discover very different environments on foot. If I can see somewhere interesting, give me a way to get there. Keep the world physically continuous. Make movement feel heavy and give it a cause.
