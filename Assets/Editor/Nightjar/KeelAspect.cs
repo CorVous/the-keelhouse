@@ -361,6 +361,11 @@ namespace Nightjar
             else if (id.StartsWith("Bloom Tuning beds ", StringComparison.Ordinal)) margin = 12f;
             else if (id.StartsWith("Gallery ", StringComparison.Ordinal)) margin = 24f;
             else if (id.StartsWith("Cantor Deck ", StringComparison.Ordinal)) margin = 30f;
+            // Mixed stall groups extend from their paving to racks on the
+            // opposite bank. A wide view can still be inside the last rack.
+            else if (levels[0].renderers.Any(r => r && r.name.StartsWith("Inlay Landing ", StringComparison.Ordinal)))
+                margin = 14f;
+            else if (id.StartsWith("Gauge walk meridian ", StringComparison.Ordinal)) margin = 24f;
             else return;
 
             // Retain the finer profile until the observer has cleared the end.

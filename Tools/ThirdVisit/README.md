@@ -2206,3 +2206,51 @@ RShore31 fell from 263 to 33 changed pixels at 960 × 540. The route total fell 
 20,796 renders averaged 4.545 ms versus 4.178 on Windows v6 and 4.511 / 4.513 in Vela. 111 of 124 locations and 268 of 362 view tests were below 5 ms. Pier averaged 5.855 ms and Right 5.832 ms. Interval p95 was 5.932 ms and the longest was 111.906 ms. Available memory was 1,236 MB before and 1,350 MB after. This run does not separate geometry cost from desktop noise. The 5 ms requirement remains open.
 
 Reproduce with `steam.py` with the included SteamTemplate.cs.txt (Vela walk). Run SteamGrade with the original 2f048e4b support code, then SteamRise and SteamWalk on the fitted code. SteamBase, SteamTest and SteamCheck record the discarded height-limited diagnostic and the first fit. SteamRays and SteamPilot isolate the original failure. Use `steam_stats.py grade walk` with those outputs present. The timing harness is identical to VelaD apart from the output tag. No client test, package build or upload in this pass.
+
+## Stern · The remaining six changes on the Lockwater walk
+
+B03, B14 and E01. Start at b37aba14. Compare at 960 × 540 with the original colour threshold (sum of absolute RGB changes above 60). Keep the original review rule of **more than** 120 changed pixels in a single step. This is a review aid. A small change on a familiar detail still matters.
+
+### Model choices
+
+[The five pilots and 53 reserved groups](Evidence/Stern/Stock/Family.tsv) include 32 moving cabins, four meridian walks, ten roof assemblies, nine wayfinding charts and three groups of market fixtures. The two market reports are different views of the same group. The [original parts](Evidence/Stern/Stock/Parts.tsv) identify the floor, rack and material at each level. The [member tests](Evidence/Stern/Trial/Spans.tsv) use the route view and three alternatives on one example per family. [Longer roof spans](Evidence/Stern/Roof/Spans.tsv) test the cost of preserving all the ribs.
+
+- Cabin 10 lost window trim and pieces of its hanger, even though its bounding box stayed the same size. Keep connected components spanning 22 cm in the middle view, 52 cm in the final one. Measure in local coordinates and share the mesh within each line.
+- Gauge walk meridian 4 used to disappear in sections. Keep whole runs of at least 1.5 m and protect the full footprint with 24 m of clearance. The four walkways span 432–593 m along Z. Measuring just to the centre can drop the end a person is standing on.
+- Reuse the actual inlaid floor surfaces across all three levels. Combine them with the existing middle rack frames at the second change. The original shelf retained only part of its top at an arm's length. Protect all three footprints by 14 m under the same wide-field allowance as the other long passages.
+- On Hearth roofs the coarse model now comes from complete members at least 1.5 m long from the intermediate frame. Small fasteners can recede without turning the eaves into one sheet.
+- Keep the small brass marks on the charts in the middle view. The longest-distance model stays unchanged. This splits a single large visible change into two smaller ones. Compare both changes below.
+
+### Independent tests
+
+The [first attempt](Evidence/Stern/Pilot/Isolated.tsv) improved all six known changes. A separate [colour test](Evidence/Stern/Pilot/ColorFlags.tsv) caught a much larger defect on a reserved rack in group 2629. At 108° vertical FOV and bias 1, the initial switch was only 12.45 m from group centre. At (112.85, 3.25, −4.58) it changed 56,309 pixels at the shelf. [Original close](Evidence/Stern/Pilot/Color/2629L0D1a.jpg) · [original switch](Evidence/Stern/Pilot/Color/2629L0D1b.jpg) · [replay A](Evidence/Stern/Proof/ShelfA.jpg) · [replay B](Evidence/Stern/Proof/ShelfB.jpg).
+
+[All 20 old boundaries](Evidence/Stern/Proof/Replay.tsv) for the seven extended groups were replayed, applying the levels either side at the same camera. No visible change remained there. The nearest switch for the problem shelf at that lens is now 36.26 m from its centre. This test by itself cannot establish that the new switch works.
+
+[Actual switches](Evidence/Stern/Proof/Color.tsv) · [flags and exact poses](Evidence/Stern/ColorFlags.tsv) · [totals](Evidence/Stern/ColorTotals.tsv). Recheck both original bearings, then two fresh ones at 112° bias 1 and 91° bias 2. The new angles had no flags, with a maximum of 88 pixels. Of 448 comparisons, 45 saw fewer than five changed pixels when both representations were hidden separately. Treat those as inconclusive. Four prior-angle comparisons remain over threshold at 108° bias 1. These are Hearth roofs 2, 8 and 4 at 34.15 m (158, 152, 124 pixels), and the Orchard chart at 38.14 m (122). They retain the structures and their openings in the captured views. The roof trim still changes. [Roof 2](Evidence/Stern/Proof/1072L1D1a.jpg) · [after](Evidence/Stern/Proof/1072L1D1b.jpg) · [Orchard](Evidence/Stern/Proof/2703L1D1a.jpg) · [after](Evidence/Stern/Proof/2703L1D1b.jpg).
+
+[850 steps](Evidence/Stern/FullRoute.tsv) · [original six](Evidence/Stern/Review.tsv) · [actual levels](Evidence/Stern/Walk/Cuts.tsv). The automatic walk goes from six review flags to zero. The maximum is exactly 120 on WQuay8. In total, 3,819 pixels changed before and 2,392 afterward. 35 steps improved, 796 tied and 19 increased. The largest increase was 32 pixels at RShore60. The 857 isolated comparisons in the original walk are identical, and all 1,370 batch copies passed. Only the four Gauge walks and three market groups changed their distances. No avatar controller, path surface, Udon or collision changes.
+
+### Cost of retaining the shapes
+
+[Individual triangles by level](Evidence/Stern/Panel/Models.tsv) · [per-group deltas](Evidence/Stern/GroupChanges.tsv) · [summary](Evidence/Stern/Totals.tsv) · [measured distances](Evidence/Stern/RangeChanges.tsv).
+
+The panel uses 1,190 silhouette comparisons on 58 groups at seven angles. It repeats the 119 measurements on the seven groups with changed distances at their old camera positions. The totals below use these paired positions. The actual-distance observations remain in Mask.tsv. A silhouette score is the sum of missing and added foreground pixels. These are deliberately isolated outlines without materials or occlusion from other models.
+
+| Transition | All before | All after | Reserved before | Reserved after |
+|---|---:|---:|---:|---:|
+| First | 50,900 | 7,546 | 37,423 | 5,343 |
+| Second | 21,455 | 2,099 | 17,281 | 1,909 |
+| Last visible model to empty | 20,318 | 21,965 | 18,841 | 20,216 |
+
+None of the 406 first changes got worse. At the second change, 69 silhouettes had a larger change, 63 of them chart views. All nine charts retain more detail at the first switch and lose that detail at the second. Across 32 cabins and four meridians the last silhouette before culling is larger in 252 views. This makes its eventual disappearance more visible. The largest added area is 90 pixels on two meridian views. For the ten roofs and three market groups with no finite cutoff, the additional probe at a nominal 470 m is diagnostic only and excluded from that last row.
+
+The close models retain 636,840 triangles summed over the roster. At the second handoff the 54 middle models now have 369,443 triangles compared with 219,957. About 121,000 of that increase is the shared trolley mesh counted once per car. Most cars are outside their middle range at any one time. This is neither a frame cost nor a package size. The desktop route measures the combined cost.
+
+### Performance and reproduction
+
+[Desktop route](Evidence/Stern/SternTiming.txt) · [areas](Evidence/Stern/SternDAreas.tsv) · [turns](Evidence/Stern/SternDTimes.tsv) · [first waits](Evidence/Stern/FirstWaits.tsv). 20,796 renders averaged **4.523 ms**, compared with 4.545 in Steam and 4.178 in v6. The first Lark wait of 64.052 ms is included. Among the subsequent 19,710 intervals, the median was 4.685 ms, p95 was 5.876 ms, maximum was 24.812 ms and 6,941 reached at least 5 ms. The worst turn was a Pier stress view at 6.094 ms. Available memory was 1,251 MB before and 1,377 MB after. A single run cannot establish a speedup.
+
+111 of 124 areas, 236 of 274 motions and 271 of 362 view tests averaged under 5 ms. Pier, Right, ReverseCrest, Arc, Orchard, ReverseHomes, Start, Rain, Backwash, West, Water_Backwash, Bank and Rail2_2 missed. Keep the measured route improvements. Still open are the additional roof and chart views, disappearance at the final outer ranges, the LowChannel swimming views, performance, package measurement, headset and multiplayer verification. All work is local.
+
+Generate the Unity checks with `stern.py` and the timing script with `timing.py prepare Stern`. Run SternStock, SternBaseline, SternTrial and SternRoof before the change. The first fit used 2 m roof members, 25 cm marks and the original ranges. Its SternTest, SternFinal, SternLocked and SternColor reports are under Pilot. Use SternProof, SternPanel and SternWalk for the final fit, followed by SternD. SternPanel repeats both automatic and fixed-distance silhouettes on the same temporary build. Use `stern_stats.py steps family color walk` for the final evidence. Timing uses `timing.py audit Stern` and `lamplight_stalls.py Stern`. Each Unity run verified restoration of the clean scene and original meshes.

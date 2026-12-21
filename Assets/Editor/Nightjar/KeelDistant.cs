@@ -31,6 +31,7 @@ namespace Nightjar
                 scope.FitBanksAndBoards(gs);
                 scope.FitCrossingAndForks(gs);
                 scope.FitCanalDecks(gs);
+                scope.FitMarketDetails(gs);
                 scope.FitWallDrains(gs);
                 scope.FitTuningBeds(gs);
                 scope.FitBedDistrict(gs, distant, driver);
@@ -59,7 +60,7 @@ namespace Nightjar
                 var indices = LongMembers(src, vehicle ? Matrix4x4.identity : r.localToWorldMatrix, span);
                 if (indices.Length == 0) return null;
                 var part = Compact(src, indices);
-                part.name = src.name + (span >= 1f ? " outer frame" : " approach");
+                part.name = src.name + (vehicle && span >= .52f ? " outer frame" : " approach");
                 if (vehicle) cache.Add((src, span), part);
                 return part;
             }
@@ -96,12 +97,14 @@ namespace Nightjar
                     // Carry the complete station portals and the bath's stair
                     // flights. The old roof omitted ribs over the platform.
                     bool flight = near[j].name == "Thirty treads" || near[j].name == "Bath steps";
-                    float span = landing || roof || flight ? 0f : car ? .52f : chart ? .42f : brake ? .25f :
+                    // The window surround and the hanger disappear together
+                    // when the car loses everything shorter than half a metre.
+                    float span = landing || roof || flight ? 0f : car ? .22f : chart ? .42f : brake ? .25f :
                         near[j].name.EndsWith("pilings", StringComparison.Ordinal) ? .58f : .40f;
                     replacements[j] = SelectMembers(near[j], span, car);
                 }
                 if (replacements.Any(m=>!m)) continue;
-                var frame = car ? SelectMembers(near[0], 1.35f, true) : null;
+                var frame = car ? SelectMembers(near[0], .52f, true) : null;
                 if (car && !frame) continue;
                 for (int j=0; j<mid.Length; j++) ReplaceWash(mid[j], replacements[j]);
                 if (car) ReplaceWash(levels[2].renderers[0], frame);
@@ -109,6 +112,70 @@ namespace Nightjar
                 // The bath's final tier is assembled by FitHarbourProfiles.
                 if (chart || brake)
                     JoinWash(levels[2].renderers[0], mid, label + " distant frame");
+                // Keep the small brass marks while the large enamel plaque
+                // is still legible. The outer frame is already assembled.
+                if (chart)
+                {
+                    var marks = SelectMembers(near[0], .22f, false);
+                    if (marks) ReplaceWash(mid[0], marks);
+                }
+            }
+        }
+
+        void FitMarketDetails(LODGroup[] groups)
+        {
+            foreach (var g in groups)
+            {
+                if (!g || g.lodCount < 2 || g.lodCount > 3) continue;
+                var levels = g.GetLODs();
+                var near = levels[0].renderers;
+                if (near.Length == 0 || !near[0] || !near[0].sharedMaterial) continue;
+                string label = near[0].name;
+                bool meridian = label.StartsWith("Gauge walk meridian ", StringComparison.Ordinal);
+                bool roof = label.StartsWith("Hearth Roof and frame ", StringComparison.Ordinal);
+                bool inlay = near.Any(r => r && r.name.StartsWith("Inlay Landing ", StringComparison.Ordinal));
+                if (!meridian && !roof && !inlay) continue;
+                var all = levels.SelectMany(l => l.renderers).ToArray();
+                var mid = levels[1].renderers;
+                var last = levels.Last().renderers;
+                if (last.Length != 1 || levels.Length != (meridian ? 2 : 3) ||
+                    near.Length != mid.Length || (!inlay && near.Length != 1) ||
+                    all.Any(r => !(r is MeshRenderer mr) || !mr || mr.isPartOfStaticBatch ||
+                        mr.additionalVertexStreams || r.sharedMaterials.Length != 1 ||
+                        r.sharedMaterial != near[0].sharedMaterial || !r.TryGetComponent(out MeshFilter f) ||
+                        !f.sharedMesh || !f.sharedMesh.isReadable || f.sharedMesh.subMeshCount != 1))
+                    throw new InvalidDataException("Review market detail levels for " + label);
+                if (inlay)
+                {
+                    // These motifs sit millimetres above the paving. Reuse the
+                    // actual surface and batch it with the existing rack frames
+                    // so it cannot become a stripe at the next handoff.
+                    foreach (var r in near)
+                    {
+                        if (!r.name.StartsWith("Inlay Landing ", StringComparison.Ordinal) &&
+                            !r.name.StartsWith("Inlay Pavement ", StringComparison.Ordinal)) continue;
+                        var target = mid.Single(m => m.GetComponent<MeshFilter>().sharedMesh.name ==
+                            "Inlay far " + r.name.Substring("Inlay ".Length));
+                        if (target.localToWorldMatrix != r.localToWorldMatrix)
+                            throw new InvalidDataException("Inlay transform " + r.name);
+                        ReplaceWash(target, r.GetComponent<MeshFilter>().sharedMesh);
+                    }
+                    JoinWash(last[0], mid, g.name + " paving and racks");
+                    continue;
+                }
+                // Keep continuous rails on the elevated spans and entire ribs
+                // on the roofs. The middle roof already omits its small fittings.
+                var basis = meridian ? near[0] : mid[0];
+                var mesh = basis.GetComponent<MeshFilter>().sharedMesh;
+                var faces = LongMembers(mesh, basis.localToWorldMatrix, 1.5f);
+                if (faces.Length == 0) throw new InvalidDataException("No frame for " + label);
+                var profile = Compact(mesh, faces);
+                profile.name = label + " continuous frame";
+                if (basis.localToWorldMatrix != last[0].localToWorldMatrix)
+                    profile = JoinQuay(profile.name, new List<CombineInstance> {
+                        new CombineInstance { mesh = profile, transform = last[0].worldToLocalMatrix * basis.localToWorldMatrix }
+                    });
+                ReplaceWash(last[0], profile);
             }
         }
 

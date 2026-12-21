@@ -25,7 +25,7 @@ s=prepare((o/'PileDiveWalk.cs.txt').read_text(encoding='utf-8-sig'))
 snippet('Walk',s)
 import sys
 tag=sys.argv[1] if len(sys.argv)>1 else 'BelowDeck'
-assert tag in ('BelowDeck','Vela','VelaRepeat','Steam')
+assert tag in ('BelowDeck','Vela','VelaRepeat','Steam','Stern')
 course=o/(tag+'D.cs.txt')
 if course.exists():
  d=course.read_text(encoding='utf-8-sig')

@@ -72,6 +72,9 @@ proof['E01'][:0]=[('Order control','Evidence/Soundings/Order/Summary.tsv'),('Res
 proof['B03'][:0]=[('Steam Yard','Evidence/Steam/Review.tsv'),('Ramp before','Evidence/Steam/Grade/Ramp-1L2.jpg'),('Ramp after','Evidence/Steam/Rise/Ramp-1L2.jpg'),('Full walk','Evidence/Steam/FullRoute.tsv'),('Cost','Evidence/Steam/RiseCost.tsv')]
 proof['B14'][:0]=[('Steam timing','Evidence/Steam/SteamTiming.txt'),('124 areas','Evidence/Steam/SteamDAreas.tsv'),('Intervals','Evidence/Steam/AlignedIntervals.tsv')]
 proof['E01'][:0]=[('13 crossings','Evidence/Steam/RiseReview.tsv'),('Offsets','Evidence/Steam/Offsets.tsv'),('Six reserves','Evidence/Steam/RiseTotals.tsv'),('Rejected window','Evidence/Steam/DeckTotals.tsv')]
+proof['B03'][:0]=[('Six walk fixes','Evidence/Stern/Review.tsv'),('Remaining angles','Evidence/Stern/ColorFlags.tsv'),('Shelf replay','Evidence/Stern/Proof/ShelfA.jpg'),('850 steps','Evidence/Stern/FullRoute.tsv'),('Shelf before','Evidence/Stern/Pilot/Color/2629L0D1b.jpg'),('Silhouettes','Evidence/Stern/GroupChanges.tsv')]
+proof['B14'][:0]=[('Stern timing','Evidence/Stern/SternTiming.txt'),('124 areas','Evidence/Stern/SternDAreas.tsv'),('First waits','Evidence/Stern/FirstWaits.tsv')]
+proof['E01'][:0]=[('58 groups','Evidence/Stern/Totals.tsv'),('448 views','Evidence/Stern/Proof/Color.tsv'),('Old camera poses','Evidence/Stern/Proof/Replay.tsv'),('Observed limits','Evidence/Stern/ColorTotals.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
