@@ -1,0 +1,131 @@
+    if(r.isPartOfStaticBatch||r.additionalVertexStreams||!m.isReadable||m.subMeshCount!=1)continue;
+    var indices=m.GetTriangles(0);
+    var raw=m.vertices;
+    int total=raw.Length;
+    var points=new Vector3[total];
+    var lock124=new bool[total];
+    var keys124=new Dictionary<Vector3Int,int>();
+    var toWorld=r.localToWorldMatrix;
+    for(int i=0;i<total;i++){
+     var q=points[i]=toWorld.MultiplyPoint3x4(raw[i]);
+     var k=Vector3Int.RoundToInt(q*1000);
+     if(keys124.TryGetValue(k,out int first124))lock124[first124]=lock124[i]=true;
+     else keys124[k]=i;
+    }
+    int[] source=indices;
+    var variants=new int[modes123.Length][];
+    variants[1]=indices;
+    var head124=new int[total];var link124=new int[indices.Length];
+    var remap124=new int[total];var busy124=new bool[total];
+    var around124=new int[32];var next124=new int[32];var axes124=new Vector3[32];
+    var debt124=new float[total];var dist124=new float[total];
+    for(int i=0;i<total;i++){
+     dist124[i]=Vector3.Distance(points[i],eye62);
+     if(dist124[i]<24f)lock124[i]=true;
+    }
+    int corner124(int x,int k){return x-x%3+(x%3+k)%3;}
+    // Lock every vertex on open or ambiguous edges before any sweep.
+    for(int i=0;i<total;i++)head124[i]=-1;
+    for(int i=0;i<source.Length;i++){
+     int a=source[i];link124[i]=head124[a];head124[a]=i;
+    }
+    for(int i=0;i<source.Length;i++){
+     int a=source[i],b=source[corner124(i,1)];
+     if(lock124[a]&&lock124[b])continue;
+     int forward=0,reverse=0;
+     for(int j=head124[a];j>=0;j=link124[j]){
+      if(source[corner124(j,1)]==b)forward++;
+      if(source[corner124(j,2)]==b)reverse++;
+     }
+     if(forward!=1||reverse!=1||a==b)lock124[a]=lock124[b]=true;
+    }
+    int Sweep124(float tolerance){
+     for(int i=0;i<total;i++){head124[i]=-1;remap124[i]=i;busy124[i]=false;}
+     for(int i=0;i<source.Length;i++){
+      int a=source[i];link124[i]=head124[a];head124[a]=i;
+     }
+     int edits=0;
+     for(int a=0;a<total;a++){
+      if(busy124[a]||lock124[a]||head124[a]<0)continue;
+      float maxErr=tolerance*dist124[a]/focal122-debt124[a];
+      if(maxErr<=0)continue;
+      var p=points[a];
+      int n=0;
+      bool clean=true;
+      for(int j=head124[a];j>=0;j=link124[j]){
+       int b=source[corner124(j,1)],c=source[corner124(j,2)];
+       if(n>=32||busy124[b]&&remap124[b]!=b||busy124[c]&&remap124[c]!=c){clean=false;break;}
+       var normal=Vector3.Cross(points[b]-p,points[c]-p);
+       float mag=normal.magnitude;
+       if(mag<.0000001f){clean=false;break;}
+       around124[n]=b;next124[n]=c;axes124[n]=normal/mag;n++;
+      }
+      if(!clean||n<4)continue;
+      // Require exactly one closed oriented link around the source.
+      int cursor=around124[0];
+      for(int j=0;j<n;j++){
+       int at=-1;
+       for(int k=0;k<n;k++)if(around124[k]==cursor){
+        if(at>=0){clean=false;break;}at=k;
+       }
+       if(!clean||at<0){clean=false;break;}
+       cursor=next124[at];
+       if((cursor==around124[0])!=(j==n-1)){clean=false;break;}
+      }
+      if(!clean)continue;
+      float bestCost=float.PositiveInfinity,error124=0;
+      int best=-1;
+      for(int k=0;k<n;k++){
+       int b=around124[k];if(busy124[b]||lock124[b])continue;
+       var q=points[b];var delta=q-p;
+       float length=delta.magnitude;
+       if(length>maxErr*14)continue;
+       bool ok=true;
+       float penalty=0;
+       for(int j=0;j<n;j++){
+        penalty=Mathf.Max(penalty,Mathf.Abs(Vector3.Dot(delta,axes124[j])));
+        if(penalty>maxErr){ok=false;break;}
+        if(around124[j]==b||next124[j]==b)continue;
+        var shifted=Vector3.Cross(points[around124[j]]-q,points[next124[j]]-q);
+        if(Vector3.Dot(shifted,axes124[j])<=Mathf.Max(1e-7f,.64f*shifted.magnitude)){ok=false;break;}
+       }
+       if(!ok)continue;
+       float cost=penalty+.045f*length;
+       if(cost>=bestCost)continue;
+       // No shared neighbour outside the two triangles incident to this edge.
+       int common=0;
+       for(int j=head124[b];j>=0&&common<=2;j=link124[j]){
+        int neighbour=source[corner124(j,1)];
+        for(int l=0;l<n;l++)if(neighbour==around124[l]){common++;break;}
+       }
+       if(common!=2)continue;
+       bestCost=cost;best=b;error124=penalty;
+      }
+      if(best<0)continue;
+      busy124[a]=true;
+      for(int j=0;j<n;j++)busy124[around124[j]]=true;
+      remap124[a]=best;
+      debt124[best]=Mathf.Max(debt124[best],debt124[a]+error124);
+      edits++;
+     }
+     if(edits==0)return 0;
+     var reduced=new int[source.Length-edits*6];
+     int write=0;
+     for(int j=0;j<source.Length;j+=3){
+      int a=source[j],b=source[j+1],c=source[j+2];
+      int u=remap124[a],v=remap124[b],w=remap124[c];
+      if((u==v||v==w||w==u)&&(a!=u||b!=v||c!=w))continue;
+      reduced[write++]=u;reduced[write++]=v;reduced[write++]=w;
+     }
+     if(write!=reduced.Length||write<12)throw new Exception("Unexpected reduction: "+r.name);
+     source=reduced;
+     return edits;
+    }
+    var steps124=new[]{0f,0f,.08f,.20f,.5f,1f,2f};
+    for(int j=2;j<steps124.Length;j++){
+     for(int repeat124=0;repeat124<3;repeat124++)if(Sweep124(steps124[j])==0)break;
+     variants[j]=source;
+    }
+    int removed124=(indices.Length-source.Length)/3;
+    log124.Add(string.Join("\t",site62,id,r.name,r.sharedMaterial.shader.name,total,lock124.Count(x=>x),indices.Length/3,string.Join("\t",variants.Skip(2).Take(5).Select(x=>(indices.Length-x.Length)/3))));
+    if(removed124==0)continue;

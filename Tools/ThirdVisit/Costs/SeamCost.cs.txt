@@ -1,0 +1,74 @@
+    if(r.isPartOfStaticBatch||r.additionalVertexStreams||!m.isReadable||m.subMeshCount!=1||m.blendShapeCount!=0)continue;
+    if(m.GetTopology(0)!=MeshTopology.Triangles)continue;
+    var pos125=UnityEngine.Rendering.VertexAttribute.Position;
+    var norm125=UnityEngine.Rendering.VertexAttribute.Normal;
+    if(m.GetVertexAttributeFormat(pos125)!=UnityEngine.Rendering.VertexAttributeFormat.Float32||m.GetVertexAttributeDimension(pos125)!=3||!m.HasVertexAttribute(norm125)||m.GetVertexAttributeFormat(norm125)!=UnityEngine.Rendering.VertexAttributeFormat.Float32||m.GetVertexAttributeDimension(norm125)!=3)continue;
+    var indices=m.GetTriangles(0);
+    int total=m.vertexCount;
+    var variants=new int[modes123.Length][];
+    variants[1]=indices;
+    int[] saved125=new int[5];
+    using(var access125=Mesh.AcquireReadOnlyMeshData(m)){
+     var record125=access125[0];
+     int width=0;
+     var widths=new int[m.vertexBufferCount];
+     var offsets=new int[m.vertexBufferCount];
+     for(int j=0;j<widths.Length;j++){
+      offsets[j]=width;
+      widths[j]=m.GetVertexBufferStride(j)/4;
+      if(widths[j]*4!=m.GetVertexBufferStride(j))throw new Exception("Stride");
+      width+=widths[j];
+     }
+     int startP=offsets[m.GetVertexAttributeStream(pos125)]+m.GetVertexAttributeOffset(pos125)/4;
+     int startN=offsets[m.GetVertexAttributeStream(norm125)]+m.GetVertexAttributeOffset(norm125)/4;
+     var all125=new uint[total*width];
+     for(int j=0;j<widths.Length;j++){
+      var words125=record125.GetVertexData<uint>(j);
+      for(int i=0;i<total;i++){
+       int ai=i*width+offsets[j],bi=i*widths[j];
+       for(int k=0;k<widths[j];k++)all125[ai+k]=words125[bi+k];
+      }
+     }
+     bool Equal125(int a,int b,int offset,int n){
+      int u=a*width+offset,v=b*width+offset;
+      for(int j=0;j<n;j++)if(all125[u+j]!=all125[v+j])return false;
+      return true;
+     }
+     int[] exactMap=new int[total],normalMap=new int[total],pointMap=new int[total],links125=new int[total];
+     var heads125=new Dictionary<(uint,uint,uint),int>();
+     foreach(int current in indices){
+      if(exactMap[current]!=0)continue;
+      saved125[0]++;
+      int i=current*width+startP;
+      var key125=(all125[i],all125[i+1],all125[i+2]);
+      int near125=current,face125=current,identical=current;
+      if(heads125.TryGetValue(key125,out int previous)){
+       near125=pointMap[previous]-1;
+       links125[current]=previous+1;
+       for(int b=previous;b>=0;b=links125[b]-1){
+        if(!Equal125(b,current,startN,3))continue;
+        face125=normalMap[b]-1;
+        if(Equal125(b,current,0,width)){identical=exactMap[b]-1;break;}
+       }
+      }
+      heads125[key125]=current;
+      exactMap[current]=identical+1;
+      normalMap[current]=face125+1;
+      pointMap[current]=near125+1;
+      if(identical!=current)saved125[1]++;
+      if(face125!=current)saved125[2]++;
+      if(near125!=current)saved125[3]++;
+     }
+     if(saved125[1]>saved125[2]||saved125[2]>saved125[3])throw new Exception("Vertex order");
+     log125.Add(string.Join("\t",site62,id,r.name,r.sharedMaterial.shader.name,total,width*4,indices.Length/3,saved125[0],saved125[1],saved125[2],saved125[3]));
+     if(saved125[3]==0)continue;
+     for(int j=2;j<=4;j++){
+      var map125=j==2?exactMap:j==3?normalMap:pointMap;
+      if(saved125[j-1]==0){variants[j]=indices;continue;}
+      var trial125=variants[j]=new int[indices.Length];
+      for(int i=0;i<indices.Length;i++){
+       int u=indices[i],v=trial125[i]=map125[u]-1;
+       if(v<0||v>=total||!Equal125(u,v,startP,3)||j==2&&!Equal125(u,v,0,width))throw new Exception("Unsafe remap");
+      }
+     }
+    }

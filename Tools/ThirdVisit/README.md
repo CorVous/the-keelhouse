@@ -2657,3 +2657,9 @@ The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-
 ## B14 · What a size cutoff costs
 
 [Two busy views](Evidence/Caliper/README.md) reached short-turn means under 5 ms only at the broadest cutoff. The signs and rail posts visibly broke. Rejected the change. Keep the current route timing, local package check and independent sites open.
+
+## B14 and E01 · Three alternatives to removing components
+
+- [Surface simplification](Evidence/Facet/README.md) retained individual parts but changed highlights on shell beds and left both sites above budget.
+- [Identical vertex reuse](Evidence/SeamCost/README.md) preserved the view but showed no consistent timing benefit. Controls dropping attributes produced visible texture and lighting faults.
+- [Outer Works probes](Evidence/Coating/README.md) showed why retaining the close surface is worthwhile. Omitting four contributions at once still missed 5 ms. All three experiments restored the editor. No production or package change. Keep the previously reserved approaches for a viable candidate.
