@@ -89,6 +89,7 @@ proof.setdefault('A05',[])[:0]=[('Orchard','Evidence/Footfall/North.jpg'),('Inst
 proof.setdefault('A07',[])[:0]=[('Lateral checks','Evidence/Footfall/EdgeOther.tsv')]
 proof['A07'][:0]=[('Tow rail','Evidence/Splice/Saved/Tow.jpg'),('Seed landing','Evidence/Splice/Saved/West.jpg'),('Nursery','Evidence/Splice/Saved/Bed.jpg'),('Reserved tests','Evidence/Splice/HoldSaved/Cross.tsv')]
 proof.setdefault('B01',[])[:0]=[('Rust','Evidence/TransitSky/SavedAllRust0.png'),('Ice','Evidence/TransitSky/SavedAllIce37.png'),('Sky isolation','Evidence/TransitSky/SavedEdgeAll.tsv')]
+proof.setdefault('B02',[])[:0]=[('Depth pairs','Evidence/DepthStudy/Pairs.tsv'),('Oak','Evidence/DepthStudy/PilotFine/Table.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

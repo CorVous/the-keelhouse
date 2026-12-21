@@ -28,13 +28,13 @@ Shader "Nightjar/Pigeon post" {
  float4 _Map;
  float _Finish;
  struct vi{float4 p:POSITION;float4 bird:TEXCOORD0;float3 n:NORMAL;float4 c:COLOR;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 clip:SV_POSITION;float4 bird:TEXCOORD4;float3 p:TEXCOORD0;float3 u:TEXCOORD1;half3 n:TEXCOORD2;half3 local:TEXCOORD3;half4 c:COLOR;float4 deck:TEXCOORD6;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 clip:SV_POSITION;float4 bird:TEXCOORD4;float3 p:TEXCOORD0;float3 u:TEXCOORD1;half3 n:TEXCOORD2;half3 local:TEXCOORD3;half4 c:COLOR;float4 deck:TEXCOORD6;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi v){
     UNITY_SETUP_INSTANCE_ID(v);vf f;UNITY_INITIALIZE_OUTPUT(vf,f);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(f);
     f.bird=v.bird;
     f.p=mul(unity_ObjectToWorld,v.p).xyz;f.u=v.p.xyz/_Map.x;
     f.n=UnityObjectToWorldNormal(v.n);f.local=v.n;f.c=half4(GammaToLinearSpace(v.c.rgb),v.c.a);
-    f.clip=UnityObjectToClipPos(v.p);f.deck=v.deck;return f;
+    f.clip=UnityObjectToClipPos(v.p);f.deck=v.deck;f.acrossBoard=frac(v.deck.y/64)*64;return f;
  }
  float shadeAt(float2 uv,float h){return smoothstep(.105,.235,tex2D(_Bench,uv).r*35-12-h);}
  half4 frag(vf f):SV_Target{
@@ -46,7 +46,7 @@ Shader "Nightjar/Pigeon post" {
     float3 w=pow(abs(f.local),6);w/=max(.001,w.x+w.y+w.z);
     float3 a=f.u;if(_Finish==0)a.x*=.47;
     float3 g=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
-    if(f.deck.w>40)g=DeckGrain(_MainTex,f.deck);
+    if(f.deck.w>40)g=DeckGrain(_MainTex,f.deck,f.acrossBoard);
     float grain=dot(g,float3(.299,.587,.114))*_Map.y;
     float3 base=f.c.rgb*lerp(1,clamp(grain,.22,2.1),_Map.z);
     if(_Finish==0){

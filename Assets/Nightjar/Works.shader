@@ -56,7 +56,7 @@ Shader "Nightjar/Outer Works" {
  float4 _Map;
  #endif
  struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;float2 quay:TEXCOORD1;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
  UNITY_SETUP_INSTANCE_ID(a);vf o;UNITY_INITIALIZE_OUTPUT(vf,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
  o.pos=UnityObjectToClipPos(a.v);o.p=mul(unity_ObjectToWorld,a.v).xyz;
@@ -68,7 +68,7 @@ Shader "Nightjar/Outer Works" {
  #if defined(_QUAY_LIGHT)
  o.uv.xy=a.quay;
  #endif
- o.deck=a.deck;return o;
+ o.deck=a.deck;o.acrossBoard=frac(a.deck.y/64)*64;return o;
  }
  float hash(float2 p){float3 t=frac(p.xyx*float3(.1031,.103,.0973));t+=dot(t,t.yzx+33.33);return frac((t.x+t.y)*t.z);}
  float noise(float2 p){float2 f=frac(p);f=f*f*(3-2*f);float2 j=floor(p);
@@ -101,7 +101,7 @@ Shader "Nightjar/Outer Works" {
  [branch] if(w.z>0)base+=tex2Dgrad(_MainTex,a.xy,dx.xy,dy.xy).rgb*w.z;
  }
  #if !defined(_QUAY_LIGHT)
- if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck);
+ if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck,i.acrossBoard);
  #endif
  albedo*=lerp(1,clamp(base*_Map.y,.3,2),_Map.z);}
  if(_FinishKind>.5)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);

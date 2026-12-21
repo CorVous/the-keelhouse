@@ -1,0 +1,46 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+string dir="Tools/ThirdVisit/Output/Grain/";
+System.IO.Directory.CreateDirectory(dir);
+var log=new List<string>{"Shader\tObject\tAsset\tPart\tKind\tTriangles\tMin\tMax\tFloorCross\tTagCross\tEye\tMaterial"};
+var paths=new Dictionary<Shader,string>();
+var uv=new List<Vector4>();var ids=new List<int>();int total=0;
+foreach(var mf in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true))){
+ var mr=mf.GetComponent<MeshRenderer>();var m=mf.sharedMesh;
+ if(!m||!mr||!m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord3))continue;
+ var mats=mr.sharedMaterials;
+ bool read=false;
+ for(int h=0;h<m.subMeshCount&&h<mats.Length;h++){
+  var mat=mats[h];if(!mat||!mat.shader)continue;var sh=mat.shader;
+  if(!paths.TryGetValue(sh,out var path)){
+   path=AssetDatabase.GetAssetPath(sh);
+   if(!path.StartsWith("Assets/Nightjar/")||!path.EndsWith(".shader")||!System.IO.File.ReadAllText(path).Contains("DeckGrain("))path="";
+   paths.Add(sh,path);
+  }
+  if(path=="")continue;
+  if(!read){m.GetUVs(3,uv);read=true;}
+  m.GetTriangles(ids,h);
+  var summary=new Dictionary<int,(int count,float min,float max,int cross,int kinds,int index)>();
+  for(int i=0;i<ids.Count;i+=3){
+   var a=uv[ids[i]];var b=uv[ids[i+1]];var c=uv[ids[i+2]];
+   float hi=Math.Max(Math.Max(a.w,b.w),c.w);if(hi<=40)continue;
+   float bottom=Math.Min(Math.Min(a.y,b.y),c.y),top=Math.Max(Math.Max(a.y,b.y),c.y);
+   int k=Mathf.RoundToInt(hi);
+   if(!summary.TryGetValue(k,out var value))value=(0,float.MaxValue,float.MinValue,0,0,ids[i]);
+   value.count++;value.min=Math.Min(value.min,bottom);
+   if(top>value.max){value.max=top;value.index=ids[i];}
+   if(Mathf.Floor(bottom)!=Mathf.Floor(top))value.cross++;
+   if(a.w!=b.w||a.w!=c.w||hi!=k)value.kinds++;
+   summary[k]=value;total++;
+  }
+  if(summary.Count>0){
+   var points=m.vertices;
+   foreach(var pair in summary){
+    var v=pair.Value;
+    log.Add(string.Join("\t",path,mf.name,AssetDatabase.GetAssetPath(m),h,pair.Key,v.count,v.min,v.max,v.cross,v.kinds,mf.transform.TransformPoint(points[v.index]).ToString("F3"),mat.name));
+   }
+  }
+ }
+}
+System.IO.File.WriteAllLines(dir+"Census.tsv",log);
+return new{sc.isDirty,total,groups=log.Count-1};

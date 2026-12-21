@@ -32,12 +32,12 @@ Shader "Nightjar/Shellworks" {
  float4 _Map;
  float _Finish;
  struct vi{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 u:TEXCOORD1;half3 n:TEXCOORD2;half3 local:TEXCOORD3;half4 c:COLOR;float4 deck:TEXCOORD6;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 u:TEXCOORD1;half3 n:TEXCOORD2;half3 local:TEXCOORD3;half4 c:COLOR;float4 deck:TEXCOORD6;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi v){
     UNITY_SETUP_INSTANCE_ID(v);vf f;UNITY_INITIALIZE_OUTPUT(vf,f);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(f);
     f.p=mul(unity_ObjectToWorld,v.p).xyz;f.u=v.p.xyz/_Map.x;
     f.n=UnityObjectToWorldNormal(v.n);f.local=v.n;f.c=half4(GammaToLinearSpace(v.c.rgb),v.c.a);
-    f.clip=UnityObjectToClipPos(v.p);f.deck=v.deck;return f;
+    f.clip=UnityObjectToClipPos(v.p);f.deck=v.deck;f.acrossBoard=frac(v.deck.y/64)*64;return f;
  }
  float shadeAt(float2 uv,float h,bool second){
     float depth=second?tex2D(_Leaf,uv).r*164+40:tex2D(_Bench,uv).r*246+35;
@@ -57,8 +57,8 @@ Shader "Nightjar/Shellworks" {
     // Platforms and their canopies share the Flax material. Only the
     // surveyed boards carry deck coordinates. Keep the fabric on the rest.
     bool stage=fitted&&_Finish==2;
-    if(stage)g=DeckGrain(_StageOak,f.deck);
-    else if(fitted)g=DeckGrain(_MainTex,f.deck);
+    if(stage)g=DeckGrain(_StageOak,f.deck,f.acrossBoard);
+    else if(fitted)g=DeckGrain(_MainTex,f.deck,f.acrossBoard);
     float grain=dot(g,float3(.299,.587,.114))*(stage?2.72:_Map.y);
     float3 base=f.c.rgb*lerp(1,clamp(grain,.22,2.1),_Map.z);
     // The surveyed deck already supplies grain, cross joints and fasteners.

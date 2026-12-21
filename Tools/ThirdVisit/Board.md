@@ -1,30 +1,30 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 19:21 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 19:38 Pacific Standard Time · Local changes only
 
 [Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
 
 **After the world pass** · Make a separate narrated trailer with Cor’s 87.5-second recording. Clean the voice, space the lines around the images and music, and recut where needed. Keep Red Sail intact.
 
-**2** in progress · **41** ready for playtesting
+**3** in progress · **40** ready for playtesting
 
 Ready for playtesting means the local checks are recorded. Visitor, headset and multiplayer checks can still be open.
 
-## In progress · 2
+## In progress · 3
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | Last route before the new rail joints and moon guard averaged 4.547 ms vs 4.178 in v6. 111/124 under 5 ms. Repeat after changes. Package and client pending. · [Camera counts](Evidence/Loft/Across/Route.tsv) · [Market cost](Evidence/Loft/Seams/Cost.tsv) · [Other cameras](Evidence/Loft/Held/Cost.tsv) |
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | Route measurements checked across A01–A09. Independent approaches caught two hazards and verified the fixes. Surface, sound and discovery review remains open. · [Route coverage](RouteChecks.md) · [Isolated districts](Evidence/Loft/Held/Singles.tsv) · [Visual changes](Evidence/Loft/Held/Frames.tsv) |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole<br><em>Decks and structures</em> | Loft duplicates removed. Strong changes fell from 3,959 to 41 in 66 views. All three close table views stable. Separate overlap on distant Salt oak still open. Retest in VR. · [Depth pairs](Evidence/DepthStudy/Pairs.tsv) · [Oak](Evidence/DepthStudy/PilotFine/Table.tsv) |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes<br><em>Desktop and VR</em> | Last route before rail joints, moon guard and oak changes averaged 4.547 ms vs 4.178 in v6. 111/124 under 5 ms. Repeat after changes. Package and client pending. · [Camera counts](Evidence/Loft/Across/Route.tsv) · [Market cost](Evidence/Loft/Seams/Cost.tsv) · [Other cameras](Evidence/Loft/Held/Cost.tsv) |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect<br><em>Quality checks</em> | A01–A09 checked. Held views caught a separate distance mesh fault on Salt oak after B01 and table repairs. Continue surface, sound and discovery review. · [Route coverage](RouteChecks.md) · [Isolated districts](Evidence/Loft/Held/Singles.tsv) · [Visual changes](Evidence/Loft/Held/Frames.tsv) |
 
-## Ready for playtesting · 41
+## Ready for playtesting · 40
 
 | VOD | Work | Evidence and next check |
 | --- | --- | --- |
 | [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns<br><em>Elevated crossings</em> | Fitted three shell bridge joints after the lateral checks found two fall hazards. 97 drops became zero in 6,138 tests. All 162 forward and reverse walks stayed grounded. Check passing in VR. · [Tow rail](Evidence/Splice/Saved/Tow.jpg) · [Seed landing](Evidence/Splice/Saved/West.jpg) · [Nursery](Evidence/Splice/Saved/Bed.jpg) |
 | [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes<br><em>Lockwater • White Forest</em> | 850 steps with no flags. The 15 elevated chart flags cleared. Hovering under Harbour still showed a 114-pixel loss. Check that platform, cabins 248 and 304 and underwater pilings in client. · [Chart checks](Evidence/FarSide/Final/Summary.tsv) · [Harbour](Evidence/FarSide/Final/2714L630D5a.jpg) · [850 moves](Evidence/FarSide/Moves.tsv) |
 | [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason<br><em>Work areas and quiet stretches</em> | Walked from the bench to the shell farm. The harvest boat carries matching tray marks. Six boarding and six long walks passed, with 649 boat-clearance checks. Ask friends what the channels are for. The earlier wetland report remains unlocated. · [Aboard](Evidence/Weir/Saved/Pilot.jpg) · [Checks](Evidence/Weir/Saved/Walk.tsv) · [Fairways](Evidence/Weir/Saved/Traffic.tsv) |
-| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole<br><em>Decks and structures</em> | All nine reports have close and wider captures. The loft tables lost 158 duplicate triangles. Checked 66 camera positions and 753 rigging comparisons. Confirm the reported hole and flicker in motion in VR. |
 | [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back<br><em>Stations and wayfinding</em> | All 20 platforms have a landmark, timed walk and return cue. Marked Bellows and aligned Crown’s 45 arrow pairs. 156 inner trips passed without stalls or lost ground. One 9 mm drift at Lockwater in both control and final. Try rejoining without a guide. |
 | [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic<br><em>Suspended shells • load paths</em> | Four bridge stays now echo the large truss pins. Eight smaller joints, 910 landing samples and 3,383 camera poses checked. All 21 district switches matched. Check group movement and the view up to the towers in VR. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity<br><em>Exterior rail • Slings</em> | Ready for a ride in VR. Horns, gears and Slings checked. All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drain assemblies kept their colliders. Check residual flicker on the Bell approach and both crossings in motion. |

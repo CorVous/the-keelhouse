@@ -26,7 +26,7 @@ Shader "Nightjar/Second Wash"{
  #pragma shader_feature_local _SOUNDING_ROOM
  sampler2D _MainTex,_Bronze,_Linen,_Salt,_Stone,_Field;
  struct Input{float4 pos:POSITION;float3 norm:NORMAL;float4 color:COLOR;float4 uv:TEXCOORD3;float4 anchor:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
+ struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  Out vert(Input a){
     UNITY_SETUP_INSTANCE_ID(a);Out o;UNITY_INITIALIZE_OUTPUT(Out,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
     o.p=mul(unity_ObjectToWorld,a.pos).xyz;o.n=UnityObjectToWorldNormal(a.norm);
@@ -35,7 +35,7 @@ Shader "Nightjar/Second Wash"{
         float gust=.053*sin(dot(o.p.xz,float2(.43,.29))-1.25*_Time.y)+.018*sin(_Time.y*3.13+a.uv.z);
         o.p.xyz+=float3(.7,.28,.37)*gust*t0*t0;
     }
-    o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.col=GammaToLinearSpace(a.color.rgb);o.anchor=a.anchor;
+    o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.acrossBoard=frac(a.uv.y/64)*64;o.col=GammaToLinearSpace(a.color.rgb);o.anchor=a.anchor;
     return o;
  }
  float lightMap(float2 uv,float y){return smoothstep(-.365,-.065,y-(tex2D(_Field,uv).r*62-4));}
@@ -57,7 +57,7 @@ Shader "Nightjar/Second Wash"{
     float lambert=saturate(dot(n,L));
     float transmission=0;
     if(k>40){
-        color*=clamp(DeckGrain(_MainTex,i.uv)*2.94,.24,1.74);
+        color*=clamp(DeckGrain(_MainTex,i.uv,i.acrossBoard)*2.94,.24,1.74);
         spec=.119;
         // Flush strips of grit in pitch. Leave the fasteners and water paths clear.
         float footprint=fwidth(i.uv.y);

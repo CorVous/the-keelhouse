@@ -1,0 +1,10 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if (s.isDirty||EditorApplication.isCompiling||EditorApplication.isUpdating)return "busy";
+var list=new List<string>();
+foreach(var p in System.IO.Directory.GetFiles("Assets/Nightjar","*.shader",System.IO.SearchOption.AllDirectories)){
+ if(!System.IO.File.ReadAllText(p).Contains("DeckGrain.cginc"))continue;
+ var sh=AssetDatabase.LoadAssetAtPath<Shader>(p);
+ list.Add(p+"\t"+(sh&&sh.isSupported&&!ShaderUtil.ShaderHasError(sh)?"ok":sh?"error "+string.Join(",",ShaderUtil.GetShaderMessages(sh).Select(x=>x.message)):"missing"));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Grain/Shaders.tsv",list);
+return new{number=list.Count,errors=list.Where(x=>!x.EndsWith("ok")).ToArray(),s.isDirty};

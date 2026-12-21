@@ -24,11 +24,11 @@ Shader "Nightjar/Low Road"{
  #pragma multi_compile_instancing
  sampler2D _MainTex,_Bronze,_Enamel,_Salt,_Indigo,_Coral,_Field;
  struct Input{float4 position:POSITION;float3 normal:NORMAL;float4 color:COLOR;float4 uv:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct Varying{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 pigment:COLOR;float4 uv:TEXCOORD2;UNITY_VERTEX_OUTPUT_STEREO};
+ struct Varying{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 pigment:COLOR;float4 uv:TEXCOORD2;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  Varying vert(Input a){
     UNITY_SETUP_INSTANCE_ID(a);Varying o;UNITY_INITIALIZE_OUTPUT(Varying,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
     o.p=mul(unity_ObjectToWorld,a.position).xyz;o.n=UnityObjectToWorldNormal(a.normal);
-    o.uv=a.uv;o.pigment=GammaToLinearSpace(a.color.rgb);
+    o.uv=a.uv;o.acrossBoard=frac(a.uv.y/64)*64;o.pigment=GammaToLinearSpace(a.color.rgb);
     o.clip=UnityObjectToClipPos(a.position);return o;
  }
  float exposed(float2 uv,float y){return 1-smoothstep(.052,.17,tex2D(_Field,uv).r*10-3-y);}
@@ -49,7 +49,7 @@ Shader "Nightjar/Low Road"{
     float shine=.076+.32*wet;
     float rough=tex2D(_Enamel,q*.72).g;
     if(kind>40){
-        float3 wood=DeckGrain(_MainTex,i.uv);
+        float3 wood=DeckGrain(_MainTex,i.uv,i.acrossBoard);
         col*=clamp(wood*2.91,.33,1.55);
     }else if(kind<.5){
         col*=clamp(.84+3.61*rough,.6,1.31);
