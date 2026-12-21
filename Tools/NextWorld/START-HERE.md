@@ -6,6 +6,8 @@
 >
 > Before repeating a design, finish one real journey through it, including the way back and a way to recover from a mistake. Check everything a visitor sees, touches, rides, hears or falls into. Test the same parts in a second, differently shaped place that you held back. Fix the shared source and retest every use. Show me evidence at walking distance as well as the big view. Keep performance, package size, comfort and independent visitor checks on the board from day one. Flag what you could not verify. Leave publishing to a separate decision.
 
+Use the [first walk checklist and visitor questions](FIRST-WALK.md) at the first playable milestone.
+
 ## Before distributing work
 
 1. **Draw the whole place.** Give it a purpose and a physical boundary. Trace a resource from source to use to waste, a resident's day and a stranger's first trip. Include a way back, a landmark for regrouping, a secret and a stretch where conversation can take over. Walk the longest gap with a stopwatch. Choose what should feel vast and what should feel close. Record the intended travel times before judging them.
