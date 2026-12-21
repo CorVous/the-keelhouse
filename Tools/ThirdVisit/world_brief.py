@@ -33,6 +33,19 @@ Show me the world from far away, the route at walking height and something I can
 - If you delegate, name the model and owner. Keep design and modelling with the creative lead or a designated Astra collaborator. Give each contributor the same scale, route, surface, sound and performance constraints. One person owns each joint between areas.
 - Check where people look, stop, separate and reunite. Keep an exact cue or timestamp for feedback. Reproduce it, fix the common cause and look for the same problem wherever the part recurs. Record misses and regressions alongside improvements.
 
+## Decide when a design is ready to copy
+
+Give every reusable part a named owner and one row on the board. Keep it in the trial area until the first example works, the reserved example has been checked and the crowded view fits its budget. If the copy fails, change the source and regenerate the family. Keep the failing example for future runs. Continue exploring unrelated designs in parallel.
+
+| When | What to do | What to save |
+| --- | --- | --- |
+| Before the first kit | Make a tiny playable test scene and a full-scale route. Include the cheapest supported graphics preset and an ordinary busy view. | Baseline capture, frame times, asset budget and a few slow or difficult turns. |
+| Before the second copy | Assemble two parts at a bad angle, slope or seam. Look along the surface in motion. Pass it with a friend. Inspect the production version after batching and simplification. | A joint that works in both directions, a close view and a view from underneath. |
+| When a family changes | Check every existing instance for contacts, gaps and switches. For long spans measure from the nearest edge. Walk past the whole assembly with neighbouring parts switching together. | Passing counts, missed or hidden examples, slowest view and a picture of the largest change. |
+| At every playable milestone | Walk the connections again, repeat the first crowded turn and check a real local package. Ask someone unfamiliar to lead without hints. | A short route report, net budget remaining, one observation from a visitor and the last known good revision. |
+
+Keep a reserve for the rest of the world. A route that already consumes the full frame budget in greybox needs a different design or rendering plan before dressing it. Compare expensive changes in alternating runs with the previous version. If a check takes longer than a working session, keep a short version that reproduces the fault and schedule the full one for milestones.
+
 {walk}
 
 ## What counts as evidence
