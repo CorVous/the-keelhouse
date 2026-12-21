@@ -1,0 +1,37 @@
+  var footRows=new List<string>{"index\tpose\tname\tstatus\teye\taim\tslope\tspan\tobstacles"};
+  bool fromDeck(MeshRenderer item,int index,int pass,out Vector3 eye,out Vector3 aimAt){
+   eye=aimAt=Vector3.zero;
+   var surface=item.GetComponent<Collider>();
+   if(!surface||surface.isTrigger||!surface.enabled){
+    footRows.Add(string.Join("\t",index,pass,item.name,"no direct floor"));
+    return false;
+   }
+   var bounds=surface.bounds;
+   var points=new List<RaycastHit>();
+   // Test the floor rather than guessing the height from the visible rail.
+   for(int u=0;u<27;u++)for(int v=0;v<27;v++){
+    var origin=bounds.center+Vector3.Scale(bounds.extents,new Vector3((u-13)/13.5f,1,(v-13)/13.5f))+Vector3.up;
+    if(surface.Raycast(new Ray(origin,Vector3.down),out var h,bounds.size.y+2f)&&h.normal.y>.82f)points.Add(h);
+   }
+   if(points.Count<2){
+    footRows.Add(string.Join("\t",index,pass,item.name,"insufficient floor samples"));
+    return false;
+   }
+   var far=points.OrderByDescending(p=>(p.point-bounds.center).sqrMagnitude).First();
+   var back=points.OrderByDescending(p=>(p.point-far.point).sqrMagnitude).First();
+   var end=pass==9?far:back;
+   var other=pass==9?back:far;
+   var spot=Vector3.Lerp(end.point,other.point,.071f);
+   int blocked=0;
+   foreach(var p in points.OrderBy(p=>(p.point-spot).sqrMagnitude).Take(36)){
+    if(Physics.CheckCapsule(p.point+Vector3.up*.31f,p.point+Vector3.up*1.72f,.215f,~0,QueryTriggerInteraction.Ignore)){blocked++;continue;}
+    eye=p.point+Vector3.up*1.62f;
+    aimAt=other.point+Vector3.up*.36f;
+    float span=(other.point-p.point).magnitude;
+    if(span<2)continue;
+    footRows.Add(string.Join("\t",index,pass,item.name,"sampled",eye,aimAt,p.normal.y,span,blocked));
+    return true;
+   }
+   footRows.Add(string.Join("\t",index,pass,item.name,"no clear end"));
+   return false;
+  }
