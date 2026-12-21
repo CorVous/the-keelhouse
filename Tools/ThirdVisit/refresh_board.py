@@ -69,6 +69,9 @@ proof['E01'][:0]=[('Reserved','Evidence/Vela/Reach/Reserved.tsv'),('First revisi
 proof['B14'][:0]=[('Course','Evidence/Vela/VelaTiming.txt'),('Repeat','Evidence/VelaRepeat/VelaRepeatTiming.txt'),('Recurring','Evidence/Vela/Recurring.tsv'),('Slow turns','Evidence/Vela/Distributions.tsv')]
 proof['B14'][:0]=[('Recurring sites','Evidence/Vela/Recurring.tsv'),('Draw order','Evidence/Soundings/Compare/Summary.tsv'),('Depth','Evidence/Soundings/DepthHold/Contrast.tsv')]
 proof['E01'][:0]=[('Order control','Evidence/Soundings/Order/Summary.tsv'),('Reserved views','Evidence/Soundings/Compare/Pixels.tsv'),('Depth controls','Evidence/Soundings/DepthHold/Summary.tsv')]
+proof['B03'][:0]=[('Steam Yard','Evidence/Steam/Review.tsv'),('Ramp before','Evidence/Steam/Grade/Ramp-1L2.jpg'),('Ramp after','Evidence/Steam/Rise/Ramp-1L2.jpg'),('Full walk','Evidence/Steam/FullRoute.tsv'),('Cost','Evidence/Steam/RiseCost.tsv')]
+proof['B14'][:0]=[('Steam timing','Evidence/Steam/SteamTiming.txt'),('124 areas','Evidence/Steam/SteamDAreas.tsv'),('Intervals','Evidence/Steam/AlignedIntervals.tsv')]
+proof['E01'][:0]=[('13 crossings','Evidence/Steam/RiseReview.tsv'),('Offsets','Evidence/Steam/Offsets.tsv'),('Six reserves','Evidence/Steam/RiseTotals.tsv'),('Rejected window','Evidence/Steam/DeckTotals.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
@@ -89,6 +92,7 @@ if '--json-only' not in sys.argv:
  if archive:
   out.extend(['## More test evidence','',*archive])
  out[4]+=' · [All VOD timestamps](CueIndex.md)'
+ out.insert(6,'**After the world pass** · Make a separate narrated trailer with Cor’s 87.5-second recording. Clean the voice, space the lines around the images and music, and recut where needed. Keep Red Sail intact.\n')
  index=['# The Keelhouse · VOD index','','[Return to the work board](Board.md) · [Full work list](Tasks.tsv)','',
         'Find a moment in the group visit by time. Each timestamp opens the recording near the relevant comment. The same moment can inform more than one task.','',
         '| Time | Task | Status |','|---|---|---|']

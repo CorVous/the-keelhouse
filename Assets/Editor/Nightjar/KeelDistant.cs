@@ -30,6 +30,7 @@ namespace Nightjar
                 scope.Install(gs, distant);
                 scope.FitBanksAndBoards(gs);
                 scope.FitCrossingAndForks(gs);
+                scope.FitCanalDecks(gs);
                 scope.FitWallDrains(gs);
                 scope.FitTuningBeds(gs);
                 scope.FitBedDistrict(gs, distant, driver);
@@ -509,6 +510,124 @@ namespace Nightjar
             // otherwise loses whole mast sections and leaves floating arms.
             if (mid.localToWorldMatrix == tower.localToWorldMatrix) ReplaceWash(mid, source);
             else JoinWash(mid, new[] { tower }, "Bloom full trusses");
+        }
+
+        // BloomRoads lays boards 22 mm above their backing. Simplification
+        // sometimes welds that backing to the kerb or the top of a post.
+        // Refit broad faces under the walking strip to the sloping boards.
+        // Do this after assembly so crossings mixed with stairs and tuning
+        // cranes retain their existing draws and distance thresholds.
+        void FitCanalDecks(LODGroup[] groups)
+        {
+            var beds = new Dictionary<Vector2Int, List<(Vector3 a, Vector3 b, Vector3 c, Vector3 n)>>();
+            Vector2Int Cell(Vector3 p) => new Vector2Int(Mathf.FloorToInt(p.x / 4), Mathf.FloorToInt(p.z / 4));
+            var targets = new List<Renderer>();
+            var envelope = new Bounds();
+            bool any = false;
+            foreach (var group in groups)
+            {
+                if (!group || group.lodCount != 3) continue;
+                var tiers = group.GetLODs();
+                bool support = false;
+                foreach (var near in tiers[0].renderers)
+                {
+                    if (!near) continue;
+                    var label = near.name;
+                    if (label.StartsWith("Bloom ", StringComparison.Ordinal) && label.Length > 9 &&
+                        label[8] == ' ' && int.TryParse(label.Substring(6, 2), out var id) && id >= 3 && id <= 15)
+                        support = true;
+                    const string prefix = "Bloom Planks ";
+                    if (!label.StartsWith(prefix, StringComparison.Ordinal) ||
+                        !int.TryParse(label.Substring(prefix.Length), out var number) || number < 3 || number > 15) continue;
+                    if (!any) envelope = near.bounds;
+                    else envelope.Encapsulate(near.bounds);
+                    any = true;
+                    var source = near.GetComponent<MeshFilter>().sharedMesh;
+                    var v = source.vertices;
+                    var t = source.triangles;
+                    var world = near.localToWorldMatrix;
+                    for (int i = 0; i < v.Length; i++) v[i] = world.MultiplyPoint3x4(v[i]);
+                    for (int j = 0; j < t.Length; j += 3)
+                    {
+                        var a = v[t[j]]; var b = v[t[j+1]]; var c = v[t[j+2]];
+                        var n = Vector3.Cross(b-a, c-a).normalized;
+                        if (n.y < .75f) continue;
+                        // Stay inside the kerbs. The top of each slat is two triangles.
+                        var middle = (a+b+c)/3f;
+                        a = Vector3.Lerp(a, middle, .2f);
+                        b = Vector3.Lerp(b, middle, .2f);
+                        c = Vector3.Lerp(c, middle, .2f);
+                        var cell = Cell(middle);
+                        if (!beds.TryGetValue(cell, out var bucket)) beds[cell] = bucket = new List<(Vector3,Vector3,Vector3,Vector3)>();
+                        bucket.Add((a,b,c,n));
+                    }
+                }
+                if (support) targets.AddRange(tiers.Skip(1).SelectMany(l => l.renderers));
+            }
+            if (!any) return;
+            envelope.Expand(1.4f);
+            // Projected triangles both wind clockwise in XZ.
+            bool Outside(Vector3 p, Vector3 q, Vector3 a, Vector3 b, Vector3 c)
+            {
+                bool Left(Vector3 v) => (q.x-p.x)*(v.z-p.z) > (q.z-p.z)*(v.x-p.x);
+                return Left(a) && Left(b) && Left(c);
+            }
+            foreach (var target in targets)
+            {
+                if (!target) continue;
+                var source = target.GetComponent<MeshFilter>().sharedMesh;
+                var world = target.localToWorldMatrix;
+                var v = source.vertices;
+                var t = source.triangles;
+                for (int i = 0; i < v.Length; i++) v[i] = world.MultiplyPoint3x4(v[i]);
+                var limit = new Dictionary<Vector3,float>();
+                for (int j = 0; j < t.Length; j += 3)
+                {
+                    var p = v[t[j]]; var q = v[t[j+1]]; var r = v[t[j+2]];
+                    var low = Vector3.Min(p,Vector3.Min(q,r));
+                    var high = Vector3.Max(p,Vector3.Max(q,r));
+                    if (!envelope.Intersects(new Bounds((high+low)*.5f, high-low))) continue;
+                    var area = Vector3.Cross(q-p,r-p).y;
+                    // Small wedges appear at the joins with the landing blocks.
+                    if (Mathf.Abs(area) < .002f) continue;
+                    if (area < 0) (q,r) = (r,q);
+                    // The centroid lies less than two metres from either end of a slat.
+                    var first = Cell(low - Vector3.one*2); var last = Cell(high + Vector3.one*2);
+                    for (int x = first.x; x <= last.x; ++x)
+                    for (int z = first.y; z <= last.y; ++z)
+                    {
+                        if (!beds.TryGetValue(new Vector2Int(x,z), out var bucket)) continue;
+                        foreach (var f in bucket)
+                        {
+                            var a = f.a; var b = f.b; var c = f.c;
+                            if (Outside(p,q,a,b,c) || Outside(q,r,a,b,c) || Outside(r,p,a,b,c) ||
+                                Outside(a,b,p,q,r) || Outside(b,c,p,q,r) || Outside(c,a,p,q,r)) continue;
+                            void Fit(Vector3 u)
+                            {
+                                float drop = Vector3.Dot(u-a,f.n) / f.n.y + .022f;
+                                // Leave upright posts and the overhead structures alone.
+                                if (drop < .001f || drop > .65f) return;
+                                // Retain ordering for two stacked corners above the plane.
+                                drop *= .98f;
+                                if (!limit.TryGetValue(u, out var y) || u.y-drop < y) limit[u] = u.y-drop;
+                            }
+                            Fit(p); Fit(q); Fit(r);
+                        }
+                    }
+                }
+                if (limit.Count == 0) continue;
+                // Move coincident vertices together even across split UVs and normals.
+                var fitted = UnityEngine.Object.Instantiate(source);
+                temporary.Add(fitted);
+                var local = fitted.vertices;
+                var inverse = target.worldToLocalMatrix;
+                for (int i = 0; i < v.Length; ++i)
+                    if (limit.TryGetValue(v[i], out var y))
+                        local[i] = inverse.MultiplyPoint3x4(new Vector3(v[i].x, y, v[i].z));
+                fitted.vertices = local;
+                fitted.RecalculateBounds();
+                ReplaceWash(target, fitted);
+            }
         }
 
         // The tuning beds are hollow, with flared entrances on both banks.
