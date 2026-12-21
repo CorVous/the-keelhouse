@@ -4,7 +4,7 @@ import csv, statistics as st, sys
 from interval_clock import split_clock, validate
 validate()
 t=Path(__file__).resolve().parent
-runs=['Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','Skein','Calcite','Facet','Reach','ReachFinal','Inland','Crestline','Gutter','Selvedge','Tackle','TackleRepeat','Bolt','Heelspan','HeelStop','JointBay','Shoal','Sounder','Rib','Weir','Net','Stillwater','StillwaterRepeat','Warp','Selvage','Lattice','Fluted','Mirror','MirrorAgain','Yard','Sill','Loom','Clothwork','Lintel','Offing','Basin','Prism','Cove','PileDive','BelowDeck','Vela','VelaRepeat','Steam','Stern','Swell']
+runs=['Lamplight','LamplightRepeat','Mooring','Bowline','Fairlead','Crosshead','Baluster','Perch','Verdigris','Wick','Lantern','Spindle','Bracework','BraceRepeat','Trestle','TrestleRepeat','Lacquer','Keystone','Abutment','AbutmentRepeat','Cistern','CisternRepeat','Understory','Louvre','Tarn','Slipway','Swivel','Skein','Calcite','Facet','Reach','ReachFinal','Inland','Crestline','Gutter','Selvedge','Tackle','TackleRepeat','Bolt','Heelspan','HeelStop','JointBay','Shoal','Sounder','Rib','Weir','Net','Stillwater','StillwaterRepeat','Warp','Selvage','Lattice','Fluted','Mirror','MirrorAgain','Yard','Sill','Loom','Clothwork','Lintel','Offing','Basin','Prism','Cove','PileDive','BelowDeck','Vela','VelaRepeat','Steam','Stern','Swell','FarSide']
 for name in runs:
  if '--check' not in sys.argv and name not in (sys.argv[1:] or runs[-1:]):continue
  root=t.parent/'Visit/Output/bench/Output'/(name+'D')

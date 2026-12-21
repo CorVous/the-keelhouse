@@ -443,10 +443,11 @@ namespace Nightjar
             {
                 near = 72f;
                 middle = Mathf.Max(105f, 3f * (radius + 24f));
-                // The circular chart spans 30 m. Keep it visible beyond the
-                // station even at bias one and a wide field of view.
+                // The 30 m ring is especially clear against the ceiling
+                // from underneath high stations. Leave at least 210 m
+                // before culling, even at bias one and a 112 degree view.
                 int end = levels.Length - 1;
-                levels[end].screenRelativeTransitionHeight = Mathf.Min(levels[end].screenRelativeTransitionHeight, size / 390f);
+                levels[end].screenRelativeTransitionHeight = Mathf.Min(levels[end].screenRelativeTransitionHeight, size / 630f);
             }
             else if (id.StartsWith("Bloom Lace stair mantle ", StringComparison.Ordinal))
             {

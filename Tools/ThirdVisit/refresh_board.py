@@ -78,6 +78,9 @@ proof['E01'][:0]=[('58 groups','Evidence/Stern/Totals.tsv'),('448 views','Eviden
 proof['B03'][:0]=[('Ranges','Evidence/Swell/Ranges.tsv'),('Underwater','Evidence/Swell/Banks.tsv'),('850 steps','Evidence/Swell/FullRoute.tsv')]
 proof['B14'][:0]=[('Swell timing','Evidence/Swell/SwellTiming.txt'),('124 areas','Evidence/Swell/SwellDAreas.tsv'),('First waits','Evidence/Swell/FirstWaits.tsv')]
 proof['E01'][:0]=[('524 pairs','Evidence/Swell/ColorTotals.tsv'),('640 swims','Evidence/Swell/Water/Curves.tsv'),('Offset views','Evidence/Swell/Water/Angles.tsv')]
+proof['B03'][:0]=[('Chart checks','Evidence/FarSide/Final/Summary.tsv'),('Harbour','Evidence/FarSide/Final/2714L630D5a.jpg'),('850 moves','Evidence/FarSide/Moves.tsv')]
+proof['E01'][:0]=[('Pilot','Evidence/FarSide/Sample/Summary.tsv'),('Missed sites','Evidence/FarSide/Panel/Summary.tsv'),('All directions','Evidence/FarSide/Final/Color.tsv')]
+proof['B14'][:0]=[('Chart timing','Evidence/FarSide/FarSideTiming.txt'),('124 areas','Evidence/FarSide/FarSideDAreas.tsv'),('First waits','Evidence/FarSide/FirstWaits.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
