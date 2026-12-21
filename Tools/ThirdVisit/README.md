@@ -2629,3 +2629,9 @@ Use timing.py prepare and audit with AbutWalk and AbutRepeat on either side of t
 The [local SDK package](Evidence/Bundlec4e6611e/Windows.txt) for c4e6611e measured 630,862,805 bytes, up 30,905,955 from Windows v6. The SDK result, file size and UnityFS length agree. The report records the Unity failure line and shader warnings separately. This verifies the B14 size budget. Slow turns, stalls and client rendering remain open. No upload.
 
 The [next world kickoff](../../Concepts/Keelhouse/Next%20world.md) pairs the first playable walk with separate records for shared parts and individual places.
+
+## Reading benches in a wide turn · B03, B14 and E01
+
+[Original views, reserves and installed results](Evidence/Laneway/Benches.md). The previously unobserved archive group registered in lit images. Three peripheral changes at two other benches crossed the 120 pixel rule. The installed version holds all three original views steady and gives a maximum of 73 across 498 cutoff comparisons. The Mending bench trim alone receives 62 m of clearance before projection. A fingertip of geometry disappearing in a headset can still matter. Confirm the moving view with people.
+
+[Desktop timing](Evidence/AisleWalk/AisleWalkTiming.txt) at the existing settings over 20,796 renders averaged 4.639 ms versus 4.627 on AbutRepeat and 4.178 on v6. Under 5 ms at 106/124 sites, 227/274 motions and 261/362 turns. Interval median 4.769, p95 6.035, maximum 61.411 at Canal. The [first Lark waits](Evidence/AisleWalk/FirstWaits.tsv) include 54.318, 30.739 and 45.791 ms. Reef and Lark crossed above 5 while four previously slow sites crossed below. [Pier and Right](Evidence/AisleWalk/Paired.tsv) remain slow on every turn. This run followed a script reload. The 630,862,805 byte package predates the editor-side LOD change. No upload.

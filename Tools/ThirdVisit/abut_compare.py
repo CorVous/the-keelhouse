@@ -5,8 +5,8 @@ import csv, shutil, sys
 T=Path(__file__).resolve().parent
 E=T/'Evidence'
 U=T.parent/'Visit'/'Output'/'bench'/'Output'
-a='TrussWalk'
-b='AbutRepeat' if sys.argv[1:]==['repeat'] else 'AbutWalk'
+a='AbutRepeat' if sys.argv[1:]==['aisle'] else 'TrussWalk'
+b='AisleWalk' if sys.argv[1:]==['aisle'] else 'AbutRepeat' if sys.argv[1:]==['repeat'] else 'AbutWalk'
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def integrity(k):

@@ -485,10 +485,15 @@ namespace Nightjar
             }
             else if (label.StartsWith("Carried Sound ", StringComparison.Ordinal) ||
                      label.StartsWith("Carried Salt ", StringComparison.Ordinal) ||
-                     label.StartsWith("Carried Gale ", StringComparison.Ordinal) ||
-                     label.StartsWith("Mending Spare cloth ", StringComparison.Ordinal))
+                     label.StartsWith("Carried Gale ", StringComparison.Ordinal))
             {
                 close = 44f; middle = 65f; end = 95f;
+            }
+            else if (label.StartsWith("Mending Spare cloth ", StringComparison.Ordinal))
+            {
+                // The long seat trim expands at the edge of a wide view.
+                // Keep the complete strip through the turn at the waterline.
+                close = 62f; middle = 65f; end = 95f;
             }
             else if (label.StartsWith("Sound bents ", StringComparison.Ordinal) ||
                      label.StartsWith("Salt bents ", StringComparison.Ordinal) ||
