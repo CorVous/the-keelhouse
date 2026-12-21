@@ -7,11 +7,13 @@ t=Path(__file__).resolve().parent
 u=t.parent/'Visit'/'Output'/'bench'/'Output'
 e=t/'Evidence'
 import sys
-shore=sys.argv[1:]==['shore']
-dest=e/('ShorePacing' if shore else 'AislePacing')
+veil=sys.argv[1:]==['veil']
+shore=veil or sys.argv[1:]==['shore']
+dest=e/('VeilPacing' if veil else 'ShorePacing' if shore else 'AislePacing')
 dest.mkdir(exist_ok=True)
 runs='EdgeWalk LaceWalk CanalWalk PetalWalk PlatformWalk TrussWalk AbutWalk AbutRepeat AisleWalk'.split()
 if shore:runs.append('ShoreWalk')
+if veil:runs.append('VeilWalk')
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def write(name,rows):

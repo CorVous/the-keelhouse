@@ -2643,3 +2643,7 @@ The [next world kickoff](../../Concepts/Keelhouse/Next%20world.md) pairs the fir
 ## B14 · Shoreline sections
 
 The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-tier meshes into six spatial pieces on export. Original face records and mesh colliders matched. Independent results support a modest local savings. Right improved 0.150 ms and Pier 0.037 ms on the full route. The 5 ms gate remains open with 106 of 124 under target and a 4.606 ms mean. Keep the nine recurrent slow sites and the two long stress waits visible on the board.
+
+## B14 and E01 · Grove mist
+
+[Six batches of 58 sources](Evidence/Drift/README.md) now have tighter geometry around the same field. 216 of 292 tested views showed a measurable contribution. Checked the saved assets against the originals, including two fresh sites. Local timing gains were smaller than control drift on replay. Rejected three shader edits. VeilWalk averaged 4.589 ms across 20,796 renders with 109 of 124 locations under 5 ms. The nine recurring misses remain.
