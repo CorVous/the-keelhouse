@@ -1,0 +1,108 @@
+  var deckListR=rosterR.Where(r=>r.name.EndsWith(" deck",StringComparison.Ordinal)||r.name=="Immersed tube and dry ramps").OrderBy(r=>r.name,StringComparer.Ordinal).ToArray();
+  var cardsR=new List<string>{"index\tdeck\tframe\tgroup\tdistrictDeck\tdistrictFrame\trange\tdeckFaces\tframeFaces\tlowDeck\tlowFrame\tcontrolledDeck\tcontrolledFrame"};
+  var statsR=new List<string>{"index\tpose\tbias\tfield\tdistance\tbearing\tpitch\tdeckFar\tframeFar\toldMissing\tnewMissing\tchanged\tdeckVisible\tframeVisible\tredraw"};
+  var groupMapR=new Dictionary<Renderer,LODGroup>();
+  foreach(var unitR in allGroupsR)foreach(var lR in unitR.GetLODs())foreach(var partR in lR.renderers)if(partR)groupMapR[partR]=unitR;
+  int zoneR(MeshRenderer whoR){
+   if(!whoR)return -1;
+   int nR=Array.IndexOf(driver.details,whoR);
+   return nR<0?-1:Array.FindIndex(driver.starts,u=>u>nR)-1;
+  }
+  Renderer[] shownR(MeshRenderer ownerR,int idR){
+   if(!ownerR)return new Renderer[0];
+   if(idR>=0&&distant[idR].enabled)return new[]{distant[idR]};
+   var shownR0=new List<Renderer>();
+   if(groupMapR.TryGetValue(ownerR,out var groupR))shownR0.AddRange(groupR.GetLODs().SelectMany(v=>v.renderers).Where(v=>v));
+   else shownR0.Add(ownerR);
+   foreach(var itemR in shownR0.ToArray())if(itemR is MeshRenderer subR&&pairs.TryGetValue(subR,out var copyR))shownR0.Add(copyR);
+   return shownR0.Where(r=>r.enabled&&!r.forceRenderingOff).Distinct().ToArray();
+  }
+  var collectedR=new List<(LODGroup g,LOD[] state,float size,Vector3 center)>();
+  void clearGateR(Renderer[] chosenR){
+   foreach(var gR in chosenR.Where(r=>groupMapR.ContainsKey(r)).Select(r=>groupMapR[r]).Distinct()){
+    var storedR=gR.GetLODs();
+    if(storedR.Length==0||storedR.Last().screenRelativeTransitionHeight<=0)continue;
+    var refR=gR.localReferencePoint;
+    float sizeR=gR.size;
+    collectedR.Add((gR,storedR,sizeR,refR));
+    var freshR=storedR.ToArray();freshR[freshR.Length-1].screenRelativeTransitionHeight=0;
+    gR.SetLODs(freshR);gR.localReferencePoint=refR;gR.size=sizeR;
+   }
+  }
+  void restoreGateR(){
+   foreach(var qR in collectedR){
+    qR.g.SetLODs(qR.state);qR.g.size=qR.size;qR.g.localReferencePoint=qR.center;
+   }
+   collectedR.Clear();
+  }
+  var cropR=new Texture2D(320,320,TextureFormat.RGB24,false);
+  Color32[] exposeR(){
+   cam.Render();RenderTexture.active=shot;
+   cropR.ReadPixels(new Rect(800,380,320,320),0,0,false);cropR.Apply(false,false);
+   return cropR.GetPixels32();
+  }
+  void snapshotR(string leafR,Color32[] dataR){
+   cropR.SetPixels32(dataR);cropR.Apply(false,false);
+   System.IO.File.WriteAllBytes(outdir+leafR+".png",cropR.EncodeToPNG());
+  }
+  int pixelsR(Color32[] aR,Color32[] bR){
+   int tallyR=0;
+   for(int wR=0;wR<aR.Length;wR++)
+    if(Math.Abs(aR[wR].r-bR[wR].r)+Math.Abs(aR[wR].g-bR[wR].g)+Math.Abs(aR[wR].b-bR[wR].b)>60)tallyR++;
+   return tallyR;
+  }
+  int hiddenR(Renderer[] listR,Color32[] baseR){
+   if(listR.Length==0)return -1;
+   foreach(var qR in listR)qR.forceRenderingOff=true;
+   try{return pixelsR(baseR,exposeR());}finally{foreach(var qR in listR)qR.forceRenderingOff=false;}
+  }
+  int facesR(Renderer objR)=>objR?(int)objR.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3:0;
+  var savedBiasR=QualitySettings.lodBias;
+  try{
+   for(int indexR=0;indexR<deckListR.Length;indexR++){
+    var deckR=deckListR[indexR];
+    string nameR=deckR.name;
+    string mateR=nameR=="Immersed tube and dry ramps"?"Pressure frames":nameR.Substring(0,nameR.Length-5)+" frames";
+    var bracketR=rosterR.SingleOrDefault(r=>r.name==mateR&&r.transform.parent==deckR.transform.parent);
+    int idR=zoneR(deckR),subR=zoneR(bracketR);
+    bool pairedR=targetR.TryGetValue(deckR,out float rangeR);
+    if(!pairedR)rangeR=1080*deckR.bounds.extents.magnitude/32f;
+    var centreR=deckR.bounds.center;
+    cardsR.Add(string.Join("\t",indexR,nameR,bracketR?mateR:"-",pairedR?"tested":"unpaired",idR,subR,rangeR,facesR(deckR),facesR(bracketR),idR>=0?facesR(distant[idR]):0,subR>=0?facesR(distant[subR]):0,idR>=0&&targetR.ContainsKey(distant[idR]),subR>=0&&targetR.ContainsKey(distant[subR])));
+    for(int modeR=0;modeR<5;modeR++){
+     float biasR=modeR<2?1:2;
+     float fieldR=modeR<2?112:modeR<4?89:65;
+     float yawR=(36.75f+137.5f*indexR+(modeR<2?0:modeR<4?128:247))%360;
+     float pitchR=-(10f+(indexR%6)*2.7f+(modeR==4?10f:0));
+     float gateR=rangeR*biasR/(2*Mathf.Tan(fieldR*Mathf.Deg2Rad*.5f));
+     float distR=modeR==4?Mathf.Max(20,deckR.bounds.extents.magnitude*8f):gateR+(modeR%2==0?-1:1)*Mathf.Min(3,gateR*.03f);
+     string tagR="B"+indexR+"V"+modeR;
+     var eyeR=centreR+distR*(Quaternion.Euler(pitchR,yawR,0)*Vector3.forward);
+     QualitySettings.lodBias=biasR;cam.aspect=16f/9;cam.targetTexture=shot;cam.fieldOfView=fieldR;
+     host.transform.position=eyeR;host.transform.LookAt(centreR);
+     ready=false;set(eyeR,tagR);
+     var visibleDeckR=shownR(deckR,idR);
+     var visiblePostR=shownR(bracketR,subR);
+     changeModeR(false);
+     var oldImageR=exposeR();
+     changeModeR(true);
+     var afterImageR=exposeR();
+     clearGateR(visibleDeckR.Concat(visiblePostR).ToArray());
+     var referenceR=exposeR();
+     int signalDeckR=hiddenR(visibleDeckR,referenceR);
+     int signalPostR=hiddenR(visiblePostR,referenceR);
+     restoreGateR();
+     int repeatR=pixelsR(afterImageR,exposeR());
+     int missingR=pixelsR(afterImageR,referenceR);
+     int deltaR=pixelsR(oldImageR,afterImageR);
+     statsR.Add(string.Join("\t",indexR,modeR,biasR,fieldR,distR,yawR,pitchR,idR>=0&&distant[idR].enabled,subR>=0&&distant[subR].enabled,pixelsR(oldImageR,referenceR),missingR,deltaR,signalDeckR,signalPostR,repeatR));
+     if(missingR>60||deltaR>60||modeR==4&&signalDeckR>120){
+      snapshotR(tagR+"Old",oldImageR);snapshotR(tagR+"New",afterImageR);snapshotR(tagR+"Reference",referenceR);
+     }
+    }
+    if(indexR%5==0||indexR==deckListR.Length-1){
+     System.IO.File.WriteAllLines(outdir+"RosterView.tsv",cardsR);
+     System.IO.File.WriteAllLines(outdir+"Results.tsv",statsR);
+    }
+   }
+  }finally{restoreGateR();changeModeR(false);QualitySettings.lodBias=savedBiasR;UnityEngine.Object.DestroyImmediate(cropR);}

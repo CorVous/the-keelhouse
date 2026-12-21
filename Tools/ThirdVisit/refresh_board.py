@@ -139,6 +139,8 @@ proof['B04'][:0]=[('Windows controller','Evidence/Bundlefef7dfc0/Candidate/Seria
 proof['B03'][:0]=[('Watch','Evidence/Bundlefef7dfc0/Exposure/Q450A1R902Full.jpg')]
 proof['B03'][:0]=[('North return gap','Evidence/Bundlefef7dfc0/Return/README.md')]
 proof['E01'][:0]=[('Span family','Evidence/Bundlefef7dfc0/Return/SpanRoster.tsv')]
+proof['B03'][:0]=[('Span trial and coverage', 'Evidence/Cape/README.md')]
+proof['E01'][:0]=[('Independent approaches', 'Evidence/Cape/Coverage.tsv'),('Temporary route timing', 'Evidence/CapeTrialWalk/CapeTrialWalkTiming.txt')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

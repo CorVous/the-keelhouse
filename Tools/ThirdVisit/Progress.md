@@ -21,7 +21,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | All three relief maps reprojected. Corrected a narrow atlas bleed on Rust and Ice. 96 isolation checks and 24 camera views repeated. Verify moving limbs in stereo. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Table, Salt oak and Tide Marks repaired. All 12 remaining contacts checked, including 24 views of the affected board. Retest the reported hole and motion in VR. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | North return deck disappears from Watch. Forcing it restores the span. All 3,735 floor samples have support. Check the other 98 paired spans and 16 unpaired deck labels before retaining changes. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | North return restored in preview. Rejected the broad cutoff after 580 views across 116 assemblies. Check the short Sunken steps, two lip spokes and two separate decks. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drains kept colliders. Mending shell matched at 55 approaches. Check Bell flicker, crossings and shell at speed in VR. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice, three bays and eight shell walks fitted. Rechecked all 38 shell walk profiles. Four distant Tail Walk tops differ by up to 34 mm. Matched tops changed at most five pixels in 212 natural views. Test stereo and motion. |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | All 35 Windows profiles match corrected preview. 28/80 strong desktop views across the five disputed districts. Watch exposed a separate deck fault. Check the span family, including reserved layouts. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | 35 Windows profiles match preview. 292 of 294 reserved inside or closer span crops matched, 115 with no signal for either part. Temporary 4.601 ms, 108/124 under 5. Keep the current world. |
