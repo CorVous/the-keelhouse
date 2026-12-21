@@ -1,8 +1,8 @@
 # The Keelhouse · Work board
 
-Updated 20 Dec 2026 · 23:36 Pacific Standard Time · Local changes only
+Updated 20 Dec 2026 · 23:39 Pacific Standard Time · Local changes only
 
-[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md)
+[Detailed checks](README.md) · [Feedback ledger](Progress.md) · [Full acceptance criteria](Tasks.tsv) · [All VOD timestamps](CueIndex.md) · [Host guide](ReturnVisit.md)
 
 **After the world pass** · Make a separate narrated trailer with Cor’s 87.5-second recording. Clean the voice, space the lines around the images and music, and recut where needed. Keep Red Sail intact.
 

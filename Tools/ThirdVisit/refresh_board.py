@@ -135,7 +135,7 @@ for stage in modes:
 if '--json-only' not in sys.argv:
  if archive:
   out.extend(['## More test evidence','',*archive])
- out[4]+=' · [All VOD timestamps](CueIndex.md)'
+ out[4]+=' · [All VOD timestamps](CueIndex.md) · [Host guide](ReturnVisit.md)'
  out.insert(6,'**After the world pass** · Make a separate narrated trailer with Cor’s 87.5-second recording. Clean the voice, space the lines around the images and music, and recut where needed. Keep Red Sail intact.\n')
  index=['# The Keelhouse · VOD index','','[Return to the work board](Board.md) · [Full work list](Tasks.tsv)','',
         'Find a moment in the group visit by time. Each timestamp opens the recording near the relevant comment. The same moment can inform more than one task.','',
