@@ -12,6 +12,7 @@ if sys.argv[1:]==['veil']:a,b='ShoreWalk','VeilWalk'
 if sys.argv[1:]==['samphire']:a,b='VeilWalk','SamphireWalk'
 if sys.argv[1:]==['operculum']:a,b='SamphireWalk','OperculumWalk'
 if sys.argv[1:]==['bend']:a,b='OperculumWalk','BendWalk'
+if sys.argv[1:]==['sextant']:a,b='BendWalk','SextantWalk'
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def integrity(k):
@@ -19,7 +20,15 @@ def integrity(k):
  assert all(x in s for x in ['restored = True','isDirty = False','Count = 1370','same = True','reverted = 0'])
  assert s.split('activeUndo = ')[1].split(',')[0]==s.split('afterUndo = ')[1].split(',')[0]
  sky=read(U/k/'Skyline.tsv')
- if k in ('OperculumWalkD','BendWalkD'):
+ if k=='SextantWalkD':
+  pack=read(E/'Bundlefef7dfc0/Candidate/Serialized.tsv')
+  assert len(sky)==len(pack)==35 and sky==read(E/'Bundlefef7dfc0/Sextant/Skyline.tsv')
+  assert all(x[f]==y[f] for x,y in zip(sky,pack) for f in ('index','district','near','far','full','reduced'))
+  visits=read(U/k/'SkylineViews.tsv')
+  route=read(E/'Bundlefef7dfc0/Candidate/Route.tsv')
+  assert len(visits)==len(route)==362
+  assert all((x['view'],x['mask'],x['faces_removed'])==(y['view'],y['packageMask'],y['packageSaved']) for x,y in zip(visits,route))
+ elif k in ('OperculumWalkD','BendWalkD'):
   assert len(sky)==35 and sky[:-1]==read(U/'SamphireWalkD'/'Skyline.tsv')
   assert [int(sky[-1][f]) for f in ('index','district','near','far','full','reduced')]==[34,1,1300,1324,52800,8950]
  else:assert len(sky)==34

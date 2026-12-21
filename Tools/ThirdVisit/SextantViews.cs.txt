@@ -1,0 +1,49 @@
+  var sampleLog=new List<string>{"pose\tdistrict\tbearing\tpitch\tfov\trange\ttier\tfullSignal\treducedSignal\tchange\tautoDifference\tredraw\tx\ty\tz"};
+  Color32[] readPose(string leaf){
+   cam.Render();RenderTexture.active=shot;
+   pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false,false);
+   if(leaf.Length>0)System.IO.File.WriteAllBytes(outdir+leaf+".jpg",pic.EncodeToJPG(95));
+   return pic.GetPixels32();
+  }
+  int deltaPixels(Color32[] leftImage,Color32[] rightImage){
+   int amount=0;
+   for(int u=0;u<leftImage.Length;u++){
+    var aa=leftImage[u];var bb=rightImage[u];
+    if(Math.Abs(aa.r-bb.r)+Math.Abs(aa.g-bb.g)+Math.Abs(aa.b-bb.b)>60)amount++;
+   }
+   return amount;
+  }
+  foreach(int zone in new[]{319,9,314,317,450}){
+   var slot=Array.IndexOf(previewSky.skylineDistricts,zone);
+   var unit=previewSky.skylineFilters[slot];
+   var building=distant[zone];
+   if(unit.GetComponent<MeshRenderer>()!=building)throw new Exception("Unexpected district mesh");
+   int entry=zone==319?933:(int)Mathf.Sqrt(previewSky.skylineEntry[slot]);
+   for(int arc=0;arc<12;arc++){
+    float heading=16.25f+30*arc;
+    float pitch=new[]{-.5f,-9f,-27f,-2f,-36f,-16f,-4f,-18f,-31f,-6f,-13f,-21f}[arc];
+    float field=new[]{70f,85f,100f}[arc%3];
+    foreach(int meters in (zone==319?new[]{923,933,1019,1029}:new[]{entry,entry+96})){
+     var poseTag="Q"+zone+"A"+arc+"R"+meters;
+     var place=centers[zone]+meters*(Quaternion.Euler(pitch,heading,0)*Vector3.forward);
+     host.transform.position=place;host.transform.LookAt(centers[zone]);
+     cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=field;
+     ready=false;set(place,poseTag);
+     if(!building.enabled||building.forceRenderingOff)throw new Exception("Not far "+poseTag);
+     var choice=unit.sharedMesh;
+     bool highChoice=choice==previewSky.skylineDetailed[slot];
+     try{
+      var automatic=readPose("");
+      unit.sharedMesh=previewSky.skylineDetailed[slot];
+      var closeImage=readPose(poseTag+"Full");
+      unit.sharedMesh=previewSky.skylineReduced[slot];
+      var lowImage=readPose(poseTag+"Reduced");
+      building.forceRenderingOff=true;var blankImage=readPose("");building.forceRenderingOff=false;
+      unit.sharedMesh=choice;
+      var controlImage=readPose("");
+      sampleLog.Add(string.Join("\t",poseTag,zone,heading,pitch,field,meters,highChoice?"full":"reduced",deltaPixels(closeImage,blankImage),deltaPixels(lowImage,blankImage),deltaPixels(closeImage,lowImage),deltaPixels(automatic,highChoice?closeImage:lowImage),deltaPixels(automatic,controlImage),place.x,place.y,place.z));
+     }finally{unit.sharedMesh=choice;building.forceRenderingOff=false;}
+    }
+   }
+   System.IO.File.WriteAllLines(outdir+"Transitions.tsv",sampleLog);
+  }

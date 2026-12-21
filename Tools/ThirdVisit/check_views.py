@@ -78,9 +78,28 @@ def check_travel():
     assert peak['group']=='Slings Mending shell' and int(peak['after peak'])==3986
     drain=tab('WallDrains/RivetAudit/Metrics',False)
     assert len(drain)==59 and maxv(drain,-1)==0
-    print('B04: 89 gear poses, 404 approaches at 3 angles, 56 passages,',len(coverage),'tier records, 59 wall views. Mending shell still changes at the switch.')
+    print('B04: 89 gear poses, 404 approaches at 3 angles, 56 passages,',len(coverage),'tier records, 59 wall views. Earlier unguarded Mending switch flagged.')
+def check_mending():
+    poses=tab('Operculum/Installed/Appearance')
+    assert len(poses)==len(distinct(poses,'pose'))==151
+    approaches,orbit=poses[:55],poses[55:]
+    assert all(q['guard']=='True' and int(q['fullVisible'])>120 for q in approaches)
+    assert {q['pose'] for q in orbit}=={f'B{b}H{h}{way}{side}' for b,h,way,side in product((1,2),range(12),'AM',('In','Out'))}
+    assert all((q['guard']=='True')==q['pose'].endswith('In') for q in orbit)
+    assert all(int(q['autoFull' if q['guard']=='True' else 'autoFar'])==0 and int(q['control'])==0 for q in poses)
+    assert sum(int(q['fullVisible'])>120 for q in orbit)==28
+    assert max(int(q['fullFar']) for q in orbit)==58
+    assert int(approaches[0]['fullFar'])==3919
+    pack=tab('Bundlefef7dfc0/Candidate/Serialized')
+    assert len(pack)==35 and pack[:-1]==tab('Bundlefef7dfc0/Control/Serialized')
+    r=pack[-1]
+    assert [r[k] for k in ('district','near','far','initial','detailName','reducedName')]==['1','1300','1324','reduced','Slings Mending shell','Reachline 3537']
+    visits=tab('Bundlefef7dfc0/Candidate/Route')
+    assert len(visits)==362 and not any(int(q['changedMask']) for q in visits)
+    print('B04: installed Mending guard matched full detail in 55 approaches. 28 of 96 reserved views had strong signal. Windows slot and ranges verified.')
 if __name__=='__main__':
     check_sky()
     check_surfaces()
     check_silhouettes()
     check_travel()
+    check_mending()

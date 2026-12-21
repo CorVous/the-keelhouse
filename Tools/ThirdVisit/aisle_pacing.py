@@ -7,12 +7,13 @@ t=Path(__file__).resolve().parent
 u=t.parent/'Visit'/'Output'/'bench'/'Output'
 e=t/'Evidence'
 import sys
-bend=sys.argv[1:]==['bend']
+sextant=sys.argv[1:]==['sextant']
+bend=sextant or sys.argv[1:]==['bend']
 operculum=bend or sys.argv[1:]==['operculum']
 samphire=operculum or sys.argv[1:]==['samphire']
 veil=samphire or sys.argv[1:]==['veil']
 shore=veil or sys.argv[1:]==['shore']
-dest=e/('BendPacing' if bend else 'OperculumPacing' if operculum else 'SamphirePacing' if samphire else 'VeilPacing' if veil else 'ShorePacing' if shore else 'AislePacing')
+dest=e/('SextantPacing' if sextant else 'BendPacing' if bend else 'OperculumPacing' if operculum else 'SamphirePacing' if samphire else 'VeilPacing' if veil else 'ShorePacing' if shore else 'AislePacing')
 dest.mkdir(exist_ok=True)
 runs='EdgeWalk LaceWalk CanalWalk PetalWalk PlatformWalk TrussWalk AbutWalk AbutRepeat AisleWalk'.split()
 if shore:runs.append('ShoreWalk')
@@ -20,6 +21,7 @@ if veil:runs.append('VeilWalk')
 if samphire:runs.append('SamphireWalk')
 if operculum:runs.append('OperculumWalk')
 if bend:runs.append('BendWalk')
+if sextant:runs.append('SextantWalk')
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def write(name,rows):

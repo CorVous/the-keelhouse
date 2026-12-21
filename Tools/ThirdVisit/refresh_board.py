@@ -133,6 +133,10 @@ proof.setdefault('A06',[])[:0]=[('Nacre bend','Evidence/Camber/Installed.md'),('
 proof.setdefault('B06',[])[:0]=[('Bridge grade','Evidence/Camber/Installed.md'),('Tail Walk','Evidence/Camber/README.md'),('Inner rail','Evidence/Camber/BendSaved/AfterInner.jpg')]
 proof['B14'][:0]=[('Course','Evidence/BendWalk/BendWalkTiming.txt'),('Misses','Evidence/BendPacing/BySite.tsv'),('Material trial','Evidence/Smelter/README.md')]
 proof['E01'][:0]=[('Eight walks','Evidence/Camber/CamberAfter/Floors.tsv'),('Reserved views','Evidence/Camber/Summary.tsv')]
+proof['B14'][:0]=[('Package','Evidence/Bundlefef7dfc0/README.md'),('Course','Evidence/SextantWalk/SextantWalkTiming.txt'),('Stalls','Evidence/SextantPacing/Stalls.tsv')]
+proof['E01'][:0]=[('Full resolution','Evidence/Bundlefef7dfc0/Exposure/Results.tsv'),('Five districts','Evidence/Bundlefef7dfc0/Visibility.tsv')]
+proof['B04'][:0]=[('Windows controller','Evidence/Bundlefef7dfc0/Candidate/Serialized.tsv')]
+proof['B03'][:0]=[('Watch','Evidence/Bundlefef7dfc0/Exposure/Q450A1R902Full.jpg')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

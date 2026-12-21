@@ -2675,3 +2675,11 @@ The lower quality setting could change the inside of the shell while crossing th
 The [Tail Walk comparison](Evidence/Camber/README.md) retained the distant tops. Checking all eight shell walks against their actual floors found a steep turn on Along the nacre. [Lowering the cross-section](Evidence/Camber/Installed.md) brought the grade from 43.46° to 25°. No new side contacts on 198 return and approach walks. The same 24 edge routes brushed a rail. [All 38 profiles](Evidence/Camber/CamberAfter/Floors.tsv) are within the floor and normal limits on the original grid apart from the four documented distant height differences.
 
 A [fixed material trial](Evidence/Smelter/README.md) gave insufficient speedup. [Full desktop timing](Evidence/BendWalk/BendWalkTiming.txt) after the bend averaged 4.611 ms, with 107/124 site means under 5. Nine sites still miss consistently. Headset, multiuser and final package checks remain separate. No upload.
+
+## B03, B04, B14 and E01 · Comparing the Windows package with the preview
+
+[Local Windows verification](Evidence/Bundlefef7dfc0/README.md) · [Desktop timing](Evidence/SextantWalk/SextantWalkTiming.txt) · [Change by site](Evidence/SextantWalk/Paired.tsv) · [Long waits](Evidence/SextantPacing/Stalls.tsv)
+
+The 633,198,145-byte local package includes the six revised Along the nacre meshes and Mending's distance switch. The SDK callback and container checks succeeded despite a contradictory Unity log result. Client loading remains unverified. A temporary renderer override caused seven preview differences. Letting the preview follow replacement mesh bounds restored agreement across all 35 distance records and every tested course stop. At 1080p 28 of the 80 new poses had enough signal, including every disputed district. Check the pale strips in the Watch view separately.
+
+The repeated 124-location course averaged 4.555 ms against 4.178 on v6. Nine sites missed in all 15 runs. Harp's 75.826 ms interior wait and Thread's 105.107 ms first wait both count. Headset, group play and visitor interpretation remain separate. No uploaded world changes.
