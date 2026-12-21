@@ -258,6 +258,7 @@ namespace Nightjar
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size, radius, center);
+            ProtectCanals(levels, center, size);
             ProtectWaterfront(first, levels, size, radius);
             if (last == 2 && first.name.StartsWith("Holdfast - bank", StringComparison.Ordinal))
             {
@@ -454,6 +455,37 @@ namespace Nightjar
                 float margin = k == 0 ? 142f : k == levels.Length - 1 ? 238f * Mathf.Sqrt(valves) : 200f;
                 float distance = (reach + margin) * 2.98f;
                 levels[k].screenRelativeTransitionHeight = Mathf.Min(levels[k].screenRelativeTransitionHeight, size / distance);
+            }
+        }
+
+        // A canal lot may include two different streets, their landings
+        // and the full crane line. Keep every accessible edge on the same
+        // profile until the eye has cleared even the outlying boardwalks.
+        static void ProtectCanals(LOD[] levels, Vector3 center, float size)
+        {
+            if (levels.Length != 3) return;
+            float reach = 0;
+            bool lot = false;
+            foreach (var part in levels[0].renderers)
+            {
+                if (!part) continue;
+                string label = part.name;
+                if (label.StartsWith("Bloom ", StringComparison.Ordinal) && label.Length > 9 &&
+                    label[8] == ' ' && int.TryParse(label.Substring(6, 2), out int street) &&
+                    street >= 3 && street <= 32) lot = true;
+                var delta = part.bounds.center - center;
+                var edge = new Vector3(Mathf.Abs(delta.x), Mathf.Abs(delta.y), Mathf.Abs(delta.z)) + part.bounds.extents;
+                reach = Mathf.Max(reach, edge.magnitude);
+            }
+            if (!lot) return;
+            float distance = 0;
+            for (int k = 0; k < levels.Length; k++)
+            {
+                float height = levels[k].screenRelativeTransitionHeight;
+                if (height <= 0) break;
+                float margin = k == 0 ? 100f : k == 1 ? 155f : 220f;
+                distance = Mathf.Max(distance + 64f, Mathf.Max(size / height, (reach + margin) * 3.15f));
+                levels[k].screenRelativeTransitionHeight = size / distance;
             }
         }
 

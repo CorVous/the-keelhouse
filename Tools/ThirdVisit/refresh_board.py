@@ -102,6 +102,9 @@ proof.setdefault('B14',[])[:0]=[('Lace route','Evidence/LaceWalk/LaceWalkDAreas.
 proof.setdefault('E01',[])[:0]=[('B01–04 checks','ViewChecks.md')]
 proof['E01'][:0]=[('B05–13 checks','FittingChecks.md')]
 proof['B14'][1:1]=[('Reserved turns','Evidence/Impulse/HeldHull/Costs.tsv'),('202 views','Evidence/Impulse/HeldHull/Images.tsv')]
+proof['B03'][:0]=[('Canal walk','Evidence/Spans/Walk.tsv'),('Bounds','Evidence/Spans/Clearance.tsv'),('120 switches','Evidence/Spans/CanalFinal/Views.tsv')]
+proof['B14'][:0]=[('Canal timing','Evidence/CanalWalk/CanalWalkDAreas.tsv'),('First waits','Evidence/CanalWalk/FirstWaits.tsv'),('Reserve cost','Evidence/Spans/CanalCostReserve/Costs.tsv')]
+proof['E01'][:0]=[('Sound and discovery','MotionChecks.md')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
