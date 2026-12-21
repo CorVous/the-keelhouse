@@ -71,6 +71,12 @@ Keep a reserve for the rest of the world. A route that already consumes the full
 | Spend a minute here with the signs covered and the music quiet. | A visitor can point to what moves, what drives it and who uses it. Check a worn or repaired detail at hand height. Listen from both sides of a wall and underwater. Check fog, light and shadow at night as well as in daylight. |
 | Compare a representative cluster to the empty route under identical settings. | Record typical and slow frames, stalls, visible geometry, memory and size separately. Inspect the costliest turn visually before simplifying it. Keep a rollback point. |
 
+## Test what people actually see
+
+Draw the chain from a handrail to its bridge, the combined district mesh and the final skyline. Record which system can hide or replace each part. Cross **each boundary** on the way in and out, including an approach from a neighbouring district. Keep the same eye position while comparing the representations. Check the silhouette, the openings and a detail people use to find their way. If the district takes over before the individual rail switches, test the district change there. Mark the rail test as unobserved.
+
+Choose one ordinary spot on the way to the attraction without consulting the person who made it. Stop at a railing, turn around, lean over and look back at the route. Ask a visitor where they would go next, what this object does and what they would show a friend. If they have to read the design notes to understand it, change the shape, placement or behaviour before adding signs. Keep quiet stretches where the view or the company is enough.
+
 ## Prove the test can fail
 
 Before trusting a clean result, replay one known fault and one intact example. For a bridge, force the earlier rail to disappear at the bend. The measurement should catch it and leave the intact rail alone. If neither changes, check the camera, the selected group and the test itself.
