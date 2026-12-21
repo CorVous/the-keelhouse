@@ -8,11 +8,11 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [A01](https://www.twitch.tv/videos/2962663559?t=1h35m26s) | Find the first swim trap | Matched Line House and 03. All 800 continued approaches reached a deck. Reproduce with friends. |
 | [A02](https://www.twitch.tv/videos/2962663559?t=3h27m49s) | Reproduce the last stuck report | Matched Long Gauge. No trapped controller on 108 entries. Check two avatars. |
-| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | Installed guards on all 26 cars. 2,080 side checks, 936 open and 29,016 late crossings passed. 156 simulated rides stayed within 1 mm vertically. Verify descent, jumps, late joins and possible bouncing in VR with friends. |
+| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | 26 cars, 624 uneven-frame arrivals. No lost rider. Shortest shared exit 11.29 seconds. Check the 1.71 m peak step after a stall in VR. |
 | [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
-| [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 23,628 samples clear. Verify passage and appearance at two heights. |
+| [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 105,840 installed bridge samples clear. The old orchard curve hits a rail. Both nursery paths and seven views checked. See A07 for lateral hazards. |
 | [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 controller moves. Verify in headset at walking speed. |
-| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | 20 ramp heads, landings, three roller turns, Ring bench and boat fitted. Nine new level rest bays passed 540 crossings. All 40 through routes matched the prior tests. Check headset comfort and passing in groups. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Nine bays and 40 through routes checked. Reopened after 18 falls in sideways tests at two shell bridge ends. Fit guard joints and repeat. |
 | [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | 112/112 original walks and 160/160 clearance walks passed after setting the four Bobbin posts back. Additional weaving tests still touch the rails. Confirm motion comfort and head tracking in VR. |
 | [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | 480 simulated trolley trips on 40 legs. No lost rider during jumps and no VR yaw writes. Check the moving platform in VR with five or more people and regroup at the next stop. |
 ## Surfaces, distance and frame pacing
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Checked district models on three pilot and nine reserved sites. At Right the reduced 318 affected 19 pixels, at Rail2_2 it affected 10,332. Keep rail-height views in retests. Broader coverage review pending. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | Route evidence checked for A01–A09. Independent sideways tests found two hazards missed on the centre paths. Surface, sound and discovery review still open. |

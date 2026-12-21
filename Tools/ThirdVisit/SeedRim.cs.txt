@@ -1,0 +1,40 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var user=EditorUtility.CreateGameObjectWithHideFlags("Opening check",HideFlags.HideAndDontSave);
+var Y=Vector3.up;
+bool pilot=$FLAG;
+var dir="Tools/ThirdVisit/Output/Footfall/";
+var results=new List<string>{"Id\tEnd\tSide\tOffset\tRadius\tRays\tAir\tBlocked\tDrop\tReach\tPos"};
+try{
+ var ctl=user.AddComponent<CharacterController>();ctl.enabled=false;ctl.height=1.72f;ctl.center=Y*.86f;ctl.minMoveDistance=0;ctl.skinWidth=.018f;ctl.stepOffset=.19f;
+ foreach(int id in new[]{4,5,1,7,0}){
+  var nodes=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Footfall/"+id+".tsv").Select(line=>line.Split('\t').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[2],v[3],v[4])).ToArray();
+  int n=nodes.Length/2;
+  foreach(int end in new[]{0,1}){
+   if(id==0&&end==1)continue;
+   if((id==4&&end==1)!=pilot)continue;
+   int a=(n-1)*end;
+   Vector3 centre=(nodes[a]+nodes[a+n])*.5f;
+   Vector3 forward=id==0?Vector3.right:Vector3.forward;
+   foreach(int side in new[]{1,-1})foreach(float radius in new[]{.17f,.245f,.32f})for(int k=-15;k<=15;k++){
+    var dx=side*Vector3.Cross(Y,forward);var begin=centre+forward*k*.05f;
+    int rays=0;
+    foreach(float height in new[]{.28f,.54f,.98f,1.03f})if(Physics.Raycast(begin+Y*height,dx,3.1f,~0,QueryTriggerInteraction.Ignore))rays++;
+    ctl.enabled=false;ctl.radius=radius;user.transform.position=begin+Y*.12f;ctl.enabled=true;
+    Physics.SyncTransforms();ctl.Move(-Y*.32f);
+    int air=0,hits=0;float drop=0;
+    for(int j=0;j<84;j++){
+     var flags=ctl.Move(dx*.043f-Y*.056f);
+     if((flags&CollisionFlags.Below)==0)air++;
+     if((flags&CollisionFlags.Sides)!=0)hits++;
+     drop=Mathf.Max(drop,centre.y-user.transform.position.y);
+     if(drop>.42f)break;
+    }
+    results.Add(string.Join("\t",id,end,side,k*.05f,radius,rays,air,hits,drop,Vector3.Dot(user.transform.position-begin,dx),user.transform.position.ToString("F3")));
+    ctl.enabled=false;
+   }
+  }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(user);}
+System.IO.File.WriteAllLines(dir+(pilot?"EdgePilot":"EdgeOther")+".tsv",results);
+return new{sc.isDirty,n=results.Count-1,drop=results.Skip(1).Count(x=>float.Parse(x.Split('\t')[8])>.3f),free=results.Skip(1).Count(x=>int.Parse(x.Split('\t')[7])==0)};

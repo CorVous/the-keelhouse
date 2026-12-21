@@ -83,6 +83,10 @@ proof['E01'][:0]=[('Pilot','Evidence/FarSide/Sample/Summary.tsv'),('Missed sites
 proof['B14'][:0]=[('Chart timing','Evidence/FarSide/FarSideTiming.txt'),('124 areas','Evidence/FarSide/FarSideDAreas.tsv'),('First waits','Evidence/FarSide/FirstWaits.tsv')]
 proof['B14'][:0]=[('Camera counts','Evidence/Loft/Across/Route.tsv'),('Market cost','Evidence/Loft/Seams/Cost.tsv'),('Other cameras','Evidence/Loft/Held/Cost.tsv')]
 proof['E01'][:0]=[('Isolated districts','Evidence/Loft/Held/Singles.tsv'),('Visual changes','Evidence/Loft/Held/Frames.tsv'),('Rail original','Evidence/Loft/Held/Rail2_2Normal.jpg'),('Rejected reduction','Evidence/Loft/Held/Rail2_2Early.jpg')]
+proof['E01'][:0]=[('Route coverage','RouteChecks.md')]
+proof.setdefault('A03',[])[:0]=[('Delayed arrivals','Evidence/Uneven/Reserve.tsv')]
+proof.setdefault('A05',[])[:0]=[('Orchard','Evidence/Footfall/North.jpg'),('Installed paths','Evidence/Footfall/Rest.tsv')]
+proof.setdefault('A07',[])[:0]=[('Lateral checks','Evidence/Footfall/EdgeOther.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
