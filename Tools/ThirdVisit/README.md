@@ -2653,3 +2653,7 @@ The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-
 [Quay and district checks](Evidence/Samphire/Installed.md) cover the installed canopy, 18 groups, 39 finite cutoffs, the approach from the water, 348 offset-eye movements and 1,700 full-route steps. Three handoffs failed only when looking beyond the individual parts. Preserved the 2,014 triangle district and changed the handoff instead. The final waterline peak fell from 275 pixels to 86. The [complete desktop timing](Evidence/SamphireWalk/SamphireWalkTiming.txt) rose from 4.589 to 4.620 ms, 106 of 124 areas below 5 ms. Keep B14 open. Check the rail, pier foot and canopy from both sides in VR.
 
 [Hull study](Evidence/Ribbed/README.md) used 14,592 alternating renders. The variant that reached the independent sites lost time against its identical-arithmetic control at Rain and Right. Kept the installed materials.
+
+## B14 · What a size cutoff costs
+
+[Two busy views](Evidence/Caliper/README.md) reached short-turn means under 5 ms only at the broadest cutoff. The signs and rail posts visibly broke. Rejected the change. Keep the current route timing, local package check and independent sites open.

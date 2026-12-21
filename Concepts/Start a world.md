@@ -1,6 +1,6 @@
 # Start a world
 
-Give the creative lead this prompt and the [full brief](World%20building%20brief.md). The lead owns the checks. I’ll give direction, react to the work and join playtests.
+Give the creative lead this prompt and the [full brief](World%20building%20brief.md). Copy the [first build board](First%20build%20board.md) into the project. The lead owns the checks. I’ll give direction, react to the work and join playtests.
 
 > Take creative control. Be ambitious about the scale and make the place worth exploring with friends. Block out the whole world early. Show me how the largest spaces fit together, how long it takes to cross them and why someone would take the long way home.
 >
