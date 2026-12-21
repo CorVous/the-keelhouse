@@ -2639,3 +2639,7 @@ The [next world kickoff](../../Concepts/Keelhouse/Next%20world.md) pairs the fir
 ## Why the full wait record matters · B14 and E01
 
 [Three rotated starts and nine complete runs](Evidence/AislePacing/README.md) separate nine consistently slow views from sporadic long frames. Pier and Right stay slow even in the sweep without a long wait. At Reef and Canal the earlier waits overlapped long submissions two frames later. No change to the scoring, scene or settings. The first and last samples remain in every mean. The distribution in the earlier Abut timing note was described incorrectly and has been corrected against the original audit.
+
+## B14 · Shoreline sections
+
+The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-tier meshes into six spatial pieces on export. Original face records and mesh colliders matched. Independent results support a modest local savings. Right improved 0.150 ms and Pier 0.037 ms on the full route. The 5 ms gate remains open with 106 of 124 under target and a 4.606 ms mean. Keep the nine recurrent slow sites and the two long stress waits visible on the board.

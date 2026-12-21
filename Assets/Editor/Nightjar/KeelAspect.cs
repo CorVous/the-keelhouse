@@ -58,6 +58,7 @@ namespace Nightjar
                 new Dictionary<MeshRenderer, MeshRenderer>(), new Dictionary<Renderer, LODGroup>(), root);
             KeelDistant.PrepareSkyline(driver, driver.distant, skylineSources);
             KeelDistant.PrepareBanks(driver, groups);
+            KeelBays.DivideShore(driver, root, scene);
             BindSkyline(driver);
         }
 
@@ -75,7 +76,9 @@ namespace Nightjar
             bool Matches<T>(string name, T[] values) =>
                 backing.publicVariables.TryGetVariableValue(name, out T[] actual) &&
                 actual != null && actual.SequenceEqual(values);
-            if (!Matches(nameof(driver.skylineFilters), driver.skylineFilters) ||
+            if (!Matches(nameof(driver.starts), driver.starts) ||
+                !Matches(nameof(driver.details), driver.details) ||
+                !Matches(nameof(driver.skylineFilters), driver.skylineFilters) ||
                 !Matches(nameof(driver.skylineDetailed), driver.skylineDetailed) ||
                 !Matches(nameof(driver.skylineReduced), driver.skylineReduced) ||
                 !Matches(nameof(driver.skylineDistricts), driver.skylineDistricts) ||

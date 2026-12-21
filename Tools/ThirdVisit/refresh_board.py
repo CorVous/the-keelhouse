@@ -120,6 +120,7 @@ proof['B14'][:0]=[('Windows package','Evidence/Bundlec4e6611e/Windows.txt')]
 proof['E01'][:0]=[('Reading benches','Evidence/Laneway/Benches.md')]
 proof['B14'][:0]=[('Aisle timing','Evidence/AisleWalk/AisleWalkTiming.txt'),('Aisle pairs','Evidence/AisleWalk/Paired.tsv')]
 proof['B14'][:0]=[('Frame pacing','Evidence/AislePacing/README.md')]
+proof['B14'][:0]=[('Spatial sections','Evidence/ShelterView/README.md'),('Slow sites','Evidence/ShorePacing/BySite.tsv'),('Stress waits','Evidence/ShorePacing/Stalls.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

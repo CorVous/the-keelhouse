@@ -6,9 +6,12 @@ import csv, math
 t=Path(__file__).resolve().parent
 u=t.parent/'Visit'/'Output'/'bench'/'Output'
 e=t/'Evidence'
-dest=e/'AislePacing'
+import sys
+shore=sys.argv[1:]==['shore']
+dest=e/('ShorePacing' if shore else 'AislePacing')
 dest.mkdir(exist_ok=True)
 runs='EdgeWalk LaceWalk CanalWalk PetalWalk PlatformWalk TrussWalk AbutWalk AbutRepeat AisleWalk'.split()
+if shore:runs.append('ShoreWalk')
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def write(name,rows):
