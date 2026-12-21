@@ -9,6 +9,7 @@ a='AbutRepeat' if sys.argv[1:]==['aisle'] else 'TrussWalk'
 b='AisleWalk' if sys.argv[1:]==['aisle'] else 'AbutRepeat' if sys.argv[1:]==['repeat'] else 'AbutWalk'
 if sys.argv[1:]==['shore']:a,b='AisleWalk','ShoreWalk'
 if sys.argv[1:]==['veil']:a,b='ShoreWalk','VeilWalk'
+if sys.argv[1:]==['samphire']:a,b='VeilWalk','SamphireWalk'
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def integrity(k):

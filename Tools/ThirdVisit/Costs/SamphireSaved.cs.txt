@@ -1,0 +1,70 @@
+  var whole115=members[reed112][0].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+  var mid115=members[reed112][1].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+  var p115=whole115.vertices;
+  var ix115=whole115.triangles.Where(i=>p115[i].y>8f).ToArray();
+  var jx115=mid115.triangles;
+  System.IO.File.WriteAllText(outdir+"Crown.txt",string.Join("\t",whole115.vertexCount,whole115.triangles.Length/3,ix115.Length/3,mid115.name,mid115.vertexCount,jx115.Length/3));
+  if(!whole115.GetVertexAttributes().SequenceEqual(mid115.GetVertexAttributes())||whole115.bounds!=mid115.bounds||
+     ix115.Length!=4796*3||jx115.Length!=ix115.Length||ix115.Distinct().Count()!=mid115.vertexCount)throw new Exception("Crown format");
+  int matched115=0;
+  using(var a=Mesh.AcquireReadOnlyMeshData(whole115))
+  using(var b=Mesh.AcquireReadOnlyMeshData(mid115)){
+    for(int n=0;n<whole115.vertexBufferCount;n++){
+      int stride=whole115.GetVertexBufferStride(n);
+      if(mid115.GetVertexBufferStride(n)!=stride)throw new Exception("Crown stride");
+      var first=a[0].GetVertexData<byte>(n).ToArray();var next=b[0].GetVertexData<byte>(n).ToArray();
+      for(int i=0;i<ix115.Length;i++)for(int j=0;j<stride;j++){
+        if(first[ix115[i]*stride+j]!=next[jx115[i]*stride+j])throw new Exception("Crown payload");
+        matched115++;
+      }
+    }
+  }
+  System.IO.File.AppendAllText(outdir+"Crown.txt","\t"+matched115);
+  @SWEEP@
+  Bias112(1);
+  foreach(int id in family112){
+    var center=centersLocal[id];
+    for(int k=0;k<members[id].Length;k++){
+      float th=members[id][k].screenRelativeTransitionHeight;
+      if(th<=0)continue;
+      float r=sizes[id]*QualitySettings.lodBias/(2*Mathf.Tan(55.5f*Mathf.Deg2Rad)*th);
+      foreach(int angle in new[]{8,99,211,278}){
+        var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+        float dy=Mathf.Clamp(1.81f-center.y,-.66f*r,.66f*r);
+        var delta=dir*Mathf.Sqrt(r*r-dy*dy)+Vector3.up*dy;
+        View112(id,"T"+id+"A"+angle+"L"+k,center+delta*1.005f,center,111,1,k,k+1<members[id].Length?k+1:-1,false);
+      }
+    }
+    System.IO.File.WriteAllLines(outdir+"Angles.tsv",scores112);
+  }
+  var paths115=new List<string>{"eye\tstep\tscore\tredraw\tcuts\tproviderChanges\tnursery\trange"};
+  foreach(string path in new[]{"WQuay","RQuay","WCrane","RCrane"})foreach(float shift in new[]{-.032f,.032f}){
+    int[] was=null;bool[] wasFar=null;Vector3 prev=Vector3.zero;
+    foreach(var v in tests112.Where(v=>v[0].StartsWith(path))){
+      aim(v,shot);cam.fieldOfView=101;
+      var h=host.transform;
+      h.Rotate(0,(path.Contains("Quay")?13:9)*(path[0]=='W'?1:-1),0,Space.World);
+      var eye=h.position+h.right*shift-Vector3.up*.31f;h.position=eye;
+      string name=(shift<0?"L":"R")+v[0];
+      ready=false;set(eye,name);
+      var now=Compute(eye);
+      var far=distant.Select(r=>r.enabled).ToArray();
+      cam.Render();var current=Snap();
+      if(was!=null){
+        var changes=Enumerable.Range(0,now.Length).Where(i=>was[i]!=now[i]).ToArray();
+        var d=Enumerable.Range(0,far.Length).Where(i=>wasFar[i]!=far[i]).ToArray();
+        ready=false;set(prev,name+"Prev");
+        foreach(var i in changes)OverrideLevel(i,was[i]);
+        var prior115=Snap();ResetLevels();ready=false;set(eye,name+"Return");
+        int score=Diff(current,prior115);
+        int redraw=Diff(current,Snap());
+        var our=changes.Intersect(family112).ToArray();
+        paths115.Add(string.Join("\t",shift,v[0],score,redraw,changes.Length,d.Length,string.Join(",",our),Vector3.Distance(eye,prev)));
+        if(score>120||redraw>0||v[0]=="WQuay8"||v[0]=="RQuay58"||v[0]=="WCrane12"){
+          file112(name+"Auto",current);file112(name+"Prior",prior115);
+        }
+      }
+      was=now;wasFar=far;prev=eye;
+    }
+    System.IO.File.WriteAllLines(outdir+"Side.tsv",paths115);
+  }

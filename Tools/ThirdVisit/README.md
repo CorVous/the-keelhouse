@@ -2647,3 +2647,9 @@ The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-
 ## B14 and E01 · Grove mist
 
 [Six batches of 58 sources](Evidence/Drift/README.md) now have tighter geometry around the same field. 216 of 292 tested views showed a measurable contribution. Checked the saved assets against the originals, including two fresh sites. Local timing gains were smaller than control drift on replay. Rejected three shader edits. VeilWalk averaged 4.589 ms across 20,796 renders with 109 of 124 locations under 5 ms. The nine recurring misses remain.
+
+## B03, B14 and E01 · Nursery from the water
+
+[Quay and district checks](Evidence/Samphire/Installed.md) cover the installed canopy, 18 groups, 39 finite cutoffs, the approach from the water, 348 offset-eye movements and 1,700 full-route steps. Three handoffs failed only when looking beyond the individual parts. Preserved the 2,014 triangle district and changed the handoff instead. The final waterline peak fell from 275 pixels to 86. The [complete desktop timing](Evidence/SamphireWalk/SamphireWalkTiming.txt) rose from 4.589 to 4.620 ms, 106 of 124 areas below 5 ms. Keep B14 open. Check the rail, pier foot and canopy from both sides in VR.
+
+[Hull study](Evidence/Ribbed/README.md) used 14,592 alternating renders. The variant that reached the independent sites lost time against its identical-arithmetic control at Rain and Right. Kept the installed materials.

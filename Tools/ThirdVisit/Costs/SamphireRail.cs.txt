@@ -1,0 +1,43 @@
+ {
+  const int rail121=184;
+  if(members[rail121][0].renderers[0].name!="07 Cradles rails")throw new Exception("Wrong group");
+  var report121=new List<string>{"angle\tscale\tchoice\tdistrict\tpeakRGB\tabove6\tabove60\tautoMatch\tredraw\tposition"};
+  var big121=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+  var read121=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+  var bias121=QualitySettings.lodBias;var prior121=pool.Concat(mirrors.Values).Distinct().ToDictionary(g=>g,g=>g.size);var world121=sizes.ToArray();
+  Color32[] Screen121(){
+   cam.Render();RenderTexture.active=big121;
+   read121.ReadPixels(new Rect(0,0,1920,1080),0,0,false);read121.Apply(false);
+   return read121.GetPixels32();
+  }
+  try{
+    cam.fieldOfView=115;cam.targetTexture=big121;cam.aspect=16f/9;
+    float R=sizes[rail121]/(2*Mathf.Tan(57.5f*Mathf.Deg2Rad)*members[rail121][1].screenRelativeTransitionHeight);
+    foreach(var kv in prior121)kv.Key.size=kv.Value/bias121; for(int j=0;j<sizes.Length;j++)sizes[j]/=bias121;
+    foreach(int angle in Enumerable.Range(0,24).Select(j=>7+15*j)){
+      foreach(float mult in new[]{.998f,1.002f,.80f}){
+        var center=centersLocal[rail121];
+        float dy=angle%2==0?.16f*R:1.66f-center.y;
+        var delta=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward*Mathf.Sqrt(R*R-dy*dy)+Vector3.up*dy;
+        var eye=center+delta*mult;
+        host.transform.position=eye;host.transform.LookAt(center);
+        ready=false;set(eye,"Rail"+angle);
+        int idx=Compute(eye)[rail121];
+        cam.Render();var actual=Screen121();
+        OverrideLevel(rail121,1);var on=Screen121();ResetLevels();
+        OverrideLevel(rail121,-1);var off=Screen121();ResetLevels();
+        var again=Screen121();
+        int peak=0,n6=0,n60=0;
+        for(int j=0;j<on.Length;j++){
+          int change=Math.Abs(on[j].r-off[j].r)+Math.Abs(on[j].g-off[j].g)+Math.Abs(on[j].b-off[j].b);
+          peak=Math.Max(peak,change);if(change>6)n6++;if(change>60)n60++;
+        }
+        report121.Add(string.Join("\t",angle,mult,idx,distant[14].enabled,peak,n6,n60,Diff(actual,idx==1?on:off),Diff(actual,again),eye.ToString("F3")));
+      }
+    }
+    System.IO.File.WriteAllLines(outdir+"Rail.tsv",report121);
+  }finally{
+    ResetLevels();foreach(var kv in prior121)kv.Key.size=kv.Value; Array.Copy(world121,sizes,sizes.Length);
+    cam.targetTexture=shot;RenderTexture.active=shot;RenderTexture.ReleaseTemporary(big121);UnityEngine.Object.DestroyImmediate(read121);
+  }
+ }

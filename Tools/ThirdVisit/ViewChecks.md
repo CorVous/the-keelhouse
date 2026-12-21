@@ -27,3 +27,7 @@ The four [working views](Evidence/DepthStudy/Pairs.tsv) of the wood dropped from
 All 40 [saved Slings tier records](Evidence/Mantle/Coverage.tsv) show zero wrong or disabled tiers. The [Mending shell](Evidence/Mantle/Comparison.tsv) still changed by 3,986 pixels at LowWideWalk1B108_0 and 1,662 on the separate LowSurvey9x70_0 view. Reride both approaches. If reopening those distances, reserve a different turn before tuning. Record the appearance of the rims and attachments independently of the tier selection.
 
 Nothing here substitutes for headset comfort, a group ride, a late join or a build-size measurement.
+
+## Nursery follow-up · B03
+
+The local export now retains the upper strands of the samphire, measures the reach of 18 connected groups and keeps the deck in view until the ship can switch the whole district. The [initial handoff](Evidence/Samphire/District.md) failed in three directions after the individual parts passed. [Installed checks](Evidence/Samphire/Installed.md) include both directions, 39 local transitions, a district replay at 56 eyes and a separate two-eye approximation. [All three camera profiles](Evidence/Samphire/Return/VersusPlatform.tsv) gave 1,700 walking comparisons with no redraw difference above threshold. WQuay8 fell from 120 to zero, with a largest regression of 19 at RStair18. The eye paths never crossed district 14 itself. The water approaches tested it separately. Check arm's-length rails, tree bases and openings in the actual client while turning.

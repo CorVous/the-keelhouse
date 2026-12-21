@@ -122,6 +122,9 @@ proof['B14'][:0]=[('Aisle timing','Evidence/AisleWalk/AisleWalkTiming.txt'),('Ai
 proof['B14'][:0]=[('Frame pacing','Evidence/AislePacing/README.md')]
 proof['B14'][:0]=[('Spatial sections','Evidence/ShelterView/README.md'),('Slow sites','Evidence/ShorePacing/BySite.tsv'),('Stress waits','Evidence/ShorePacing/Stalls.tsv')]
 proof['B14'][:0]=[('Grove mist','Evidence/Drift/README.md'),('Latest timing','Evidence/VeilWalk/VeilWalkTiming.txt'),('Eleven runs','Evidence/VeilPacing/BySite.tsv')]
+proof['B03'][:0]=[('Nursery profiles','Evidence/Samphire/Installed.md'),('1,700 steps','Evidence/Samphire/Return/VersusPlatform.tsv'),('Quay 8','Evidence/Samphire/Return/High/WQuay8Auto.jpg')]
+proof['E01'][:0]=[('Coverage by tier','Evidence/Samphire/Final/Observed.tsv'),('Last rail','Evidence/Samphire/Return/Rail.tsv'),('District handoffs','Evidence/Samphire/Final/Gate.tsv')]
+proof['B14'][:0]=[('Nursery timing','Evidence/SamphireWalk/SamphireWalkTiming.txt'),('Slow sites','Evidence/SamphirePacing/BySite.tsv'),('Waits','Evidence/SamphirePacing/Stalls.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

@@ -10,7 +10,7 @@ head=base[:base.index(' {\n  results.Clear();')].replace('1920,1080','960,540')
 tail=base[base.index('  System.IO.File.WriteAllLines(outdir+"SkylineViews.tsv"'):]
 setup=walk[walk.index(' var pool=scene.'):walk.index(' var savedLayers=')]+walk[walk.index(' var members=pool.'):walk.index(' var roster=new List<string>();var cuts=')]
 tag=sys.argv[1]
-assert tag in ('SamphireFirst','SamphireRange','SamphireSaved','SamphireHold','SamphireLine')
+assert tag in ('SamphireFirst','SamphireRange','SamphireSaved','SamphireHold','SamphireLine','SamphireQuarter')
 probe=r'''
  int reed112=Array.FindIndex(pool,g=>g.name=="Long view 1046");
  if(reed112!=2967||members[reed112][0].renderers[0].name!="12 Samphire and reed")throw new Exception("Reed index "+reed112);
@@ -100,6 +100,9 @@ first=r'''
   }
 '''
 body=first if tag=='SamphireFirst' else read(t/'Costs'/(tag+'.cs.txt'))
+if tag in ('SamphireSaved','SamphireQuarter'):
+ probe=probe.replace('189,2443,2966','189,2442,2443,2444,2445,2966')
+ body=body.replace('@SWEEP@',read(t/'Costs/SamphireSweep.cs.txt'))
 if tag=='SamphireHold':
  probe=read(t/'Costs/SamphireRules.cs.txt').replace('static void ProtectNursery','void ProtectNursery')+'\n'+probe.replace('189,2443,2966','189,2442,2443,2444,2445,2966')
  body=body.replace('@SWEEP@',read(t/'Costs/SamphireSweep.cs.txt'))

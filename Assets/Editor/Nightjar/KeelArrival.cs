@@ -86,6 +86,12 @@ namespace Nightjar
                 if (i == 11 && c.starts[i + 1] - c.starts[i] == 42 &&
                     c.details.Skip(c.starts[i]).Take(42).Any(r => r.name == "Vela - the six tide ribs"))
                     minimum = Mathf.Max(minimum, 300f);
+                // Looking up the Nursery from the water, the long rail and
+                // raised deck are still distinct after the individual cuts.
+                // Retain the authored 64 m hysteresis between both handoffs.
+                if (i == 14 && c.starts[i + 1] - c.starts[i] == 31 &&
+                    c.details.Skip(c.starts[i]).Take(31).Any(r => r.name == "01 Nursery rails"))
+                    minimum = Mathf.Max(minimum, 360f);
                 float shift = a - minimum;
                 if (shift <= 0) continue;
                 near[i] = (a - shift) * (a - shift);

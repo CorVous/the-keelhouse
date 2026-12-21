@@ -1420,6 +1420,51 @@ namespace Nightjar
             }
         }
 
+        // Several storeys separate the reed bed from the hanging canopy.
+        // Keep the upper strands intact in the middle view. The simplified
+        // ground mesh used to lose the whole upper outline in one step.
+        void FitSamphire((LODGroup group, LOD[] levels)[] candidates)
+        {
+            foreach (var item in candidates)
+            {
+                var levels = item.levels;
+                if (levels.Length != 3 || levels[0].renderers.Length != 1 ||
+                    levels[1].renderers.Length != 1) continue;
+                var near = levels[0].renderers[0] as MeshRenderer;
+                var mid = levels[1].renderers[0] as MeshRenderer;
+                if (!near || !mid || near.name != "12 Samphire and reed" ||
+                    !near.sharedMaterial || near.sharedMaterial.name != "Nacre" ||
+                    near.sharedMaterial != mid.sharedMaterial || near.additionalVertexStreams ||
+                    mid.additionalVertexStreams || near.isPartOfStaticBatch || mid.isPartOfStaticBatch ||
+                    near.localToWorldMatrix != mid.localToWorldMatrix ||
+                    !near.TryGetComponent(out MeshFilter src) || !mid.TryGetComponent(out MeshFilter dst) ||
+                    !dst.sharedMesh || !src.sharedMesh) continue;
+                var mesh = src.sharedMesh;
+                if (!mesh.isReadable || mesh.subMeshCount != 1 || mesh.GetTopology(0) != MeshTopology.Triangles)
+                    continue;
+                var positions = mesh.vertices;
+                var indices = mesh.triangles;
+                var strands = new List<int>();
+                bool gap = true;
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    float a = positions[indices[i]].y;
+                    float b = positions[indices[i + 1]].y;
+                    float c = positions[indices[i + 2]].y;
+                    if (a < 3 && b < 3 && c < 3) continue;
+                    if (a < 17 || b < 17 || c < 17) { gap = false; break; }
+                    strands.Add(indices[i]);
+                    strands.Add(indices[i + 1]);
+                    strands.Add(indices[i + 2]);
+                }
+                // Fall back to the authored view if the planting has been reworked.
+                if (!gap || strands.Count == 0 || strands.Count == indices.Length) continue;
+                var crown = Compact(mesh, strands.ToArray());
+                crown.name = "Samphire canopy";
+                ReplaceWash(mid, crown);
+            }
+        }
+
         // These quarters span multiple local cutoffs. Their old combined
         // models dropped the bracing and roof openings in a single frame.
         void FitCrossings((LODGroup group, LOD[] levels)[] candidates, Renderer[] distant, KeelDistance driver)
@@ -1471,6 +1516,7 @@ namespace Nightjar
                     .Select(g => (group: g, levels: g.GetLODs())).ToArray();
                 scope.FitMarketDistricts(candidates, distant, driver);
                 scope.FitCrossings(candidates, distant, driver);
+                scope.FitSamphire(candidates);
                 foreach (int index in new[] { 295, 504, 450, 451, 3, 6, 8, 9, 238, 497 })
                 {
                     if (!driver || index >= distant.Length || driver.starts.Length <= index + 1) continue;
