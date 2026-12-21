@@ -108,6 +108,9 @@ proof['E01'][:0]=[('Sound and discovery','MotionChecks.md')]
 proof['B03'][:0]=[('Fan and pier walk','Evidence/Petal/Walk.tsv'),('Edge clearance','Evidence/Petal/Clearance.tsv'),('312 switches','Evidence/Petal/PetalFinal/Views.tsv')]
 proof['B14'][:0]=[('Desktop course','Evidence/PetalWalk/PetalWalkDAreas.tsv'),('First waits','Evidence/PetalWalk/FirstWaits.tsv'),('Other turns','Evidence/Petal/PetalCostReserve/Costs.tsv')]
 proof['E01'][:0]=[('Reusable brief','../../Concepts/World building brief.md'),('Reserved views','Evidence/Petal/Reserve.md'),('Unseen angles','Evidence/Petal/PetalReserve/Views.tsv')]
+proof['B03'][:0]=[('Before and after','Evidence/Platform/Bridge.html'),('Walk comparison','Evidence/Platform/Walk.tsv'),('131 groups','Evidence/Platform/Clearance.tsv')]
+proof['B14'][:0]=[('Desktop course','Evidence/PlatformWalk/PlatformWalkDAreas.tsv'),('First waits','Evidence/PlatformWalk/FirstWaits.tsv'),('Five misses and Bank','Evidence/Platform/PetalPairs/Costs.tsv')]
+proof['E01'][:0]=[('First installation','Evidence/Platform/FirstInstall/Views.tsv'),('Reserved stations','Evidence/Platform/PlatformReserve/Views.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

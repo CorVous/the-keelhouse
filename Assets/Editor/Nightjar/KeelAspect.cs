@@ -136,6 +136,8 @@ namespace Nightjar
                         adjusted[endLevel].screenRelativeTransitionHeight =
                             Mathf.Max(limit, levels[endLevel].screenRelativeTransitionHeight);
                     }
+                    // Authored single-level fittings are absent from the later horizon pass.
+                    if (levels.Length == 1) ProtectPlatform(adjusted, center, size);
                     if (ratio == 1 && levels.Select(l => l.screenRelativeTransitionHeight)
                         .SequenceEqual(adjusted.Select(l => l.screenRelativeTransitionHeight))) continue;
                     state.Replace(g, adjusted, ratio);
@@ -342,6 +344,7 @@ namespace Nightjar
                 levels[j].screenRelativeTransitionHeight *= ratio;
                 if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
             }
+            ProtectPlatform(levels, center, size * ratio);
             horizon.Replace(g, levels, ratio);
         }
 
@@ -456,6 +459,81 @@ namespace Nightjar
                 float margin = k == 0 ? 142f : k == levels.Length - 1 ? 238f * Mathf.Sqrt(valves) : 200f;
                 float distance = (reach + margin) * 2.98f;
                 levels[k].screenRelativeTransitionHeight = Mathf.Min(levels[k].screenRelativeTransitionHeight, size / distance);
+            }
+        }
+
+        // Long trolley runs and truss spans are grouped around a common centre.
+        // Measure to the farthest corner, including platform fixtures and feet.
+        static void ProtectPlatform(LOD[] levels, Vector3 center, float size)
+        {
+            if (levels.Length == 0 || levels[0].renderers.Length == 0) return;
+            var first = levels[0].renderers[0];
+            if (!first) return;
+            string label = first.name;
+            float close, middle, end;
+            if (label.StartsWith("Cabin ", StringComparison.Ordinal) &&
+                first.TryGetComponent(out MeshFilter filter) && filter.sharedMesh &&
+                filter.sharedMesh.name.EndsWith(" observation car", StringComparison.Ordinal))
+            {
+                close = 52f; middle = 94f; end = 168f;
+            }
+            else if (label.StartsWith("Frame Sound ", StringComparison.Ordinal) ||
+                     label.StartsWith("Frame Salt ", StringComparison.Ordinal) ||
+                     label.StartsWith("Frame Gale ", StringComparison.Ordinal))
+            {
+                close = 58f; middle = 123f; end = 158f;
+            }
+            else if (label.StartsWith("Carried Sound ", StringComparison.Ordinal) ||
+                     label.StartsWith("Carried Salt ", StringComparison.Ordinal) ||
+                     label.StartsWith("Carried Gale ", StringComparison.Ordinal) ||
+                     label.StartsWith("Mending Spare cloth ", StringComparison.Ordinal))
+            {
+                close = 44f; middle = 65f; end = 95f;
+            }
+            else if (label.StartsWith("Sound bents ", StringComparison.Ordinal) ||
+                     label.StartsWith("Salt bents ", StringComparison.Ordinal) ||
+                     label.StartsWith("Gale bents ", StringComparison.Ordinal))
+            {
+                close = 112f; middle = 520f; end = 610f;
+            }
+            else if (label.StartsWith("Wash Needle ", StringComparison.Ordinal) &&
+                     !label.StartsWith("Wash Needle causeway rails ", StringComparison.Ordinal))
+            {
+                // The last web spans multiple bays. Its lower profile lacks
+                // the transverse members and must only appear across open water.
+                close = levels.Length == 2 ? 520f : 210f;
+                middle = levels.Length == 2 ? 825f : 385f;
+                end = 650f;
+            }
+            else if (label == "Vela - the six tide ribs")
+            {
+                close = 65f; middle = 120f; end = 240f;
+            }
+            else if (label.StartsWith("Cantor Guard ", StringComparison.Ordinal) ||
+                     label == "Wash Lace Molt Long staple hanks" ||
+                     label.StartsWith("Mature shell ", StringComparison.Ordinal))
+            {
+                close = 72f; middle = 110f; end = 225f;
+            }
+            else return;
+
+            float reach = 0;
+            foreach (var r in levels[0].renderers)
+            {
+                if (!r) continue;
+                var box = r.bounds;
+                var d = box.center - center;
+                var corner = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + box.extents;
+                reach = Mathf.Max(reach, corner.magnitude);
+            }
+            float distance = 0;
+            for (int k = 0; k < levels.Length; k++)
+            {
+                float height = levels[k].screenRelativeTransitionHeight;
+                if (height <= 0) break;
+                float margin = k == 0 ? close : k == 1 ? middle : end;
+                distance = Mathf.Max(distance + 36f, Mathf.Max(size / height, (reach + margin) * 3.15f));
+                levels[k].screenRelativeTransitionHeight = size / distance;
             }
         }
 

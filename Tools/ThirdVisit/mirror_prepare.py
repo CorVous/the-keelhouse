@@ -4,7 +4,7 @@ import sys
 t=Path(__file__).resolve().parent
 o=t/'Output'
 tag=sys.argv[1]
-assert tag in ('MirrorStock','MirrorAligned','MirrorWalk','MirrorControl','MirrorD','MirrorAgainD','YardD','SillD','LoomD','ClothworkD','LintelD','OffingD','BasinD','PrismD','CoveD','PileDiveD','BelowDeckD','VelaD','VelaRepeatD','SteamD','SternD','SwellD','FarSideD','OakSidesD','OakRepeatD','EdgeWalkD','LaceWalkD','CanalWalkD','PetalWalkD','YardBase')
+assert tag in ('MirrorStock','MirrorAligned','MirrorWalk','MirrorControl','MirrorD','MirrorAgainD','YardD','SillD','LoomD','ClothworkD','LintelD','OffingD','BasinD','PrismD','CoveD','PileDiveD','BelowDeckD','VelaD','VelaRepeatD','SteamD','SternD','SwellD','FarSideD','OakSidesD','OakRepeatD','EdgeWalkD','LaceWalkD','CanalWalkD','PetalWalkD','PlatformWalkD','YardBase')
 walk=tag in ('MirrorWalk','MirrorControl','YardBase')
 clock=tag.endswith('D')
 s=(o/('FluteWalk.cs.txt' if walk else 'FlutedD.cs.txt')).read_text(encoding='utf-8-sig')
@@ -16,7 +16,7 @@ if tag not in ('MirrorStock','MirrorControl'):
  a=s.index(' var objects=pairs.Values')
  b=s.index(' var rng=new System.Random(728)',a)
  batch=s[a:b].replace('if(mesh&&!EditorUtility.IsPersistent(mesh))','if(mesh&&p.Value.isPartOfStaticBatch&&mesh!=p.Key.GetComponent<MeshFilter>().sharedMesh&&!EditorUtility.IsPersistent(mesh))')
- if tag in ('YardBase','YardD','SillD','LoomD','ClothworkD','LintelD','OffingD','BasinD','PrismD','CoveD','PileDiveD','BelowDeckD','VelaD','VelaRepeatD','SteamD','SternD','SwellD','FarSideD','OakSidesD','OakRepeatD','EdgeWalkD','LaceWalkD','CanalWalkD','PetalWalkD'):
+ if tag in ('YardBase','YardD','SillD','LoomD','ClothworkD','LintelD','OffingD','BasinD','PrismD','CoveD','PileDiveD','BelowDeckD','VelaD','VelaRepeatD','SteamD','SternD','SwellD','FarSideD','OakSidesD','OakRepeatD','EdgeWalkD','LaceWalkD','CanalWalkD','PetalWalkD','PlatformWalkD'):
   # A new profile may acquire a checked-face variant or exceed a batch.
   # Check exact author IDs and names. Record and audit every exception.
   batch=batch[:batch.index(' if(!log.OrderBy')]+r'''
