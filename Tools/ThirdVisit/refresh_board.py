@@ -105,6 +105,9 @@ proof['B14'][1:1]=[('Reserved turns','Evidence/Impulse/HeldHull/Costs.tsv'),('20
 proof['B03'][:0]=[('Canal walk','Evidence/Spans/Walk.tsv'),('Bounds','Evidence/Spans/Clearance.tsv'),('120 switches','Evidence/Spans/CanalFinal/Views.tsv')]
 proof['B14'][:0]=[('Canal timing','Evidence/CanalWalk/CanalWalkDAreas.tsv'),('First waits','Evidence/CanalWalk/FirstWaits.tsv'),('Reserve cost','Evidence/Spans/CanalCostReserve/Costs.tsv')]
 proof['E01'][:0]=[('Sound and discovery','MotionChecks.md')]
+proof['B03'][:0]=[('Fan and pier walk','Evidence/Petal/Walk.tsv'),('Edge clearance','Evidence/Petal/Clearance.tsv'),('312 switches','Evidence/Petal/PetalFinal/Views.tsv')]
+proof['B14'][:0]=[('Desktop course','Evidence/PetalWalk/PetalWalkDAreas.tsv'),('First waits','Evidence/PetalWalk/FirstWaits.tsv'),('Other turns','Evidence/Petal/PetalCostReserve/Costs.tsv')]
+proof['E01'][:0]=[('Reusable brief','../../Concepts/World building brief.md'),('Reserved views','Evidence/Petal/Reserve.md'),('Unseen angles','Evidence/Petal/PetalReserve/Views.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

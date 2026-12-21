@@ -259,6 +259,7 @@ namespace Nightjar
             ProtectHarbour(first, levels, size);
             ProtectShore(first, levels, size, radius, center);
             ProtectCanals(levels, center, size);
+            ProtectPetals(levels, center, size);
             ProtectWaterfront(first, levels, size, radius);
             if (last == 2 && first.name.StartsWith("Holdfast - bank", StringComparison.Ordinal))
             {
@@ -455,6 +456,40 @@ namespace Nightjar
                 float margin = k == 0 ? 142f : k == levels.Length - 1 ? 238f * Mathf.Sqrt(valves) : 200f;
                 float distance = (reach + margin) * 2.98f;
                 levels[k].screenRelativeTransitionHeight = Mathf.Min(levels[k].screenRelativeTransitionHeight, size / distance);
+            }
+        }
+
+        // The fan beds and bath piers each span several paths. Reserve
+        // space beyond the outer edge even at bias 1 and a 115 degree view.
+        static void ProtectPetals(LOD[] levels, Vector3 center, float size)
+        {
+            if (levels.Length < 2) return;
+            bool molt = false, bed = false, bath = false, standards = true;
+            float reach = 0;
+            foreach (var part in levels[0].renderers)
+            {
+                if (!part) continue;
+                string label = part.name;
+                molt |= label.StartsWith("Lace Molt fan ", StringComparison.Ordinal);
+                bed |= label.StartsWith("Bloom Tuning beds ", StringComparison.Ordinal);
+                bath |= label.StartsWith("Return ", StringComparison.Ordinal) && label.Length == 9 &&
+                    char.IsDigit(label[7]) && char.IsDigit(label[8]);
+                standards &= label.StartsWith("Inlay Standard ", StringComparison.Ordinal);
+                var d = part.bounds.center - center;
+                var edge = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + part.bounds.extents;
+                reach = Mathf.Max(reach, edge.magnitude);
+            }
+            if (reach == 0 || !(molt || bed || bath || standards)) return;
+            float distance = 0;
+            for (int k = 0; k < levels.Length; k++)
+            {
+                float height = levels[k].screenRelativeTransitionHeight;
+                if (height <= 0) break;
+                float margin = standards ? (k == 0 ? 32f : 60f) :
+                    bath ? (k == 0 ? 60f : k == 1 ? 105f : 175f) :
+                    (k == 0 ? 110f : k == 1 ? 180f : 270f);
+                distance = Mathf.Max(distance + 48f, Mathf.Max(size / height, (reach + margin) * 3.15f));
+                levels[k].screenRelativeTransitionHeight = size / distance;
             }
         }
 
