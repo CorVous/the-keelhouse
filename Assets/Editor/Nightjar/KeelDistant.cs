@@ -326,6 +326,9 @@ namespace Nightjar
                         var indices = new int[reduced];
                         if (width == 4) Buffer.BlockCopy(packed, 0, indices, 0, size);
                         else for (int j = 0; j < reduced; j++) indices[j] = BitConverter.ToUInt16(packed, 2 * j);
+                        if (batch.All(f => f.TryGetComponent(out MeshRenderer r) && r.sharedMaterial &&
+                            r.sharedMaterial.shader.name == "Nightjar/Low Road"))
+                            indices = SinglePlankSkin(src, indices);
                         var replacement = Compact(src, indices);
                         foreach (var filter in batch)
                         {
@@ -333,7 +336,7 @@ namespace Nightjar
                             filter.sharedMesh = replacement;
                         }
                         before += count / 3;
-                        after += reduced / 3;
+                        after += indices.Length / 3;
                     }
                 }
                 if (gzip.ReadByte() != -1) throw new InvalidDataException("Trailing data in " + TablePath);
@@ -1950,6 +1953,47 @@ namespace Nightjar
             output.SetVertices(xyz);
             output.bounds=fine.bounds;
             return output;
+        }
+
+        // Low Road shades both sides and turns its normal toward the eye.
+        // A collapsed board can contain a second, darker fascia across its
+        // entire top. Keep one two-sided top only for an exact reverse quad.
+        static int[] SinglePlankSkin(Mesh mesh, int[] indices)
+        {
+            if (!mesh.HasVertexAttribute(VertexAttribute.TexCoord3)) return indices;
+            var tags = new List<Vector4>();
+            mesh.GetUVs(3, tags);
+            if (tags.Count != mesh.vertexCount || !tags.Any(t => t.w == 43)) return indices;
+            var p = mesh.vertices;
+            Vector3 At(int k) => p[indices[k]];
+            bool Quad(int k, int tag)
+            {
+                if (indices[k] != indices[k + 3] || indices[k + 2] != indices[k + 4]) return false;
+                for (int i = k; i < k + 6; ++i)
+                    if (tags[indices[i]].w != tag || At(i).y != At(k).y) return false;
+                return true;
+            }
+            int dst = 0;
+            for (int j = 0; j < indices.Length; j += 3)
+            {
+                if (j + 12 <= indices.Length && Quad(j, 41) && Quad(j + 6, 43) &&
+                    At(j).Equals(At(j + 11)) && At(j + 1).Equals(At(j + 8)) &&
+                    At(j + 2).Equals(At(j + 7)) && At(j + 5).Equals(At(j + 6)) &&
+                    Vector3.Cross(At(j+1)-At(j), At(j+2)-At(j)).y > .0001f &&
+                    Vector3.Cross(At(j+2)-At(j), At(j+5)-At(j)).y > .0001f &&
+                    Vector3.Cross(At(j+7)-At(j+6), At(j+8)-At(j+6)).y < -.0001f &&
+                    Vector3.Cross(At(j+8)-At(j+6), At(j+11)-At(j+6)).y < -.0001f)
+                {
+                    Array.Copy(indices, j, indices, dst, 6);
+                    dst += 6;
+                    j += 9;
+                    continue;
+                }
+                if (j != dst) Array.Copy(indices, j, indices, dst, 3);
+                dst += 3;
+            }
+            if (dst == indices.Length) return indices;
+            return indices.Take(dst).ToArray();
         }
 
         Mesh Compact(Mesh source, int[] indices)

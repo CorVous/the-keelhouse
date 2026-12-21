@@ -92,6 +92,8 @@ proof.setdefault('B01',[])[:0]=[('Rust','Evidence/TransitSky/SavedAllRust0.png')
 proof.setdefault('B02',[])[:0]=[('Depth pairs','Evidence/DepthStudy/Pairs.tsv'),('Oak','Evidence/DepthStudy/PilotFine/Table.tsv')]
 proof.setdefault('B02',[])[:0]=[('22 panels','Evidence/PlankSides/RangeRecheck/Sides.tsv')]
 proof.setdefault('B14',[])[:0]=[('First','Evidence/OakSides/OakSidesTiming.txt'),('Repeat','Evidence/OakRepeat/OakRepeatTiming.txt'),('Pauses','Evidence/OakRepeat/Pauses.tsv')]
+proof.setdefault('B02',[])[:0]=[('Tide Marks','Evidence/TideMarks/Finish/Angles.tsv')]
+proof.setdefault('B14',[])[:0]=[('Pier levels','Evidence/Tiers/Pier/Cost.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
