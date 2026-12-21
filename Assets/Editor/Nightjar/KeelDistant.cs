@@ -1858,7 +1858,9 @@ namespace Nightjar
                     foreach (var v in r.GetComponent<MeshFilter>().sharedMesh.vertices)
                         span2 = Mathf.Max(span2, (world.MultiplyPoint3x4(v) - origin).sqrMagnitude);
                 }
-                float inner = Mathf.Ceil(Mathf.Sqrt(span2) + 52f);
+                // Preserve 52 m of clearance even when the swimmer has
+                // crossed two 8 m sampling intervals before this slot runs.
+                float inner = Mathf.Ceil(Mathf.Sqrt(span2) + 52f + 16f);
                 float outer = inner + 18f;
 
                 void Protect(Renderer target, Renderer[] parts)

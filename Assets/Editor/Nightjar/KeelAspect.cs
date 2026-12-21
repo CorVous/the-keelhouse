@@ -257,7 +257,7 @@ namespace Nightjar
             ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
-            ProtectShore(first, levels, size);
+            ProtectShore(first, levels, size, radius);
             ProtectWaterfront(first, levels, size, radius);
             if (last == 2 && first.name.StartsWith("Holdfast - bank", StringComparison.Ordinal))
             {
@@ -392,7 +392,7 @@ namespace Nightjar
                  id.StartsWith("Gale ", StringComparison.Ordinal));
         }
 
-        static void ProtectShore(Renderer first, LOD[] levels, float size)
+        static void ProtectShore(Renderer first, LOD[] levels, float size, float radius)
         {
             if (levels.Length < 2 || levels.Length > 3) return;
             string id = first.name;
@@ -430,11 +430,19 @@ namespace Nightjar
                 near = 76f;
                 middle = 112f;
             }
+            // At 112 degrees and bias one the handoff distance is only
+            // one third of the nominal range. Measure from the closest
+            // edge so the rafters and chart markings survive a wide view.
+            else if (levels.Length == 3 && id.StartsWith("Hearth Roof and frame ", StringComparison.Ordinal))
+            {
+                near = 52f;
+                middle = Mathf.Max(94f, 3f * (radius + 36f));
+            }
             else if (id.EndsWith(" chart", StringComparison.Ordinal) &&
                      levels[1].renderers.Any(r => r && r.name == "Distant profile"))
             {
                 near = 72f;
-                middle = 105f;
+                middle = Mathf.Max(105f, 3f * (radius + 24f));
                 // The circular chart spans 30 m. Keep it visible beyond the
                 // station even at bias one and a wide field of view.
                 int end = levels.Length - 1;

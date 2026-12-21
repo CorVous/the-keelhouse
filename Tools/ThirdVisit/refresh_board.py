@@ -75,6 +75,9 @@ proof['E01'][:0]=[('13 crossings','Evidence/Steam/RiseReview.tsv'),('Offsets','E
 proof['B03'][:0]=[('Six walk fixes','Evidence/Stern/Review.tsv'),('Remaining angles','Evidence/Stern/ColorFlags.tsv'),('Shelf replay','Evidence/Stern/Proof/ShelfA.jpg'),('850 steps','Evidence/Stern/FullRoute.tsv'),('Shelf before','Evidence/Stern/Pilot/Color/2629L0D1b.jpg'),('Silhouettes','Evidence/Stern/GroupChanges.tsv')]
 proof['B14'][:0]=[('Stern timing','Evidence/Stern/SternTiming.txt'),('124 areas','Evidence/Stern/SternDAreas.tsv'),('First waits','Evidence/Stern/FirstWaits.tsv')]
 proof['E01'][:0]=[('58 groups','Evidence/Stern/Totals.tsv'),('448 views','Evidence/Stern/Proof/Color.tsv'),('Old camera poses','Evidence/Stern/Proof/Replay.tsv'),('Observed limits','Evidence/Stern/ColorTotals.tsv')]
+proof['B03'][:0]=[('Ranges','Evidence/Swell/Ranges.tsv'),('Underwater','Evidence/Swell/Banks.tsv'),('850 steps','Evidence/Swell/FullRoute.tsv')]
+proof['B14'][:0]=[('Swell timing','Evidence/Swell/SwellTiming.txt'),('124 areas','Evidence/Swell/SwellDAreas.tsv'),('First waits','Evidence/Swell/FirstWaits.tsv')]
+proof['E01'][:0]=[('524 pairs','Evidence/Swell/ColorTotals.tsv'),('640 swims','Evidence/Swell/Water/Curves.tsv'),('Offset views','Evidence/Swell/Water/Angles.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

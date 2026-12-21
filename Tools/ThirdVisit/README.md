@@ -2254,3 +2254,36 @@ The close models retain 636,840 triangles summed over the roster. At the second 
 111 of 124 areas, 236 of 274 motions and 271 of 362 view tests averaged under 5 ms. Pier, Right, ReverseCrest, Arc, Orchard, ReverseHomes, Start, Rain, Backwash, West, Water_Backwash, Bank and Rail2_2 missed. Keep the measured route improvements. Still open are the additional roof and chart views, disappearance at the final outer ranges, the LowChannel swimming views, performance, package measurement, headset and multiplayer verification. All work is local.
 
 Generate the Unity checks with `stern.py` and the timing script with `timing.py prepare Stern`. Run SternStock, SternBaseline, SternTrial and SternRoof before the change. The first fit used 2 m roof members, 25 cm marks and the original ranges. Its SternTest, SternFinal, SternLocked and SternColor reports are under Pilot. Use SternProof, SternPanel and SternWalk for the final fit, followed by SternD. SternPanel repeats both automatic and fixed-distance silhouettes on the same temporary build. Use `stern_stats.py steps family color walk` for the final evidence. Timing uses `timing.py audit Stern` and `lamplight_stalls.py Stern`. Each Unity run verified restoration of the clean scene and original meshes.
+
+## Swell · Swimming approaches and wide-angle views · B03, B14 and E01
+
+### Under the banks
+
+The driver checks movement in 8 m intervals. Starting the detailed bank at 52 m past its outermost vertex left insufficient clearance on a late approach. For a new fit at bank 2932, keep the other four banks out of tuning. They were seen in earlier work. Reserve a new 3.75° offset for all five. The [pilot](Evidence/Swell/Pilot/Pilot.tsv) tested seven increases at nine delays over sixteen headings. Each compared a detailed and reduced frame at the same pose, 960 × 540 with four samples. A pixel counts if absolute RGB differences sum to more than 60. Review a pair above 120 pixels.
+
+| Added distance in metres | 0 | 4 | 8 | 12 | 16 | 20 | 24 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Flags out of 144 | 9 | 3 | 1 | 0 | 0 | 0 | 0 |
+| Largest difference | 203 | 199 | 132 | 57 | 56 | 27 | 23 |
+
+Add 16 m to cover two movement intervals, keeping the 18 m departure gap. The [14 slots](Evidence/Swell/Check/Geometry.tsv) retained their materials, mapped vertices to within 0.005 mm and kept all vertices inside bounds. The serialized references and distances matched. No geometry, colliders or runtime sampling rate changed.
+
+The [swims](Evidence/Swell/Water/Curves.tsv) stepped through 640 approaches, including 2.35 m/s at 90, 60 and 30 Hz and 3.2 m/s at 20 Hz. Worst observed delay was 8.004 m. At those delays the biggest difference was 19 pixels. Of 320 swim comparisons 160 showed fewer than five pixels of the selected bank in the active view. Those views say little about the shape. The [paired checks](Evidence/Swell/Banks.tsv) include 480 original and 480 offset views, covering two internal handoffs, final disappearance, entry, departure and a forced 16 m delay. Maxima were 56 and 59 pixels, respectively. The four reserved banks peaked at 42 and 55. Every reset returned the original image under the same metric. In the LowChannel stills, individual pilings remain faint and discernible. This does not measure swimming comfort or client frame pacing.
+
+### Roofs and charts
+
+At the second transition the distance in a 112° camera at LOD bias one falls to about one third of nominal. Use a nominal range of at least three times the radius plus clearance, with 36 m clearance on ten Hearth roofs and 24 m on nine charts. [Two pilot sites](Evidence/Swell/Sight/Color.tsv) used seven margins. At 108°, roof 2 went from 159 to 77 changed pixels and Orchard chart from 119 to 61. The first tier and the last visible distance stay fixed.
+
+In the [repeat panel](Evidence/Swell/Proof/Color.tsv) the previous four flags fell from 158, 124, 152 and 122 to 77, 60, 79 and 61. Repeating the same angles at the new handoffs across all 58 groups brought the peak from 158 down to 88. Seven of 448 pairs were higher by at most two pixels. There were 50 low-visibility pairs versus 45 before. Two fresh angles across both transitions of all 19 groups gave 76 more pairs, one with little visibility. Largest change was 95 at Comb chart, first transition, 112°, bias one. [Totals](Evidence/Swell/ColorTotals.tsv). The wide shots retained the roof outlines, window bands and circular chart. Small edge details still change. This comparison does not claim that every pixel or the final cutoff of every distant object is invariant.
+
+### Walk and desktop timing
+
+The [850 moves](Evidence/Swell/FullRoute.tsv) remained at zero flags. The total changed count fell from 2,392 to 2,323. 826 pairs stayed equal, 12 improved and 12 worsened. RShore79 rose from zero to 25, the largest increase. WQuay8 still lands exactly on 120. The 857 isolated views matched and 1,370 batched renderers passed their copy checks. The first analysis stopped because nine root groups are named Long view. Checking the first renderer and group ID against the original 58-group roster confirmed the [exact 19 changes](Evidence/Swell/Ranges.tsv), each confined to the middle range. The slots in the swimming driver use a separate distance control.
+
+[Desktop run](Evidence/Swell/SwellTiming.txt) · [areas](Evidence/Swell/SwellDAreas.tsv) · [view tests](Evidence/Swell/SwellDTimes.tsv) · [first waits](Evidence/Swell/FirstWaits.tsv). 20,796 renders averaged **4.568 ms**, compared with 4.523 in Stern and 4.178 in v6. Median interval 4.679 ms, p95 5.978 ms, maximum 27.271 ms, 6,951 of 19,710 intervals at or above 5 ms. First waits remain in the weighted mean. Lark had an initial 55.386 ms wait and then a 20.158 ms frame, lifting the forward sweep to 6.140 ms despite a 4.465 ms median. Slowest turn was Pier stress at 6.304 ms.
+
+110 of 124 areas, 236 of 274 motions and 271 of 362 view tests averaged under 5 ms. Pier (5.891), Right (5.839), Orchard, Arc, ReverseCrest, ReverseHomes, West, Rain, Rail2_2, Backwash, Water_Backwash, Bank, Rail0_9 and LineSound missed. Start improved, Rail0_9 and LineSound crossed above 5 ms. Available physical memory before and after was 955 and 1,045 MB. This single run does not isolate the cost of each change. Retain the range fixes for now. Frame target, distant disappearance, compressed package, headset and populated-client tests remain open.
+
+### Reproduce
+
+Run `swell.py` from the project with the original Stern evidence and generated SternProof and SternWalk scripts available. SwellPilot and SwellSight use the prior editor code. After the two source changes run SwellCheck, SwellWater, SwellProof and SwellWalk in Unity. Use `swell_stats.py check water proof walk`. The 3.75° offset, 223° and 58° views are now known cases. Reserve different ones for any further tuning. Use `timing.py prepare Swell`, run SwellD, then `timing.py audit Swell` and `lamplight_stalls.py Swell`. The timing source matched SternD after renaming the output. No world was uploaded.
