@@ -86,7 +86,7 @@ def walk():
                     for side in ['Prior','Auto']:
                         p=src/name/(f[0]+side+'.jpg')
                         if p.exists():keep(src/name,p.name,dst/name)
-                        if (o/'CanalFinal'/name/p.name).exists():keep(o/'LaceFinal'/name,p.name,d/'Old'/name)
+                        if (o/'CanalFinal'/name/p.name).exists():keep(o/'CanalFinal'/name,p.name,d/'Old'/name)
         print(name,sum(int(v[1])>120 for v in a),sum(int(v[1])>120 for v in b),max(int(v[1]) for v in b))
     with (d/'Walk.tsv').open('w',newline='',encoding='utf8') as f:
         csv.writer(f,delimiter='\t',lineterminator='\n').writerows(summary)
