@@ -67,6 +67,8 @@ proof['B14'][:0]=[('Timing','Evidence/BelowDeck/BelowDeckTiming.txt'),('124 loca
 proof['B03'][:0]=[('Vela','Evidence/Vela/Reach/Summary.tsv'),('Approach','Evidence/Vela/Walk/WYera13Auto.jpg'),('Flags','Evidence/Vela/Review.tsv'),('Switch clearance','Evidence/Vela/Reach/Clearance.tsv')]
 proof['E01'][:0]=[('Reserved','Evidence/Vela/Reach/Reserved.tsv'),('First revision','Evidence/Vela/Final/Summary.tsv'),('850 steps','Evidence/Vela/FullRoute.tsv'),('Pilot','Evidence/Vela/Pilot/Trial.tsv')]
 proof['B14'][:0]=[('Course','Evidence/Vela/VelaTiming.txt'),('Repeat','Evidence/VelaRepeat/VelaRepeatTiming.txt'),('Recurring','Evidence/Vela/Recurring.tsv'),('Slow turns','Evidence/Vela/Distributions.tsv')]
+proof['B14'][:0]=[('Recurring sites','Evidence/Vela/Recurring.tsv'),('Draw order','Evidence/Soundings/Compare/Summary.tsv'),('Depth','Evidence/Soundings/DepthHold/Contrast.tsv')]
+proof['E01'][:0]=[('Order control','Evidence/Soundings/Order/Summary.tsv'),('Reserved views','Evidence/Soundings/Compare/Pixels.tsv'),('Depth controls','Evidence/Soundings/DepthHold/Summary.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
