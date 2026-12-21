@@ -94,6 +94,9 @@ proof.setdefault('B02',[])[:0]=[('22 panels','Evidence/PlankSides/RangeRecheck/S
 proof.setdefault('B14',[])[:0]=[('First','Evidence/OakSides/OakSidesTiming.txt'),('Repeat','Evidence/OakRepeat/OakRepeatTiming.txt'),('Pauses','Evidence/OakRepeat/Pauses.tsv')]
 proof.setdefault('B02',[])[:0]=[('Tide Marks','Evidence/TideMarks/Finish/Angles.tsv')]
 proof.setdefault('B14',[])[:0]=[('Pier levels','Evidence/Tiers/Pier/Cost.tsv')]
+proof.setdefault('B03',[])[:0]=[('Three profiles','Evidence/Widen/Summary.tsv'),('Saved rail','Evidence/Widen/Saved/WBend3Auto.jpg'),('Lace stair reserve','Evidence/Widen/Next.md')]
+proof.setdefault('B14',[])[:0]=[('Latest 124','Evidence/EdgeWalk/EdgeWalkDAreas.tsv'),('Seven controls','Evidence/Widen/Cost/Median.tsv')]
+proof.setdefault('E01',[])[:0]=[('First walk workflow','../../Concepts/Keelhouse/First walk.md')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
@@ -103,7 +106,7 @@ for stage in modes:
   for cue in r['vod'].split(', '):
    h,m,s=map(int,cue.split(':'))
    links.append([cue,f'https://www.twitch.tv/videos/2962663559?t={h}h{m}m{s}s'])
-  evidence=[f'[{caption}]({path})' for caption,path in proof.get(key,()) if (T/path).is_file()]
+  evidence=[f'[{caption}]({path.replace(" ", "%20")})' for caption,path in proof.get(key,()) if (T/path).is_file()]
   detail=' · '.join([notes[key]]+evidence[:3])
   if len(evidence)>3:
    archive.extend([f"### {key} · {r['task']}",'',' · '.join(evidence[3:]),''])

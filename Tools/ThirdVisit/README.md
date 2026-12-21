@@ -2417,3 +2417,46 @@ The [selected 57 route runs](Evidence/Tiers/History.tsv) cover the same 124 area
 - [Existing levels](Evidence/Tiers/Pier/Cost.tsv) · 2,808 renders. For eligible groups in the central Pier frustum, scale intermediate thresholds only, leaving the terminal level alone. Require opaque, active and populated levels. Modest, Half and Third multiplied thresholds by 1.35, 2 and 3 outside a 24 m bounds clearance, capped below one. Extreme and the individual material trials used 100 with the same cap. Near relaxed the clearance as well. These are diagnostic limits. They do not guarantee a switch at any particular distance. [Group inventory](Evidence/Tiers/Pier/Properties.tsv) can include whole combined meshes and sums across members, so counts are not a GPU triangle counter.
 - Against the matching control Modest gained 0.092 ms, Half 0.101, Third 0.201 and Near 0.315. Even Near reached only 5.263 ms while changing [26,297 central pixels](Evidence/Tiers/Pier/Frames.tsv) over eight channel levels and 12,681 over 32. [Normal](Evidence/Tiers/Pier/PierNormal.jpg) and [Near](Evidence/Tiers/Pier/PierNear.jpg). No threshold change retained. No performance benefit outside Pier inferred. No external upload.
 - Both tests use 1,920 × 1,080 with 4× MSAA and depth enabled. Six alternating rounds of 36 frames per mode over a 22° turn. Median timings omit the initial three and final two waits for diagnosis. Complete means are also retained. Recompile is the inherited name for material cloning in the first experiment and unchanged thresholds in the second. Neither control recompiles shaders here. The first tier script failed compilation on a renderer type and ran after correction. Use `draw_order.py Pier` on the parent, then `tier_margin.py Pier` on the installed change, run the respective OrderPier and TiersPier scripts in Unity and append `audit` to each generator command for the report. `pier_history.py` regenerates the historical tables. A full desktop course remains due after the latest mesh edit.
+
+## Keeping the end of a bridge visible · B03, B14, E01
+
+The native 850-step test had passed. On a separate Low walk we could still see the lantern rail disappear beside the observer on the spawn bend. This reopens B03. The [first walk workflow](../../Concepts/Keelhouse/First%20walk.md) now makes this an early design check.
+
+### Method
+
+The [Unity test](WalkProfiles.cs.txt) walks the installed build transforms and material copies in the editor. Retain the recorded [eyes](Evidence/FarSide/Walk/Eyes.tsv) and use the same toggle and district simulation as the earlier Far Side check. This is a camera test. No avatar or VRChat client is involved.
+
+- Run the outward direction 18 cm lower and 11 cm sideways at 106° vertical field with a 24° head turn. Simulate bias one by scaling the original groups and their build mirrors relative to the project's bias of two. This tests detail selection only. It does not reproduce a whole Low graphics preset.
+- At each new eye, compare automatic selection to the prior levels and district visibility forced at that same eye. Count pixels with a sum of absolute RGB changes above 60 at 960 × 540. Review changes above 120 pixels. Return to automatic selection and compare again. All automatic control images must agree. This test measures discrete detail changes. It cannot assess the sensation of walking or every subpixel shimmer.
+- Save the Medium return before installing the change. Keep its results closed during tuning. Inspect only after choosing the third candidate. The return uses bias 1.5, 98°, a 53 cm higher eye shifted 16 cm the other way and a −27° turn. It tests the same district from a different direction. It is independent of the tuning views, with no claim that every building is new.
+- Repeat both profiles and the 850 native steps on the saved change. Native uses each original eye's field of view. Its profile-wide FOV field is zero to denote varying values. [Recount](check_widen.py) checks the saved evidence. Preserve the old files when repeating a test.
+
+### What caused it
+
+[Isolating each renderer](Evidence/Widen/Probe/Parts.tsv) in a forced tier showed that Pilo's lantern rail accounted for 32,790 pixels on the near model and 24,857 on the middle one. The entire far model contributed only 1,355 there. [Before](Evidence/Widen/Low/WBend3Prior.jpg) and [after the old switch](Evidence/Widen/Low/WBend3Auto.jpg) show it. The big difference at the quay came from Fen beds beside the boards. The overhead track is the Seed run meridian.
+
+Distance is measured to the shared centre. A large group can switch while its end is still underfoot. ProtectRouteEdges checks the furthest bounding corner of each affected part, makes room for the widest approach and preserves any longer existing ranges. The facing net loft needs more room across the basin. No collision, movement, runtime script or geometry changes.
+
+The [three trials](Evidence/Widen/Summary.tsv) matter. The first left the loft at 9,773 changed pixels. The second moved the abrupt switch to a different step, WYera21, at 6,179. The third let the whole frontage recede together. It cleared 14 outward and four return flags with no new flags in either comparison. The [return results](Evidence/Widen/MediumToCross.tsv) still expose a conspicuous [Lace stair change](Evidence/Widen/Medium/RCloth7Prior.jpg) compared with the [simpler profile](Evidence/Widen/Medium/RCloth7Auto.jpg). Track it separately. If that case becomes a tuning example, reserve another view first.
+
+### Frame cost
+
+[Seven alternating turns](Evidence/Widen/Cost/Median.tsv) using 6 rounds × 36 renders × 4 variants per turn, 6,048 renders. The measure is the median of each round's mean completion interval. Normal and Full are identical controls. Edge includes the tracks. Walk omits them. Edge was within 0.055 ms of the mean of the two controls on each turn. This does not establish a speedup. Pier remained above target. [Frames](Evidence/Widen/Cost/Frames.tsv) show the visible differences. This comparison uses native desktop settings.
+
+### Saved pass
+
+The saved change matched the candidate thresholds across all 4,124 groups at all three profiles within 0.001% relative tolerance. [36 groups changed](Evidence/Widen/Coverage.tsv) of the 41 considered. The rest already covered their ends. All 1,700 repeat controls agreed exactly. Unity reported a clean scene, unchanged undo count and restored buffers and renderers.
+
+| Camera | Steps | Flags before → saved | Changed pixels before → saved | Largest saved change |
+| --- | ---: | ---: | ---: | --- |
+| [Low outward](Evidence/Widen/LowToSaved.tsv) | 425 | 45 → 31 | 125,007 → 14,224 | 1,545 at Cloth 71 |
+| [Medium return](Evidence/Widen/MediumToReturn.tsv) | 425 | 15 → 11 | 28,698 → 17,934 | 9,833 at Cloth 7 |
+| [Native both ways](Evidence/Widen/HighComparison.tsv) | 850 | 0 → 0 | See per-step record | 120 |
+
+I compared the saved [bend](Evidence/Widen/Saved/WBend3Prior.jpg), [track](Evidence/Widen/Saved/WCloth26Auto.jpg) and [Fen beds](Evidence/Widen/Return/RQuay50Auto.jpg) against the original views. Both sides of the rail survive and the cross members stay visible. At the bend the score went from 28,278 to 69. No new flags at the recorded steps. [Next test](Evidence/Widen/Next.md) reserves three groups for fresh Lace stair views. Headset and user quality settings remain open.
+
+Run WalkProfiles.cs.txt in a clean Keelhouse editor with the existing Unity bridge. The test writes files under Output/WalkProfiles. Run collect_profiles.py on a fresh branch to replace the saved comparison inputs, then check_widen.py to compare them. The Low, Medium and Proof folders are the original and temporary test records. The threshold comparison is specific to this set of groups. If assets are added or reordered, match them by identity and geometry before comparing.
+
+### Desktop repeat · B14 stays open
+
+[20,796 renders](Evidence/EdgeWalk/EdgeWalkTiming.txt) in 362 turns, with identical runner text to OakRepeat after normalising the run name. Weighted mean 4.55340 ms versus 4.55282 before and 4.178 for Windows v6. Of 19,710 measured intervals, p95 was 5.891 and maximum 31.569 ms. [108 of 124 locations](Evidence/EdgeWalk/EdgeWalkDAreas.tsv) averaged below 5 ms, down from 113. Pier 5.801 and Right 5.766. The five new misses were Start (4.949 → 5.250), Water_Backwash (4.933 → 5.206), Rail0_9 (4.991 → 5.140), LineSound (4.911 → 5.139) and ReverseNursery (4.843 → 5.128). None of those five were in the seven-turn comparison. Check them in alternating order before attributing the regression. This run followed the Tide Marks fix and the distance changes. Neither the target at all sites nor the current compressed package size has been established. No upload.

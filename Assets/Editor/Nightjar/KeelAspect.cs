@@ -308,6 +308,7 @@ namespace Nightjar
                 levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight, size / reach);
             }
             ProtectPassage(first, levels, size, radius);
+            ProtectRouteEdges(levels, center, size);
             if (last == 0 && horizon.wash != null && horizon.wash.marketReach.TryGetValue(first, out float marketReach))
                 levels[0].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight, size / marketReach);
             if (horizon.wash != null && horizon.wash.continuous.Contains(g))
@@ -340,6 +341,44 @@ namespace Nightjar
                 if (j > 0 && levels[j].screenRelativeTransitionHeight >= levels[j - 1].screenRelativeTransitionHeight) return;
             }
             horizon.Replace(g, levels, ratio);
+        }
+
+        // The last post on a walk can lie a whole quay away from its LOD
+        // centre. Measure each matching part before its reduced profile
+        // removes posts, slats or the cross members of an overhead track.
+        static void ProtectRouteEdges(LOD[] levels, Vector3 center, float size)
+        {
+            if (levels.Length < 2 || levels.Length > 3) return;
+            float reach = 0;
+            bool frontage = false;
+            foreach (var part in levels[0].renderers)
+            {
+                if (!part) continue;
+                string feature = part.name;
+                if (!(feature == "Pilo - lantern rail" || feature == "Mero - tide lanterns" ||
+                      feature == "Pinu - inspection boards and incline" || feature == "Pinu - lantern walk" ||
+                      feature == "Naku - drying net and window bays" || feature == "Teku - sealed tunnel" ||
+                      feature.StartsWith("Vela - canal stalls", StringComparison.Ordinal) ||
+                      feature.StartsWith("Cantor Guard ", StringComparison.Ordinal) ||
+                      feature.StartsWith("Fen Flag bed ", StringComparison.Ordinal) ||
+                      feature.Contains(" meridian "))) continue;
+                if (feature == "Naku - drying net and window bays" || feature == "Teku - sealed tunnel") frontage = true;
+                var box = part.bounds;
+                Vector3 d = box.center - center;
+                var corner = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + box.extents;
+                reach = Mathf.Max(reach, corner.magnitude);
+            }
+            if (reach <= 0) return;
+            // A 112 degree view at bias one leaves 0.337 of the nominal range.
+            // Allow room to pass the last fitting. The facing net loft remains
+            // exposed for the full width of the approach across the basin.
+            float limit = (reach + (frontage ? 36f : 10f)) * 2.98f;
+            for (int j = 0; j < levels.Length; j++)
+            {
+                levels[j].screenRelativeTransitionHeight = Mathf.Min(levels[j].screenRelativeTransitionHeight, size / limit);
+                if (levels[j].screenRelativeTransitionHeight <= 0) break;
+                limit = Mathf.Max(limit + 54f, 1.04f * size / levels[j].screenRelativeTransitionHeight);
+            }
         }
 
         // Distance is measured to the group's centre. On these long walks a

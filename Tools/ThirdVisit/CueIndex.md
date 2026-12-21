@@ -8,7 +8,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 |---|---|---|
 | [01:30:07](https://www.twitch.tv/videos/2962663559?t=1h30m7s) | C02 · Locate the rustle behind the listener | Ready for playtesting |
 | [01:30:12](https://www.twitch.tv/videos/2962663559?t=1h30m12s) | C02 · Locate the rustle behind the listener | Ready for playtesting |
-| [01:31:29](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | B03 · Keep important silhouettes through distance changes | Ready for playtesting |
+| [01:31:29](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | B03 · Keep important silhouettes through distance changes | In progress |
 | [01:33:15](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | B14 · Keep frame pacing during the fixes | In progress |
 | [01:34:52](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | D06 · Give a stop a destination and a way back | Ready for playtesting |
 | [01:35:26](https://www.twitch.tv/videos/2962663559?t=1h35m26s) | A01 · Find the first swim trap | Ready for playtesting |
@@ -23,8 +23,8 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [01:39:54](https://www.twitch.tv/videos/2962663559?t=1h39m54s) | D02 · Show what the rising bar handles | Ready for playtesting |
 | [01:40:01](https://www.twitch.tv/videos/2962663559?t=1h40m1s) | D02 · Show what the rising bar handles | Ready for playtesting |
 | [01:41:01](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | D08 · Give two theories evidence people can compare | Ready for playtesting |
-| [01:41:50](https://www.twitch.tv/videos/2962663559?t=1h41m50s) | B03 · Keep important silhouettes through distance changes | Ready for playtesting |
-| [01:43:21](https://www.twitch.tv/videos/2962663559?t=1h43m21s) | B03 · Keep important silhouettes through distance changes | Ready for playtesting |
+| [01:41:50](https://www.twitch.tv/videos/2962663559?t=1h41m50s) | B03 · Keep important silhouettes through distance changes | In progress |
+| [01:43:21](https://www.twitch.tv/videos/2962663559?t=1h43m21s) | B03 · Keep important silhouettes through distance changes | In progress |
 | [01:43:35](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | A09 · Test jumping and regrouping on a moving car | Ready for playtesting |
 | [01:44:06](https://www.twitch.tv/videos/2962663559?t=1h44m6s) | C10 · Test whether the language can actually be learned | Ready for playtesting |
 | [01:44:53](https://www.twitch.tv/videos/2962663559?t=1h44m53s) | D06 · Give a stop a destination and a way back | Ready for playtesting |
@@ -45,7 +45,7 @@ Find a moment in the group visit by time. Each timestamp opens the recording nea
 | [02:02:13](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | A06 · Find the bumps on the flat road | Ready for playtesting |
 | [02:03:02](https://www.twitch.tv/videos/2962663559?t=2h3m2s) | A06 · Find the bumps on the flat road | Ready for playtesting |
 | [02:03:14](https://www.twitch.tv/videos/2962663559?t=2h3m14s) | D06 · Give a stop a destination and a way back | Ready for playtesting |
-| [02:03:44](https://www.twitch.tv/videos/2962663559?t=2h3m44s) | B03 · Keep important silhouettes through distance changes | Ready for playtesting |
+| [02:03:44](https://www.twitch.tv/videos/2962663559?t=2h3m44s) | B03 · Keep important silhouettes through distance changes | In progress |
 | [02:05:21](https://www.twitch.tv/videos/2962663559?t=2h5m21s) | C01 · Distinguish a request from arrival | Ready for playtesting |
 | [02:08:45](https://www.twitch.tv/videos/2962663559?t=2h8m45s) | A09 · Test jumping and regrouping on a moving car | Ready for playtesting |
 | [02:10:31](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | A03 · Keep standing riders together | Ready for playtesting |
