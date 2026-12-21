@@ -1,0 +1,35 @@
+  var held114=new List<string>{"id\ttier\told\tnew\tmirror"};
+  var before114=members.Select(row=>row.ToArray()).ToArray();
+  var restore114=new Dictionary<LODGroup,(LOD[] ls,Vector3 pivot,float size)>();
+  var mid114=members[reed112][1].renderers[0].GetComponent<MeshFilter>();
+  var was114=mid114.sharedMesh;
+  var whole114=members[reed112][0].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+  var crown114=UnityEngine.Object.Instantiate(whole114);
+  try{
+   var v=whole114.vertices;var f=whole114.triangles;
+   var idx114=new List<int>();
+   for(int i=0;i<f.Length;i+=3)if(v[f[i]].y>8f){
+     idx114.Add(f[i]);idx114.Add(f[i+1]);idx114.Add(f[i+2]);
+   }
+   crown114.SetTriangles(idx114,0,false);mid114.sharedMesh=crown114;
+   foreach(int id in family112){
+     var next=members[id].ToArray();
+     ProtectNursery(next,centersLocal[id],sizes[id]);
+     foreach(var g in copyGroups[id].Concat(new[]{pool[id]})){
+       var ls=g.GetLODs();var pivot=g.localReferencePoint;var scale=g.size;
+       restore114.Add(g,(ls,pivot,scale));
+       for(int j=0;j<ls.Length;j++){
+        held114.Add(string.Join("\t",id,j,sizes[id]/ls[j].screenRelativeTransitionHeight,sizes[id]/next[j].screenRelativeTransitionHeight,g!=pool[id]));
+       }
+       var fresh=ls.ToArray();
+       for(int j=0;j<fresh.Length;j++)fresh[j].screenRelativeTransitionHeight=next[j].screenRelativeTransitionHeight;
+       g.SetLODs(fresh);g.localReferencePoint=pivot;g.size=scale;
+     }
+     members[id]=next;
+   }
+   System.IO.File.WriteAllLines(outdir+"Pilot.tsv",held114);
+   @SWEEP@
+  }finally{
+   mid114.sharedMesh=was114;UnityEngine.Object.DestroyImmediate(crown114);
+   foreach(var kv in restore114){var g=kv.Key;g.SetLODs(kv.Value.ls);g.localReferencePoint=kv.Value.pivot;g.size=kv.Value.size;}
+  }

@@ -1,0 +1,39 @@
+  var mid113=members[reed112][1].renderers[0].GetComponent<MeshFilter>();
+  var was113=mid113.sharedMesh;
+  var whole113=members[reed112][0].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+  var crown113=UnityEngine.Object.Instantiate(whole113);
+  try{
+   var v=whole113.vertices;var f=whole113.triangles;
+   var idx113=new List<int>();
+   for(int i=0;i<f.Length;i+=3)if(v[f[i]].y>8f){
+     idx113.Add(f[i]);idx113.Add(f[i+1]);idx113.Add(f[i+2]);
+   }
+   crown113.SetTriangles(idx113,0,false);mid113.sharedMesh=crown113;
+   Bias112(1f);
+   float fac113=.5f/Mathf.Tan(115f*.5f*Mathf.Deg2Rad);
+   var ranges113=new List<string>{"group\tname\treach\tmin"};
+   foreach(int id in family112){
+    var center=centersLocal[id];
+    float reach113=0;
+    foreach(var r in members[id][0].renderers){
+      Vector3 d=r.bounds.center-center;var corner=new Vector3(Mathf.Abs(d.x),Mathf.Abs(d.y),Mathf.Abs(d.z))+r.bounds.extents;
+      reach113=Mathf.Max(reach113,corner.magnitude);
+    }
+    ranges113.Add(string.Join("\t",id,pool[id].name,reach113,reach113/fac113));
+    foreach(int margin in new[]{16,46,86,142,210,316}){
+      float radius=reach113+margin;
+      foreach(int angle in new[]{0,116,186,260}){
+       var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+       var dy=Mathf.Clamp(1.63f-center.y,-.72f*radius,.72f*radius);
+       var delta=dir*Mathf.Sqrt(radius*radius-dy*dy)+Vector3.up*dy;
+       string label="N"+id+"M"+margin+"A"+angle;
+       for(int k=0;k<members[id].Length;k++){
+        if(members[id][k].screenRelativeTransitionHeight<=0)continue;
+        View112(id,label+"L"+k,center+delta,center,115,1,k,k+1<members[id].Length?k+1:-1,false);
+       }
+      }
+    }
+    System.IO.File.WriteAllLines(outdir+"Ranges113.tsv",ranges113);
+    System.IO.File.WriteAllLines(outdir+"Angles.tsv",scores112);
+   }
+  }finally{mid113.sharedMesh=was113;UnityEngine.Object.DestroyImmediate(crown113);}

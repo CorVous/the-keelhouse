@@ -1,0 +1,58 @@
+        // The nursery walk can still be underfoot when its centre is far away.
+        // Keep changes beyond the last fitting even at bias 1 and a 115-degree view.
+        static void ProtectNursery(LOD[] levels, Vector3 center, float size)
+        {
+            if (levels.Length < 2 || levels[0].renderers.Length == 0) return;
+            var first = levels[0].renderers[0];
+            if (!first) return;
+            float margin, step;
+            switch (first.name)
+            {
+                case "01 Nursery rails":
+                case "03 Pools rails":
+                case "05 Slip rails":
+                case "07 Cradles rails":
+                case "09 West return rails":
+                case "19 Cliff stair rails":
+                case "21 Landing rails":
+                    margin = 104f; step = 68f; break;
+                case "03 Pools lights":
+                case "09 West return lights":
+                    margin = 38f; step = 42f; break;
+                case "11 Growth bands":
+                    margin = 78f; step = 95f; break;
+                case "12 Samphire and reed":
+                    margin = 68f; step = 130f; break;
+                case "19 Cliff stair walk":
+                case "01 Nursery planks":
+                    margin = 86f; step = 70f; break;
+                case "19 Cliff stair planks":
+                    margin = 221f; step = 108f; break;
+                case "14 Eight live cradles and one empty":
+                    margin = 228f; step = 293f; break;
+                case "08 Windlass":
+                case "02 Grading pier":
+                    margin = 105f; step = 98f; break;
+                case "20 Hoist head":
+                    margin = 217f; step = 148f; break;
+                default: return;
+            }
+            float edge = 0;
+            foreach (var r in levels[0].renderers)
+            {
+                if (!r) continue;
+                var box = r.bounds;
+                var d = box.center - center;
+                edge = Mathf.Max(edge, (new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + box.extents).magnitude);
+            }
+            if (edge <= 0) return;
+            float distance = (edge + margin) * 3.15f;
+            for (int j = 0; j < levels.Length; j++)
+            {
+                float height = levels[j].screenRelativeTransitionHeight;
+                if (height <= 0) break;
+                distance = Mathf.Max(distance, size / height);
+                levels[j].screenRelativeTransitionHeight = size / distance;
+                distance += step * 3.15f;
+            }
+        }

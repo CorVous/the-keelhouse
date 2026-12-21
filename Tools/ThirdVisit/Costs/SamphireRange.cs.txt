@@ -1,0 +1,52 @@
+  var top112=members[reed112];
+  var first112=top112[0].renderers.Single().GetComponent<MeshFilter>().sharedMesh;
+  var mid112=top112[1].renderers.Single().GetComponent<MeshFilter>();
+  var far112=top112[2].renderers.Single().GetComponent<MeshFilter>();
+  var midBase112=mid112.sharedMesh;var farBase112=far112.sharedMesh;
+  var crown112=UnityEngine.Object.Instantiate(first112);
+  var xyz112=first112.vertices;var tri112=first112.triangles;
+  var lines112=new List<int>();
+  for(int j=0;j<tri112.Length;j+=3){
+    bool top=xyz112[tri112[j]].y>8;
+    if(top!=(xyz112[tri112[j+1]].y>8)||top!=(xyz112[tri112[j+2]].y>8))throw new Exception("Cross layer");
+    if(top){lines112.Add(tri112[j]);lines112.Add(tri112[j+1]);lines112.Add(tri112[j+2]);}
+  }
+  var originalB112=crown112.bounds;crown112.SetTriangles(lines112,0,false);crown112.bounds=originalB112;
+  System.IO.File.WriteAllText(outdir+"Crown.txt",string.Join("\t",first112.vertexCount,first112.triangles.Length/3,lines112.Count/3));
+  try{
+    foreach(var request112 in new[]{(bias:1f,fov:106f),(bias:2f,fov:84f)}){
+      Bias112(request112.bias);
+      foreach(int dist112 in new[]{245,330,420,520,670,820}){
+        float radius=dist112*request112.bias/(2*Mathf.Tan(request112.fov*.5f*Mathf.Deg2Rad));
+        var center=centersLocal[reed112];
+        foreach(int angle in new[]{0,34,116,201,260}){
+          var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+          var dy=1.63f-center.y;
+          var delta=dir*Mathf.Sqrt(radius*radius-dy*dy)+Vector3.up*dy;
+          var label="D"+dist112+"B"+(int)request112.bias+"A"+angle;
+          var eye=center+delta;
+          bool save=angle==0&&request112.bias==1&&dist112==330;
+          mid112.sharedMesh=crown112;far112.sharedMesh=farBase112;
+          View112(reed112,label+"Leaf",eye,center,request112.fov,request112.bias,0,1,save);
+          View112(reed112,label+"Bare",eye,center,request112.fov,request112.bias,1,-1,save);
+          mid112.sharedMesh=midBase112;
+          View112(reed112,label+"Old",eye,center,request112.fov,request112.bias,0,1,save);
+          View112(reed112,label+"Far",eye,center,request112.fov,request112.bias,1,2,false);
+        }
+      }
+    }
+  }finally{mid112.sharedMesh=midBase112;far112.sharedMesh=farBase112;UnityEngine.Object.DestroyImmediate(crown112);}
+  Bias112(1f);
+  foreach(var id in family112.Where(x=>x!=reed112)){
+    var center=centersLocal[id];
+    for(int k=0;k<members[id].Length;k++){
+      if(members[id][k].screenRelativeTransitionHeight<=0)continue;
+      float radius=sizes[id]*QualitySettings.lodBias/(2*Mathf.Tan(106f*.5f*Mathf.Deg2Rad)*members[id][k].screenRelativeTransitionHeight);
+      foreach(int angle in new[]{0,116,260}){
+        var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+        var dy=Mathf.Clamp(1.63f-center.y,-.78f*radius,.78f*radius);
+        var delta=dir*Mathf.Sqrt(radius*radius-dy*dy)+Vector3.up*dy;
+        View112(id,"N"+id+"L"+k+"A"+angle,center+delta*.995f,center,106f,1f,k,k+1<members[id].Length?k+1:-1,false);
+      }
+    }
+  }

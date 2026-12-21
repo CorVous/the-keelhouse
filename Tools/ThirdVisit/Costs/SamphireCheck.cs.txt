@@ -1,0 +1,14 @@
+   var edges=Measure(family112.Select(i=>pool[i]),115f,1f,2f);
+   System.IO.File.WriteAllLines(outdir+"Candidate.tsv",edges);
+   foreach(int id in new[]{2445}){
+    foreach(var p114 in new[]{(bias:1f,fov:115f),(bias:1f,fov:110f)}){
+     Bias112(p114.bias);
+     var center=centersLocal[id];
+     float r=sizes[id]*QualitySettings.lodBias/(2*Mathf.Tan(p114.fov*.5f*Mathf.Deg2Rad)*members[id][0].screenRelativeTransitionHeight);
+     foreach(int angle in (p114.fov==115?new[]{71,163,228,304,19}:new[]{53,136,249,331})){
+       float dy=angle==19?.31f*r:angle==331?Mathf.Sin(16*Mathf.Deg2Rad)*r:((angle==71?1.31f:2.05f)-center.y);
+       var delta=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward*Mathf.Sqrt(r*r-dy*dy)+Vector3.up*dy;
+       View112(id,"G"+(int)p114.fov+"A"+angle,center+delta*.995f,center,p114.fov,p114.bias,0,1,angle==163);
+     }
+    }
+   }
