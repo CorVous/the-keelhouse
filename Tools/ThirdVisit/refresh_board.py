@@ -114,6 +114,8 @@ proof['E01'][:0]=[('First installation','Evidence/Platform/FirstInstall/Views.ts
 proof['B03'][:0]=[('district trials','Evidence/Laneway/README.md')]
 proof['B03'][:0]=[('installed transitions','Evidence/Laneway/Installed.md')]
 proof['B14'][:0]=[('Truss route','Evidence/TrussWalk/TrussWalkTiming.txt'),('paired sites','Evidence/TrussWalk/Paired.tsv'),('rotated starts','Evidence/TrussReturn.tsv')]
+proof['B03'][:0]=[('return span','Evidence/Laneway/Return.md')]
+proof['B14'][:0]=[('first course','Evidence/AbutWalk/AbutWalkTiming.txt'),('repeat','Evidence/AbutRepeat/AbutRepeatTiming.txt'),('turns at Harp','Evidence/HarpRepeat/Turns.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

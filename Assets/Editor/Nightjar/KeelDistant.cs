@@ -1372,6 +1372,13 @@ namespace Nightjar
                 var covered = linked.SelectMany(x => x.levels).SelectMany(l => l.renderers).ToArray();
                 if (linked.Length == 0 || linked.Any(x => x.levels.Last().renderers.Length != 1) ||
                     covered.Length != members.Count || !members.SetEquals(covered)) continue;
+                // On the side with the return bridge the railings survive
+                // intact, but the shared final tier has only the deck outline.
+                // Match the long cradles and parapets seen from the upper walk.
+                bool cradles = mat == "The Needle" && linked.Length == 3 &&
+                    linked.Count(x => x.levels[0].renderers.Length == 1 && Rail(x.levels[0].renderers[0])) == 2 &&
+                    linked.Any(x => x.levels.Length == 3 && x.levels[0].renderers.Length == 9 &&
+                        x.levels[0].renderers.Any(r => r.name == "Wash Needle cradles 1"));
                 var ends = new List<Renderer>();
                 foreach (var entry in linked)
                 {
@@ -1379,6 +1386,11 @@ namespace Nightjar
                     var near = levels[0].renderers;
                     var end = levels.Last().renderers[0];
                     var previous = levels[levels.Length - 2].renderers;
+                    if (cradles && near.Length == 9)
+                    {
+                        ends.AddRange(near);
+                        continue;
+                    }
                     // Rail posts carried the long run of handrail, and the
                     // courts already have a shared, simplified timber frame.
                     if (near.Length == 1 && Rail(near[0]) && levels.Length == 2 &&
@@ -1397,7 +1409,9 @@ namespace Nightjar
                     }
                     ends.Add(end);
                 }
-                JoinWash(target, ends, "Quarter " + index + " market");
+                JoinWash(target, ends, "Quarter " + index + " market", minimum: cradles ? 3.5f : 0f,
+                    preserve: cradles ? new HashSet<Renderer>(linked.Where(x => Rail(x.levels[0].renderers[0]))
+                        .Select(x => x.levels.Last().renderers[0])) : null);
                 continuous.UnionWith(linked.Select(x => x.group));
                 // Leave the final model visible beyond both switching radii,
                 // including the widest lens at bias one.
@@ -1540,7 +1554,8 @@ namespace Nightjar
             catch { scope.Dispose(); throw; }
         }
 
-        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name, bool frame = false, float minimum = 0f)
+        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name, bool frame = false, float minimum = 0f,
+            HashSet<Renderer> preserve = null)
         {
             var pieces = new List<CombineInstance>();
             foreach (var r in sources)
@@ -1549,7 +1564,7 @@ namespace Nightjar
                 // Sorting. The tables are separate from these close props.
                 if (r.name == "Wash Sorting") continue;
                 var part = frame ? CourtFrame(r) : r.GetComponent<MeshFilter>().sharedMesh;
-                if (minimum > 0f)
+                if (minimum > 0f && (preserve == null || !preserve.Contains(r)))
                 {
                     var keep = LongMembers(part, r.localToWorldMatrix, minimum);
                     if (keep.Length == 0) continue;

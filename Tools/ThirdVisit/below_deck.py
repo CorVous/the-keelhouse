@@ -25,13 +25,13 @@ s=prepare((o/'PileDiveWalk.cs.txt').read_text(encoding='utf-8-sig'))
 snippet('Walk',s)
 import sys
 tag=sys.argv[1] if len(sys.argv)>1 else 'BelowDeck'
-assert tag in ('BelowDeck','Vela','VelaRepeat','Steam','Stern','Swell','FarSide','OakSides','OakRepeat','EdgeWalk','LaceWalk','CanalWalk','PetalWalk','PlatformWalk','TrussWalk')
+assert tag in ('BelowDeck','Vela','VelaRepeat','Steam','Stern','Swell','FarSide','OakSides','OakRepeat','EdgeWalk','LaceWalk','CanalWalk','PetalWalk','PlatformWalk','TrussWalk','AbutWalk','AbutRepeat')
 course=o/(tag+'D.cs.txt')
 if course.exists():
  d=course.read_text(encoding='utf-8-sig')
  if 'GetMethod("PrepareBanks"' not in d:
   d=prepare(d)
-  if tag=='TrussWalk':
+  if tag in ('TrussWalk','AbutWalk','AbutRepeat'):
    from crossing_slots import crossings
    d=crossings(d)
   course.write_text(d,encoding='utf8')
