@@ -1,0 +1,33 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer||scene.path!="Assets/Scenes/Keelhouse.unity")return "Check scene";
+var hitMethod=typeof(HandleUtility).GetMethod("IntersectRayMesh",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic,null,new[]{typeof(Ray),typeof(Mesh),typeof(Matrix4x4),typeof(RaycastHit).MakeByRefType()},null);
+if(hitMethod==null)return "Unavailable";
+var startUndo=Undo.GetCurrentGroup();
+var d=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var models=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<MeshRenderer>(true)).Where(x=>x.gameObject.activeInHierarchy&&x.TryGetComponent(out MeshFilter f)&&f.sharedMesh&&f.sharedMesh.subMeshCount>0).ToArray();
+var eye=d.centers[450]+902f*(Quaternion.Euler(-24f,49.75f,0f)*Vector3.forward);
+var rot=Quaternion.LookRotation(d.centers[450]-eye);
+var saved=new List<string>{"pixel\twater\tkind\tpoint\tdistance\tobject\tparent\tmesh\tmaterial\tfaces\tenabled"};
+foreach(var coord in new[]{new Vector2(630,370),new Vector2(611,400),new Vector2(662,347),new Vector2(581,402),new Vector2(693,367)}){
+ var local=new Vector3((coord.x-959.5f)/540f,(539.5f-coord.y)/540f,Mathf.Sqrt(3f));
+ var ray=new Ray(eye,rot*local.normalized);
+ var zero=ray.GetPoint(-eye.y/ray.direction.y);
+ foreach(var h in Physics.RaycastAll(ray,3200,-1,QueryTriggerInteraction.Ignore).OrderBy(x=>x.distance).Take(6)){
+  saved.Add(string.Join("\t",coord,zero,"physics",h.point,h.distance,h.transform.name,h.transform.parent?.name,"","","",true));
+ }
+ var contacts=new List<(float z,string line)>();
+ foreach(var model in models){
+  if(!model.bounds.IntersectRay(ray,out float dist)||dist>3200f)continue;
+  var mesh=model.GetComponent<MeshFilter>().sharedMesh;
+  if(mesh.GetTopology(0)!=MeshTopology.Triangles)continue;
+  var argsRay=new object[]{ray,mesh,model.transform.localToWorldMatrix,new RaycastHit()};
+  if(!(bool)hitMethod.Invoke(null,argsRay))continue;
+  var pick=(RaycastHit)argsRay[3];
+  if(pick.distance>3200f)continue;
+  var row=string.Join("\t",coord,zero,"render",pick.point,pick.distance,model.name,model.transform.parent?.name,mesh.name,model.sharedMaterial?.name,mesh.GetIndexCount(0)/3,model.enabled);
+  contacts.Add((pick.distance,row));
+ }
+ foreach(var r in contacts.OrderBy(v=>v.z).Take(24))saved.Add(r.line);
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/WatchPanel.tsv",saved);
+return new{eye,models=models.Length,lines=saved.Count,startUndo,after=Undo.GetCurrentGroup(),scene.isDirty};
