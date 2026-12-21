@@ -8,6 +8,28 @@
 
 Use the [first walk checklist and visitor questions](FIRST-WALK.md) at the first playable milestone.
 
+## A review that fits into ordinary work
+
+Keep a [place register](#place-register) beside the layout from the first blockout. The unit of review is somewhere a person can stop or make a decision. One line for a district can hide a dozen unfinished doorways. Record intentional quiet as a choice. A bench can earn its place with the view and enough room for two friends.
+
+| When | Who looks | What changes the plan |
+| --- | --- | --- |
+| First playable route | Builder and a visitor who has seen no design notes | If they cannot find the way back or work out what a place does, revise the shape, placement or motion before commissioning more art. |
+| Before copying a kit | A second reviewer picks the awkward example and makes a deliberately broken copy in the trial scene | If the check misses the fault or flags the intact original, fix the test. Try the real reserve only after the test works. |
+| Each merge | The person joining the areas | Run the saved short walk and the checks for every affected family. Include one ordinary stop picked independently of the hero shots. Block further copies of a failed part and keep unrelated work moving. |
+| Each playable milestone | Someone who did not build that route | Walk the actual local build in reverse. Meet a late friend, take a wrong turn and recover. Check the busiest view at expected final density. Reopen anything broken by batching, lighting, audio mixing or distance settings. |
+
+### Place register
+
+Give each entry a stable ID in the scene and a link to its evidence. When a shared asset changes, reopen every affected entry for the relevant checks. Put the least recently inspected ordinary places first. Review every marked stop before calling a route complete.
+
+| Place or join | What someone should notice or do | Shared parts and owner | Check that could fail | Evidence and open questions |
+| --- | --- | --- | --- | --- |
+| Example · landing above a ferry | Watch the boat leave, recognise the next stop and wait together | Pier, bell, boat and sign · route owner | Miss the boat. Can a newcomer indicate where it went? Does the sign stay attached from the opposite bank? Can two people pass? | Untested · save the return view and first visitor's words |
+| Example · quiet bend | Hear water, see the wake through the rails and talk | Rail, water and ambience · shore owner | Lean over, turn around and talk as the boat passes. Check post sockets, sightline and speech masking. | Untested · keep clear space for company |
+
+Ask the builder to select the most impressive view and the reviewer to select the most ordinary one. Give both equal time. When the two disagree, keep the recording of the walk and the first visitor's account beside the design intent.
+
 ## Before distributing work
 
 1. **Draw the whole place.** Give it a purpose and a physical boundary. Trace a resource from source to use to waste, a resident's day and a stranger's first trip. Include a way back, a landmark for regrouping, a secret and a stretch where conversation can take over. Walk the longest gap with a stopwatch. Choose what should feel vast and what should feel close. Record the intended travel times before judging them.

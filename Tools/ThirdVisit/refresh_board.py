@@ -148,6 +148,8 @@ proof['B03'][:0]=[('Compiled distances', 'Evidence/SpanReach/Installed.md')]
 proof['E01'][:0]=[('Installed comparison', 'Evidence/SpanReach/InstalledComparison.tsv')]
 proof['B14'][:0]=[('Installed course', 'Evidence/SpanReachWalk/SpanReachWalkTiming.txt'),('Frame waits', 'Evidence/SpanReachPacing/Stalls.tsv')]
 proof['B03'].insert(1,('Market bearing', 'Evidence/SpanReach/Bearing/README.md'))
+proof['B14'][:0]=[('Dive replay', 'Evidence/DivingReplay/README.md'),('Surface area', 'Evidence/FlakeArea/README.md')]
+proof['E01'][:0]=[('Complete levels', 'Evidence/BridgeTiers/README.md')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

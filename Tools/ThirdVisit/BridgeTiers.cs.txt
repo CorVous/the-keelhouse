@@ -1,0 +1,99 @@
+ var alternatives=new[]{"Control","Same","One180","One90","One40","Last90","Last40","Repeat"};
+ var benchData=new List<string>{"site\tmode\tangle\tpeak\tover2\tover8\tover32"};
+ var districtScan=new List<string>{"site\tgroup\tname\tmaterial\tlevel\tcount\tdistance\tbefore\tnext\tlast\tmirror\tsource"};
+ var changedData=new List<string>{"site\tmode\tgroups\tsaved"};
+ foreach(var spotName in new[]{"Pier","Bank"}){
+  foreach(var vT in views){
+   aim(vT,shot);ready=false;set(host.transform.position,vT[0]);if(vT[0]==spotName)break;
+  }
+  var normalT=host.transform.rotation;
+  var eyeT=host.transform.position;
+  var frustaT=new[]{-11f,0f,11f}.Select(a=>{
+    host.transform.rotation=Quaternion.AngleAxis(a,Vector3.up)*normalT;
+    return GeometryUtility.CalculateFrustumPlanes(cam);
+  }).ToArray();
+  host.transform.rotation=normalT;
+  var activeT=new List<(LODGroup primary,LODGroup mirror,int level,int last,float distance,int currentFaces,int nextFaces,int finalFaces)>();
+  var originsT=pairs.ToDictionary(k=>k.Value,k=>k.Key);
+  int facesT(Renderer r){
+   if(originsT.TryGetValue((MeshRenderer)r,out var sourceT))r=sourceT;
+   var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+   if(r.isPartOfStaticBatch)throw new Exception("unexpected source batch");
+   return Enumerable.Range(0,mesh.subMeshCount).Sum(k=>(int)mesh.GetIndexCount(k)/3);
+  }
+  foreach(var g in gs){
+   var tiersT=g.GetLODs();
+   int last=tiersT.Length-1;
+   var radiusT=Vector3.Distance(eyeT,g.transform.TransformPoint(g.localReferencePoint));
+   var thresholdT=2*radiusT*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f);
+   int index=Array.FindIndex(tiersT,l=>g.size*Span17(g)*QualitySettings.lodBias>=thresholdT*l.screenRelativeTransitionHeight);
+   if(index<0||index>=last||g.fadeMode!=LODFadeMode.None)continue;
+   LODGroup pairG=null;
+   var shownT=new List<Renderer[]>();
+   bool good=true;
+   foreach(var l in tiersT){
+    var rr=new List<Renderer>();
+    foreach(var item in l.renderers){
+     if(!item||!(item is MeshRenderer mr))continue;
+     Renderer actual=mr;
+     if(pairs.TryGetValue(mr,out var twin)){
+      actual=twin;pairG=mirrors[twin];
+     }
+     if(!actual.enabled||actual.forceRenderingOff||!actual.gameObject.activeInHierarchy)continue;
+     if(!actual.sharedMaterial||actual.sharedMaterial.renderQueue>2500||!actual.GetComponent<MeshFilter>()){good=false;break;}
+     rr.Add(actual);
+    }
+    if(rr.Count==0){good=false;break;}
+    shownT.Add(rr.ToArray());
+   }
+   if(!good)continue;
+   var renderT=shownT.SelectMany(l=>l).Distinct().ToArray();
+   if(!renderT.Any(r=>frustaT.Any(f=>GeometryUtility.TestPlanesAABB(f,r.bounds))))continue;
+   float dist=Mathf.Sqrt(renderT.Min(r=>r.bounds.SqrDistance(eyeT)));
+   if(dist<40)continue;
+   int current=shownT[index].Sum(facesT),next=shownT[index+1].Sum(facesT),finalCount=shownT[last].Sum(facesT);
+   if(current<500||current<=next||current<=finalCount)continue;
+   activeT.Add((g,pairG,index,last,dist,current,next,finalCount));
+   var representative=shownT[index].OrderByDescending(facesT).First();
+   districtScan.Add(string.Join("\t",spotName,g.name,representative.name,representative.sharedMaterial.name,index,tiersT.Length,dist,current,next,finalCount,pairG!=null,shownT[0][0].name));
+  }
+  void switchT(int modeT,bool record){
+   int totalT=0,savedT=0;
+   foreach(var x in activeT){
+    int target=-1;
+    float boundary=modeT==2?180f:modeT==3||modeT==5?90f:40f;
+    if(modeT==1)target=x.level;
+    else if(modeT>=2&&modeT<=6&&x.distance>=boundary){
+     target=modeT>=5?x.last:x.level+1;totalT++;
+     savedT+=x.currentFaces-(modeT>=5?x.finalFaces:x.nextFaces);
+    }
+    x.primary.ForceLOD(target);if(x.mirror)x.mirror.ForceLOD(target);
+   }
+   if(record)changedData.Add(string.Join("\t",spotName,alternatives[modeT],totalT,savedT));
+  }
+  try{
+   for(int j=0;j<alternatives.Length;j++)switchT(j,true);
+   System.IO.File.WriteAllLines(outdir+"RosterGroups.tsv",districtScan);
+   System.IO.File.WriteAllLines(outdir+"Counts.tsv",changedData);
+   foreach(float atT in new[]{0f,-11f,11f,-4.5f,7.5f}){
+    host.transform.rotation=Quaternion.AngleAxis(atT,Vector3.up)*normalT;
+    switchT(0,false);cam.Render();sync();
+    var controlT=take105();
+    for(int j=0;j<alternatives.Length;j++){
+     switchT(j,false);cam.Render();sync();
+     var shotT=take105();
+     var scoreT=Score105(controlT,shotT);
+     benchData.Add(string.Join("\t",spotName,alternatives[j],atT,scoreT.peak,scoreT.n2,scoreT.n8,scoreT.n32));
+     if(atT==0)System.IO.File.WriteAllBytes(outdir+spotName+alternatives[j]+".jpg",pic.EncodeToJPG(96));
+    }
+   }
+   System.IO.File.WriteAllLines(outdir+"Frames.tsv",benchData);
+   host.transform.rotation=normalT;
+   for(int passT=0;passT<6;passT++)for(int stepT=0;stepT<alternatives.Length;stepT++){
+    int modeT=(passT/2*3+(passT%2==0?stepT:alternatives.Length-1-stepT))%alternatives.Length;
+    switchT(modeT,false);cam.Render();cam.Render();sync();
+    Measure(spotName,alternatives[modeT],passT,44);
+   }
+   System.IO.File.WriteAllLines(outdir+"Times.tsv",results);
+  }finally{switchT(0,false);}
+ }

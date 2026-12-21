@@ -2687,3 +2687,7 @@ The repeated 124-location course averaged 4.555 ms against 4.178 on v6. Nine sit
 ## B03 · B14 · E01 · North return and the crossing family
 
 [Compiled crossing comparison](Evidence/SpanReach/Installed.md) · [Temporary tests](Evidence/SpanReach/README.md) · [Route timing](Evidence/SpanReachWalk/SpanReachWalkTiming.txt). The final tiers of the decks and their supports now share a rule based on the crossing and actual group centres. All 307 measured thresholds agreed with the test. Daylight desktop preview 4.626 ms with 17 local misses and a separate dive stall. Inspect the bearing near the market. Repeat package verification after the remaining cost work.
+
+## B14 and E01 · Replaying the dive and comparing distance choices
+
+The [dive replay](Evidence/DivingReplay/README.md) found other long waits but no repeatable stall at the reported angle. [Small surfaces](Evidence/FlakeArea/README.md) and [earlier complete models](Evidence/BridgeTiers/README.md) both cost visible detail without bringing Pier below 5 ms. The forced last level damaged the market view. Keep production unchanged and reserve the other sites. A future test should isolate the expensive groups and inspect normal switching on the way in and out.
