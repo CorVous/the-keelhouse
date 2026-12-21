@@ -166,8 +166,12 @@ namespace Nightjar
                 var districts = distant.ToHashSet();
                 state.horizon = new Changes();
                 state.horizon.wash = KeelDistant.FitWash(groups, distant, driver);
+                var spans = SpanRanges(renderers, driver, distant, groups.Concat(state.added), pairs, mirrors);
                 foreach (var g in groups.Concat(mirrors.Values).Concat(state.added).Distinct())
-                    AdjustHorizon(g, districts, state.horizon);
+                {
+                    spans.TryGetValue(g, out float spanRange);
+                    AdjustHorizon(g, districts, state.horizon, spanRange);
+                }
                 Debug.Log($"Keelhouse adjusted {state.original.Count} detail groups and {state.added.Count} fittings and spillways.");
                 return state;
             }
@@ -204,9 +208,69 @@ namespace Nightjar
             }
         }
 
+        // A crossing can be split across several authored tiers and districts.
+        // Measure reach from the walkable span and use the actual group centre,
+        // including for the mirrored final tier in the editor preview.
+        static Dictionary<LODGroup, float> SpanRanges(MeshRenderer[] candidates,
+            KeelDistance controller, Renderer[] replacements, IEnumerable<LODGroup> groups,
+            Dictionary<MeshRenderer, MeshRenderer> copies, Dictionary<Renderer, LODGroup> mirrors)
+        {
+            var limits = new Dictionary<LODGroup, float>();
+            var districts = new Dictionary<Renderer, Renderer>();
+            for (int i = 0; i < replacements.Length; i++)
+                for (int j = controller.starts[i]; j < controller.starts[i + 1]; j++)
+                    districts[controller.details[j]] = replacements[i];
+            var owners = new Dictionary<Renderer, LODGroup>();
+            var twins = new Dictionary<LODGroup, LODGroup>();
+            foreach (var group in groups)
+            {
+                if (!group || group.lodCount == 0) continue;
+                foreach (var level in group.GetLODs())
+                    foreach (var item in level.renderers)
+                    {
+                        if (!item) continue;
+                        owners[item] = group;
+                        if (item is MeshRenderer mesh && copies.TryGetValue(mesh, out var copy) &&
+                            mirrors.TryGetValue(copy, out var mirror)) twins[group] = mirror;
+                    }
+            }
+            void Extend(Renderer item, Bounds span, float range)
+            {
+                if (!owners.TryGetValue(item, out var group)) return;
+                var center = group.transform.TransformPoint(group.localReferencePoint);
+                // At bias 1 and 112 degree vertical FOV, one metre of displacement
+                // costs just under three metres of nominal range.
+                float distance = range + 3f * Vector3.Distance(center, span.center);
+                if (limits.TryGetValue(group, out var old) && old >= distance) return;
+                limits[group] = distance;
+                if (twins.TryGetValue(group, out var twin)) limits[twin] = distance;
+            }
+            void Keep(Renderer item, Bounds span, float range)
+            {
+                Extend(item, span, range);
+                if (districts.TryGetValue(item, out var district)) Extend(district, span, range);
+            }
+            var frames = candidates.Where(r => r && r.name.EndsWith(" frames", StringComparison.Ordinal))
+                .ToLookup(r => (r.transform.parent, r.name));
+            foreach (var deck in candidates)
+            {
+                if (!deck) continue;
+                bool tube = deck.name == "Immersed tube and dry ramps";
+                if (!tube && !deck.name.EndsWith(" deck", StringComparison.Ordinal)) continue;
+                var span = deck.bounds;
+                // At 1080p protect the last tier down to a 16 pixel diameter.
+                // A minimum reach keeps even the short landing slabs visible.
+                float reach = Mathf.Max(540f, 1080f * span.extents.magnitude / 16f);
+                Keep(deck, span, reach);
+                string label = tube ? "Pressure frames" : deck.name.Substring(0, deck.name.Length - 5) + " frames";
+                foreach (var support in frames[(deck.transform.parent, label)]) Keep(support, span, reach);
+            }
+            return limits;
+        }
+
         // Begin with the material limits. Extend the near range on connected
         // walks where an observer can stand far from the group's centre.
-        static void AdjustHorizon(LODGroup g, HashSet<Renderer> districts, Changes horizon)
+        static void AdjustHorizon(LODGroup g, HashSet<Renderer> districts, Changes horizon, float spanRange)
         {
             if (!g || !g.enabled || !g.gameObject.activeInHierarchy || g.fadeMode != LODFadeMode.None) return;
             var levels = g.GetLODs();
@@ -350,6 +414,9 @@ namespace Nightjar
             }
             ProtectPlatform(levels, center, size * ratio);
             ProtectNursery(levels, center, size * ratio);
+            if (spanRange > 0)
+                levels[last].screenRelativeTransitionHeight = Mathf.Min(levels[last].screenRelativeTransitionHeight,
+                    size * ratio / spanRange);
             horizon.Replace(g, levels, ratio);
         }
 

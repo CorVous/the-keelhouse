@@ -21,7 +21,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 |---|---|---|
 | [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | All three relief maps reprojected. Corrected a narrow atlas bleed on Rust and Ice. 96 isolation checks and 24 camera views repeated. Verify moving limbs in stereo. |
 | [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Table, Salt oak and Tide Marks repaired. All 12 remaining contacts checked, including 24 views of the affected board. Retest the reported hole and motion in VR. |
-| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Temporary group fix restored all 580 previous crops against the cutoff reference. All 116 decks visible from a floor sample. Verify the installed rule. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Crossing rule installed. 307 groups matched. Deck, supports and both tube groups visible at Watch. Inspect the pale market bearing from this approach. |
 | [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drains kept colliders. Mending shell matched at 55 approaches. Check Bell flicker, crossings and shell at speed in VR. |
 | [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
 | [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice, three bays and eight shell walks fitted. Rechecked all 38 shell walk profiles. Four distant Tail Walk tops differ by up to 34 mm. Matched tops changed at most five pixels in 212 natural views. Test stereo and motion. |
@@ -32,7 +32,7 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 | [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
 | [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
 | [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
-| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Temporary crossing preview 4.634 ms vs 4.178 baseline, 106/124 below 5. Alternating median change −0.002 ms. Previous Windows package 633,198,145 bytes. Recheck after integration. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Installed crossing preview 4.626 ms vs 4.178 baseline. 107/124 below 5. West 5.935, Water_Diving spike 100.519. Previous Windows bundle 633,198,145 bytes. Rebuild after tuning. |
 ## Mechanisms, sound and discovery
 
 | Cue | Work | Current evidence or next check |
@@ -64,4 +64,4 @@ The [full work list](Tasks.tsv) gives the original timecodes, actions and accept
 
 | Cue | Work | Current evidence or next check |
 |---|---|---|
-| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | 108 additional crossings, both floor directions attempted. Three directional views still obstructed. Compare installed rules with measured groups and timings. |
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | 108 additional crossing assemblies, 307 compiled group distances and 52 follow-up views. Check serialized distances after final build. Client tests remain separate. |

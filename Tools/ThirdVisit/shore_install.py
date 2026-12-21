@@ -5,7 +5,7 @@ t=Path(__file__).resolve().parent
 o=t/'Output'
 timing=sys.argv[1:2]==['timing']
 route=sys.argv[2] if timing and len(sys.argv)>2 else 'ShoreWalk'
-assert route in ('ShoreWalk','VeilWalk','SamphireWalk','OperculumWalk','BendWalk','SextantWalk')
+assert route in ('ShoreWalk','VeilWalk','SamphireWalk','OperculumWalk','BendWalk','SextantWalk','SpanReachWalk')
 if timing or not (o/'AisleWalkD.cs.txt').exists():
  subprocess.run([sys.executable,'-B',str(t/'timing.py'),'prepare','AisleWalk'],check=True)
 base=(o/'AisleWalkD.cs.txt').read_text(encoding='utf-8-sig')
@@ -25,10 +25,10 @@ if timing:
  old='foreach(var x in live){x.r.enabled=false;foreach(var item in x.p)item.forceRenderingOff=false;}'
  assert base.count(key)==1 and base.count(old)==5
  output=base.replace(key,key+install).replace(old,reset).replace('AisleWalkD',route+'D')
- if route in ('OperculumWalk','BendWalk','SextantWalk'):
+ if route in ('OperculumWalk','BendWalk','SextantWalk','SpanReachWalk'):
   from operculum_proof import fit
   output=fit(output,False)
- if route=='SextantWalk':
+ if route in ('SextantWalk','SpanReachWalk'):
   pin='  proxy.localBounds=old.localBounds;'
   assert output.count(pin)==1
   output=output.replace(pin,'  if(!old.localBounds.Equals(old.GetComponent<MeshFilter>().sharedMesh.bounds))proxy.localBounds=old.localBounds;')

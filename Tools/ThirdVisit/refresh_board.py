@@ -144,6 +144,9 @@ proof['E01'][:0]=[('Independent approaches', 'Evidence/Cape/Coverage.tsv'),('Tem
 proof['B03'][:0]=[('Paired spans', 'Evidence/SpanReach/README.md')]
 proof['E01'][:0]=[('116 crossings', 'Evidence/SpanReach/Coverage.tsv')]
 proof['B14'][:0]=[('14 alternating checks', 'Evidence/SpanReach/PairedSummary.tsv')]
+proof['B03'][:0]=[('Compiled distances', 'Evidence/SpanReach/Installed.md')]
+proof['E01'][:0]=[('Installed comparison', 'Evidence/SpanReach/InstalledComparison.tsv')]
+proof['B14'][:0]=[('Installed course', 'Evidence/SpanReachWalk/SpanReachWalkTiming.txt'),('Frame waits', 'Evidence/SpanReachPacing/Stalls.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

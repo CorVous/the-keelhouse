@@ -13,6 +13,7 @@ if sys.argv[1:]==['samphire']:a,b='VeilWalk','SamphireWalk'
 if sys.argv[1:]==['operculum']:a,b='SamphireWalk','OperculumWalk'
 if sys.argv[1:]==['bend']:a,b='OperculumWalk','BendWalk'
 if sys.argv[1:]==['sextant']:a,b='BendWalk','SextantWalk'
+if sys.argv[1:]==['spanreach']:a,b='SextantWalk','SpanReachWalk'
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def integrity(k):
@@ -20,7 +21,7 @@ def integrity(k):
  assert all(x in s for x in ['restored = True','isDirty = False','Count = 1370','same = True','reverted = 0'])
  assert s.split('activeUndo = ')[1].split(',')[0]==s.split('afterUndo = ')[1].split(',')[0]
  sky=read(U/k/'Skyline.tsv')
- if k=='SextantWalkD':
+ if k in ('SextantWalkD','SpanReachWalkD'):
   pack=read(E/'Bundlefef7dfc0/Candidate/Serialized.tsv')
   assert len(sky)==len(pack)==35 and sky==read(E/'Bundlefef7dfc0/Sextant/Skyline.tsv')
   assert all(x[f]==y[f] for x,y in zip(sky,pack) for f in ('index','district','near','far','full','reduced'))

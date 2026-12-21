@@ -2683,3 +2683,7 @@ A [fixed material trial](Evidence/Smelter/README.md) gave insufficient speedup. 
 The 633,198,145-byte local package includes the six revised Along the nacre meshes and Mending's distance switch. The SDK callback and container checks succeeded despite a contradictory Unity log result. Client loading remains unverified. A temporary renderer override caused seven preview differences. Letting the preview follow replacement mesh bounds restored agreement across all 35 distance records and every tested course stop. At 1080p 28 of the 80 new poses had enough signal, including every disputed district. Check the pale strips in the Watch view separately.
 
 The repeated 124-location course averaged 4.555 ms against 4.178 on v6. Nine sites missed in all 15 runs. Harp's 75.826 ms interior wait and Thread's 105.107 ms first wait both count. Headset, group play and visitor interpretation remain separate. No uploaded world changes.
+
+## B03 · B14 · E01 · North return and the crossing family
+
+[Compiled crossing comparison](Evidence/SpanReach/Installed.md) · [Temporary tests](Evidence/SpanReach/README.md) · [Route timing](Evidence/SpanReachWalk/SpanReachWalkTiming.txt). The final tiers of the decks and their supports now share a rule based on the crossing and actual group centres. All 307 measured thresholds agreed with the test. Daylight desktop preview 4.626 ms with 17 local misses and a separate dive stall. Inspect the bearing near the market. Repeat package verification after the remaining cost work.
