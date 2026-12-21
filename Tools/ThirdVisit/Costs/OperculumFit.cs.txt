@@ -1,0 +1,39 @@
+        // The 112-degree view at bias one otherwise changes the pearlescent
+        // lip while the viewer is still on the bridge. Protect a physical
+        // radius without extending the high tier across the whole vessel.
+        internal static void PrepareMending(KeelDistance driver, LODGroup[] groups)
+        {
+            var shells = groups.Where(g => g && g.lodCount == 2)
+                .Select(g => g.GetLODs()).Where(l => l[0].renderers.Any(r => r && r.name == "Slings Mending shell")).ToArray();
+            if (shells.Length == 0) return;
+            var levels = shells.Single();
+            var inside = levels[0].renderers.Single() as MeshRenderer;
+            var outside = levels[1].renderers.Single() as MeshRenderer;
+            if (!inside || !outside || outside.isPartOfStaticBatch || outside.GetComponent<Collider>() ||
+                inside.additionalVertexStreams || outside.additionalVertexStreams ||
+                inside.localToWorldMatrix != outside.localToWorldMatrix ||
+                inside.sharedMaterials.Length != 1 || outside.sharedMaterials.Length != 1 ||
+                inside.sharedMaterial != outside.sharedMaterial ||
+                !inside.TryGetComponent(out MeshFilter source) || !source.sharedMesh ||
+                !outside.TryGetComponent(out MeshFilter target) || !target.sharedMesh ||
+                source.sharedMesh.subMeshCount != 1 || target.sharedMesh.subMeshCount != 1 ||
+                driver.skylineFilters.Contains(target) ||
+                (inside.bounds.center - outside.bounds.center).sqrMagnitude > .0001f ||
+                (inside.bounds.size - outside.bounds.size).sqrMagnitude > .0001f)
+                throw new System.IO.InvalidDataException("Changed Mending shell bindings");
+
+            var center = inside.bounds.center;
+            int anchor = Enumerable.Range(0, driver.centers.Length)
+                .OrderBy(i => (driver.centers[i] - center).sqrMagnitude).First();
+            if ((driver.centers[anchor] - center).sqrMagnitude > 20f * 20f)
+                throw new System.IO.InvalidDataException("Mending shell has no nearby distance anchor");
+
+            // Reuse the actual shell. Keep its collider on the original object.
+            // Leave a 24 m band between changes for a walking group.
+            driver.skylineFilters = driver.skylineFilters.Concat(new[] { target }).ToArray();
+            driver.skylineDetailed = driver.skylineDetailed.Concat(new[] { source.sharedMesh }).ToArray();
+            driver.skylineReduced = driver.skylineReduced.Concat(new[] { target.sharedMesh }).ToArray();
+            driver.skylineDistricts = driver.skylineDistricts.Concat(new[] { anchor }).ToArray();
+            driver.skylineEntry = driver.skylineEntry.Concat(new[] { 1300f * 1300f }).ToArray();
+            driver.skylineExit = driver.skylineExit.Concat(new[] { 1324f * 1324f }).ToArray();
+        }

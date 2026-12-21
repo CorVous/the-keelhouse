@@ -2663,3 +2663,9 @@ The [Pier experiments](Evidence/ShelterView/README.md) led to cutting two first-
 - [Surface simplification](Evidence/CurveTrial/README.md) retained individual parts but changed highlights on shell beds and left both sites above budget.
 - [Identical vertex reuse](Evidence/SeamCost/README.md) preserved the view but showed no consistent timing benefit. Controls dropping attributes produced visible texture and lighting faults.
 - [Outer Works probes](Evidence/Coating/README.md) showed why retaining the close surface is worthwhile. Omitting four contributions at once still missed 5 ms. All three experiments restored the editor. No production or package change. Keep the previously reserved approaches for a viable candidate.
+
+## B04, B14 and E01 · Mending shell bridge
+
+The lower quality setting could change the inside of the shell while crossing the bridge. [Installed proof](Evidence/Operculum/Installed.md) shows the distance rule, the two failed approaches to the problem, the protected route, the reserved orbit and remaining limits. All 55 approach views matched the full profile. Of 96 additional views, 28 had sufficient visible surface to assess the handoff. The previous 34 controller entries and original collision mesh survived.
+
+[Desktop course](Evidence/OperculumWalk/OperculumWalkTiming.txt) averaged 4.618 ms. 104 of 124 locations under 5, down from 106. [Nine persistent misses](Evidence/OperculumPacing/BySite.tsv) and [long waits](Evidence/OperculumPacing/Stalls.tsv) remain. Final package, headset and multiplayer checks remain open.

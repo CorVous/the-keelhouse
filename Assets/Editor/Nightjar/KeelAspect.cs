@@ -58,6 +58,7 @@ namespace Nightjar
                 new Dictionary<MeshRenderer, MeshRenderer>(), new Dictionary<Renderer, LODGroup>(), root);
             KeelDistant.PrepareSkyline(driver, driver.distant, skylineSources);
             KeelDistant.PrepareBanks(driver, groups);
+            KeelDistant.PrepareMending(driver, groups);
             KeelBays.DivideShore(driver, root, scene);
             BindSkyline(driver);
         }

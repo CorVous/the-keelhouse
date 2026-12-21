@@ -31,3 +31,7 @@ Nothing here substitutes for headset comfort, a group ride, a late join or a bui
 ## Nursery follow-up · B03
 
 The local export now retains the upper strands of the samphire, measures the reach of 18 connected groups and keeps the deck in view until the ship can switch the whole district. The [initial handoff](Evidence/Samphire/District.md) failed in three directions after the individual parts passed. [Installed checks](Evidence/Samphire/Installed.md) include both directions, 39 local transitions, a district replay at 56 eyes and a separate two-eye approximation. [All three camera profiles](Evidence/Samphire/Return/VersusPlatform.tsv) gave 1,700 walking comparisons with no redraw difference above threshold. WQuay8 fell from 120 to zero, with a largest regression of 19 at RStair18. The eye paths never crossed district 14 itself. The water approaches tested it separately. Check arm's-length rails, tree bases and openings in the actual client while turning.
+
+## Mending shell follow-up · B04
+
+The previous 3,986-pixel change at about 235 m prompted a fresh test on the exported mesh. The current forced comparison still catches 3,919 pixels at that eye. With [the physical distance rule](Evidence/Operculum/Installed.md) the automatic frame now matches the close one there and across all 55 approaches. The reserved orbit shows why a second count matters. Only 28 of 96 views saw enough shell to test the switch. Revisit the handoff in motion and check camera offsets in a client.

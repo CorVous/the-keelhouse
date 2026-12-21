@@ -126,6 +126,9 @@ proof['B03'][:0]=[('Nursery profiles','Evidence/Samphire/Installed.md'),('1,700 
 proof['E01'][:0]=[('Coverage by tier','Evidence/Samphire/Final/Observed.tsv'),('Last rail','Evidence/Samphire/Return/Rail.tsv'),('District handoffs','Evidence/Samphire/Final/Gate.tsv')]
 proof['B14'][:0]=[('Nursery timing','Evidence/SamphireWalk/SamphireWalkTiming.txt'),('Slow sites','Evidence/SamphirePacing/BySite.tsv'),('Waits','Evidence/SamphirePacing/Stalls.tsv')]
 proof['B14'][:0]=[('Small parts trial','Evidence/Caliper/README.md')]
+proof.setdefault('B04', [])[:0]=[('Shell guard','Evidence/Operculum/Installed.md'),('Bridge','Evidence/Operculum/Installed/LowWideWalk1B108Actual.jpg')]
+proof['B14'][:0]=[('Full timing','Evidence/OperculumWalk/OperculumWalkTiming.txt'),('Slow turns','Evidence/OperculumPacing/BySite.tsv'),('Waits','Evidence/OperculumPacing/Stalls.tsv')]
+proof['E01'][:0]=[('Approaches','Evidence/Operculum/Installed/Appearance.tsv'),('Controller','Evidence/Operculum/Installed/Lag.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])

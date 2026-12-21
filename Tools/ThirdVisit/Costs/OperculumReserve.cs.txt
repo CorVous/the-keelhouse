@@ -1,0 +1,104 @@
+ var priorRT128=RenderTexture.active;
+ var maskRT128=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear,4);
+ var buffer128=new UnityEngine.Rendering.CommandBuffer();
+ var ink128=new Material(Shader.Find("Hidden/Internal-Colored"));
+ ink128.hideFlags=HideFlags.HideAndDontSave;
+ ink128.SetInt("_Cull",0);ink128.SetInt("_ZWrite",1);
+ ink128.SetInt("_SrcBlend",1);ink128.SetInt("_DstBlend",0);
+ ink128.SetInt("_ZTest",(int)UnityEngine.Rendering.CompareFunction.Always);
+ ink128.SetColor("_Color",Color.white);
+ var shape128=new List<string>{"key\tnear\tfar\tlost\tadded"};
+ var simple128=new List<Mesh>();
+ Mesh Profile128(Renderer source){
+   var original=source.GetComponent<MeshFilter>().sharedMesh;
+   var mesh=new Mesh(){hideFlags=HideFlags.HideAndDontSave,indexFormat=original.indexFormat};
+   simple128.Add(mesh);mesh.vertices=original.vertices;mesh.triangles=original.GetTriangles(source.isPartOfStaticBatch?((MeshRenderer)source).subMeshStartIndex:0);
+   mesh.colors32=Enumerable.Repeat(new Color32(255,255,255,255),mesh.vertexCount).ToArray();
+   return mesh;
+ }
+ byte[] Shape128(Mesh mesh,Renderer r,string save){
+   buffer128.Clear();
+   buffer128.SetRenderTarget(maskRT128);
+   buffer128.ClearRenderTarget(true,true,Color.black);
+   buffer128.SetViewProjectionMatrices(cam.worldToCameraMatrix,cam.projectionMatrix);
+   buffer128.DrawMesh(mesh,r.isPartOfStaticBatch?Matrix4x4.identity:r.localToWorldMatrix,ink128,0,0);
+   Graphics.ExecuteCommandBuffer(buffer128);
+   RenderTexture.active=maskRT128;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);
+   if(save.Length>0)System.IO.File.WriteAllBytes(outdir+save+".png",pic.EncodeToPNG());
+   return pic.GetRawTextureData();
+ }
+ try{
+  var first128=Profile128(near127);var last128=Profile128(far127);
+  int n128=first128.triangles.Length/3,f128=last128.triangles.Length/3;
+  System.IO.File.WriteAllLines(outdir+"Meshes.tsv",new[]{near127,far127}.Select(x=>{
+   var m=x.GetComponent<MeshFilter>().sharedMesh;
+   return string.Join("\t",x.name,m.name,x.isPartOfStaticBatch,m.vertexCount,m.subMeshCount,((MeshRenderer)x).subMeshStartIndex,x.sharedMaterials.Length,m.GetIndexCount(x.isPartOfStaticBatch?((MeshRenderer)x).subMeshStartIndex:0)/3);
+  }));
+  if(n128<=0||f128<=0||near127.sharedMaterials.Length!=1||far127.sharedMaterials.Length!=1)throw new Exception("Profile "+n128+" "+f128);
+  foreach(var bias128 in new[]{1f,2f}){
+   for(int k=0;k<8;k++){
+    float angle128=17+k*47;
+    float field128=new[]{115f,93f,71f,104f}[k%4];
+    foreach(int side128 in new[]{-1,1}){
+     float radius128=2100f*bias128/(2*Mathf.Tan(field128*.5f*Mathf.Deg2Rad))*(1+side128*.002f);
+     float h128=new[]{2.4f,119.3f,205.8f}[k%3];
+     var pos128=pivot127+Quaternion.AngleAxis(angle128,Vector3.up)*Vector3.forward*Mathf.Sqrt(radius128*radius128-(h128-pivot127.y)*(h128-pivot127.y));
+     pos128.y=h128;
+     cam.aspect=16f/9;cam.targetTexture=shot;cam.fieldOfView=field128;
+     host.transform.position=pos128;host.transform.LookAt(pivot127);
+     group127.size=initial127*(2100f/current127)*bias128*.5f;
+     var id128="R"+k+"B"+bias128+(side128<0?"In":"Out");
+     bool capture128=side128==1&&bias128==1;
+     Inspect127(id128,2100,bias128,angle128,capture128);
+     var u=Shape128(first128,near127,capture128?id128+"High":"");
+     var v=Shape128(last128,far127,capture128?id128+"Low":"");
+     int nn=0,ff=0,lost=0,added=0;
+     for(int j=0;j<u.Length;j+=3){
+      bool a=u[j]>=128,b=v[j]>=128;
+      if(a)nn++;if(b)ff++;if(a&&!b)lost++;if(!a&&b)added++;
+     }
+     if(nn<20||ff<20)throw new Exception("Unobserved isolated "+id128+" "+nn+" "+ff);
+     shape128.Add(string.Join("\t",id128,nn,ff,lost,added));
+    }
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Shapes.tsv",shape128);
+  System.IO.File.WriteAllLines(outdir+"Boundary.tsv",stats127);
+  group127.size=initial127*(2100f/current127)*.5f;
+  var seed128=new Vector3(628.28f,125.65f,-952);
+  var route128=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Mantle/MantleBankSaved/Eyes.tsv").Where(z=>z.StartsWith("WideWalk4B",StringComparison.Ordinal)).ToArray();
+  for(int j=0;j<route128.Length;j++){
+   var cols128=route128[j].Split('\t');
+   aim(cols128,shot);
+   cam.fieldOfView=109;
+   var eye128=host.transform.position;
+   var along128=(pivot127-eye128).normalized;
+   host.transform.position=eye128+Vector3.Cross(Vector3.up,along128).normalized*.19f;
+   var dir128=Quaternion.LookRotation(along128);
+   var back128=Quaternion.LookRotation((seed128-eye128).normalized);
+   float mix128=Mathf.SmoothStep(0,1,Mathf.Clamp01((j-15)/24f));
+   host.transform.rotation=Quaternion.Slerp(dir128,back128,mix128);
+   Inspect127("Lane"+j,2100,1,host.transform.eulerAngles.y,j==0||j==24||j==49);
+  }
+  System.IO.File.WriteAllLines(outdir+"Boundary.tsv",stats127);
+  var changes128=new List<string>{"key\tmetres\tfraction\texposed\told\ttrial\ttriangleDelta"};
+  foreach(var view128 in views){
+   aim(view128,shot);
+   var dir128=host.transform.rotation;
+   int count128=0;
+   for(int i=-37;i<=37;i++){
+    host.transform.rotation=Quaternion.AngleAxis(i*.3f,Vector3.up)*dir128;
+    if(GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(cam),near127.bounds))count128++;
+   }
+   float range128=Vector3.Distance(host.transform.position,pivot127);
+   float nominal128=range128*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad);
+   changes128.Add(string.Join("\t",view128[0],range128,nominal128,count128,nominal128<=700,nominal128<=2100,count128>0&&nominal128>700&&nominal128<=2100?n128-f128:0));
+  }
+  System.IO.File.WriteAllLines(outdir+"Sites.tsv",changes128);
+ }finally{
+  group127.ForceLOD(-1);group127.size=initial127;
+  near127.forceRenderingOff=far127.forceRenderingOff=false;
+  RenderTexture.active=priorRT128;buffer128.Release();RenderTexture.ReleaseTemporary(maskRT128);
+  UnityEngine.Object.DestroyImmediate(ink128);
+  foreach(var m in simple128)UnityEngine.Object.DestroyImmediate(m);
+ }

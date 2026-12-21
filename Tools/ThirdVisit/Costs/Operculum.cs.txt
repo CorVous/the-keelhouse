@@ -1,0 +1,66 @@
+ var group127=gs.Single(g=>g.GetLODs()[0].renderers[0].name=="Slings Mending shell");
+ var near127=group127.GetLODs()[0].renderers.Single();
+ var far127=group127.GetLODs()[1].renderers.Single();
+ var pivot127=group127.transform.TransformPoint(group127.localReferencePoint);
+ var lv127=group127.GetLODs();
+ float current127=group127.size/lv127[0].screenRelativeTransitionHeight;
+ if(Mathf.Abs(current127-700)>.02f||!near127.enabled||!far127.enabled||Mathf.Abs(QualitySettings.lodBias-2)>.001f)throw new Exception("Check levels "+current127);
+ var stats127=new List<string>{"key\tnominal\tfield\tbias\tposition\tangle\tdistance\tnearFar\tnearAbsent\tfarAbsent\tcontrol\tautoNear\tautoFar"};
+ byte[] Snap127(string id127){
+  cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);
+  if(id127.Length>0)System.IO.File.WriteAllBytes(outdir+id127+".jpg",pic.EncodeToJPG(95));
+  return pic.GetRawTextureData();
+ }
+ int Diff127(byte[] a,byte[] b){
+  if(a.Length!=960*540*3||a.Length!=b.Length)throw new Exception("Wrong pixels");
+  int count=0;
+  for(int j=0;j<a.Length;j+=3)if(Math.Abs(a[j]-b[j])+Math.Abs(a[j+1]-b[j+1])+Math.Abs(a[j+2]-b[j+2])>60)count++;
+  return count;
+ }
+ void Inspect127(string key,float nominal,float bias,float angle,bool keep){
+  string tag(string suffix)=>keep?key+suffix:"";
+  var eye=host.transform.position;
+  ready=false;set(eye,key);cam.Render();sync();
+  if(near127.forceRenderingOff||far127.forceRenderingOff)throw new Exception("Off "+key);
+  var auto=Snap127(tag("Auto"));
+  group127.ForceLOD(0);var close=Snap127(tag("Full"));
+  group127.ForceLOD(1);var course=Snap127(tag("Far"));
+  near127.forceRenderingOff=far127.forceRenderingOff=true;
+  var absent=Snap127("");
+  near127.forceRenderingOff=far127.forceRenderingOff=false;
+  group127.ForceLOD(0);var repeat=Snap127("");
+  group127.ForceLOD(-1);
+  stats127.Add(string.Join("\t",key,nominal,cam.fieldOfView,bias,eye.ToString("F4"),angle,Vector3.Distance(eye,pivot127),Diff127(close,course),Diff127(close,absent),Diff127(course,absent),Diff127(close,repeat),Diff127(auto,close),Diff127(auto,course)));
+ }
+ var initial127=group127.size;
+ try{
+  foreach(string name127 in new[]{"LowWideWalk1B108","LowSurvey9x70","WideWalk4B40","LowSweep0x10","LowSweep2x17"}){
+   string which127=name127.Contains("Survey")?"Reserve":"Bank";
+   var cols127=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Mantle/Mantle"+which127+"Saved/Eyes.tsv").Single(line=>line.StartsWith(name127+"\t",StringComparison.Ordinal)).Split('\t');
+   float bias127=name127.StartsWith("Low")?1:2;
+   group127.size=initial127*bias127*.5f;
+   aim(cols127,shot);Inspect127(name127,700,bias127,-1,true);
+  }
+  foreach(int span127 in new[]{700,1100,1500,1900,2400,3200}){
+   int num127=0;
+   foreach(var v127 in new[]{(0f,112f,1f,126f),(180f,112f,1f,160f),(90f,112f,1f,93f),(312f,106f,1f,3f),(203f,83f,1f,224f),(25f,90f,2f,128f),(260f,97f,2f,10f)}){
+    float yaw127=v127.Item1,fov127=v127.Item2,bias127=v127.Item3,h127=v127.Item4;
+    float radius127=span127*bias127/(2*Mathf.Tan(fov127*.5f*Mathf.Deg2Rad));
+    group127.size=initial127*(span127/700f)*bias127*.5f;
+    foreach(int side127 in new[]{-1,1}){
+     float reach127=radius127*(1+.002f*side127);
+     var pos127=pivot127+Quaternion.AngleAxis(yaw127,Vector3.up)*Vector3.forward*Mathf.Sqrt(reach127*reach127-(h127-pivot127.y)*(h127-pivot127.y));
+     pos127.y=h127;
+     cam.aspect=16f/9;cam.targetTexture=shot;cam.fieldOfView=fov127;
+     host.transform.position=pos127;host.transform.LookAt(pivot127);
+     Inspect127("M"+span127+"V"+num127+(side127<0?"In":"Out"),span127,bias127,yaw127,side127==1&&num127<=2);
+    }
+    num127++;
+   }
+   System.IO.File.WriteAllLines(outdir+"Boundary.tsv",stats127);
+  }
+ }finally{
+  group127.ForceLOD(-1);group127.size=initial127;
+  near127.forceRenderingOff=far127.forceRenderingOff=false;
+ }
+ if(group127.size!=initial127||group127.GetLODs()[0].screenRelativeTransitionHeight!=lv127[0].screenRelativeTransitionHeight)throw new Exception("Unexpected restore");

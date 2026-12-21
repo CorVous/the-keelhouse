@@ -1,0 +1,62 @@
+ var group129=gs.Single(g=>g.GetLODs()[0].renderers[0].name=="Slings Mending shell");
+ var lv129=group129.GetLODs();
+ var center129=group129.localReferencePoint;
+ var size129=group129.size;
+ var cut129=size129/lv129[0].screenRelativeTransitionHeight;
+ if(Math.Abs(cut129-700)>.02||lv129.Length!=2)throw new Exception("Unexpected range");
+ var study129=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/OperculumReserve/Sites.tsv").Skip(1).Select(x=>x.Split('\t')).Where(x=>x[6]!="0").Select(x=>x[0]).ToHashSet();
+ if(study129.Count!=38)throw new Exception("Check list "+study129.Count);
+ var order129=new[]{"Control","Long","Repeat"};
+ void At129(int id){
+   var ls=lv129.ToArray();
+   if(id==1)ls[0].screenRelativeTransitionHeight=size129/2100f;
+   group129.SetLODs(ls);
+   group129.size=size129;group129.localReferencePoint=center129;
+ }
+ var frames129=new List<string>{"site\tchanged32\tchanged8\tpeak\tcontrol\tvisibleNear\tvisibleFar"};
+ byte[] Shot129(string key){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+   if(key.Length>0)System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(95));
+   return pic.GetRawTextureData();
+ }
+ int Diff129(byte[] a,byte[] b,int tol,out int peak){
+   if(a.Length!=1920*1080*3||b.Length!=a.Length)throw new Exception("Raw length");
+   int c=0;peak=0;
+   for(int j=0;j<a.Length;j+=3){
+    int e=Math.Max(Math.Abs(a[j]-b[j]),Math.Max(Math.Abs(a[j+1]-b[j+1]),Math.Abs(a[j+2]-b[j+2])));
+    if(e>tol)c++;if(e>peak)peak=e;
+   }
+   return c;
+ }
+ try{
+  int index129=0;
+  foreach(var v in views){
+   var key=v[0];
+   aim(v,shot);ready=false;set(host.transform.position,key);
+   if(!study129.Contains(key))continue;
+   var label129=new[]{"Homes","Orchard","Bank","Rain","WatchRoof","LineSound"}.Contains(key)?key:"";
+   At129(0);cam.Render();cam.Render();sync();
+   var orig=Shot129(label129.Length>0?key+"Control":"");
+   At129(1);cam.Render();var trial129=Shot129(label129.Length>0?key+"Long":"");
+   foreach(var r in lv129.SelectMany(x=>x.renderers))r.forceRenderingOff=true;
+   var absent=Shot129("");
+   foreach(var r in lv129.SelectMany(x=>x.renderers))r.forceRenderingOff=false;
+   At129(2);var redo=Shot129("");
+   int peak129;
+   frames129.Add(string.Join("\t",key,Diff129(orig,trial129,32,out peak129),Diff129(orig,trial129,8,out peak129),peak129,Diff129(orig,redo,8,out _),Diff129(trial129,absent,8,out _),Diff129(orig,absent,8,out _)));
+   for(int k=0;k<4;k++){
+    for(int turn=0;turn<3;turn++){
+     int variant129=(index129+(k/2)+(k%2==0?turn:2-turn))%3;
+     At129(variant129);cam.Render();cam.Render();sync();
+     Measure(key,order129[variant129],k,32);
+    }
+   }
+   index129++;
+   System.IO.File.WriteAllLines(outdir+"Frames.tsv",frames129);
+   System.IO.File.WriteAllLines(outdir+"Times.tsv",results);
+  }
+ }finally{
+  foreach(var r in lv129.SelectMany(x=>x.renderers))r.forceRenderingOff=false;
+  group129.SetLODs(lv129);group129.localReferencePoint=center129;group129.size=size129;
+ }
+ if(group129.size!=size129||group129.GetLODs()[0].screenRelativeTransitionHeight!=lv129[0].screenRelativeTransitionHeight)throw new Exception("Restore");

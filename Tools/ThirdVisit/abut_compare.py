@@ -10,6 +10,7 @@ b='AisleWalk' if sys.argv[1:]==['aisle'] else 'AbutRepeat' if sys.argv[1:]==['re
 if sys.argv[1:]==['shore']:a,b='AisleWalk','ShoreWalk'
 if sys.argv[1:]==['veil']:a,b='ShoreWalk','VeilWalk'
 if sys.argv[1:]==['samphire']:a,b='VeilWalk','SamphireWalk'
+if sys.argv[1:]==['operculum']:a,b='SamphireWalk','OperculumWalk'
 def read(p):
  with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f,delimiter='\t'))
 def integrity(k):
@@ -17,7 +18,10 @@ def integrity(k):
  assert all(x in s for x in ['restored = True','isDirty = False','Count = 1370','same = True','reverted = 0'])
  assert s.split('activeUndo = ')[1].split(',')[0]==s.split('afterUndo = ')[1].split(',')[0]
  sky=read(U/k/'Skyline.tsv')
- assert len(sky)==34
+ if k=='OperculumWalkD':
+  assert len(sky)==35 and sky[:-1]==read(U/'SamphireWalkD'/'Skyline.tsv')
+  assert [int(sky[-1][f]) for f in ('index','district','near','far','full','reduced')]==[34,1,1300,1324,52800,8950]
+ else:assert len(sky)==34
  for i,n in [(11,53278),(324,34172),(325,24206)]:
   r,=[x for x in sky if int(x['district'])==i]
   assert int(r['full'])==n and 0<int(r['reduced'])<n
