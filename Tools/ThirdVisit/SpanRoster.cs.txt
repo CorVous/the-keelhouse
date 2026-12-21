@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||scene.path!="Assets/Scenes/Keelhouse.unity"||BuildPipeline.isBuildingPlayer)return "Check scene";
+var d=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var rr=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<MeshRenderer>(true)).Where(x=>x.enabled&&x.gameObject.activeInHierarchy).ToArray();
+var groups=scene.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(x=>x.enabled&&x.gameObject.activeInHierarchy).ToArray();
+var output=new List<string>{"role\tname\tparent\tdeckFaces\tframeFaces\tcenter\textents\tdistrictDeck\tdistrictFrames\tdeckGroup\tframeGroup\tdeckCollision\tframeCollision"};
+int district(Renderer x){
+ int i=Array.IndexOf(d.details,x);
+ return i<0?-1:Array.FindIndex(d.starts,j=>j>i)-1;
+}
+int faces(Renderer x)=>x?(int)x.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3:0;
+var map=new Dictionary<Renderer,LODGroup>();
+foreach(var g in groups)foreach(var level in g.GetLODs())foreach(var r in level.renderers)if(r)map[r]=g;
+foreach(var deck in rr.Where(x=>x.name.EndsWith(" deck",StringComparison.Ordinal))){
+ string pair=deck.name.Substring(0,deck.name.Length-5)+" frames";
+ var matches=rr.Where(r=>r.name==pair&&r.transform.parent==deck.transform.parent).ToArray();
+ var f=matches.Length==1?matches[0]:null;
+ output.Add(string.Join("\t",!f?"unpaired":deck.name=="North return deck"?"work":"reserve",deck.name,deck.transform.parent?.name,faces(deck),faces(f),deck.bounds.center,deck.bounds.extents,district(deck),f?district(f):-1,map.TryGetValue(deck,out var g)?g.name:"-",f&&map.TryGetValue(f,out var h)?h.name:"-",deck.GetComponent<Collider>()!=null,f&&f.GetComponent<Collider>()!=null));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SpanRoster.tsv",output);
+return new{scene.isDirty,count=output.Count-1};

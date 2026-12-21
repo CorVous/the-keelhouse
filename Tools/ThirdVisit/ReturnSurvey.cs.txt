@@ -1,0 +1,73 @@
+  var deckR=renderers.Single(x=>x.name=="North return deck");
+  var tubeR=renderers.Single(x=>x.name=="Immersed tube and dry ramps");
+  var supportR=renderers.Single(x=>x.name=="North return frames");
+  var stationR=new List<string>{"label\tx\ty\tz\tlane\tcollider\tcontact\tdeviation"};
+  var pointsR=new List<Vector3>();
+  void station(string keyR,Vector3 atR,Vector3 axisR){
+   foreach(float offsetR in new[]{-1.65f,0,1.65f}){
+    var posR=atR+axisR*offsetR;
+    var groundR=Physics.RaycastAll(posR+Vector3.up*.28f,Vector3.down,.85f,-1,QueryTriggerInteraction.Ignore).OrderBy(t=>Mathf.Abs(t.point.y-posR.y)).ToArray();
+    stationR.Add(string.Join("\t",keyR,posR.x,posR.y,posR.z,offsetR,groundR.Length==0?"none":groundR[0].transform.name,groundR.Length,groundR.Length==0?99:groundR[0].point.y-posR.y));
+   }
+  }
+  for(int kR=0;kR<=241;kR++){
+   var pR=new Vector3(219-.5f*kR,28.074074f,670);
+   pointsR.Add(pR);station("North",pR,Vector3.forward);
+  }
+  for(int kR=0;kR<=1002;kR++){
+   float zR=172f+.5f*kR;
+   float yR=zR<176?11.31f+(zR-172)*.048f:zR<186?11.502f-.0502f*(zR-176):
+        11-23*Mathf.Clamp01((zR-186)/88)+(28.074074f+12)*Mathf.Clamp01((zR-470)/166);
+   station("Tube",new Vector3(222,yR,zR),Vector3.right);
+  }
+  System.IO.File.WriteAllLines(outdir+"Floors.tsv",stationR);
+  var frameLog=new List<string>{"pose\tpoint\tx\ty\tz\tpx\tpy\tdeckPixels\tspanPixels\ttubePixels\tredraw"};
+  int rW=1920,rH=1080;
+  Color32[] captureR(string nameR){
+   cam.Render();RenderTexture.active=shot;
+   pic.ReadPixels(new Rect(0,0,rW,rH),0,0,false);pic.Apply(false,false);
+   if(nameR!="")System.IO.File.WriteAllBytes(outdir+nameR+".jpg",pic.EncodeToJPG(96));
+   return pic.GetPixels32();
+  }
+  int changedR(Color32[] aR,Color32[] bR,Vector3 pixR){
+   int cntR=0;
+   for(int yR=Mathf.Max(0,(int)pixR.y-3);yR<Mathf.Min(rH,(int)pixR.y+4);yR++)
+   for(int xR=Mathf.Max(0,(int)pixR.x-3);xR<Mathf.Min(rW,(int)pixR.x+4);xR++){
+    int jR=yR*rW+xR;
+    var va=aR[jR];var vb=bR[jR];
+    if(Math.Abs(va.r-vb.r)+Math.Abs(va.g-vb.g)+Math.Abs(va.b-vb.b)>20)cntR++;
+   }
+   return cntR;
+  }
+  void inspectR(string nameR,Vector3 eyeR,Vector3 targetR,float fovR){
+   host.transform.position=eyeR;host.transform.LookAt(targetR);
+   cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fovR;
+   ready=false;set(eyeR,nameR);
+   var aR=captureR(nameR);
+   bool dR=deckR.forceRenderingOff,sR=supportR.forceRenderingOff,tR=tubeR.forceRenderingOff;
+   try{
+    deckR.forceRenderingOff=true;
+    var bR=captureR("");
+    supportR.forceRenderingOff=true;
+    var cR=captureR("");
+    tubeR.forceRenderingOff=true;
+    var hR=captureR(nameR+"Omitted");
+    deckR.forceRenderingOff=dR;supportR.forceRenderingOff=sR;tubeR.forceRenderingOff=tR;
+    var eR=captureR("");
+    for(int jR=0;jR<pointsR.Count;jR++){
+     var vR=pointsR[jR];
+     var pixR=cam.WorldToScreenPoint(vR);
+     frameLog.Add(string.Join("\t",nameR,jR,vR.x,vR.y,vR.z,pixR.x,rH-pixR.y,changedR(aR,bR,pixR),changedR(aR,cR,pixR),changedR(cR,hR,pixR),changedR(aR,eR,pixR)));
+    }
+   }finally{deckR.forceRenderingOff=dR;supportR.forceRenderingOff=sR;tubeR.forceRenderingOff=tR;}
+  }
+  var targetR0=new Vector3(159,28,670);
+  inspectR("Watch",centers[450]+902*(Quaternion.Euler(-24,49.75f,0)*Vector3.forward),centers[450],60);
+  inspectR("Near",new Vector3(254,76,571),targetR0,63);
+  inspectR("Eyes",new Vector3(220,29.68f,670),new Vector3(98,28,670),75);
+  inspectR("Reverse",new Vector3(100,29.68f,670),new Vector3(222,28,670),75);
+  inspectR("Opposite",new Vector3(-170,157,913),targetR0,70);
+  inspectR("Side",new Vector3(92,65,476),targetR0,67);
+  inspectR("Under",new Vector3(146,3.2f,622),new Vector3(158,26,670),86);
+  inspectR("Intake",new Vector3(240,21,155),new Vector3(220,10,193),68);
+  System.IO.File.WriteAllLines(outdir+"Approaches.tsv",frameLog);

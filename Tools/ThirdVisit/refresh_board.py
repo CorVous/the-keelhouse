@@ -137,6 +137,8 @@ proof['B14'][:0]=[('Package','Evidence/Bundlefef7dfc0/README.md'),('Course','Evi
 proof['E01'][:0]=[('Full resolution','Evidence/Bundlefef7dfc0/Exposure/Results.tsv'),('Five districts','Evidence/Bundlefef7dfc0/Visibility.tsv')]
 proof['B04'][:0]=[('Windows controller','Evidence/Bundlefef7dfc0/Candidate/Serialized.tsv')]
 proof['B03'][:0]=[('Watch','Evidence/Bundlefef7dfc0/Exposure/Q450A1R902Full.jpg')]
+proof['B03'][:0]=[('North return gap','Evidence/Bundlefef7dfc0/Return/README.md')]
+proof['E01'][:0]=[('Span family','Evidence/Bundlefef7dfc0/Return/SpanRoster.tsv')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
