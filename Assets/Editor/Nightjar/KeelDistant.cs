@@ -1406,6 +1406,48 @@ namespace Nightjar
             }
         }
 
+        // These quarters span multiple local cutoffs. Their old combined
+        // models dropped the bracing and roof openings in a single frame.
+        void FitCrossings((LODGroup group, LOD[] levels)[] candidates, Renderer[] distant, KeelDistance driver)
+        {
+            if (!driver) return;
+            foreach (int index in new[] { 11, 324 })
+            {
+                if (index >= distant.Length || driver.starts.Length <= index + 1) continue;
+                bool bridge = index == 324;
+                var target = distant[index];
+                if (!target || !target.sharedMaterial ||
+                    target.sharedMaterial.name != (bridge ? "The Needle" : "Lockwater daylight")) continue;
+                var members = new HashSet<Renderer>(driver.details.Skip(driver.starts[index])
+                    .Take(driver.starts[index + 1] - driver.starts[index]));
+                if (members.Count != (bridge ? 22 : 42)) continue;
+                var linked = candidates.Where(x => x.levels[0].renderers.Any(members.Contains)).ToArray();
+                if (linked.Length != 4) continue;
+                var covered = linked.SelectMany(x => x.levels).SelectMany(l => l.renderers).ToArray();
+                var extras = members.Except(covered).ToArray();
+                if (covered.Length != members.Count - extras.Length || covered.Any(r => !members.Contains(r)) ||
+                    (bridge ? extras.Length != 1 || extras[0].name != "Wash Needle stone shoes" : extras.Length != 0))
+                    continue;
+                bool Eligible(Renderer r) => r is MeshRenderer mr && mr && !mr.additionalVertexStreams &&
+                    !r.isPartOfStaticBatch && !r.HasPropertyBlock() && r.sharedMaterials.Length == 1 && r.sharedMaterial &&
+                    (r.sharedMaterial == target.sharedMaterial || r.sharedMaterial.name == target.sharedMaterial.name + " (checked faces)") &&
+                    r.TryGetComponent(out MeshFilter f) && f.sharedMesh && f.sharedMesh.isReadable &&
+                    f.sharedMesh.subMeshCount == 1 && f.sharedMesh.GetTopology(0) == MeshTopology.Triangles;
+                if (!Eligible(target) || !members.All(Eligible)) continue;
+                // Keep the full transverse webs but use the intermediate pivot
+                // assemblies. Vela has complete stair and rib profiles already.
+                var parts = linked.SelectMany(x => bridge ? x.levels[x.levels.Length - 2].renderers :
+                    x.levels.Last().renderers).Concat(extras).ToArray();
+                if (parts.Length != (bridge ? 12 : 4)) continue;
+                JoinWash(target, parts, "Quarter " + index + " crossing", minimum: bridge ? 2.5f : 2.25f);
+                continuous.UnionWith(linked.Select(x => x.group));
+                // A separate fittings cutoff can hide the entire combined
+                // mesh before Survey enables it. Skyline owns its far profile.
+                skyline.Add(target);
+                skyline.UnionWith(extras);
+            }
+        }
+
         internal static KeelDistant FitWash(LODGroup[] groups, Renderer[] distant, KeelDistance driver)
         {
             var scope = new KeelDistant();
@@ -1414,6 +1456,7 @@ namespace Nightjar
                 var candidates = groups.Where(g => g && g.enabled && g.lodCount > 1 && g.fadeMode == LODFadeMode.None)
                     .Select(g => (group: g, levels: g.GetLODs())).ToArray();
                 scope.FitMarketDistricts(candidates, distant, driver);
+                scope.FitCrossings(candidates, distant, driver);
                 foreach (int index in new[] { 295, 504, 450, 451, 3, 6, 8, 9, 238, 497 })
                 {
                     if (!driver || index >= distant.Length || driver.starts.Length <= index + 1) continue;
@@ -1497,7 +1540,7 @@ namespace Nightjar
             catch { scope.Dispose(); throw; }
         }
 
-        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name, bool frame = false)
+        void JoinWash(Renderer target, IEnumerable<Renderer> sources, string name, bool frame = false, float minimum = 0f)
         {
             var pieces = new List<CombineInstance>();
             foreach (var r in sources)
@@ -1506,6 +1549,12 @@ namespace Nightjar
                 // Sorting. The tables are separate from these close props.
                 if (r.name == "Wash Sorting") continue;
                 var part = frame ? CourtFrame(r) : r.GetComponent<MeshFilter>().sharedMesh;
+                if (minimum > 0f)
+                {
+                    var keep = LongMembers(part, r.localToWorldMatrix, minimum);
+                    if (keep.Length == 0) continue;
+                    part = Compact(part, keep);
+                }
                 pieces.Add(new CombineInstance { mesh = part,
                     transform = target.worldToLocalMatrix * r.localToWorldMatrix });
             }

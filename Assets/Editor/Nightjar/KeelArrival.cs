@@ -80,7 +80,13 @@ namespace Nightjar
                 for (int j = c.starts[i]; j < c.starts[i + 1]; ++j)
                     radius = Mathf.Max(radius, Reach(c.details[j]));
                 float a = Mathf.Sqrt(near[i]), b = Mathf.Sqrt(far[i]);
-                float shift = a - radius - 74f;
+                // On High the six tide ribs can still be showing their first
+                // profile when the rest of the quay is ready to merge.
+                float minimum = radius + 74f;
+                if (i == 11 && c.starts[i + 1] - c.starts[i] == 42 &&
+                    c.details.Skip(c.starts[i]).Take(42).Any(r => r.name == "Vela - the six tide ribs"))
+                    minimum = Mathf.Max(minimum, 300f);
+                float shift = a - minimum;
                 if (shift <= 0) continue;
                 near[i] = (a - shift) * (a - shift);
                 far[i] = (b - shift) * (b - shift);

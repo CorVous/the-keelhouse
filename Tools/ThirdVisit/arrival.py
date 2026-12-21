@@ -17,13 +17,17 @@ if sys.argv[2:]==['Grove']:
     keys=['West','ReverseCrest','Backwash','Arc','Orchard','Water_Backwash','Pier','Homes']
     tag='GroveReturn'
     source='GroveD'
+if sys.argv[2:]==['Truss']:
+    keys=['Intake','Lark','ReverseCrest','Water_Backwash','Diving','Arc','Pier','ReverseCanal']
+    tag='TrussReturn'
+    source='TrussWalkD'
 n=len(keys)
 if sys.argv[1]=='prepare':
     text=(p/'Output'/f'{source}.cs.txt').read_text(encoding='utf8')
     i=text.index(' var trial=repeatTurns?')
     j=text.index(' bool reverse=repeatTurns?',i)
     k=text.index('  if(results.Count!=4836)',j)
-    end=text.index(' }finally{scope?.Dispose()',k)
+    end=text.index('  System.IO.File.WriteAllLines(outdir+"SkylineViews.tsv"',k) if source=='TrussWalkD' else text.index(' }finally{scope?.Dispose()',k)
     select=','.join('"'+key+'"' for key in keys)
     code=text[:i]+f''' var wheel=new[]{{{select}}};
  for(int run=0;run<{n};run++){{
