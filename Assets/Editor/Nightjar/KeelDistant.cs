@@ -254,6 +254,12 @@ namespace Nightjar
                 var levels = group.GetLODs();
                 if (levels.Length == 0) continue;
                 near.UnionWith(levels[0].renderers);
+                // Keep the authored courts with their rounded eyes and intact
+                // double walls. Applying the general reduction a second time
+                // flattens the arches and changes the moving nacre highlight.
+                if (levels.Length >= 2 && levels[0].renderers.Any(r => r &&
+                    r.name.StartsWith("Bloom Lace stair mantle ", StringComparison.Ordinal)))
+                    near.UnionWith(levels[1].renderers);
                 // Identical geometry can appear at different entry distances.
                 // Keep the survey's 50 m limit for each LOD instance.
                 var scale = group.transform.lossyScale;

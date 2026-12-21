@@ -257,7 +257,7 @@ namespace Nightjar
             ProtectSlings(first, levels, size, radius);
             ProtectIntakes(first, levels, size);
             ProtectHarbour(first, levels, size);
-            ProtectShore(first, levels, size, radius);
+            ProtectShore(first, levels, size, radius, center);
             ProtectWaterfront(first, levels, size, radius);
             if (last == 2 && first.name.StartsWith("Holdfast - bank", StringComparison.Ordinal))
             {
@@ -431,7 +431,33 @@ namespace Nightjar
                  id.StartsWith("Gale ", StringComparison.Ordinal));
         }
 
-        static void ProtectShore(Renderer first, LOD[] levels, float size, float radius)
+        // These courts span several shells. Measure outwards from the last
+        // arch, including the end of the water stairs. At bias one and 112
+        // degrees vertical FOV, Unity switches at 0.337 of the nominal range.
+        // At the final cut, projected area grows with the number of valves.
+        static void ProtectLace(LOD[] levels, Vector3 center, float size)
+        {
+            float reach = 0;
+            int valves = 0;
+            foreach (var part in levels[0].renderers)
+            {
+                if (!part) continue;
+                if (part.name.StartsWith("Bloom Lace valve ", StringComparison.Ordinal)) valves++;
+                var box = part.bounds;
+                var d = box.center - center;
+                var edge = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + box.extents;
+                reach = Mathf.Max(reach, edge.magnitude);
+            }
+            if (valves == 0) return;
+            for (int k = 0; k < levels.Length; k++)
+            {
+                float margin = k == 0 ? 142f : k == levels.Length - 1 ? 238f * Mathf.Sqrt(valves) : 200f;
+                float distance = (reach + margin) * 2.98f;
+                levels[k].screenRelativeTransitionHeight = Mathf.Min(levels[k].screenRelativeTransitionHeight, size / distance);
+            }
+        }
+
+        static void ProtectShore(Renderer first, LOD[] levels, float size, float radius, Vector3 center)
         {
             if (levels.Length < 2 || levels.Length > 3) return;
             string id = first.name;
@@ -490,8 +516,8 @@ namespace Nightjar
             }
             else if (id.StartsWith("Bloom Lace stair mantle ", StringComparison.Ordinal))
             {
-                near = 73f;
-                middle = 124f;
+                ProtectLace(levels, center, size);
+                return;
             }
             else if (id == "Bloom 16 By the steam yard")
             {

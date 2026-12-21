@@ -95,8 +95,11 @@ proof.setdefault('B14',[])[:0]=[('First','Evidence/OakSides/OakSidesTiming.txt')
 proof.setdefault('B02',[])[:0]=[('Tide Marks','Evidence/TideMarks/Finish/Angles.tsv')]
 proof.setdefault('B14',[])[:0]=[('Pier levels','Evidence/Tiers/Pier/Cost.tsv')]
 proof.setdefault('B03',[])[:0]=[('Three profiles','Evidence/Widen/Summary.tsv'),('Saved rail','Evidence/Widen/Saved/WBend3Auto.jpg'),('Lace stair reserve','Evidence/Widen/Next.md')]
-proof.setdefault('B14',[])[:0]=[('Latest 124','Evidence/EdgeWalk/EdgeWalkDAreas.tsv'),('Seven controls','Evidence/Widen/Cost/Median.tsv')]
+proof.setdefault('B14',[])[:0]=[('Rail route','Evidence/EdgeWalk/EdgeWalkDAreas.tsv'),('Seven controls','Evidence/Widen/Cost/Median.tsv')]
 proof.setdefault('E01',[])[:0]=[('First walk workflow','../../Concepts/Keelhouse/First walk.md')]
+proof.setdefault('B03',[])[:0]=[('Lace views','Evidence/Lace/Summary.tsv'),('Bridge walk','Evidence/Lace/Walk.tsv'),('On the bridge','Evidence/Lace/Final/Return/RCloth7Auto.jpg')]
+proof.setdefault('B14',[])[:0]=[('Lace route','Evidence/LaceWalk/LaceWalkDAreas.tsv'),('Matched turns','Evidence/Lace/Timing.tsv')]
+proof.setdefault('E01',[])[:0]=[('B01–04 checks','ViewChecks.md')]
 for stage in modes:
  ids=stage['ids']
  out.extend([f"## {stage['name']} · {len(ids)}", '', '| VOD | Work | Evidence and next check |','| --- | --- | --- |'])
