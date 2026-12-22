@@ -1,15 +1,15 @@
-# Nightjar third-party notices
+# The Keelhouse third-party notices
 
-Nightjar’s GNU Affero General Public License version 3 applies to the original work its contributors license under it. Third-party software, art and reference materials retain their own terms. No rights in those materials are granted by listing them here.
+The Keelhouse’s GNU Affero General Public License version 3 applies to the original work its contributors license under it. Third-party software, art and reference materials retain their own terms. No rights in those materials are granted by listing them here.
 
 ## Project dependencies
 
-The project records Unity **2022.3.22f1** in [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt). Use the [Unity manifest](Packages/manifest.json) and [VPM manifest](Packages/vpm-manifest.json) to identify the packages they manage. Installed packages and the Unity package cache are local dependencies.
+The project records Unity **6000.0.67f1** in [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt). Use the [Unity manifest](Packages/manifest.json) and [VPM manifest](Packages/vpm-manifest.json) to identify the packages they manage. Installed packages and the Unity package cache are local dependencies.
 
 | Component | Source and terms |
 | --- | --- |
 | Unity Editor, modules and Post Processing 3.4.0 | Unity Technologies. Use the editor and package licenses accompanying the installed versions. |
-| VRChat Base and Worlds 3.10.6, including UdonSharp | VRChat. Both installed SDK license files point to the [VRChat SDK terms](https://hello.vrchat.com/legal/sdk). Obtain the SDK through VPM. Treat imported UdonSharp example utilities as SDK material. |
+| VRChat Base and Worlds 3.11.0-beta.3, including UdonSharp | VRChat. Both installed SDK license files point to the [VRChat SDK terms](https://hello.vrchat.com/legal/sdk). Obtain the SDK through VPM. Treat imported UdonSharp example utilities as SDK material. |
 | [VRC Light Volumes](https://github.com/REDSIM/VRCLightVolumes) 3.0.1 | RED_SIM, MIT. VPM package `red.sim.lightvolumes`. |
 | [Mochie’s Unity Shaders](https://github.com/MochiesCode/Mochies-Unity-Shaders) 2.0.2 | MochiesCode, MIT. Install `com.mochie.shaders` separately. The VPM manifest omits it. The desktop water setup uses Water, Normal 2, Normal 3 and Foam 4. |
 | [MCP for Unity](https://github.com/CoplayDev/unity-mcp/tree/81542a7e86292b5c4c21b1782c5af23b567f45ce) 10.3.0 | CoplayDev. The Unity manifest pins the editor bridge dependency to a Git revision. See the [upstream license at that revision](https://github.com/CoplayDev/unity-mcp/blob/81542a7e86292b5c4c21b1782c5af23b567f45ce/LICENSE). |
@@ -22,7 +22,7 @@ The project records Unity **2022.3.22f1** in [ProjectVersion.txt](ProjectSetting
 
 ## Supplied artwork
 
-The following paths are relative to `Assets/Nightjar/Keelhouse/`. They identify supplied or derived material in the working project. The project records do not establish a separate redistribution license for these images. Verify permission before publishing them or their source batches.
+The following paths are relative to `Assets/Nightjar/Keelhouse/`. They identify supplied or derived material in the working project. These images were made with AI image generators (Google Gemini and Nano Banana) or derive from such images. The project owner chose to include them here. The AGPL applies to them only to the extent the project owner holds rights in them.
 
 | Folder | Material and provenance |
 | --- | --- |

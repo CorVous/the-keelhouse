@@ -1,6 +1,6 @@
-# Nightjar credits
+# The Keelhouse credits
 
-Nightjar’s contributors built the Keelhouse and Lockwater in Unity and Blender. The project combines procedural architecture, modeled instruments, custom shaders, UdonSharp interactions and locally synthesized sound. The [Keelhouse asset ledger](Concepts/Keelhouse/Asset%20ledger.md) traces individual scenes, materials and design references. Some older entries point to local working files outside this repository.
+The project’s contributors built the Keelhouse and Lockwater in Unity and Blender. The project combines procedural architecture, modeled instruments, custom shaders, UdonSharp interactions and locally synthesized sound. The [Keelhouse asset ledger](Concepts/Keelhouse/Asset%20ledger.md) traces individual scenes, materials and design references. Some older entries point to local working files outside this repository.
 
 ## Music and sound
 
@@ -10,7 +10,7 @@ The theatre’s *Tow Song* supplies the melody for six Refrain arrangements. The
 
 The project owner supplied Gemini studies of the growing beds, pool and shell cranes. ChatGPT Image provided concept paintings for the Walking Wood, Swifts, the Last Mat, the Lace, the Molt and other districts. These studies guided the designs. Separate Gemini and Nano Banana surface images appear on the models themselves. [Third-party material notes](THIRD_PARTY.md#supplied-artwork) identify the texture sets.
 
-The project drew on the Broads Authority’s reed-cutting references, the Cornell Lab’s marsh wren observations and the Museum With No Frontiers record of pearl grading sieves in Sharjah. The ledger links these and other research sources to the details they inspired. The Campsite swimmer informed head-height checks, surface recovery and movement input in Nightjar’s swimming code.
+The project drew on the Broads Authority’s reed-cutting references, the Cornell Lab’s marsh wren observations and the Museum With No Frontiers record of pearl grading sieves in Sharjah. The ledger links these and other research sources to the details they inspired. The Campsite swimmer informed head-height checks, surface recovery and movement input in the Keelhouse swimming code.
 
 ## Poly Haven textures
 
