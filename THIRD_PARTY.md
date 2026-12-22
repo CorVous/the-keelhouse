@@ -1,6 +1,6 @@
-# Nightjar third-party notices
+# The Keelhouse third-party notices
 
-Nightjar’s GNU Affero General Public License version 3 applies to the original work its contributors license under it. Third-party software, art and reference materials retain their own terms. No rights in those materials are granted by listing them here.
+The Keelhouse’s GNU Affero General Public License version 3 applies to the original work its contributors license under it. Third-party software, art and reference materials retain their own terms. No rights in those materials are granted by listing them here.
 
 ## Project dependencies
 
@@ -22,7 +22,7 @@ The project records Unity **2022.3.22f1** in [ProjectVersion.txt](ProjectSetting
 
 ## Supplied artwork
 
-The following paths are relative to `Assets/Nightjar/Keelhouse/`. They identify supplied or derived material in the working project. The project records do not establish a separate redistribution license for these images. Verify permission before publishing them or their source batches.
+The following paths are relative to `Assets/Nightjar/Keelhouse/`. They identify supplied or derived material in the working project. These images were made with AI image generators (Google Gemini and Nano Banana) or derive from such images. The project owner chose to include them here. The AGPL applies to them only to the extent the project owner holds rights in them.
 
 | Folder | Material and provenance |
 | --- | --- |

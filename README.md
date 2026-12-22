@@ -9,19 +9,21 @@ Open [Keelhouse](Assets/Scenes/Keelhouse.unity) for the world. Use **Tools → N
 - List earlier files with `git ls-tree -r --name-only archive/scene-shelf -- Assets/Scenes`. To inspect a snapshot, run `git archive --format=zip --output="../Yoke-review.zip" archive/scene-shelf -- "Assets/Scenes/Keelhouse Yoke.unity" "Assets/Scenes/Keelhouse Yoke.unity.meta"` from this directory with an unused output filename. Extract outside Unity. Keep duplicate GUIDs out of Assets.
 - Some one-off editor generators refer to historical scenes. Use the working scenes directly for normal editing and testing.
 
-A VRChat world set in a working reef yard. Lockwater sits along the interior waterline. Start with the [creative brief](Concepts/Keelhouse/Creative%20brief.md), [first playable route](Concepts/Keelhouse/First%20walk.md) and [asset ledger](Concepts/Keelhouse/Asset%20ledger.md).
+The Keelhouse is a VRChat world set in a working reef yard. Folders and code keep its earlier working name, Nightjar. Lockwater sits along the interior waterline. Start with the [creative brief](Concepts/Keelhouse/Creative%20brief.md), [first playable route](Concepts/Keelhouse/First%20walk.md) and [asset ledger](Concepts/Keelhouse/Asset%20ledger.md).
 
 ## Lockwater
 
 The [waterfront source](Tools/Lockwater/README.md) includes the generators for the listening station, Mender’s Slip, market, instrument maker, crane fittings, dye yard, homes and kitchen. The [creative brief](Concepts/Keelhouse/Creative%20brief.md) captures the principles for further work. Local playtest notes and camera galleries are kept in Concepts/Keelhouse.
 
-## Local project
+## Opening the project
 
-Use Unity **2022.3.22f1**, Git and Git LFS. Install Git LFS before checkout and ensure all large objects are available before opening Unity. This local repository has no configured remote. A copy of the working tree alone omits older scenes. A Git bundle alone omits the LFS media. Back up the project with its hidden Git directory, including the LFS objects, and keep the separately licensed tools available.
+This branch is for Unity 2022. The `unity-6` branch has the Unity 6 version with the VRChat SDK beta.
+
+Use Unity **2022.3.22f1**, and Git. The files are stored directly in Git, without Git LFS. The full clone is about 3 GB. Walkthrough videos and some review captures are kept outside this repository. Commit hashes quoted in older notes may refer to the history before the move away from Git LFS.
 
 Restore VRChat Worlds 3.10.6 and VRC Light Volumes 3.0.1 with the VRChat Creator Companion using [vpm-manifest.json](Packages/vpm-manifest.json). Restore Mochie’s Unity Shaders 2.0.2 to Packages/com.mochie.shaders and install licensed copies of Bakery and RED_SIM Volumetric Fog before opening the project for editing. The [Unity manifest](Packages/manifest.json) also pins Unity MCP. See [dependency and artwork notices](THIRD_PARTY.md) for details.
 
-The saved scenes include private VRChat world associations. Keep those intact in this project. Review IDs and asset permissions before sharing a copy. Only the world owner should initiate uploads.
+VRChat world IDs are blank in this repository. To upload your own copy, let the VRChat SDK assign a new ID.
 
 ## License and attribution
 
