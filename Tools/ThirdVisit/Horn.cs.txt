@@ -1,0 +1,51 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var host=EditorUtility.CreateGameObjectWithHideFlags("Half-degree witness",HideFlags.HideAndDontSave);
+var data=new List<string>();var views=new List<string>();
+try{
+ var tmp=host.AddComponent<MeshCollider>();
+ for(int i=0;i<3;i++){
+    string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+    var live=GameObject.Find(new[]{"Turning mouth","Storm exhaust","High intake"}[i]).transform.Find("Smooth shell").GetComponent<MeshCollider>();
+    if(!live.enabled||!live.gameObject.activeInHierarchy||live.isTrigger)throw new Exception(tag+" shell");
+    var deck=GameObject.Find(tag+" air walk deck").GetComponent<MeshCollider>();
+    var edge=deck.transform.Find("Inspection edge");
+    var sill=edge.Find("Sill").GetComponent<BoxCollider>();
+    var rail=edge.Find("Sight rail").GetComponent<BoxCollider>();
+    var boundary=edge.position+Vector3.right*new[]{245f,222f,254f}[i];
+    int missing=0,hits=0,ceil=0;
+    for(int z=-20;z<=20;z++){
+        var p=boundary+Vector3.forward*(z*.1f);
+        for(int j=-10;j<=77;j++){
+          var ray=new Ray(p+Vector3.up+Vector3.right*(j*.01f),Vector3.down);
+          if(!(sill.enabled&&sill.Raycast(ray,out var hit,1.03f))&&!deck.Raycast(ray,out hit,1.03f)){missing++;continue;}
+          hits++;
+        }
+        if(!rail.enabled||!rail.Raycast(new Ray(p+Vector3.up*.83f,Vector3.right),out var end,.83f))missing++;
+    }
+    var eye=boundary+new Vector3(-4,1.56f,.61f);var aim=boundary+Vector3.up*.36f;
+    views.Add(string.Join("\t","End"+i,eye.x,eye.y,eye.z,aim.x,aim.y,aim.z,72));
+    host.transform.position=live.transform.position;host.transform.localScale=live.transform.lossyScale;tmp.sharedMesh=live.sharedMesh;
+    int poses=i==0?44:1;
+    int noHit=0,wall=0;
+    var mesh=tmp.sharedMesh;var vs=mesh.vertices;var ids=mesh.triangles;
+    for(int k=0;k<poses;k++){
+      host.transform.rotation=i==0?live.transform.parent.parent.rotation*Quaternion.AngleAxis(-21.5f+k,Vector3.right):live.transform.rotation;
+      Physics.SyncTransforms();
+      for(int f=3;f<ids.Length-2;f+=3*37){
+       Vector3 a=host.transform.TransformPoint(vs[ids[f]]),b=host.transform.TransformPoint(vs[ids[f+1]]),c=host.transform.TransformPoint(vs[ids[f+2]]);
+       var normal=Vector3.Cross(b-a,c-a).normalized;
+       var p=a*.31f+b*.41f+c*.28f;
+       if(!tmp.Raycast(new Ray(p+normal*.14f,-normal),out var h,.22f))noHit++;wall++;
+      }
+      for(float x=166.9f;x<=new[]{245f,222f,254f}[i]+.78f;x+=.59f)
+        foreach(float lane in new[]{-1.86f,-.65f,.68f,1.86f})
+          if(tmp.Raycast(new Ray(edge.position+new Vector3(x,-.41f,lane),Vector3.up),out var h,3.6f))ceil++;
+    }
+    data.Add(string.Join("\t",tag,poses,wall,noHit,hits,missing,ceil));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Horns.tsv",data);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",views);
+return new{sc.isDirty,data};
+

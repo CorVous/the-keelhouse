@@ -1,0 +1,35 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var types=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=types.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var road=types.GetMethod("ByRoad",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float x=0,float y=0)=>(Vector3)walk.Invoke(null,new object[]{z,x,y});
+Vector3 Road(float z,float x=0,float y=0)=>(Vector3)road.Invoke(null,new object[]{z,x,y});
+var castNames=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv").Skip(1).Select(s=>s.Split('\t')[0]).ToArray();
+var shortNames=new[]{"Chartmakers","Long gauge","Tea in the lee","The retired casts"};
+var rooms=new[]{-1497f,-1142f,-801f,-450f};
+var bays=new[]{-1552,-1416,-1274,-1174,-1054,-924,-836,-714,-606,-504,-410};
+
+var report=new List<string>();
+using(var w=new System.IO.BinaryWriter(System.IO.File.Open(directory+"JoinRail.bin",System.IO.FileMode.Create))){
+ foreach(var z in new[]{-1548,-876,-750,-414}){
+    var p=Walk(z);
+    foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(new Bounds(p+new Vector3(2.3f,.5f,0),new Vector3(2,2.1f,5.7f)))&&f.GetComponent<Renderer>().sharedMaterial&&f.GetComponent<Renderer>().sharedMaterial.name=="Chart brass")){
+       var m=f.sharedMesh;
+       if(!m.isReadable)continue;
+       var vs=m.vertices;var cs=m.colors32;var tr=m.triangles;
+       bool Pick(Vector3 q)=>q.x>1.35f&&q.x<3.55f&&Mathf.Abs(q.z)<2.8f&&q.y>.18f&&q.y<1.35f;
+       if(!vs.Any(v=>Pick(f.transform.TransformPoint(v)-p)))continue;
+       for(int k=0;k<tr.Length;k++){
+          var idx=tr[k];var a=f.transform.TransformPoint(vs[idx])-p;
+          w.Write(a.x);w.Write(a.y);w.Write(a.z);w.Write(idx);var c=cs[idx];w.Write(c.r);w.Write(c.g);w.Write(c.b);w.Write(c.a);
+       }
+       report.Add(string.Join("\t",z,p.x,p.y,f.name,m.name,tr.Length/3,m.vertexCount,m.GetVertexBufferStride(0),f.transform.localToWorldMatrix==Matrix4x4.identity,cols[m].Count(),AssetDatabase.GetAssetPath(m)));
+    }
+ }
+}
+System.IO.File.WriteAllLines(directory+"JoinRail.tsv",report);return report.Count;

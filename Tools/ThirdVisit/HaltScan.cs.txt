@@ -1,0 +1,46 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var prefix="Wash ";
+var routes45=new[]{"South bend","The piles","North bend","Station descent"};
+string Route45(MeshFilter f){
+ var name=f.transform.parent&&f.name=="Gossamer long view"?f.transform.parent.name:f.name;
+ return routes45.Any(t=>name.StartsWith(prefix+t+" "))?name:null;
+}
+var sources45=filters.Where(f=>Route45(f)!=null).ToArray();
+var dir45="Tools/ThirdVisit/Output/Halts/";System.IO.Directory.CreateDirectory(dir45);
+var log45=new List<string>();
+foreach(var f in sources45){
+ var m=f.sharedMesh;var uv=new List<Vector4>();m.GetUVs(3,uv);
+ var key=Route45(f)+(f.name=="Gossamer long view"?" far":" near");
+ var world=m.vertices.Select(x=>f.transform.TransformPoint(x)).ToArray();
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(dir45+key+".bin"))){
+ w.Write(m.vertexCount);w.Write(m.triangles.Length);
+ foreach(var a in world){w.Write(a.x);w.Write(a.y);w.Write(a.z);}
+ foreach(var a in m.normals){w.Write(a.x);w.Write(a.y);w.Write(a.z);}
+ foreach(var a in uv){w.Write(a.x);w.Write(a.y);w.Write(a.z);w.Write(a.w);}
+ foreach(var a in m.colors32){w.Write(a.r);w.Write(a.g);w.Write(a.b);w.Write(a.a);}
+ foreach(var i in m.triangles)w.Write(i);
+ }
+ log45.Add(string.Join("\t",key,m.name,f.name,m.vertexCount,m.triangles.Length,AssetDatabase.GetAssetPath(m),f.transform.localToWorldMatrix==Matrix4x4.identity,m.subMeshCount,m.GetVertexBufferStride(0),f.GetComponent<MeshCollider>()!=null));
+}
+System.IO.File.WriteAllLines(dir45+"Scan.tsv",log45);
+var sites=new List<string>();
+var points45=System.IO.File.ReadAllLines("Concepts/Keelhouse/Wash/Paths.tsv").Take(4).Select(row=>row.Split(' ').Select(t=>t.Split(',').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[0],v[1],v[2])).ToArray()).ToArray();
+foreach(var pair in new[]{(0,20),(0,50),(2,40),(2,63),(2,87),(3,29),(3,44),(3,66),(3,87)}){
+ int h=pair.Item1;int j=pair.Item2+1;var pts=points45[h];
+ Vector3 Right(int i)=>Vector3.Cross(Vector3.up,pts[i+1]-pts[i-1]).normalized;
+ foreach(int sign in new[]{-1,1}){
+  var a=pts[j]+Right(j)*sign*1.81f;var b=pts[j+1]+Right(j+1)*sign*1.81f;
+  var dir=(Right(j)+Right(j+1)).normalized*sign;
+  var center=(a+b)*.5f+dir*2.12f;
+  var rot=Quaternion.LookRotation(dir);
+  var hits=Physics.OverlapBox(center+Vector3.up*.66f,new Vector3(2.08f,1.76f,1.91f),rot,~0,QueryTriggerInteraction.Ignore);
+  var near=filters.Where(f=>f.name==prefix+routes45[h]+" "+((j-1)/19+1)).Single();
+  var tr=near.transform;
+  var bounds=new Bounds(center+Vector3.up*.66f,new Vector3(5.72f,3.52f,5.72f));
+  var others=filters.Where(f=>f.gameObject.activeInHierarchy&&f.GetComponent<MeshRenderer>().enabled&&f.GetComponent<MeshRenderer>().bounds.Intersects(bounds)&&f.GetComponent<MeshRenderer>().bounds.size.magnitude<300f&&Route45(f)==null).ToArray();
+  sites.Add(string.Join("\t",routes45[h],j-1,sign,near.name,a.ToString("F4"),b.ToString("F4"),center.ToString("F4"),string.Join(",",hits.Select(c=>c.name)),others.Length,string.Join(",",others.Select(o=>o.name).Take(8))));
+ }
+}
+System.IO.File.WriteAllLines(dir45+"Sites.tsv",sites);return new{sc.isDirty,sites=sites.Count,files=log45.Count};

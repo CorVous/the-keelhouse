@@ -1,0 +1,91 @@
+var way=new List<Vector3>{p,sill,f,bend};
+Vector3 Bed(float x,float y,float z)=>(Vector3)model.GetMethod("RailBed",flags).Invoke(null,new object[]{P(x,y,z)});
+void Eye(string which,Vector3 at,Vector3 target){Shot(key+which,at+Y*1.62f,target+Y*1.45f,70);}
+int choice=3;int door=3;
+if(key=="SoundVOICE"){
+ var b0=Bed(89.42f,37,795)+Y*.095f;
+ var ps=Curve(b0,b0-X*2.88f,P(80,34,795),P(72,31,788),P(68,24,769),P(67,10,731),P(71,1.34f,703.03f));
+ way.Add(Bed(93,37,795));choice=way.Count-1;
+ way.AddRange(ps.Where((q,i)=>i%3==0||i==ps.Length-1));door=way.Count-1;
+ way.Add(P(71,1.34f,697));
+}else if(key=="SaltLANTERN"){
+ Vector3 Rd(float z,float o=9.55f)=>Bed(285+(z-90)*65/515+o,619+(z-90)*.333f,z);
+ var high=Rd(123);
+ way[3]=Rd(136.46f,3.1f);way.Add(Rd(136.46f));way.Add(Rd(130));choice=way.Count;
+ way.AddRange(Curve(high,high+X*4.5f,P(310,627.33f,136),P(323,624.26f,140),P(336,621.4f,136),P(341,619.47f,127),P(338,618.04f,117),P(333,617,114),P(329.97f,617,114)));
+ door=way.Count-1;way.Add(P(325,617,114));
+}else if(key=="SoundLARK"){
+ way.Add(P(186,25,-3250));choice=4;
+ for(int i=0;i<=30;i+=5)way.Add(P(125,25,-3250)+P(Mathf.Cos(i*Mathf.Deg2Rad),0,Mathf.Sin(i*Mathf.Deg2Rad))*33.39f);
+ door=way.Count-3;
+}else if(stop=="CROWN"){
+ bool west=line=="Sound";
+ way.Add(west?Bed(207.29f,89,-1673):Bed(296.1f,112.4f,-1633));
+ way.Add(west?Bed(209.17f,92,-1704):Bed(297,92,-1704));choice=5;
+ way.Add(P(west?209.17f:297,92,-1720));way.Add(P(254,92,-1720));door=7;
+ way.Add(P(254,92,-1717.8f));
+}else if(key=="SoundSLINGS"){
+ way.Add(Bed(202.5f,18,-216));way.Add(Bed(202,20,-265));choice=5;
+ Vector3 S(float x,float t,float h)=>P(73+x,h,-13-t);
+ way.AddRange(Curve(S(13,226,4.6f),S(18,226,4.6f),S(26,239,5.7f),S(37,243,6.85f),S(66,248,10.2f),S(91,252,14.15f),S(116,252,18.25f),S(123,252,19.08f),S(129,252,19.08f)).Reverse().Skip(1));
+ door=way.Count-1;way.Add(S(8,226,4.6f));
+}else if(key=="SoundLOCKWATER"){
+ way.Add(Bed(205,12,53));way.Add(P(205,11,160));choice=5;
+ way.Add(P(87,6,160));way.Add(P(87,2,68));way.Add(P(87,1.45f,51));way.Add(P(87,1.45f,48.65f));door=9;
+ way.Add(P(87,.018f,44));
+}else if(key=="SoundBELLOWS"){
+ var ducts=(Array)model.GetMethod("Passages",flags).Invoke(null,null);
+ var duct=ducts.GetValue(10);
+ way.Add((Vector3)Field(duct,"road"));choice=4;way.Add((Vector3)Field(duct,"b"));
+ way.Add((Vector3)Field(duct,"a"));door=6;way.Add((Vector3)model.GetMethod("Well",flags).Invoke(null,new object[]{5}));
+}else if(key=="SoundINTAKE"){
+ way.Add(P(277,150,2748));way.Add(P(277,150,2884));way.Add(P(280,150,2892));choice=6;
+ way.Add(P(317.5f,150,2892));way.Add(P(317.5f,150,2897.96f));way.Add(P(317.5f,150,2903));
+ way.Add(P(317.5f,143,2940));door=10;way.Add(P(317.5f,133,2980));
+}else if(key=="SaltPANS"){
+ way.Add(Bed(468,988,1433));way.Add(P(468,993,1480));choice=5;
+ way.Add(P(472.19f,993,1480));way.Add(P(486,993,1480));way.Add(P(517,985,1480));door=8;
+ way.Add(P(524,985,1480));
+}else if(key=="SaltRIDGE"){
+ var first=Bed(404,812,2600)+Y*.028f;
+ way[3]=P(400,807.2f,2603);choice=4;
+ way.AddRange(Curve(first,first+X*9,P(446,806,2595),P(483,802,2568),P(500,799,2508),P(486,799,2443),P(498,805,2388),P(500,806,2365),P(500,806,2354.11f)));
+ door=way.Count-1;way.Add(P(500,806,2350));
+}else continue;
+if(key=="SoundCROWN"){way.InsertRange(5,new[]{Bed(207.58f,89.25f,-1675.5833f),Bed(208.025f,90,-1680.75f),Bed(208.295f,91,-1685.917f),Bed(208.545f,91,-1691.083f),Bed(208.795f,92,-1696.25f),Bed(209.045f,92,-1701.417f)});choice+=6;door+=6;}
+var route=way.ToArray();
+foreach(var q in route)report.Add(string.Join("\t",key,q.x,q.y,q.z));
+foreach(float lane in stop=="CROWN"?new[]{0f,-.38f,.38f,-.45f,.45f,-.30f,.30f}:new[]{0f,-.38f,.38f}){
+ var side=route.Select((q,i)=>q+Vector3.Cross(Y,route[Math.Min(i+1,route.Length-1)]-route[Math.Max(i-1,0)]).normalized*lane).ToArray();
+ Pathway(key,side,lane);
+ if(Mathf.Abs(lane)<.4f){
+  ctl.enabled=false;ctl.radius=.275f;ctl.height=1.90f;ctl.center=Y*.95f;
+  Pathway(key+"Tall",side,lane);
+  ctl.enabled=false;ctl.radius=.245f;ctl.height=1.72f;ctl.center=Y*.86f;
+ }
+}
+ctl.enabled=false;
+if(choice>3)Eye("Lane",way[choice-1],way[choice]);
+Eye("Platform",p,sill);Eye("Exit",way[3],way[choice==3?4:choice]);
+Eye("Turn",way[choice],way[Math.Min(door,choice+3)]);
+Eye("Retreat",way[Math.Min(door,choice+3)],way[choice]);Eye("Return",way[choice],way[2]);
+if(key=="SoundBELLOWS"){
+ foreach(int k in new[]{0,1,2,3}){
+  var dir=new[]{X,Z,-X,-Z}[k];Eye("Hub"+k,way.Last(),way.Last()+dir*9);
+ }
+ Eye("Portal",way[4]+X*5,way[5]+Y);Eye("Left",Vector3.Lerp(way[6],way[5],14f/530.69f),way[6]+Y);Eye("Street",way[5]-X*11,way[4]);
+ Eye("Long",Vector3.Lerp(way[5],way[6],26/530.69f),Vector3.Lerp(way[5],way[6],54/530.69f));
+ Eye("Station",way[4]-Z*24,way[2]);
+ Eye("Inside",Vector3.Lerp(way[6],way[5],45f/530.69f),way[6]+Y);
+ Eye("Source",way[6]+X*2+Y*.23f,way[6]+X*30+Y*4);
+ foreach(int sg in new[]{-1,1}){
+  Shot(key+"Fork"+sg,way.Last()+Z*sg*5.65f+Y*(1.61f+sg*.29f),way[6]+Y*2.65f,82);
+  Shot(key+"Off"+sg,Vector3.Lerp(way[5],way[6],28/530.69f)+Z*sg*1.26f+Y*(1.61f+sg*.29f),way[5]+Y*2.54f,82);
+ }
+}
+if(key=="SoundCROWN"){
+ Eye("Under",way[5],way[7]);Eye("First",P(207.55f,90.03f,-1672.6f),P(207.45f,87.75f,-1676));Eye("Elbow",way[5],way[3]);
+}
+if(key=="SoundLOCKWATER"){Eye("Orchard",way[5],way[6]);Eye("Shore",way[6],way[7]);}
+Eye("Base",way[3],sill);
+Eye("End",way[door],way.Last());Eye("Out",way.Last(),way[door]);

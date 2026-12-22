@@ -1,0 +1,132 @@
+ var optA=new[]{"Control","None","Few","Thin","Small","Faint","Large","Repeat"};
+ var dataA=new List<string>{"site\tvariant\tangle\tpeak\tn2\tn8\tn32"};
+ var countsA=new List<string>{"site\tvariant\tpieces\tfaces\tseen\tmax"};
+ var totalsA=new List<string>{"site\tangle\tcovered\tids\tinvalid\tlargest"};
+ var ownersA=new Dictionary<Renderer,(int ix,LODGroup g,float hi,float lo)>();
+ var aliasA=pairs.ToDictionary(x=>x.Value,x=>x.Key);
+ foreach(var gA in gs.Concat(new[]{group}).Concat(shadowRoot.GetComponentsInChildren<LODGroup>(true)).Distinct()){
+  var lsA=gA.GetLODs();
+  for(int jA=0;jA<lsA.Length;jA++)foreach(var pA in lsA[jA].renderers){
+   if(pA is MeshRenderer mrA&&mrA){
+    var aA=pairs.TryGetValue(mrA,out var subA)?subA:mrA;
+    ownersA[aA]=(jA,gA,jA==0?float.PositiveInfinity:lsA[jA-1].screenRelativeTransitionHeight,lsA[jA].screenRelativeTransitionHeight);
+   }
+  }
+ }
+ var asyncA=ShaderUtil.allowAsyncCompilation;
+ Shader sA=null;
+ var mapA=RenderTexture.GetTemporary(3840,2160,24,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear,1);
+ var readA=new Texture2D(3840,2160,TextureFormat.RFloat,false,true);
+ try{
+  ShaderUtil.allowAsyncCompilation=false;
+  sA=ShaderUtil.CreateShaderAsset(@"Shader ""Hidden/Nightjar/Temporary Aperture""{
+  Properties { _PieceA (""Piece"",Float)=0 }
+  SubShader{ Pass{ Cull Off ZWrite On ZTest LEqual
+  CGPROGRAM
+  #pragma vertex vert
+  #pragma fragment frag
+  #include ""UnityCG.cginc""
+  float _PieceA;
+  float4 vert(float4 v:POSITION):SV_POSITION{return UnityObjectToClipPos(v);}
+  float frag():SV_Target{return _PieceA;}
+  ENDCG
+  }}}",false);
+  if(!sA||ShaderUtil.ShaderHasError(sA))throw new Exception("ID shader");
+  foreach(string siteA in new[]{"Pier","West"}){
+   foreach(var vA in views){
+    aim(vA,shot);ready=false;set(host.transform.position,vA[0]);if(vA[0]==siteA)break;
+   }
+   var eyeA=host.transform.position;var headingA=host.transform.rotation;
+   void orientA(float y){host.transform.rotation=Quaternion.AngleAxis(y,Vector3.up)*headingA;}
+   var planesA=new[]{-11f,-5.5f,0,5.5f,11f}.Select(y=>{orientA(y);return GeometryUtility.CalculateFrustumPlanes(cam);}).ToArray();
+   orientA(0);
+   var activeA=allr.Where(r=>r.enabled&&!r.forceRenderingOff&&planesA.Any(f=>GeometryUtility.TestPlanesAABB(f,r.bounds))).ToArray();
+   bool CandidateA(MeshRenderer r){
+    if(r.HasPropertyBlock()||r.sharedMaterial.renderQueue>2500||r.sharedMaterials.Length!=1||r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly)return false;
+    if(!ownersA.TryGetValue(r,out var d))return true;
+    var g=d.g;
+    float dA=Vector3.Distance(g.transform.TransformPoint(g.localReferencePoint),eyeA);
+    float hA=g.size*Span17(g)*QualitySettings.lodBias/(2f*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(.001f,dA));
+    return hA>=d.lo&&hA<d.hi;
+   }
+   var targetsA=activeA.Where(CandidateA).ToArray();
+   var otherA=activeA.Except(targetsA).ToArray();
+   int nA=targetsA.Length;
+   var sizesA=new int[nA];var sumsA=new int[nA];
+   var oldBG=cam.backgroundColor;var oldFlags=cam.clearFlags;var oldDepth=cam.depthTextureMode;
+   var oldHDR=cam.allowHDR;var oldAA=cam.allowMSAA;
+   try{
+    useGrid=false;cam.targetTexture=mapA;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.clear;cam.depthTextureMode=DepthTextureMode.None;cam.allowHDR=false;cam.allowMSAA=false;
+    foreach(var rA in otherA)rA.forceRenderingOff=true;
+    var propA=new MaterialPropertyBlock();
+    for(int iA=0;iA<nA;iA++){
+     propA.SetFloat("_PieceA",iA+1);
+     targetsA[iA].SetPropertyBlock(propA);
+    }
+    foreach(float yA in new[]{-11f,-5.5f,0f,5.5f,11f}){
+     orientA(yA);
+     cam.RenderWithShader(sA,"");RenderTexture.active=mapA;
+     readA.ReadPixels(new Rect(0,0,3840,2160),0,0,false);
+     var pixelsA=readA.GetRawTextureData<float>();
+     var scanA=new int[nA];int badA=0;
+     for(int jA=0;jA<pixelsA.Length;jA++){
+      float idA=pixelsA[jA];
+      if(idA==0)continue;
+      if(idA<1||idA>nA||idA!=(int)idA){badA++;continue;}
+      scanA[(int)idA-1]++;
+     }
+     totalsA.Add(string.Join("\t",siteA,yA,scanA.Sum(),scanA.Count(c=>c>0),badA,scanA.Max()));
+     System.IO.File.WriteAllLines(outdir+"Read.tsv",totalsA);
+     if(badA>0||scanA.Count(c=>c>0)<25||scanA.Sum()<500000)throw new Exception("ID pass "+totalsA.Last());
+     for(int iA=0;iA<nA;iA++){sizesA[iA]=Math.Max(sizesA[iA],scanA[iA]);sumsA[iA]+=scanA[iA];}
+    }
+   }finally{
+    cam.targetTexture=shot;RenderTexture.active=shot;cam.allowHDR=oldHDR;cam.allowMSAA=oldAA;cam.clearFlags=oldFlags;cam.backgroundColor=oldBG;cam.depthTextureMode=oldDepth;orientA(0);useGrid=true;
+    foreach(var rA in targetsA)rA.SetPropertyBlock(null);
+    foreach(var rA in otherA)rA.forceRenderingOff=false;
+   }
+   if(targetsA.Any(r=>r.HasPropertyBlock()))throw new Exception("ID leak");
+   var facesA=targetsA.Select(r=>(aliasA.TryGetValue(r,out var oldA)?oldA:r).GetComponent<MeshFilter>().sharedMesh).Select(m=>Enumerable.Range(0,m.subMeshCount).Sum(x=>(int)m.GetIndexCount(x)/3)).ToArray();
+   var rosterA=new List<string>{"name\tmaterial\tshader\tlod\tbatch\tclearance\tfaces\tmax\tsum"};
+   for(int iA=0;iA<nA;iA++){
+    var rA=targetsA[iA];
+    rosterA.Add(string.Join("\t",rA.name,rA.sharedMaterial.name,rA.sharedMaterial.shader.name,ownersA.TryGetValue(rA,out var dA)?dA.ix:-1,rA.isPartOfStaticBatch,Mathf.Sqrt(rA.bounds.SqrDistance(eyeA)),facesA[iA],sizesA[iA],sumsA[iA]));
+   }
+   System.IO.File.WriteAllLines(outdir+siteA+".tsv",rosterA);
+   void selectA(int j,bool logA=false){
+    int takenA=0,removedA=0,exposureA=0,largestA=0;
+    for(int i=0;i<nA;i++){
+     int pixels=sizesA[i],faces=facesA[i];
+     bool skipA=j==1?pixels==0:j==2?pixels<=8:j==3?pixels*128<faces:j==4?pixels<=256:j==5?pixels*8<faces:j==6?pixels<=4096:false;
+     targetsA[i].forceRenderingOff=skipA;
+     if(skipA){takenA++;removedA+=faces;exposureA+=pixels;largestA=Math.Max(largestA,pixels);}
+    }
+    if(logA)countsA.Add(string.Join("\t",siteA,optA[j],takenA,removedA,exposureA,largestA));
+   }
+   try{
+    for(int j=0;j<8;j++)selectA(j,true);
+    System.IO.File.WriteAllLines(outdir+"Counts.tsv",countsA);
+    for(int j=0;j<4;j++)cam.Render();sync();
+    foreach(float angleA in new[]{0f,-9.5f,-3f,4f,8f}){
+     orientA(angleA);selectA(0);cam.Render();sync();var refA=take105();
+     for(int j=0;j<8;j++){
+      selectA(j);cam.Render();sync();
+      var scA=Score105(refA,take105());
+      dataA.Add(string.Join("\t",siteA,optA[j],angleA,scA.peak,scA.n2,scA.n8,scA.n32));
+      if(angleA==0)System.IO.File.WriteAllBytes(outdir+siteA+optA[j]+".jpg",pic.EncodeToJPG(96));
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Frames.tsv",dataA);
+    orientA(0);
+    for(int pA=0;pA<6;pA++)for(int jA=0;jA<8;jA++){
+     int kA=(pA/2*3+(pA%2==0?jA:7-jA))%8;
+     selectA(kA);cam.Render();cam.Render();sync();
+     Measure(siteA,optA[kA],pA,44);
+    }
+    System.IO.File.WriteAllLines(outdir+"Times.tsv",results);
+   }finally{selectA(0);orientA(0);}
+  }
+ }finally{
+  ShaderUtil.allowAsyncCompilation=asyncA;UnityEngine.Object.DestroyImmediate(readA);RenderTexture.ReleaseTemporary(mapA);
+  if(sA)UnityEngine.Object.DestroyImmediate(sA);
+ }

@@ -1,0 +1,38 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+var dd=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+
+var dir=directory+"TineBase/";System.IO.Directory.CreateDirectory(dir);
+var list=new List<string>();var roster=new List<string>();var bank=new Dictionary<Mesh,int>();
+using(var sink=new System.IO.BinaryWriter(System.IO.File.Open(dir+"Shell.bin",System.IO.FileMode.Create))){
+ void Model(string title,int level,MeshFilter f){
+   var m=f.sharedMesh;
+   if(!bank.TryGetValue(m,out int ix)){
+     ix=bank.Count;bank.Add(m,ix);
+     var tr=m.triangles;var v=m.vertices;var ns=m.normals;var c=m.colors32;var uv=m.uv;
+     list.Add(string.Join("\t",ix,m.name,v.Length,tr.Length/3,m.GetVertexBufferStride(0),m.subMeshCount,cols[m].Count(),filters.Count(t=>t.sharedMesh==m),AssetDatabase.GetAssetPath(m)));
+     for(int i=0;i<v.Length;i++){var p=v[i];var normal=ns[i];sink.Write(p.x);sink.Write(p.y);sink.Write(p.z);sink.Write(normal.x);sink.Write(normal.y);sink.Write(normal.z);sink.Write(c[i].r);sink.Write(c[i].g);sink.Write(c[i].b);sink.Write(c[i].a);sink.Write(uv[i].x);sink.Write(uv[i].y);}
+     foreach(int t in tr)sink.Write(t);
+   }
+   var r=f.GetComponent<MeshRenderer>();int pos=Array.IndexOf(dd.details,r);
+   int bucket=Array.IndexOf(dd.distant,r);if(pos>=0)for(int j=0;j<dd.distant.Length;j++)if(pos>=dd.starts[j]&&pos<dd.starts[j+1])bucket=j;
+   var a=f.transform.localToWorldMatrix;
+   roster.Add(string.Join("\t",title,level,f.name,f.transform.parent.name,ix,bucket,string.Join("\t",Enumerable.Range(0,12).Select(i=>a[i/4,i%4].ToString("R")))));
+ }
+ foreach(var g in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>1&&g.gameObject.activeInHierarchy)){
+   var ll=g.GetLODs();if(!ll[0].renderers.Any(r=>r&&r.name=="Living shell"))continue;
+   for(int k=0;k<ll.Length;k++)foreach(var r in ll[k].renderers) Model(g.name,k,r.GetComponent<MeshFilter>());
+ }
+ for(int j=0;j<dd.distant.Length;j++){
+   if(!dd.details.Skip(dd.starts[j]).Take(dd.starts[j+1]-dd.starts[j]).Any(r=>r.name=="Living shell"))continue;
+   Model("D"+j,4,dd.distant[j].GetComponent<MeshFilter>());
+ }
+}
+System.IO.File.WriteAllLines(dir+"Shell.tsv",list);System.IO.File.WriteAllLines(dir+"Roster.tsv",roster);
+return new{sc.isDirty,n=list.Count,m=roster.Count};
+

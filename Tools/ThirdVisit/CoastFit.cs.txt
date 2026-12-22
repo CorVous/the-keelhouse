@@ -1,0 +1,115 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var types=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=types.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var road=types.GetMethod("ByRoad",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float x=0,float y=0)=>(Vector3)walk.Invoke(null,new object[]{z,x,y});
+Vector3 Road(float z,float x=0,float y=0)=>(Vector3)road.Invoke(null,new object[]{z,x,y});
+var castNames=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv").Skip(1).Select(s=>s.Split('\t')[0]).ToArray();
+var shortNames=new[]{"Chartmakers","Long gauge","Tea in the lee","The retired casts"};
+var rooms=new[]{-1497f,-1142f,-801f,-450f};
+var bays=new[]{-1552,-1416,-1274,-1174,-1054,-924,-836,-714,-606,-504,-410};
+
+string tag="ArchPilot";bool save=tag=="GateSave",pilot=tag=="GatePilot";
+var manifest=new List<string>();var copies=new Dictionary<MeshFilter,Mesh>();var src=new Dictionary<MeshFilter,Mesh>();
+var endpoint=new float[,]{{2.702109f,2.023734f},{2.07511f,2.004492f},{2.66535f,2.651541f},{2.314749f,3.353644f}};
+var zlist=new[]{-1548,-876,-750,-414};
+var more=new[]{new[]{"Bank 507"},new[]{"Bank 494","Bank 501"},new[]{"Quarter 415","Bank 499"},new[]{"Quarter 416","Bank 505"}};
+var test=new List<string>();
+void Install(Mesh to,Mesh from){
+  to.SetVertices(from.vertices);to.SetTriangles(from.triangles,0);to.RecalculateBounds();
+}
+try{
+for(int j=0;j<4;j++){
+ if(pilot&&j!=1)continue;
+ var head="Soundings Road crossing "+(j+1);var z=zlist[j];var p=Walk(z);
+ var metal=filters.Single(f=>f.name==head+" rails");var feet=metal.sharedMesh.vertices;
+ foreach(var f in filters.Where(x=>x.name==head+" rails"||x.name==head+" ferrules"||x.sharedMesh.name=="Gossamer "+head+" rails"||x.sharedMesh.name==head+" ferrules distant"||more[j].Contains(x.sharedMesh.name))){
+   var m=f.sharedMesh;bool primary=f==metal;bool collar=m.name.Contains("ferrules")||new[]{"Bank 507","Bank 501","Bank 499","Bank 505"}.Contains(m.name);
+   if(m.subMeshCount!=1||m.GetVertexBufferStride(0)!=36||EditorUtility.IsDirty(m)||cols[m].Count()!=(primary?1:0)||filters.Count(x=>x.sharedMesh==m)!=1)throw new Exception("Asset "+m.name);
+   var vs=m.vertices;var world=vs.Select(v=>f.transform.TransformPoint(v)).ToArray();
+   var tr=m.triangles.ToList();int moved=0;int old=tr.Count;
+   for(int side=0;side<2;side++){
+      int sign=2*side-1;
+      var from=p+Vector3.right*endpoint[j,side]+Vector3.forward*(2.056f*sign);
+      var target=Walk(z+sign*2,2.336f); 
+      bool Own(Vector3 v)=>Mathf.Abs(v.x-from.x)<.107f&&Mathf.Abs(v.z-from.z)<.107f&&v.y>p.y-.24f&&v.y<p.y+1.31f;
+      var originalTip=feet.Where(q=>Own(q)).ToArray();
+      if(originalTip.Length<24)throw new Exception("Post already fitted "+j);
+      from.y=originalTip.Min(q=>q.y)+.142f;
+      var delta=target-from;int removed=0;
+      // Keep the rising walk's post. It already has ferrules on the positive-Z corner.
+      for(int k=tr.Count-3;k>=0;k-=3){
+         var a=world[tr[k]];var b=world[tr[k+1]];var c=world[tr[k+2]];
+         if(!Own(a)||!Own(b)||!Own(c))continue;
+         bool Shaft(Vector3 q)=>Mathf.Abs(q.y-from.y+.142f)<.0008f||Mathf.Abs(q.y-from.y-1.077f)<.0008f;
+         if(collar?sign>0:primary?Shaft(a)&&Shaft(b)&&Shaft(c):Mathf.Min(a.y,b.y,c.y)<from.y+.1f||Mathf.Max(a.y,b.y,c.y)>from.y+1.058f){
+            tr.RemoveRange(k,3);removed++;
+         }
+      }
+      if(primary&&removed!=24)throw new Exception("Removal "+m.name+" "+removed);
+      foreach(int k in tr.Distinct())if(Own(world[k])){
+        var point=world[k]+delta;
+        if(!collar){point.x+=.029f;point.y-=.004f;}
+        vs[k]=f.transform.InverseTransformPoint(point);moved++;
+      }
+   }
+   if(old==tr.Count&&moved==0)continue;
+   var temp=UnityEngine.Object.Instantiate(m);copies.Add(f,temp);src.Add(f,m);
+   temp.SetVertices(vs);temp.SetTriangles(tr,0);temp.RecalculateBounds();
+   manifest.Add(string.Join("\t",j+1,m.name,moved,(old-tr.Count)/3,AssetDatabase.GetAssetPath(m)));
+   if(!save){f.sharedMesh=temp;foreach(var c in cols[m])c.sharedMesh=temp;}
+ }
+}
+Physics.SyncTransforms();
+if(save){
+ if(!manifest.SequenceEqual(System.IO.File.ReadAllLines(directory+"GateTrialMeshes.tsv"))||System.IO.File.ReadAllLines(directory+"GateTrial.tsv").Count(x=>x.EndsWith("\tOK"))!=4)throw new Exception("Need four clear junctions");
+ foreach(var pair in copies){
+   var m=src[pair.Key];Install(m,pair.Value);
+   foreach(var c in cols[m]){try{c.sharedMesh=null;}finally{c.sharedMesh=m;}}EditorUtility.SetDirty(m);
+ }
+ foreach(var m in src.Values)AssetDatabase.SaveAssetIfDirty(m);
+}else{
+ var walker=EditorUtility.CreateGameObjectWithHideFlags("Gate test",HideFlags.HideAndDontSave);var controller=walker.AddComponent<CharacterController>();controller.enabled=false;controller.height=1.66f;controller.center=Vector3.up*.83f;controller.skinWidth=.018f;controller.stepOffset=.18f;controller.minMoveDistance=0;
+try{
+for(int g=0;g<4;g++){
+ if(pilot&&g!=1)continue;
+ var zz=zlist[g];float drift=0;int walks=0,lost=0,holes=0;
+ foreach(float r in new[]{.21f,.28f,.315f})foreach(int dir in new[]{-1,1})foreach(float x in new[]{1.62f,1.79f,1.83f,1.9f}){
+    var start=Walk(zz-dir*3.6f,x,.28f);walker.transform.position=start;controller.radius=r;controller.enabled=true;controller.Move(Vector3.down*.6f);
+    for(int i=1;i<=160;i++){
+        var target=Walk(zz+dir*(i*.045f-3.6f),x);
+        var flags=controller.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(target-walker.transform.position,Vector3.up),.064f)-Vector3.up*.048f);
+        var here=walker.transform.position;drift=Mathf.Max(drift,Vector3.ProjectOnPlane(target-here,Vector3.up).magnitude);
+        if((flags&CollisionFlags.Below)==0)lost++;
+    }
+    walks++;controller.enabled=false;
+ }
+ foreach(int s in new[]{-1,1})foreach(float y in new[]{.48f,1.016f})for(int k=0;k<70;k++){
+   var tip=Walk(zz+s*2,2.336f,y);
+   var link=types.GetMethod("ByLink",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+   Vector3 At(int i)=>(Vector3)link.Invoke(null,new object[]{(float)zz,i/24f,s*2.056f});
+   float oldX=Walk(zz).x+endpoint[g,s<0?0:1];
+   int station=Enumerable.Range(1,4).OrderBy(i=>Mathf.Abs(At(i).x-oldX)).First();
+   if(Mathf.Abs(At(station).x-oldX)>.001f)throw new Exception("Step "+g+" "+station);
+   var point=Vector3.Lerp(tip+Vector3.right*.029f-Vector3.up*.004f,At(station+1)+Vector3.up*y,k/69f)-Vector3.forward*s*.23f;
+   if(!Physics.Raycast(point,Vector3.forward*s,out var hit,.42f,~0,QueryTriggerInteraction.Ignore))holes++;
+ }
+ test.Add(string.Join("\t",g+1,walks,lost,drift,holes,drift<.065f&&lost+holes==0?"OK":"CHECK"));
+}
+}finally{UnityEngine.Object.DestroyImmediate(walker);}
+ // review
+}
+}finally{
+ foreach(var pair in copies){
+   var m=src[pair.Key];if(pair.Key.sharedMesh==pair.Value)pair.Key.sharedMesh=m;
+   foreach(var c in cols[m])if(c.sharedMesh==pair.Value)c.sharedMesh=m;UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+ Physics.SyncTransforms();
+}
+System.IO.File.WriteAllLines(directory+tag+"Meshes.tsv",manifest);System.IO.File.WriteAllLines(directory+tag+".tsv",test);
+return new{sc.isDirty,test,n=manifest.Count};

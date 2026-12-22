@@ -1,0 +1,52 @@
+  NewVariant("Dominant","Works",s=>s.Replace("if((w.x>0?1:0)+(w.y>0?1:0)+(w.z>0?1:0)==1)","if(max(w.x,max(w.y,w.z))>.996)").Replace("w.x>0?a.zy:w.y>0?a.xz","w.x>.5?a.zy:w.y>.5?a.xz").Replace("w.x>0?dx.zy:w.y>0?dx.xz","w.x>.5?dx.zy:w.y>.5?dx.xz").Replace("w.x>0?dy.zy:w.y>0?dy.xz","w.x>.5?dy.zy:w.y>.5?dy.xz"));
+  NewVariant("Control","Works",s=>s+"\n// Control\n");
+  var arrays=sets.ToDictionary(z=>z.Key,z=>attached.ToDictionary(p=>p.Key,p=>p.Value.Select(m=>m&&z.Value.TryGetValue(m,out var c)?c:m).ToArray()));
+  void ApplySet(string label){foreach(var pair in arrays[label])pair.Key.sharedMaterials=pair.Value;}
+  var keys44=new[]{"Pier","ReverseCrest","Backwash","Bank","Lark","WatchTow","WatchGate","Rail1_2","ReverseYard","LineReturn","BelowPool","LineEast"};
+  var frames44=new List<string>();
+  void Record44(string key){
+   foreach(var item in new[]{"Standard","Control","Dominant","Standard"}){
+    ApplySet(item);cam.Render();cam.Render();sync();
+    pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+    string name=key+item;
+    if(item=="Standard"&&frames44.LastOrDefault()==key+"Dominant")name=key+"Repeat";
+    System.IO.File.WriteAllBytes(outdir+name+".rgb",pic.GetRawTextureData());frames44.Add(name);
+   }
+  }
+  foreach(var key in keys44){
+   Ready(key);
+   Record44(key);
+   if(owns.Any(s=>ShaderUtil.ShaderHasError(s)))throw new Exception("Shader compile failed");
+   if(key=="Pier"||key=="ReverseCrest"||key=="Backwash"||key=="Lark"||key=="WatchTow"){
+    var p44=new[]{"Control","Dominant","Standard"};
+    for(int j=0;j<6;j++)for(int k=0;k<3;k++){
+     var item=p44[(k+j)%3];
+     ApplySet(item);Measure(key,item,j,48);
+    }
+    System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+   }
+  }
+  ApplySet("Standard");
+  var cars=attached.Keys.Where(r=>r.sharedMaterial.GetFloat("_Vehicle")>.5f&&r.bounds.size.magnitude>1&&r.bounds.size.magnitude<23&&r.sharedMaterials.Length==1).OrderByDescending(r=>r.GetComponent<MeshFilter>().sharedMesh.vertexCount).ToArray();
+  System.IO.File.WriteAllLines(outdir+"Cars.tsv",cars.Select(r=>string.Join("\t",r.name,r.bounds.size,r.GetComponent<MeshFilter>().sharedMesh.name)));
+  if(cars.Length>0){
+   var source44=cars.First();var shape=source44.GetComponent<MeshFilter>().sharedMesh;
+   var carGo=new GameObject("Temporary car coating"){hideFlags=HideFlags.HideAndDontSave};carGo.transform.SetParent(root.transform,false);
+   var car=carGo.AddComponent<MeshRenderer>();carGo.AddComponent<MeshFilter>().sharedMesh=shape;
+   foreach(var item in arrays.Values)item.Add(car,item[source44]);
+   for(int j=0;j<3;j++){
+    var rot=Quaternion.Euler(0,37*j,0);
+    var center44=new Vector3(0,3300,12*j);
+    carGo.transform.rotation=rot;carGo.transform.position=center44-rot*shape.bounds.center;
+    cam.fieldOfView=58;host.transform.position=center44+rot*new Vector3(.25f,.16f,-.73f)*shape.bounds.size.magnitude;host.transform.LookAt(center44);
+    Record44("Car"+j);
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Frames.tsv",frames44);
+  System.IO.File.WriteAllText(outdir+"Format.txt",pic.format.ToString());
+ }finally{
+  ShaderUtil.allowAsyncCompilation=oldAsync;
+  foreach(var pair in attached)pair.Key.sharedMaterials=pair.Value;
+  foreach(var m in made)if(m)UnityEngine.Object.DestroyImmediate(m);
+  foreach(var s in owns)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ }

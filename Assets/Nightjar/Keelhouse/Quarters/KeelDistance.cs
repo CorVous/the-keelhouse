@@ -17,6 +17,52 @@ namespace Nightjar
         [HideInInspector] public float[] enterSquared;
         [HideInInspector] public float[] leaveSquared;
 
+        // Only the built scene has these long-range versions. The two meshes
+        // share bounds, renderer state and material. Neither is a collider.
+        [HideInInspector] public MeshFilter[] skylineFilters = new MeshFilter[0];
+        [HideInInspector] public Mesh[] skylineDetailed = new Mesh[0];
+        [HideInInspector] public Mesh[] skylineReduced = new Mesh[0];
+        [HideInInspector] public int[] skylineDistricts = new int[0];
+        [HideInInspector] public float[] skylineEntry = new float[0];
+        [HideInInspector] public float[] skylineExit = new float[0];
+        private int skylineCursor;
+        private int skylineRemaining;
+        private Vector3 skylineOrigin;
+        private bool skylineReady;
+
+        private void Skyline(Vector3 eye)
+        {
+            int n = skylineFilters.Length;
+            if (n == 0) return;
+            float delta = (eye - skylineOrigin).sqrMagnitude;
+            bool reset = !skylineReady || delta > 40000f;
+            if (reset || delta >= 64f)
+            {
+                skylineReady = true;
+                skylineOrigin = eye;
+                skylineRemaining = n;
+            }
+            int work = reset ? n : 1;
+            while (work > 0 && skylineRemaining > 0)
+            {
+                int k = skylineCursor;
+                skylineCursor++;
+                if (skylineCursor == n) skylineCursor = 0;
+                skylineRemaining--;
+                work--;
+                float d = (eye - centers[skylineDistricts[k]]).sqrMagnitude;
+                MeshFilter filter = skylineFilters[k];
+                if (d < skylineEntry[k])
+                {
+                    if (filter.sharedMesh != skylineDetailed[k]) filter.sharedMesh = skylineDetailed[k];
+                }
+                else if (d > skylineExit[k])
+                {
+                    if (filter.sharedMesh != skylineReduced[k]) filter.sharedMesh = skylineReduced[k];
+                }
+            }
+        }
+
         private Vector3 lastSurvey;
         private int cursor;
         private int remaining;
@@ -27,7 +73,9 @@ namespace Nightjar
         {
             VRCPlayerApi player = Networking.LocalPlayer;
             if (!Utilities.IsValid(player)) return;
-            Survey(player.GetPosition());
+            Vector3 eye = player.GetPosition();
+            Skyline(eye);
+            Survey(eye);
         }
 
         private void Survey(Vector3 eye)

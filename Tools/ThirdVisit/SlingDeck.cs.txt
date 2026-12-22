@@ -1,0 +1,39 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var notes=new List<string>();var cams=new List<string>();int used=0;
+var f=GameObject.Find("Slings Between the shells").GetComponent<MeshFilter>();var mat=f.GetComponent<MeshRenderer>().sharedMaterial;
+if(ShaderUtil.ShaderHasError(mat.shader)||mat.GetFloat("_Finish")!=0)throw new Exception("Shader");
+var groups=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(q=>q.GetComponent<MeshRenderer>()&&q.GetComponent<MeshRenderer>().sharedMaterial==mat).OrderBy(q=>q==f?0:1).ToArray();
+foreach(var q in groups){
+ var m=q.sharedMesh;if(!m||!m.isReadable)continue;
+ var uvs=new List<Vector4>();m.GetUVs(3,uvs);if(uvs.Count==0)continue;
+ var vs=m.vertices.Select(v=>q.transform.TransformPoint(v)).ToArray();var ids=m.triangles;
+ int good=0,mixed=0;float area=0;var centres=new List<Vector3>();var across=new List<Vector3>();
+ for(int k=0;k<ids.Length;k+=3){
+   var a=ids[k];var b=ids[k+1];var c=ids[k+2];
+   int valid=(uvs[a].w>40?1:0)+(uvs[b].w>40?1:0)+(uvs[c].w>40?1:0);
+   if(valid==0)continue;
+   if(valid!=3){mixed++;continue;}
+   var n=Vector3.Cross(vs[b]-vs[a],vs[c]-vs[a])*.5f;if(n.normalized.y<.82f)continue;
+   good++;area+=n.magnitude;
+   if(Mathf.Abs(uvs[a].y-uvs[b].y)<.01f&&(vs[a]-vs[b]).magnitude>2.4f){centres.Add((vs[a]+vs[b])*.5f);across.Add(Vector3.Cross(Vector3.up,vs[a]-vs[b]).normalized);}
+ }
+ if(good==0&&mixed==0)continue;
+ notes.Add(string.Join("\t",q.name,m.name,good,mixed,area,centres.Count,q.gameObject.activeInHierarchy,q.GetComponent<MeshRenderer>().enabled));
+ if(!q.GetComponent<MeshRenderer>().enabled||!q.gameObject.activeInHierarchy||centres.Count<4)continue;
+ var cc=q.GetComponent<MeshCollider>();if(!cc||!cc.enabled)continue;
+ foreach(float frac in q==f?new[]{.5f,.18f,.82f,.61f}:new[]{.46f}){
+  int j=(int)(centres.Count*frac);
+  var v=centres[j];var dir=across[j];if(dir.z<0)dir=-dir;
+  var eye=v+Vector3.up*1.58f-dir*.84f;
+  if(!cc.Raycast(new Ray(eye,Vector3.down),out var h,2.35f))continue;
+  var aim=v+dir*.74f;
+  cams.Add(string.Join("\t","Elm"+used,eye.x,eye.y,eye.z,aim.x,aim.y,aim.z,71));
+  var side=Vector3.Cross(Vector3.up,dir);eye=v+side*3.2f+Vector3.up*.23f-dir*.84f;aim=v+side*1.8f;
+  cams.Add(string.Join("\t","Lip"+used,eye.x,eye.y,eye.z,aim.x,aim.y,aim.z,60));
+  used++;
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Elm.tsv",notes);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",cams);
+return new{sc.isDirty,n=notes.Count,used,head=notes.Take(4).ToArray()};

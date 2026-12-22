@@ -1,0 +1,21 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var impl=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.KeelBays")).Single(t=>t!=null);
+var methods=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+var parts=impl.GetMethod("Section",methods);
+var inputs=(List<MeshRenderer>)impl.GetMethod("Candidates",methods).Invoke(null,new object[]{scene});
+var details=new List<string>();
+int count=0;
+foreach(var r in inputs){
+ var m=r.GetComponent<MeshFilter>().sharedMesh;
+ var xs=(List<Mesh>)parts.Invoke(null,new object[]{m});
+ if(xs.Count==0)continue;
+ try{
+  var sum=xs.Sum(x=>(int)x.GetIndexCount(0));
+  if(sum!=m.GetIndexCount(0))throw new Exception(r.name);
+  count+=xs.Count;
+  details.Add(string.Join("\t",r.name,m.name,m.vertexCount,sum/3,xs.Count));
+ }finally{foreach(var x in xs)UnityEngine.Object.DestroyImmediate(x);}
+}
+System.IO.File.WriteAllLines("Tools/SurfaceReview/Output/Bays.tsv",details);
+return new{sections=count,meshes=details.Count,scene.isDirty};

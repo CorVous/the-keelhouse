@@ -1,0 +1,14 @@
+var builder=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var method=builder.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float s,float h)=>(Vector3)method.Invoke(null,new object[]{z,s,h});
+var lines=new List<string>();var contacts=new Dictionary<string,int>();
+for(int z=-1540;z<-430;z++){
+ var p=Walk(z,0,0);
+ if(z%2==0)foreach(var b in Physics.OverlapCapsule(p+Vector3.up*.54f,p+Vector3.up*1.65f,.26f,~0,QueryTriggerInteraction.Ignore))
+ contacts[b.name]=contacts.TryGetValue(b.name,out int n)?n+1:1;
+ if((z+1540)%40==0){
+ var v=Walk(z,-1,1.64f);var t=Walk(z+16,10,5);
+ lines.Add(string.Join("\t","Map"+(-z),v.x,v.y,v.z,t.x,t.y,t.z,83));}
+}
+System.IO.File.WriteAllLines("Tools/SurfaceReview/Output/inspect.tsv",lines);
+return string.Join(",",contacts.Select(k=>k.Key+" "+k.Value));

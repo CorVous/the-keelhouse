@@ -141,6 +141,7 @@ Shader "Nightjar/Borrowed daylight" {
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

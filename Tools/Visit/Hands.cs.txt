@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Check editor";
+var output="Tools/Visit/Output/";int n=0;
+Physics.SyncTransforms();
+using(var w=new System.IO.StreamWriter(output+"hands.tsv")){
+w.WriteLine("i\tstandx\tstandy\tstandz\theight\tsign\tunder");
+int i=-1;
+foreach(var line in System.IO.File.ReadLines(output+"faces.tsv").Skip(1)){
+ i++;
+ var s=line.Split('\t');
+ float F(int j)=>float.Parse(s[j]);
+ var width=F(7);var depth=F(8);
+ if(depth<.228f||width<.49f||width>6.2f||depth>1.52f)continue;
+ var p=new Vector3(F(2),F(3),F(4));var x=new Vector3(F(5),0,F(6));var z=Vector3.Cross(x,Vector3.up);
+ foreach(int sign in new[]{1,-1}){
+  var a=p+sign*z*(depth*.5f+.52f);
+  if(!Physics.Raycast(a+Vector3.up*.12f,Vector3.down,out var hit,1.45f,~0,QueryTriggerInteraction.Ignore)||hit.normal.y<.91f)continue;
+  var foot=hit.point;var h=p.y-foot.y;
+  if(h<.315f||h>1.31f||Physics.CheckCapsule(foot+Vector3.up*.25f,foot+Vector3.up*1.54f,.22f,~0,QueryTriggerInteraction.Ignore))continue;
+  if(Physics.Linecast(foot+Vector3.up*1.48f,p+Vector3.up*.137f,~0,QueryTriggerInteraction.Ignore))continue;
+  w.WriteLine($"{i}\t{foot.x:F3}\t{foot.y:F3}\t{foot.z:F3}\t{h:F3}\t{sign}\t{hit.collider.name}");n++;
+ }
+}}
+return new {n,scene.isDirty};

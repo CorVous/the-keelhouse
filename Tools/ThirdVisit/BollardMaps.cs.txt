@@ -1,0 +1,11 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var mats=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader.name=="Nightjar/Outer Works").Distinct().ToArray();
+var rows=new List<string>{"name\ttexture\tproperty\twidth\theight\tmips\tfilter\taniso\tformat\tzone\tvehicle\tfinish\tink"};
+foreach(var mat in mats){
+ foreach(var p in new[]{"_MainTex","_VaultSkin","_PaintSkin","_SaltSkin","_GripSkin","_QuayLight"}){
+ var t=mat.GetTexture(p) as Texture2D;
+ if(t)rows.Add(string.Join("\t",mat.name,t.name,p,t.width,t.height,t.mipmapCount,t.filterMode,t.anisoLevel,t.format,mat.GetFloat("_Zone"),mat.GetFloat("_Vehicle"),mat.GetFloat("_FinishKind"),mat.GetFloat("_Ink")));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/BollardMaps.tsv",rows);
+return new {count=mats.Length,mode=QualitySettings.anisotropicFiltering.ToString(),sc.isDirty};

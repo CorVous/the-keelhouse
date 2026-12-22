@@ -1,0 +1,1 @@
+AssetDatabase.ImportAsset("Assets/Nightjar/Keelhouse/Landfall/Weather.shader",ImportAssetOptions.ForceSynchronousImport);var sh=Shader.Find("Nightjar/Landfall");return new{errors=ShaderUtil.ShaderHasError(sh),messages=ShaderUtil.GetShaderMessages(sh).Select(x=>x.message).ToArray()};

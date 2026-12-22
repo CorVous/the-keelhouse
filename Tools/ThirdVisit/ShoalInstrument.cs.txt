@@ -1,0 +1,124 @@
+ if(outdir.Contains("Saved")){
+  if(aspect.GetMethod("ProtectShore",methods)==null)throw new Exception("KeelAspect not refreshed");
+  var changed7=new List<string>();var original7=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/ShoalWalk/Pool.tsv");
+  if(original7.Length!=members.Length)throw new Exception("Group count "+members.Length);
+  for(int i=0;i<pool.Length;i++){
+   var row=original7[i].Split('\t');
+   if(row[1]!=pool[i].name||row[3]!=centersLocal[i].ToString("F3"))throw new Exception("Order changed "+i);
+   var d=row[4].Split(' ').Select(float.Parse).ToArray();
+   var q=members[i].Select(l=>sizes[i]/l.screenRelativeTransitionHeight).ToArray();
+   if(q.Length!=d.Length)throw new Exception("Incomplete levels "+i);
+   if(!q.Where((v,j)=>Math.Abs(v-d[j])>.001f).Any())continue;
+   var first7=members[i][0].renderers.First(r=>r);
+   var meshes7=string.Join(" ",members[i].Select(l=>l.renderers.Where(r=>r).Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3)));
+   changed7.Add(string.Join("\t",i,pool[i].name,first7.name,centersLocal[i].ToString("F4"),row[4],string.Join(" ",q),meshes7));
+  }
+  System.IO.File.WriteAllLines(outdir+"Changed.tsv",changed7);
+   // Measure each station and vehicle transition on its own, including the
+  // two lines not seen from Lockwater. Preserve the FOV-dependent distance.
+  if(outdir.Contains("Return")){
+   var pairs7=new List<string>();
+   bool hdr7=cam.allowHDR;cam.allowHDR=false;var oldBG=cam.backgroundColor;var oldMask=cam.cullingMask;var oldClear=cam.clearFlags;
+   var cb7=new UnityEngine.Rendering.CommandBuffer();
+   cam.cullingMask=0;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
+   cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb7);
+   try{
+    foreach(var record7 in changed7){
+     var col7=record7.Split('\t');int idx7=int.Parse(col7[0]);var label7=col7[2];
+     if(!(label7.StartsWith("Cabin ")||label7.EndsWith(" canopy")||label7=="Open tide"))continue;
+     var origin7=centersLocal[idx7];var lev7=members[idx7];
+     Color32[] Capture7(int k){
+      cb7.Clear();cb7.ClearRenderTarget(true,true,Color.black);
+      foreach(var renderer7 in lev7[k].renderers){
+       if(!renderer7||renderer7.isPartOfStaticBatch)throw new Exception("Combined "+label7);
+       cb7.DrawMesh(renderer7.GetComponent<MeshFilter>().sharedMesh,renderer7.transform.localToWorldMatrix,renderer7.sharedMaterial,0,0);
+      }
+      return Snap();
+     }
+     for(int k=0;k<lev7.Length-1;k++)for(int dir7=0;dir7<3;dir7++){
+      float field7=new[]{76f,90f,104f}[dir7];
+      Vector3 axis7=Quaternion.Euler(new[]{-8f,5f,-3f}[dir7],new[]{-91,146,37}[dir7],0)*Vector3.forward;
+      foreach(int mode7 in new[]{4,5}){
+       float dist7=float.Parse(col7[mode7].Split(' ')[k])*QualitySettings.lodBias/(2*Mathf.Tan(field7*Mathf.Deg2Rad*.5f));
+       cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=field7;
+       host.transform.position=origin7+axis7*dist7;host.transform.LookAt(origin7);
+       var from7=Capture7(k);var to7=Capture7(k+1);
+       int a7=0,b7=0,lost7=0,add7=0;
+       for(int px7=0;px7<from7.Length;px7++){
+        Color32 u7=from7[px7],v7=to7[px7];bool on7=u7.r+u7.g+u7.b>10,then7=v7.r+v7.g+v7.b>10;
+        if(on7)a7++;if(then7)b7++;
+        if(on7&&!then7)lost7++;if(!on7&&then7)add7++;
+       }
+       pairs7.Add(string.Join("\t",idx7,label7,k,dir7,mode7,dist7,field7,a7,b7,lost7,add7,Diff(from7,to7)));
+       if((idx7==250||idx7==234||idx7==615||idx7==301||idx7==363)&&k==0&&dir7==0){
+        Save(from7,"Pair"+idx7+"At"+mode7+"A");Save(to7,"Pair"+idx7+"At"+mode7+"B");
+       }
+      }
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Pairs.tsv",pairs7);
+   }finally{cam.RemoveCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb7);cb7.Release();cam.cullingMask=oldMask;cam.backgroundColor=oldBG;cam.clearFlags=oldClear;cam.allowHDR=hdr7;}
+  }
+  // Measure each station and vehicle transition on its own, including the
+  // two lines not seen from Lockwater. Preserve the FOV-dependent distance.
+  if(outdir.Contains("Mask")){
+   var pairs7=new List<string>();
+   bool hdr7=cam.allowHDR;cam.allowHDR=false;var oldBG=cam.backgroundColor;var oldMask=cam.cullingMask;var oldClear=cam.clearFlags;
+   var async7=ShaderUtil.allowAsyncCompilation;
+   ShaderUtil.allowAsyncCompilation=false;
+   var shader7=ShaderUtil.CreateShaderAsset(@"Shader ""Hidden/ShoalShapes""{
+    SubShader { Pass { Cull Off ZWrite On ZTest LEqual
+    CGPROGRAM
+    #pragma vertex vert
+    #pragma fragment frag
+    #include ""UnityCG.cginc""
+    float4 vert(float4 p:POSITION):SV_POSITION{return UnityObjectToClipPos(p);}
+    float4 frag():SV_Target{return float4(1,1,1,1);}
+    ENDCG
+    }}
+   }",false);
+   ShaderUtil.allowAsyncCompilation=async7;
+   if(!shader7||ShaderUtil.ShaderHasError(shader7))throw new Exception("Mask shader");
+   var ink7=new Material(shader7);
+   var cb7=new UnityEngine.Rendering.CommandBuffer();
+   cam.cullingMask=0;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
+   cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb7);
+   try{
+    foreach(var record7 in changed7){
+     var col7=record7.Split('\t');int idx7=int.Parse(col7[0]);var label7=col7[2];
+     if(!(label7.StartsWith("Cabin ")||label7.EndsWith(" canopy")||label7=="Open tide"))continue;
+     var origin7=centersLocal[idx7];var lev7=members[idx7];
+     Color32[] Capture7(int k){
+      cb7.Clear();cb7.ClearRenderTarget(true,true,Color.black);
+      foreach(var renderer7 in lev7[k].renderers){
+       if(!renderer7||renderer7.isPartOfStaticBatch)throw new Exception("Combined "+label7);
+       cb7.DrawMesh(renderer7.GetComponent<MeshFilter>().sharedMesh,renderer7.transform.localToWorldMatrix,ink7,0,0);
+      }
+      return Snap();
+     }
+     for(int k=0;k<lev7.Length-1;k++)for(int dir7=0;dir7<3;dir7++){
+      float field7=new[]{76f,90f,104f}[dir7];
+      Vector3 axis7=Quaternion.Euler(new[]{-8f,5f,-3f}[dir7],new[]{-91,146,37}[dir7],0)*Vector3.forward;
+      foreach(int mode7 in new[]{4,5}){
+       float dist7=float.Parse(col7[mode7].Split(' ')[k])*QualitySettings.lodBias/(2*Mathf.Tan(field7*Mathf.Deg2Rad*.5f));
+       cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=field7;
+       host.transform.position=origin7+axis7*dist7;host.transform.LookAt(origin7);
+       var from7=Capture7(k);var to7=Capture7(k+1);
+       int a7=0,b7=0,lost7=0,add7=0;
+       for(int px7=0;px7<from7.Length;px7++){
+        Color32 u7=from7[px7],v7=to7[px7];bool on7=u7.r>127,then7=v7.r>127;
+        if(on7)a7++;if(then7)b7++;
+        if(on7&&!then7)lost7++;if(!on7&&then7)add7++;
+       }
+       pairs7.Add(string.Join("\t",idx7,label7,k,dir7,mode7,dist7,field7,a7,b7,lost7,add7,Diff(from7,to7)));
+       if((idx7==250||idx7==234||idx7==615||idx7==301||idx7==363)&&k==0&&dir7==0){
+        Save(from7,"Pair"+idx7+"At"+mode7+"A");Save(to7,"Pair"+idx7+"At"+mode7+"B");
+       }
+      }
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Pairs.tsv",pairs7);
+   }finally{cam.RemoveCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb7);cb7.Release();UnityEngine.Object.DestroyImmediate(ink7);UnityEngine.Object.DestroyImmediate(shader7);cam.cullingMask=oldMask;cam.backgroundColor=oldBG;cam.clearFlags=oldClear;cam.allowHDR=hdr7;}
+  }
+ }
+

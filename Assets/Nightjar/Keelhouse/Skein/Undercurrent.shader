@@ -110,6 +110,7 @@ Shader "Nightjar/Undercurrent"
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  Fallback Off
 }

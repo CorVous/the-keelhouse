@@ -95,6 +95,6 @@ Shader "Nightjar/Red Fen"{
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
 }

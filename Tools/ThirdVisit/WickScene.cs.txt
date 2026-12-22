@@ -1,0 +1,26 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Wick/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+foreach(var tag in tags){
+ var o=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge").position;
+ var inspect=new Bounds(o+new Vector3(200,1.1f,0),new Vector3(100,2.4f,5));
+ lines.Add(tag+" "+o.ToString("F3"));
+ foreach(var f in fs){
+  var r=f.GetComponent<MeshRenderer>();var m=f.sharedMesh;
+  if(!r.bounds.Intersects(inspect))continue;
+  var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)-o).Where(p=>p.x>164&&p.x<168&&Mathf.Abs(p.z)>1.91f&&Mathf.Abs(p.z)<2.31f&&p.y>.02f&&p.y<1.56f).ToArray();
+  if(vs.Length==0&&!f.name.Contains(tag)&&!m.name.Contains(tag))continue;
+  var i=Array.IndexOf(d.details,r);var j=Array.IndexOf(d.distant,r);
+  var k=i>=0?Enumerable.Range(0,d.starts.Length-1).Single(t=>d.starts[t]<=i&&i<d.starts[t+1]):j;
+  var tier=gs.Where(g=>g.GetLODs().Any(l=>l.renderers.Contains(r))).Select(g=>string.Join(" ",g.name,g.transform.TransformPoint(g.localReferencePoint).ToString("F1"),string.Join(",",g.GetLODs().Select(l=>(l.renderers.Contains(r)?"*":"")+Math.Round(g.size*g.transform.lossyScale.x/Mathf.Max(.001f,l.screenRelativeTransitionHeight))))));
+  lines.Add(string.Join("\t",m.name,AssetDatabase.GetAssetPath(m),vs.Length,i,j,k<0?"-":k+" "+d.centers[k].ToString("F1")+" "+Mathf.Sqrt(reach[0][k])+"/"+Mathf.Sqrt(reach[1][k]),string.Join(";",tier),vs.Length>0?string.Join(",",vs.Select(p=>Math.Round(p.y,3)).Distinct().OrderBy(y=>y).Take(25)):""));
+ }
+}
+System.IO.File.WriteAllLines(folder+"Scene.tsv",lines);return new{sc.path,sc.isDirty,lines.Count,QualitySettings.lodBias};

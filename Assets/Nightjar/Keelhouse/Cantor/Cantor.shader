@@ -60,5 +60,6 @@ Shader "Nightjar/Reed and wire" {
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
 }

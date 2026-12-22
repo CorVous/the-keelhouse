@@ -1,0 +1,57 @@
+// Mesh test shared by temporary and installed fits. Works in world coordinates.
+var notes=new List<string>();
+using(var file=new System.IO.BinaryWriter(System.IO.File.Open("Tools/ThirdVisit/Output/Plate.bin",System.IO.FileMode.Create))){
+  var pts=mesh.vertices;foreach(int j in mesh.triangles){var pt=pts[j];file.Write(pt.x);file.Write(pt.y);file.Write(pt.z);}
+}
+var gauge=EditorUtility.CreateGameObjectWithHideFlags("Sling pass",HideFlags.HideAndDontSave);
+try{
+ var shape=gauge.AddComponent<MeshCollider>();shape.sharedMesh=mesh;
+ var paths=sc.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.enabled&&c.gameObject.activeInHierarchy&&c.sharedMesh&&c.sharedMesh.isReadable&&(c.name=="11  Walking network"||c.name.Contains("Slings ")||c.name.Contains("Salt kerbs")||c.name.Contains("Soundings rising walk")||c.name.Contains("Soundings road crossing"))).ToArray();
+ int total=0,issues=0;
+ foreach(var c in paths){
+   if(c.name.Contains("shell")&&!c.name.Contains("Between")||c.name.Contains("Seed case")||c.name.Contains("collar")||c.name=="Slings Backstays")continue;
+   if(!shape.bounds.Intersects(c.bounds))continue;
+   var points=c.sharedMesh.vertices.Select(v=>c.transform.TransformPoint(v)).ToArray();var tri=c.sharedMesh.triangles;
+   int hits=0,probes=0;Vector3 example=Vector3.zero;
+   for(int i=0;i<tri.Length;i+=3){
+      var p=points[tri[i]];var q=points[tri[i+1]];var r=points[tri[i+2]];
+      var normal=Vector3.Cross(q-p,r-p);
+      if(normal.normalized.y<.83f||normal.magnitude<.1f)continue;
+      var b=new Bounds(p,Vector3.zero);b.Encapsulate(q);b.Encapsulate(r);
+      if(!shape.bounds.Intersects(b))continue;
+      int n=Mathf.Clamp(Mathf.CeilToInt(b.size.magnitude/.69f),2,620);
+      for(int j=0;j<=n;j++)for(int k=0;k<=n-j;k++){
+        var pos=p+(q-p)*(j/(float)n)+(r-p)*(k/(float)n);
+        if(!shape.bounds.Contains(pos))continue;
+        probes++;
+        if(shape.Raycast(new Ray(pos+Vector3.up*2.45f,Vector3.down),out var test,2.54f)||shape.Raycast(new Ray(pos-Vector3.up*.09f,Vector3.up),out test,2.54f)){example=test.point;hits++;}
+      }
+   }
+   if(probes>0)notes.Add(string.Join("\t",c.name,probes,hits,example.ToString("F3")));
+   total+=probes;issues+=hits;
+ }
+ notes.Add("probes "+total+" contacts "+issues);
+ int blocked=0,ends=0,connected=0;
+ foreach(var line in System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/Girder4.tsv")){
+    var a=line.Split('\t');
+    Func<string,Vector3> point=s=>{var coords=s.Trim('(',')').Split(',').Select(float.Parse).ToArray();return new Vector3(coords[0],coords[1],coords[2]);};
+    var bot=point(a[2]);var top=point(a[3]);
+    int touch=0;
+    for(float j=12;j<top.y-bot.y-12;j+=.54f){
+      var p=bot+Vector3.up*j;
+      foreach(float z in new[]{-3.83f,3.83f}){
+        ends++;if(!shape.Raycast(new Ray(p+Vector3.forward*z-Vector3.right*5.12f,Vector3.right),out var hit,10.24f))blocked++;
+      }
+    }
+    foreach(var c in paths.Where(c=>c.name=="Slings Long collar"||c.name=="Slings Short collar")){
+       foreach(int h in new[]{-11,-8,-5,-3,0}){
+          var ray=new Ray(bot+Vector3.up*h+Vector3.right*(int.Parse(a[1])==1?8:-8),Vector3.right*(int.Parse(a[1])==1?-1:1));
+          if(!c.Raycast(ray,out var band,48))continue;
+          if(shape.Raycast(ray,out var before,band.distance)&&shape.Raycast(new Ray(ray.GetPoint(54),-ray.direction),out var after,54-band.distance))touch++;
+       }
+    }
+    if(touch>0)connected++;notes.Add(a[0]+"/"+a[1]+" collar depth samples "+touch);
+ }
+ notes.Add("blade samples "+ends+" misses "+blocked+" seated "+connected);
+}finally{UnityEngine.Object.DestroyImmediate(gauge);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Clearance.tsv",notes);

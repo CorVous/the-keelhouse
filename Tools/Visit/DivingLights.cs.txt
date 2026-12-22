@@ -1,0 +1,43 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Check scene";
+var manager=UnityEngine.Object.FindObjectOfType<VRCLightVolumes.LightVolumeManager>();
+var lights=manager.PointLightVolumeInstances.Where(l=>l).ToList();
+const string label="Under the sounding lines";
+if(GameObject.Find(label)||!GameObject.Find("Eleven wet trades")||lights.Count!=83)return "Check light inventory "+lights.Count;
+var sources=new List<(string name,Vector3 p,float r,float strength,Color tint)>();
+var amber=new Color(1f,.59f,.235f);var green=new Color(.44f,.98f,.89f);
+foreach(var s in System.IO.File.ReadLines("Tools/BelowWorks/Survey.tsv").Skip(1)){
+ var row=s.Split('\t');Vector3 P(float y)=>new Vector3(float.Parse(row[1]),y,float.Parse(row[2]));
+ sources.Add((row[0]+" marker",P(-2.235f),.87f,3.65f,green));
+ sources.Add((row[0]+" collar",P(float.Parse(row[4])+.84f),.28f,5.8f,amber));
+ sources.Add((row[0]+" heel",P(float.Parse(row[3])+1.5f),.23f,2.6f,amber));
+}
+var ramp=GameObject.Find("South settling slip").GetComponent<MeshFilter>().sharedMesh;
+var uv=new List<Vector4>();ramp.GetUVs(3,uv);var v=ramp.vertices;
+var ends=new List<Bounds>();
+foreach(int j in Enumerable.Range(0,v.Length).Where(j=>Mathf.Abs(uv[j].w-6)<.1f)){
+ int k=ends.FindIndex(b=>Vector3.Distance(b.center,v[j])<.87f);
+ if(k<0)ends.Add(new Bounds(v[j],Vector3.zero));
+ else{var box=ends[k];box.Encapsulate(v[j]);ends[k]=box;}
+}
+foreach(var b in ends)sources.Add(("Slip lens "+sources.Count,b.center,.09f,b.size.y>.28f?2.45f:.78f,amber));
+if(ends.Count!=9||lights.Count+sources.Count>128)return new{n=sources.Count,ends=ends.Select(b=>b.center.ToString()).ToArray()};
+var root=new GameObject(label);
+foreach(var s in sources){
+ var obj=new GameObject(s.name);obj.transform.SetParent(root.transform,false);obj.transform.position=s.p;
+ var l=UdonSharpEditor.UdonSharpUndo.AddComponent<VRCLightVolumes.PointLightVolumeInstance>(obj);
+ l.LightVolumeManager=manager;l.RegistryOrder=lights.Count;
+ l.SetParametric();l.SetPointLight();l.SetLightSourceSize(s.r);
+ l.SetColorAndIntensity(s.tint,s.strength);l.UpdateTransform();lights.Add(l);
+ UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(l);
+ EditorUtility.SetDirty(l);
+}
+manager.PointLightVolumeInstances=lights.ToArray();
+UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(manager);EditorUtility.SetDirty(manager);
+if(PrefabUtility.IsPartOfPrefabInstance(manager)){
+ PrefabUtility.RecordPrefabInstancePropertyModifications(manager);
+ PrefabUtility.RecordPrefabInstancePropertyModifications(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(manager));
+}
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sc);
+return new{sources=sources.Count,total=lights.Count};
+

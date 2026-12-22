@@ -1,0 +1,81 @@
+// Editor-only. Copy to Assets/Editor/FirstWalkReach.cs. No scene edits.
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public static class FirstWalkReach
+{
+    [MenuItem("Tools/First Walk/Check LOD reach")]
+    static void Check()
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Open the route scene first.");
+        var all = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<LODGroup>(true));
+        var path = Path.Combine("Library", "FirstWalkReach.tsv");
+        var rows = Measure(all, 115f, 1f, 2f);
+        File.WriteAllLines(path, rows);
+        var flagged = rows.Count(line => line.StartsWith("Inspect\t", StringComparison.Ordinal));
+        var skipped = rows.Count(line => line.StartsWith("Unknown\t", StringComparison.Ordinal));
+        Debug.Log($"First walk in {scene.name} | {rows.Count - 1} groups | {flagged} to inspect | {skipped} unknown | {Path.GetFullPath(path)}");
+        if (rows.Count == 1 + skipped) Debug.LogWarning("No measurable transitions. Run on a scene with the production LOD groups.");
+    }
+
+    // Use the actual generated groups if the export pipeline replaces or merges parts.
+    public static List<string> Measure(IEnumerable<LODGroup> all, float verticalFov, float bias, float clearance)
+    {
+        if (!(verticalFov > 0 && verticalFov < 180 && bias > 0 && clearance >= 0))
+            throw new ArgumentOutOfRangeException("Check the camera settings and clearance.");
+        var rows = new List<string> { "Review\tGroup\tOuter part\tSwitch m\tReach m\tSpare m\tFOV\tBias\tClearance m\tNotes" };
+        float factor = bias / (2f * Mathf.Tan(.5f * verticalFov * Mathf.Deg2Rad));
+        string Num(float f) => f.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+        string Clean(string text) => text.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
+        foreach (var g in all.Where(item => item).Distinct())
+        {
+            string label = Clean(g.name);
+            for (var p = g.transform.parent; p; p = p.parent) label = Clean(p.name) + "/" + label;
+            label += " #" + g.GetInstanceID();
+            var levels = g.GetLODs();
+            var scale = g.transform.lossyScale;
+            float size = g.size * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            string error = !g.enabled || !g.gameObject.activeInHierarchy ? "inactive" :
+                levels.Length == 0 ? "no levels" :
+                levels[0].screenRelativeTransitionHeight <= 0 ? "no finite first switch" :
+                size <= 0 ? "zero size" :
+                levels[0].renderers == null || levels[0].renderers.Length == 0 ||
+                    levels[0].renderers.Any(r => !r) ? "missing near renderer" : "";
+            if (error.Length != 0)
+            {
+                rows.Add(string.Join("\t", "Unknown", label, "", "", "", "", Num(verticalFov), Num(bias), Num(clearance), error));
+                continue;
+            }
+            var pivot = g.transform.TransformPoint(g.localReferencePoint);
+            float reach = -1;
+            string part = "";
+            foreach (var r in levels[0].renderers)
+            {
+                var b = r.bounds;
+                var d = b.center - pivot;
+                var corner = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)) + b.extents;
+                float far = corner.magnitude;
+                if (far <= reach) continue;
+                reach = far;
+                part = Clean(r.name);
+            }
+            float cut = size * factor / levels[0].screenRelativeTransitionHeight;
+            float spare = cut - reach;
+            string result = reach <= 0 || float.IsNaN(spare) || float.IsInfinity(spare) ? "Unknown" :
+                spare < clearance ? "Inspect" : "Outside";
+            string note = levels.Length == 1 ? "cull" : "first switch";
+            if (g.fadeMode != LODFadeMode.None) note += ", check start of fade separately";
+            rows.Add(string.Join("\t", result, label, part, Num(cut), Num(reach), Num(spare),
+                Num(verticalFov), Num(bias), Num(clearance), note));
+        }
+        return rows;
+    }
+}
+#endif

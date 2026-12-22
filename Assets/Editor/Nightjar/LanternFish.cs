@@ -12,6 +12,17 @@ using Object=UnityEngine.Object;
 
 namespace Nightjar {
  internal sealed partial class Keelhouse {
+    // Run from batch mode without loading the full scene. KeelPageant seeks into
+    // an eight-bar song and pitches an independent mallet on each stroke.
+    public static void ValidateLanternAudio(){
+        foreach(var part in new[]{("Tow song",14.48f),("Hide",1f)}){
+            var path=LanternDir+"/"+part.Item1+" FL.wav";
+            var clip=AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if(!clip || clip.channels!=1 || Abs(clip.length-part.Item2)>.002f)
+                throw new InvalidDataException("Unexpected theatre audio at "+path);
+            Debug.Log($"Lantern audio OK {clip.name} {clip.samples} samples at {clip.frequency} Hz");
+        }
+    }
     // All the fretwork, including the openings through the shell, is shared by the lit face and its shadow pass.
     void CutIsland(int i){
         var edge=H("692F21");
@@ -141,7 +152,9 @@ namespace Nightjar {
         beater.localRotation=Quaternion.AngleAxis(-32,Z);
         AudioSource Sound(Transform t,string name,Vector3 at,float volume){
             var a=ChildAt(t,name,at).gameObject.AddComponent<AudioSource>();
-            a.clip=AssetDatabase.LoadAssetAtPath<AudioClip>(LanternDir+"/"+name+".wav");if(!a.clip)throw new Exception(name);
+            // Keep the theatre's FL parts separate from the Hide sample used by machinery.
+            var clipPath=LanternDir+"/"+name+" FL.wav";
+            a.clip=AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);if(!a.clip)throw new Exception(clipPath);
             a.playOnAwake=false;a.spatialBlend=1;a.minDistance=4;a.maxDistance=31;a.rolloffMode=AudioRolloffMode.Linear;a.volume=volume;return a;
         }
         var key=ChildAt(root,"Call the fish",p).gameObject;

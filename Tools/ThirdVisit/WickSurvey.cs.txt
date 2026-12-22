@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Wick/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+
+var faces=new List<string>();
+var shade="Nightjar/Keelhouse Rivetwork";
+foreach(var f in fs){
+ var r=f.GetComponent<MeshRenderer>();var mat=r.sharedMaterial;
+ if(!mat||mat.shader.name!=shade||mat.GetFloat("_Pier")>.5f||mat.GetFloat("_Water")>.5f||mat.GetFloat("_FinishKind")<.5f)continue;
+ var m=f.sharedMesh;var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)).ToArray();var ids=m.triangles;
+ lines.Add(string.Join("\t",f.name,m.name,mat.name,vs.Length,r.enabled,r.bounds.center.ToString("F1"),r.bounds.size.ToString("F1")));
+ for(int i=0;i<ids.Length;i+=3){
+ var a=vs[ids[i]];var b=vs[ids[i+1]];var c=vs[ids[i+2]];var n=Vector3.Cross(b-a,c-a);
+ if(Mathf.Abs(n.normalized.y)>.7||n.magnitude<25)continue;
+ string Pos(Vector3 v)=>string.Join("\t",v.x,v.y,v.z);
+ faces.Add(string.Join("\t",lines.Count-1,i/3,Pos(a),Pos(b),Pos(c)));
+ }
+}
+System.IO.File.WriteAllLines(folder+"Plates.tsv",faces);
+System.IO.File.WriteAllLines(folder+"Walls.tsv",lines);return new{lines.Count,t=faces.Count,sc.isDirty};

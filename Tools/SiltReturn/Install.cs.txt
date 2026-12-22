@@ -1,0 +1,51 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Check editor";
+var source=GameObject.Find("Wash Thinning boards");
+if(!source||!GameObject.Find("Soil Home past the roots")||!GameObject.Find("Wash Caisson"))return "Check shore objects";
+var material=source.GetComponent<MeshRenderer>().sharedMaterial;
+if(!material||material.shader.name!="Nightjar/Second Wash")return "Check finish";
+var folder="Tools/SiltReturn/";
+int added=0;
+foreach(var key in new[]{"Silt","Lip"}){
+ var label=key=="Silt"?"South settling slip":"West return nosing";
+ using(var br=new System.IO.BinaryReader(System.IO.File.OpenRead(folder+key+".bin"))){
+  int n=br.ReadInt32(),r=br.ReadInt32(),c=br.ReadInt32();
+  var vertices=new Vector3[n];var colours=new Color32[n];
+  var marks=new System.Collections.Generic.List<Vector4>(n);
+  for(int i=0;i<n;i++){
+    vertices[i]=new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());
+    colours[i]=new Color32(br.ReadByte(),br.ReadByte(),br.ReadByte(),255);
+    marks.Add(new Vector4(0,0,0,br.ReadByte()));
+  }
+  var indices=new int[r];for(int i=0;i<r;i++)indices[i]=br.ReadInt32();
+  if(br.BaseStream.Position!=br.BaseStream.Length||r<c||n>65000)return "Check mesh data";
+  Mesh WritePart(string suffix,int count){
+    string path="Assets/Nightjar/Keelhouse/Outer Works/"+label+suffix+".asset";
+    var m=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+    bool fresh=!m;
+    if(fresh)m=new Mesh{name=label+suffix};else m.Clear();
+    m.vertices=vertices;
+    m.SetTriangles(indices,0,count,0);
+    if(suffix==""){m.colors32=colours;m.SetUVs(3,marks);m.RecalculateNormals();}
+    m.RecalculateBounds();
+    if(fresh)AssetDatabase.CreateAsset(m,path);else EditorUtility.SetDirty(m);
+    return m;
+  }
+  var go=GameObject.Find("/"+label);
+  if(go&&(!go.GetComponent<MeshFilter>()||!go.GetComponent<MeshCollider>()||!go.GetComponent<MeshRenderer>()||go.transform.localToWorldMatrix!=Matrix4x4.identity))return "Check "+label;
+  if(!go){
+   go=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider));
+   Undo.RegisterCreatedObjectUndo(go,label);
+  }
+  var filter=go.GetComponent<MeshFilter>();var renderer=go.GetComponent<MeshRenderer>();var collider=go.GetComponent<MeshCollider>();
+  collider.sharedMesh=null;
+  filter.sharedMesh=WritePart("",r);
+  renderer.sharedMaterial=material;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  collider.sharedMesh=r==c?filter.sharedMesh:WritePart(" bearing",c);
+  added+=r/3;
+  EditorUtility.SetDirty(filter);EditorUtility.SetDirty(renderer);EditorUtility.SetDirty(collider);
+ }
+}
+Physics.SyncTransforms();
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+return "Installed two returns, "+added+" triangles. Run Check before saving.";

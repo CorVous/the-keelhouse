@@ -1,0 +1,68 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="FiddlerBefore";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+Vector3 D(float x,float z,float y=42)=>P(1487.408f+x,68.5f+y,-1338+z);
+var root=GameObject.Find("Draft");var re=new Dictionary<MeshFilter,Mesh>();
+var bins=new List<string>();
+void Dump(string key,Mesh m){
+ bins.Add(key);
+ using(var b=new System.IO.BinaryWriter(System.IO.File.Create(outdir+key+".bin"))){
+ b.Write(m.vertexCount);b.Write(m.triangles.Length);
+ foreach(var v in m.vertices.Concat(m.normals)){b.Write(v.x);b.Write(v.y);b.Write(v.z);}
+ foreach(var c in m.colors32){b.Write(c.r);b.Write(c.g);b.Write(c.b);b.Write(c.a);}
+ foreach(var t in m.triangles)b.Write(t);var uv=new List<Vector4>();m.GetUVs(3,uv);foreach(var a in uv){b.Write(a.x);b.Write(a.y);b.Write(a.z);b.Write(a.w);}
+ }}
+
+
+
+var crabPair=new[]{"Soil At the burrows","Soil far At the burrows"}.Select(s=>filters.Single(f=>f.sharedMesh.name==s)).ToArray();
+try{
+for(int i=0;i<2;i++){
+ var f=crabPair[i];var m=f.sharedMesh;Dump("Crab"+i,m);
+ report.Add(string.Join("\t",f.name,m.vertexCount,cols[m].Count(),string.Join(",",m.GetVertexAttributes().Select(a=>a.ToString())),f.transform.position,m.bounds,AssetDatabase.GetAssetPath(m)));
+}
+
+Shot("Path",P(694,2.25f,-595.1f),P(695.8f,.1f,-597.62f),71);
+Shot("Bend",P(698.1f,2.22f,-595.18f),P(697.3f,.12f,-597.55f),64);
+Shot("Between",P(697.3f,1.16f,-595.81f),P(697.1f,.1f,-596.84f),64);
+Shot("Kneel",P(696,.52f,-596.23f),P(696,0,-596.97f),60);
+Shot("All",P(696,3.3f,-597.4f),P(696,0,-597.41f),72);
+var grp=crabPair[0].GetComponent<LODGroup>();
+if(grp){
+ report.Add(string.Join("\t",grp.size,grp.localReferencePoint,string.Join(",",grp.GetLODs().Select(l=>l.screenRelativeTransitionHeight))));
+ try{
+ grp.ForceLOD(1);
+ Shot("Far",P(696,.52f,-596.23f),P(696,0,-596.97f),60);
+ Shot("FarAll",P(696,3.3f,-597.4f),P(696,0,-597.41f),72);
+ }finally{grp.ForceLOD(-1);}
+}
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);
+}finally{
+ foreach(var kv in re){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.FirstOrDefault()};

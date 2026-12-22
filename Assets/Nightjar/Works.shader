@@ -1,5 +1,6 @@
 Shader "Nightjar/Outer Works" {
  Properties{
+ [HideInInspector] _KeelSolidCull ("Checked faces", Float) = 0
  [NoScaleOffset] _VaultSkin("Lime and shell",2D)="white"{}
  [NoScaleOffset] _PaintSkin("Marine paint",2D)="white"{}
  [NoScaleOffset] _GripSkin("Polished bronze",2D)="white"{}
@@ -20,7 +21,7 @@ Shader "Nightjar/Outer Works" {
  Tags{"RenderType"="Opaque" "Queue"="Geometry"}
  Pass{
  Tags{"LightMode"="ForwardBase"}
- Cull Off
+ Cull [_KeelSolidCull]
  CGPROGRAM
  #pragma vertex vert
  #pragma fragment frag
@@ -30,6 +31,7 @@ Shader "Nightjar/Outer Works" {
  #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
  #include "Assets/Nightjar/BasinAir.cginc"
+ #define NIGHTJAR_BRANCH_GRIP
  #include "Assets/Nightjar/KeelSurface.cginc"
  #include "Assets/Nightjar/DeckGrain.cginc"
  #include "Assets/Nightjar/KeelLocal.cginc"
@@ -46,9 +48,15 @@ Shader "Nightjar/Outer Works" {
  #else
  float _Ink,_Zone,_Vehicle;
  #endif
+ #if defined(_QUAY_LIGHT)
+ // Lockwater daylight is the only material using this keyword. Keep in
+ // sync with its _Map and leave these values free of renderer overrides.
+ static const float4 _Map=float4(2,6.8,.64,.88);
+ #else
  float4 _Map;
+ #endif
  struct vi{float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;float2 quay:TEXCOORD1;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;UNITY_VERTEX_OUTPUT_STEREO};
+ struct vf{float4 pos:SV_POSITION;float3 p:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 uv:TEXCOORD2;float4 deck:TEXCOORD6;half3 localN:TEXCOORD4;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  vf vert(vi a){
  UNITY_SETUP_INSTANCE_ID(a);vf o;UNITY_INITIALIZE_OUTPUT(vf,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
  o.pos=UnityObjectToClipPos(a.v);o.p=mul(unity_ObjectToWorld,a.v).xyz;
@@ -60,7 +68,7 @@ Shader "Nightjar/Outer Works" {
  #if defined(_QUAY_LIGHT)
  o.uv.xy=a.quay;
  #endif
- o.deck=a.deck;return o;
+ o.deck=a.deck;o.acrossBoard=frac(a.deck.y/64)*64;return o;
  }
  float hash(float2 p){float3 t=frac(p.xyx*float3(.1031,.103,.0973));t+=dot(t,t.yzx+33.33);return frac((t.x+t.y)*t.z);}
  float noise(float2 p){float2 f=frac(p);f=f*f*(3-2*f);float2 j=floor(p);
@@ -82,11 +90,18 @@ Shader "Nightjar/Outer Works" {
  // Skip zero-weight projections on the axial faces of girders and walls.
  float3 dx=ddx(a),dy=ddy(a);
  half3 base=0;
+ [branch] if((w.x>0?1:0)+(w.y>0?1:0)+(w.z>0?1:0)==1){
+   float2 tc=w.x>0?a.zy:w.y>0?a.xz:a.xy;
+   float2 gx=w.x>0?dx.zy:w.y>0?dx.xz:dx.xy;
+   float2 gy=w.x>0?dy.zy:w.y>0?dy.xz:dy.xy;
+   base=tex2Dgrad(_MainTex,tc,gx,gy).rgb*(w.x+w.y+w.z);
+ }else{
  [branch] if(w.x>0)base+=tex2Dgrad(_MainTex,a.zy,dx.zy,dy.zy).rgb*w.x;
  [branch] if(w.y>0)base+=tex2Dgrad(_MainTex,a.xz,dx.xz,dy.xz).rgb*w.y;
  [branch] if(w.z>0)base+=tex2Dgrad(_MainTex,a.xy,dx.xy,dy.xy).rgb*w.z;
+ }
  #if !defined(_QUAY_LIGHT)
- if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck);
+ if(i.deck.w>40)base=DeckGrain(_MainTex,i.deck,i.acrossBoard);
  #endif
  albedo*=lerp(1,clamp(base*_Map.y,.3,2),_Map.z);}
  if(_FinishKind>.5)albedo*=KeelFinishProjected(grain,axisNormal,n,i.c.rgb,dist,v);
@@ -101,8 +116,10 @@ Shader "Nightjar/Outer Works" {
  float2 sunUv=(proj-float2(866,1680))/float2(216,198);
  float2 dockUv=(proj-float2(186,-3412))/float2(170,240);
  float shade=0;
- if(all(abs(sunUv-.5)<.5))shade=smoothstep(.21,.82,tex2D(_Crown,sunUv).r*120+924-p.y);
- if(all(abs(dockUv-.5)<.5))shade=smoothstep(.11,.49,tex2D(_Dock,dockUv).r*51-4-p.y);
+ float2 sunX=ddx(sunUv),sunY=ddy(sunUv);
+ [branch] if(all(abs(sunUv-.5)<.5))shade=smoothstep(.21,.82,tex2Dgrad(_Crown,sunUv,sunX,sunY).r*120+924-p.y);
+ float2 dockX=ddx(dockUv),dockY=ddy(dockUv);
+ [branch] if(all(abs(dockUv-.5)<.5))shade=smoothstep(.11,.49,tex2Dgrad(_Dock,dockUv,dockX,dockY).r*51-4-p.y);
  float belly=(1-smoothstep(145,239,abs(p.z+2856)))*(1-smoothstep(93,167,abs(p.x-530)));
  radiance=lerp(radiance,sky*.71,shade);
  spec*=(1-shade)*(1-belly);
@@ -184,13 +201,16 @@ Shader "Nightjar/Outer Works" {
  radiance=lerp(float3(.026,.13,.12),float3(.42,1.36,1.01),saturate((p.y+27)/25)*(.56+ray*.47+caustic*.3)*(.69+.35*n.y));
  density=.049;air=half3(.028,.28,.249);spec*=.23;}
  half3 col=albedo*radiance+half3(.8,.64,.48)*spec*_Map.w*.42+sky*f*(.07+.49*_Map.w);
- if(dist<45)col+=YardLocal(min(2,KeelLocalL0(p,n*.025,n,2))*(albedo+.1)*saturate(1-dist/45));
+ [branch] if(dist<45)col+=YardLocal(min(2,KeelLocalL0(p,n*.025,n,2))*(albedo+.1)*saturate(1-dist/45));
  if(i.c.a<.12)col=YardLocal(i.c.rgb*3);
  // Local mist belongs only to the air segment. Underwater the piers,
  // their fittings and the hull share one attenuation curve.
+ [branch] if(_WorldSpaceCameraPos.y>=-.608)col=lerp(col,air,1-exp(-dist*density));
+ else{
  float submerged=BasinWetPath(dist,p.y);
  col=lerp(col,air,1-exp(-(dist-submerged)*density));
  col=BasinWaterLight(col,submerged,p.y);
+ }
  col=YardLit(col);
  #ifdef UNITY_COLORSPACE_GAMMA
  col=LinearToGammaSpace(col);
@@ -198,7 +218,7 @@ Shader "Nightjar/Outer Works" {
  return half4(col,1);}
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Solid Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

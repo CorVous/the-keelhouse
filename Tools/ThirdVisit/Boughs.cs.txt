@@ -1,0 +1,32 @@
+ var pics=new List<string>();
+ foreach(var tree in gs.Where(t=>t.name.StartsWith("Bloom Joined branches "))){
+  var levelsNow=tree.GetLODs();
+  var r=(MeshRenderer)levelsNow[1].renderers[0];
+  LODGroup twin=null;
+  if(pairs.TryGetValue(r,out var clone))mirrors.TryGetValue(clone,out twin);
+  var origin=tree.transform.TransformPoint(tree.localReferencePoint);
+  var id=tree.name.Split(' ').Last();
+  float at=tree.size*tree.transform.lossyScale.x/levelsNow[0].screenRelativeTransitionHeight;
+  foreach(int k in new[]{0,1,2,3}){
+   Vector3 dir=Quaternion.AngleAxis(k*90f+22f,Vector3.up)*Vector3.forward;
+   var eye=origin+dir*Mathf.Sqrt(at*at-18*18)-Vector3.up*18;
+   string view=id+"V"+k;
+   aim(new[]{view,eye.x.ToString(),eye.y.ToString(),eye.z.ToString(),origin.x.ToString(),origin.y.ToString(),origin.z.ToString(),"90"},shot);
+   ready=false;set(eye,view);
+   cam.Render();
+   var frames=new List<Color32[]>();
+   try{
+    foreach(int j in new[]{0,1}){
+     tree.ForceLOD(j);if(twin)twin.ForceLOD(j);
+     cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+     frames.Add(pic.GetPixels32());
+     System.IO.File.WriteAllBytes(outdir+view+"L"+j+".jpg",pic.EncodeToJPG(93));
+    }
+   }finally{tree.ForceLOD(-1);if(twin)twin.ForceLOD(-1);}
+   int delta=0;
+   for(int j=0;j<frames[0].Length;j++){var x=frames[0][j];var y=frames[1][j];if(Math.Abs(x.r-y.r)+Math.Abs(x.g-y.g)+Math.Abs(x.b-y.b)>60)delta++;}
+   pics.Add(string.Join("\t",view,eye.ToString("F3"),at,delta,twin!=null,levelsNow[0].renderers[0].forceRenderingOff));
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"ArchesViews.tsv",pics);
+

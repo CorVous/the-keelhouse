@@ -1,0 +1,115 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using System;
+using System.Linq;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+namespace Nightjar {
+public static class KeelCinema {
+ const string O="Tools/WakeFilm/Output/";
+ const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance;
+ [Serializable] public class Take {
+  public string name;
+  public int frames,width;
+  public float[] a,b;
+  public float railStart,railEnd;
+  public int line;
+  public bool ride;
+  public float phase;
+ }
+ static Vector3 V(float[] a,int k){return new Vector3(a[k],a[k+1],a[k+2]);}
+ static Vector3 Spline(Vector3[] p,float v){
+    int j=Mathf.Clamp((int)v,1,p.Length-3);float f=v-j,g=1-f;
+    return p[j]+((p[j-1]-p[j])*(g*g*g)+(p[j+1]-p[j])*(1f+3*f+3*f*f-3*f*f*f)+(p[j+2]-p[j])*(f*f*f))/6f;
+ }
+ public static void Run(){
+  if(!Application.isBatchMode)throw new Exception("Batch capture only");
+  Directory.CreateDirectory(O);
+  var scene=EditorSceneManager.OpenScene("Assets/Scenes/Keelhouse.unity");
+  var roots=scene.GetRootGameObjects();
+  var rails=roots.SelectMany(r=>r.GetComponentsInChildren<KeelRailway>()).OrderBy(r=>r.name).ToArray();
+  for(int i=0;i<rails.Length;i++){
+   var rail=rails[i];File.WriteAllLines(O+"rail"+i+".txt",new[]{rail.name+" "+rail.cars[0].position+" "+string.Join(",",rail.starts)}.Concat(rail.route.Select(v=>v.ToString("F4"))));
+  }
+  var host=new GameObject("Camera carriage");var cam=host.AddComponent<Camera>();cam.enabled=false;
+  cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.058f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+  float oldBias=QualitySettings.lodBias;
+  int oldSync=QualitySettings.vSyncCount;
+  try {
+  QualitySettings.lodBias=3f;QualitySettings.vSyncCount=0;
+  var mgr=roots.SelectMany(r=>r.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>()).First(r=>r.enabled);
+  var cluster=(Action<Camera>)Delegate.CreateDelegate(typeof(Action<Camera>),mgr,mgr.GetType().GetMethod("UpdateClusteringFromCamera",F));
+  Camera.onPreCull+=source=>{if(source==cam)cluster(source);};
+  var sky=roots.SelectMany(g=>g.GetComponentsInChildren<KeelDaywatch>()).Single();
+  var set=sky.GetType().GetMethod("SetSkyTime",F);
+  try {sky.GetType().GetMethod("Bind",F).Invoke(sky,null);sky.key.shadows=LightShadows.None;}
+  catch(Exception e){Debug.LogException(e);}
+  var buffer=new CommandBuffer{name="Water clock"};
+  cam.AddCommandBuffer(CameraEvent.BeforeDepthTexture,buffer);cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque,buffer);cam.AddCommandBuffer(CameraEvent.BeforeForwardAlpha,buffer);
+  Texture2D pic=null;RenderTexture shot=null;
+  File.WriteAllText(O+"ready.txt",SystemInfo.graphicsDeviceName);
+  var end=DateTime.UtcNow.AddMinutes(22);
+  while(DateTime.UtcNow<end){
+    if(File.Exists(O+"finish"))break;
+    var job=Directory.GetFiles(O,"*.queue").OrderBy(x=>x).FirstOrDefault();
+    if(job==null){Thread.Sleep(300);continue;}
+    string q=Path.ChangeExtension(job,"working");
+    File.Move(job,q);
+    try {
+    foreach(string line in File.ReadAllLines(q)){
+      if(string.IsNullOrWhiteSpace(line))continue;
+      Take t=JsonUtility.FromJson<Take>(line);
+      var dir=O+t.name+"/";Directory.CreateDirectory(dir);
+      int w=t.width,h=w*9/16;
+      if(!shot||shot.width!=w){
+        cam.targetTexture=null;RenderTexture.active=null;if(shot)RenderTexture.ReleaseTemporary(shot);
+        if(pic)UnityEngine.Object.DestroyImmediate(pic);
+        shot=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+        pic=new Texture2D(w,h,TextureFormat.RGB24,false);
+        cam.targetTexture=shot;cam.aspect=16f/9;
+      }
+      var rail=rails[t.line];var car=rail.cars[0];var orig=car.position;var rot=car.rotation;var door=rail.gates[0];var d0=door.localPosition;
+      bool moving=t.railStart>0;
+      var start=V(t.a,0);var stop=V(t.b,0);
+      var q0=Quaternion.LookRotation(V(t.a,3)-start);var q1=Quaternion.LookRotation(V(t.b,3)-stop);
+      for(int n=0;n<t.frames;n++){
+        float u=t.frames<=1?.5f:(float)n/(t.frames-1);
+        float r=u-.055f*Mathf.Sin(2*Mathf.PI*u);
+        var eye=Vector3.Lerp(start,stop,r);
+        var lean=Quaternion.Slerp(q0,q1,r);
+        if(moving){
+          float j=Mathf.Lerp(t.railStart,t.railEnd,u);
+          Vector3 tangent=Spline(rail.route,j+2)-Spline(rail.route,j-2);tangent.y=0;
+          car.SetPositionAndRotation(Spline(rail.route,j),Quaternion.LookRotation(tangent));
+          door.localPosition=Vector3.zero;
+          if(t.ride){eye=car.position+car.rotation*eye;lean=car.rotation*lean;}
+        }
+        cam.transform.SetPositionAndRotation(eye,lean);cam.fieldOfView=Mathf.Lerp(t.a[6],t.b[6],r);
+        if(n==0||t.a[7]!=t.b[7])set.Invoke(sky,new object[]{1797379200d+Mathf.Lerp(t.a[7],t.b[7],u)});
+        float s=60f+t.phase+n/24f;
+        buffer.Clear();buffer.SetGlobalVector("_Time",new Vector4(s/20f,s,s*2,s*3));
+        buffer.SetGlobalVector("_SinTime",new Vector4(Mathf.Sin(s/8),Mathf.Sin(s/4),Mathf.Sin(s/2),Mathf.Sin(s)));
+        buffer.SetGlobalVector("_CosTime",new Vector4(Mathf.Cos(s/8),Mathf.Cos(s/4),Mathf.Cos(s/2),Mathf.Cos(s)));
+        if(n==0)for(int i=0;i<3;i++)cam.Render();
+        cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,w,h),0,0,false);
+        File.WriteAllBytes(dir+n.ToString("D4")+".jpg",pic.EncodeToJPG(w>1000?97:90));
+        if(n%48==0)File.WriteAllText(O+"progress.txt",t.name+" "+n+" / "+t.frames);
+      }
+      car.SetPositionAndRotation(orig,rot);door.localPosition=d0;
+      end=DateTime.UtcNow.AddMinutes(22);
+    }
+    File.Move(q,Path.ChangeExtension(q,".done"));
+    } catch(Exception e){File.WriteAllText(Path.ChangeExtension(q,"error"),e.ToString());}
+  }
+  } finally {
+   QualitySettings.lodBias=oldBias;
+   QualitySettings.vSyncCount=oldSync;
+  }
+  File.WriteAllText(O+"closed","done");
+  EditorApplication.Exit(0);
+ }
+}
+}

@@ -1,0 +1,69 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var names=new[]{"REEF","DRAFT","POOLS","CLAY","BELL","NORTH","COMB","LOOM"};
+Vector3 At(string name){
+ var f=filters.Single(r=>r.name==name+" passage deck");var b=f.GetComponent<Renderer>().bounds;
+ return new Vector3(b.min.x,b.max.y,b.center.z);
+}
+var report=new List<string>();var ledger=new List<string>();var inventory=new List<string>();
+var arr=System.IO.File.ReadAllLines("Concepts/Keelhouse/Wash/Paths.tsv").Take(4).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Second Wash walker",HideFlags.HideAndDontSave);
+var ctl=host.AddComponent<CharacterController>();ctl.enabled=false;ctl.radius=.23f;ctl.height=1.64f;ctl.center=Vector3.up*.82f;ctl.stepOffset=.19f;ctl.minMoveDistance=0;ctl.skinWidth=.018f;
+try{
+for(int index=0;index<4;index++){
+ string key=new[]{"South bend","The piles","North bend","Station descent"}[index];
+ var points=arr[index].Split(' ').Select(t=>t.Split(',').Select(float.Parse).ToArray()).Select(v=>new Vector3(v[0],v[1],v[2])).ToArray();
+ var up=Vector3.up;
+ foreach(var f in filters.Where(f=>f.name.StartsWith("Wash "+key+" ")||f.sharedMesh.name.StartsWith("Wash far "+key+" ")||f.transform.parent&&f.transform.parent.name.StartsWith("Wash "+key+" "))){
+   var m=f.sharedMesh;var c=f.GetComponent<MeshCollider>();var mat=f.GetComponent<Renderer>().sharedMaterial;var uv=new List<Vector4>();m.GetUVs(3,uv);
+   inventory.Add(string.Join("\t",key,f.name,m.name,m.vertexCount,m.GetVertexBufferStride(0),uv.Count(t=>t.w==41),mat.shader.name,c&&c.sharedMesh?c.sharedMesh.name:"-",c&&c.sharedMesh?AssetDatabase.GetAssetPath(c.sharedMesh):"-",AssetDatabase.GetAssetPath(m)));
+ }
+ Vector3 Across(int i)=>Vector3.Cross(up,points[Math.Min(i+1,points.Length-1)]-points[Math.Max(i-1,0)]).normalized;
+ foreach(float lane in new[]{0f,-.73f,.73f,-1.23f,1.23f}){
+   var path=points.Select((v,i)=>v+Across(i)*lane).ToArray();
+   float maxGrade=0,distance=0,steep=0,maxRise=0,worst=0,maxJump=0;int drop=0,count=0;
+   var highest=Vector3.zero;var rough=Vector3.zero;
+   for(int j=1;j<path.Length;j++){
+    var delta=path[j]-path[j-1];float run=Vector3.ProjectOnPlane(delta,up).magnitude;int n=Mathf.CeilToInt(run/.035f);
+    var grade=Mathf.Abs(delta.y)/run;distance+=run;if(grade>.2f)steep+=run;
+    if(grade>maxGrade){maxGrade=grade;highest=path[j];}
+    float prior=0;
+    for(int k=0;k<=n;k++){
+      var v=Vector3.Lerp(path[j-1],path[j],(float)k/n);count++;
+      if(!Physics.Raycast(v+up*.61f,-up,out var hit,1.3f,~0,QueryTriggerInteraction.Ignore)){drop++;continue;}
+      float err=hit.point.y-v.y;
+      if(k>0&&Mathf.Abs(prior-err)>maxJump){maxJump=Mathf.Abs(prior-err);rough=v;}
+      worst=Mathf.Max(worst,Mathf.Abs(err));prior=err;
+    }
+   }
+   ledger.Add(string.Join("\t",key,lane,count,drop,distance,steep,maxGrade,highest.ToString("F3"),worst,maxJump,rough.ToString("F3")));
+   foreach(int dir in new[]{1,-1}){
+    var route=dir==1?path:path.Reverse().ToArray();
+    ctl.enabled=false;host.transform.position=route[0]+up*.10f;ctl.enabled=true;ctl.Move(-up*.26f);
+    int lost=0,stopped=0,nmove=0;float error=0;maxRise=0;var pos=Vector3.zero;
+    for(int j=1;j<route.Length;j++){
+      float len=Vector3.ProjectOnPlane(route[j]-route[j-1],up).magnitude;int n=Mathf.CeilToInt(len/.058f);
+      for(int k=1;k<=n;k++){
+        var v=Vector3.Lerp(route[j-1],route[j],(float)k/n);
+        var last=host.transform.position;
+        var hit=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(v-last,up),.064f)-up*.057f);nmove++;
+        if((hit&CollisionFlags.Below)==0)lost++;
+        var foot=host.transform.position;var rise=Mathf.Abs(foot.y-last.y);
+        if(rise>maxRise){maxRise=rise;pos=foot;}
+        error=Mathf.Max(error,Vector3.ProjectOnPlane(v-foot,up).magnitude);
+        if(error>.3f){stopped=1;break;}
+      }
+      if(stopped!=0)break;
+    }
+    report.Add(string.Join("\t",key,lane,dir,nmove,lost,stopped,error,maxRise,pos.ToString("F3"),host.transform.position.ToString("F3")));ctl.enabled=false;
+   }
+ }
+}
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines(directory+"WashProfile.tsv",ledger);
+System.IO.File.WriteAllLines(directory+"WashController.tsv",report);
+System.IO.File.WriteAllLines(directory+"WashBindings.tsv",inventory);
+return new{sc.isDirty,loops=report.Count,n=inventory.Count};

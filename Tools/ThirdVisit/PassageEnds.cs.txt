@@ -1,0 +1,59 @@
+ var sheet=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/PortalFacts/Info.tsv");
+ var expected=new HashSet<string>(sheet.Select(x=>x.Split('\t')[1]));
+ var picks=Enumerable.Range(0,pool.Length).Where(i=>members[i][0].renderers.Any(r=>r&&expected.Contains(r.name))).ToArray();
+ if(picks.Length!=56||expected.Count!=56)throw new Exception("Unexpected target count "+picks.Length);
+ var snapshots=picks.Select(i=>(i,old:pool[i].size)).ToArray();
+ var rows=new List<string>();var checks=new List<string>();
+ try{
+  foreach(var item in snapshots){
+   int i=item.i;
+   pool[i].size=item.old/QualitySettings.lodBias;
+   sizes[i]/=QualitySettings.lodBias;
+  }
+  foreach(int i in picks){
+   var first=members[i][0].renderers.First();
+   var name=first.name;
+   var box=first.bounds;
+   var ctr=centersLocal[i];
+   float farthest=0;
+   foreach(var r in members[i][0].renderers){
+    var b=r.bounds;box.Encapsulate(b);
+    for(int m=0;m<8;m++){
+     var p=b.center+Vector3.Scale(b.extents,new Vector3((m&1)==0?-1:1,(m&2)==0?-1:1,(m&4)==0?-1:1));
+     farthest=Mathf.Max(farthest,Vector3.Distance(ctr,p));
+    }
+   }
+   float fullRange=QualitySettings.lodBias*sizes[i]/(2f*Mathf.Tan(Mathf.Deg2Rad*56f)*members[i][0].screenRelativeTransitionHeight);
+   checks.Add(string.Join("\t",i,name,fullRange,farthest,fullRange-farthest,box.ToString("F3")));
+   for(int side=0;side<2;side++){
+    var march=side==0?Vector3.right:Vector3.left;
+    var eye=box.center-march*(box.extents.x+6.5f);
+    if(name.StartsWith("Gallery ")||name.StartsWith("Caisson "))eye.y=box.min.y+2.1f;
+    else if(name.StartsWith("Feeder "))eye.y=box.max.y+.6f;
+    else if(name=="Transfer truss")eye.y=70;
+    else if(name.StartsWith("Cantor Deck"))eye.y=box.max.y+1.5f;
+    else eye.y=box.max.y+.5f;
+    if(name=="Transfer truss"&&side==1){eye.z=-2588;eye.x=1158;}
+    var look=eye+march*18+Vector3.down*1.6f;
+    var key="G"+i+"S"+side;
+    aim(new[]{key,eye.x.ToString(),eye.y.ToString(),eye.z.ToString(),look.x.ToString(),look.y.ToString(),look.z.ToString(),"112"},shot);
+    ready=false;set(eye,key);
+    int level=Compute(eye)[i];
+    cam.Render();var auto=Snap();
+    OverrideLevel(i,0);var full=Snap();ResetLevels();
+    OverrideLevel(i,-1);var none=Snap();ResetLevels();
+    int delta=Diff(auto,full);int present=Diff(none,full);
+    int restored=Diff(auto,Snap());
+    rows.Add(string.Join("\t",key,name,level,delta,present,restored,eye.ToString("F2"),first.enabled,first.forceRenderingOff));
+    if(delta>120||side==1||name.Contains("REEF")||name.Contains("Cantor")){
+     Save(auto,key+"Auto");Save(full,key+"Full");
+    }
+   }
+  }
+ }finally{
+  ResetLevels();
+  foreach(var item in snapshots)pool[item.i].size=item.old;
+ }
+ System.IO.File.WriteAllLines(outdir+"Coverage.tsv",checks);
+ System.IO.File.WriteAllLines(outdir+"Ends.tsv",rows);
+ }finally{foreach(var e in savedLayers){var g=e.Key;var a=g.size;var c=g.localReferencePoint;g.SetLODs(e.Value);g.localReferencePoint=c;g.size=a;}}

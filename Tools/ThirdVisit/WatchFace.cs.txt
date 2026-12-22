@@ -1,0 +1,47 @@
+  var panel=centers[450]+902f*(Quaternion.Euler(-24f,49.75f,0f)*Vector3.forward);
+  var roofCamera=Quaternion.LookRotation(centers[450]-panel);
+  var aimFace=panel+1491.52f*(roofCamera*new Vector3((630-959.5f)/540f,(539.5f-370)/540f,Mathf.Sqrt(3f)).normalized);
+  var faceReport=new List<string>{"pose\ttest\tname\tmesh\tmaterial\tfaces\tsignal\tr\tg\tb\tcenter\tsize"};
+  var faceParts=renderers.Concat(splits).Concat(pairs.Values).Concat(distant.Cast<MeshRenderer>()).Concat(shadowRoot.GetComponentsInChildren<MeshRenderer>(true)).Distinct().ToArray();
+  var faceCrop=new Texture2D(288,240,TextureFormat.RGB24,false);
+  try{
+   for(int viewIndex=0;viewIndex<6;viewIndex++){
+    var hereFace=viewIndex==0?panel:Vector3.Lerp(aimFace,panel,new[]{1f,.57f,.24f,.09f,.045f,.015f}[viewIndex]);
+    host.transform.position=hereFace;
+    host.transform.LookAt(viewIndex==0?centers[450]:aimFace);
+    cam.targetTexture=shot;cam.fieldOfView=60;cam.aspect=16f/9;
+    ready=false;set(hereFace,"Face"+viewIndex);
+    var rayFace=cam.ScreenPointToRay(viewIndex==0?new Vector3(630,709,0):new Vector3(960,540,0));
+    Color32[] snapFace(string part){
+     cam.Render();RenderTexture.active=shot;
+     pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false,false);
+     if(part!="")System.IO.File.WriteAllBytes(outdir+"Face"+viewIndex+"Full.jpg",pic.EncodeToJPG(96));
+     faceCrop.SetPixels(pic.GetPixels(viewIndex==0?486:816,viewIndex==0?589:420,288,240));faceCrop.Apply(false,false);
+     if(part!="")System.IO.File.WriteAllBytes(outdir+"Face"+viewIndex+part+".png",faceCrop.EncodeToPNG());
+     return faceCrop.GetPixels32();
+    }
+    var beforeFace=snapFace("Base");
+    int deltaFace(Color32[] img){
+     int loss=0;
+     for(int j=0;j<img.Length;j++)if(Math.Abs(img[j].r-beforeFace[j].r)+Math.Abs(img[j].g-beforeFace[j].g)+Math.Abs(img[j].b-beforeFace[j].b)>30)loss++;
+     return loss;
+    }
+    var chosenFace=faceParts.Where(r=>r&&r.enabled&&r.gameObject.activeInHierarchy&&!r.forceRenderingOff&&r.sharedMaterial&&r.bounds.IntersectRay(rayFace,out var distance)&&distance<1.25f*(aimFace-hereFace).magnitude&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+    int rankFace=0;
+    foreach(var r in chosenFace){
+     int idFace=rankFace++;
+     try{
+      r.forceRenderingOff=true;
+      var outputFace=snapFace("");
+      var signal=deltaFace(outputFace);
+      int middle=120*288+144;
+      var color=outputFace[middle];
+      var meshFace=r.GetComponent<MeshFilter>().sharedMesh;
+      faceReport.Add(string.Join("\t",viewIndex,idFace,r.name,meshFace.name,r.sharedMaterial.name,meshFace.GetIndexCount(0)/3,signal,color.r,color.g,color.b,r.bounds.center,r.bounds.size));
+      if(signal>=800)System.IO.File.WriteAllBytes(outdir+"Face"+viewIndex+"Hidden"+idFace+".png",faceCrop.EncodeToPNG());
+     }finally{r.forceRenderingOff=false;}
+    }
+    faceReport.Add(string.Join("\t",viewIndex,-1,"repeat","-","-",0,deltaFace(snapFace("")),beforeFace[120*288+144].r,beforeFace[120*288+144].g,beforeFace[120*288+144].b,hereFace,aimFace));
+    System.IO.File.WriteAllLines(outdir+"Panel.tsv",faceReport);
+   }
+  }finally{UnityEngine.Object.DestroyImmediate(faceCrop);}

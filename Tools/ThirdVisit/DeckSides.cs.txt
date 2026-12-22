@@ -1,0 +1,120 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var all=sc.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+var used=new HashSet<int>(sc.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<Renderer>(true)).Select(r=>r.gameObject.layer));
+int layer=Enumerable.Range(8,24).Reverse().First(i=>!used.Contains(i));
+string tag="Sides";var dest="Tools/ThirdVisit/Output/Thread"+tag+"/";System.IO.Directory.CreateDirectory(dest);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Table check",HideFlags.HideAndDontSave);
+var copy=EditorUtility.CreateGameObjectWithHideFlags("Table",HideFlags.HideAndDontSave);
+copy.layer=layer;
+var mf=copy.AddComponent<MeshFilter>();var mr=copy.AddComponent<MeshRenderer>();
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.cullingMask=1<<layer;cam.allowHDR=true;cam.farClipPlane=18000;cam.aspect=16f/9;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(960,540,TextureFormat.RGB24,false);
+var tmp=new List<UnityEngine.Object>();
+var asyncMode=ShaderUtil.allowAsyncCompilation;
+var output=new List<string>{"View\tVariant\tPixels\tDelta047\tDelta083\tDeltaControl\tWorst\tChanged8\tChanged60\tTexels"};
+try{
+ ShaderUtil.allowAsyncCompilation=false;cam.targetTexture=rt;
+ Color32[] Snap(float near){
+  cam.nearClipPlane=near;cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,960,540),0,0);img.Apply();return img.GetPixels32();
+ }
+ int D(Color32 a,Color32 b)=>Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+        // Some distant walkways flatten the soffit onto the plank tops.
+        // Give the two finishes their own viewing sides, leaving every other
+        // face visible from both sides as with the incoming Cull Off material.
+        int[] DeckSkins(Mesh mesh, Vector3[] points, int[] faces)
+        {
+            if (!mesh.name.StartsWith("Quarter ", StringComparison.Ordinal) ||
+                !mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord3)) return null;
+            var uv = new List<Vector4>();
+            mesh.GetUVs(3, uv);
+            if (uv.Count != points.Length || !uv.Any(x => x.w == 42)) return null;
+            Vector3 P(int i) => points[faces[i]];
+            bool Panel(int j, float kind, float side)
+            {
+                if (faces[j] != faces[j + 3] || faces[j + 2] != faces[j + 4]) return false;
+                for (int k = j; k < j + 6; k++)
+                    if (uv[faces[k]].w != kind || P(k).y != P(j).y) return false;
+                return Vector3.Cross(P(j+1)-P(j), P(j+2)-P(j)).y * side > .0001f &&
+                       Vector3.Cross(P(j+2)-P(j), P(j+5)-P(j)).y * side > .0001f;
+            }
+            List<int> result = null;
+            int head = 0;
+            void Both(int end)
+            {
+                for (; head < end; head += 3)
+                {
+                    result.Add(faces[head]); result.Add(faces[head+1]); result.Add(faces[head+2]);
+                    result.Add(faces[head]); result.Add(faces[head+2]); result.Add(faces[head+1]);
+                }
+            }
+            for (int j = 0; j + 12 <= faces.Length; j += 3)
+            {
+                // Exact vertex equality and positive areas across both diagonals
+                // establish the same convex quad, even with opposite triangle cuts.
+                if (uv[faces[j+6]].w != 42 || !Panel(j, 0, -1) || !Panel(j+6, 42, 1) ||
+                    !P(j).Equals(P(j+7)) || !P(j+1).Equals(P(j+6)) ||
+                    !P(j+2).Equals(P(j+11)) || !P(j+5).Equals(P(j+8))) continue;
+                if (result == null) result = new List<int>(faces.Length * 2);
+                Both(j);
+                for (; head < j + 12; head++) result.Add(faces[head]);
+                j += 9;
+            }
+            if (result == null) return null;
+            Both(faces.Length);
+            return result.ToArray();
+        }
+
+ var poses=new List<string>{"Key\tObject\tMesh\tPart\tFace\tPos\tAim"};
+ var runs=new List<string>{"Mesh\tFaces\tAfter\tPairs"};
+ int tested=0;
+ foreach(var f in all){
+  var m=f.GetComponent<MeshFilter>()?.sharedMesh;
+  if(!m||!m.isReadable||!m.name.StartsWith("Quarter ")||m.subMeshCount!=1)continue;
+  tested++;var vv=m.vertices;var tt=m.triangles;var nt=DeckSkins(m,vv,tt);if(nt==null)continue;
+  runs.Add(string.Join("\t",m.name,tt.Length/3,nt.Length/3,(2*tt.Length-nt.Length)/12));
+  if(m.name!="Quarter 048")continue;
+  var alt=UnityEngine.Object.Instantiate(m);tmp.Add(alt);alt.SetIndices(nt,MeshTopology.Triangles,0,false);
+  foreach(var tri in new[]{276,54,102,268,282})
+  foreach(int side in new[]{1,-1}){
+   var mat=f.sharedMaterial;var h=0;
+   var centre=f.transform.TransformPoint((vv[tt[3*tri]]+vv[tt[3*tri+1]]+vv[tt[3*tri+2]])/3f);
+   var eye=centre+Vector3.up*1.67f*side+f.transform.TransformDirection((vv[tt[3*tri]]-vv[tt[3*tri+1]]).normalized)*1.61f;
+   var label="Face"+tri+(side<0?"Below":"Above");
+   bool held=true;
+  mf.sharedMesh=f.GetComponent<MeshFilter>().sharedMesh;
+  copy.transform.SetPositionAndRotation(f.transform.position,f.transform.rotation);copy.transform.localScale=f.transform.lossyScale;
+  host.transform.position=eye;host.transform.LookAt(centre);cam.fieldOfView=held?81:63;
+  poses.Add(string.Join("\t",label,f.name,AssetDatabase.GetAssetPath(mf.sharedMesh),h,tri,eye.ToString("F4"),centre.ToString("F4")));
+  Color32[] reference=null;var mats=f.sharedMaterials;
+  foreach(int phase in new[]{0,1}){
+   var trial=new Material(mat);tmp.Add(trial);
+   mf.sharedMesh=phase==1?alt:m;if(phase==1)trial.SetFloat("_KeelSolidCull",2);
+   var applied=mats.ToArray();applied[h]=trial;mr.sharedMaterials=applied;
+   cam.nearClipPlane=.055f;cam.Render();var a=Snap(.055f);
+   if(reference==null)reference=a;
+   System.IO.File.WriteAllBytes(dest+label+"_"+phase+".jpg",img.EncodeToJPG(95));
+   var b=Snap(.047f);var c=Snap(.083f);var repeat=Snap(.055f);
+   int hits=0,db=0,dc=0,dr=0,peak=0,delta=0,strong=0;
+   for(int i=0;i<a.Length;i++){
+    if(a[i].r+a[i].g+a[i].b>0)hits++;
+    var p=D(a[i],b[i]);var q=D(a[i],c[i]);
+    if(p>60)db++;if(q>60)dc++;if(D(a[i],repeat[i])>60)dr++;peak=Math.Max(peak,Math.Max(p,q));
+    if(D(a[i],reference[i])>8)delta++;if(D(a[i],reference[i])>60)strong++;
+   }
+   output.Add(string.Join("\t",label,phase,hits,db,dc,dr,peak,delta,strong,trial.HasProperty("_MainTex")&&trial.GetTexture("_MainTex")?trial.GetTexture("_MainTex").wrapModeV.ToString():"none"));
+  }
+ }
+ }
+ runs.Add("Examined\t"+tested);
+ System.IO.File.WriteAllLines(dest+"Pack.tsv",runs);
+ System.IO.File.WriteAllLines(dest+"Poses.tsv",poses);
+ System.IO.File.WriteAllLines(dest+"Table.tsv",output);
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);
+ foreach(var obj in new UnityEngine.Object[]{img,host,copy})UnityEngine.Object.DestroyImmediate(obj);
+ foreach(var obj in tmp.AsEnumerable().Reverse())UnityEngine.Object.DestroyImmediate(obj);ShaderUtil.allowAsyncCompilation=asyncMode;
+}
+return new{sc.isDirty,first=output[1],count=output.Count-1};

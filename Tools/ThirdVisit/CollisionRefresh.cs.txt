@@ -1,0 +1,54 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(s.path!="Assets/Scenes/Keelhouse.unity"||s.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var directory="Tools/ThirdVisit/Output/";
+var changed=new HashSet<string>(System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Sources656d144c/Delta.tsv").Select(q=>q.Split('\t')[0]));
+var coll=s.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToArray();
+var live=new List<string>();var hits=new List<string>();
+var faces=new Dictionary<Mesh,(Vector3[] p,int[] t)>();
+int ordinal=0;int renewed=0;
+var roster=System.IO.File.ReadAllLines(directory+"CollisionList.tsv");
+var initial=System.IO.File.ReadAllLines(directory+"CollisionScan.tsv").ToDictionary(l=>l.Split('\t')[0]);
+var repair=System.IO.File.ReadAllLines(directory+"CollisionControl.tsv").Where(l=>initial[l.Split('\t')[0]]!=l).Select(l=>l.Split('\t')[0]).ToArray();
+if(repair.Length!=6)throw new Exception("Expected six Splice landings");
+foreach(var c in coll){
+ var mesh=c.sharedMesh;
+ var path=AssetDatabase.GetAssetPath(mesh);
+ if(!changed.Contains(path)&&!mesh.name.StartsWith("Bloom Joined branches "))continue;
+ string state=!c.enabled||!c.gameObject.activeInHierarchy?"inactive":c.isTrigger?"trigger":c.convex?"convex":!mesh.isReadable?"locked":"active";
+ string key=(ordinal++).ToString();
+ live.Add(string.Join("\t",key,c.name,mesh.name,path,state,c.transform.position.ToString("F3"),c.gameObject.layer));
+ if(live.Last()!=roster[ordinal-1])throw new Exception("Roster changed");
+ if(state!="active")continue;
+ if(repair.Contains(key)){
+  if(!c.name.StartsWith("Splice Lift apron ")||c.name!=mesh.name||c.sharedMesh!=mesh||mesh.triangles.Length!=300)throw new Exception("Invalid target "+mesh.name);
+  try{c.sharedMesh=null;}finally{c.sharedMesh=mesh;}renewed++;
+ }
+ if(!faces.TryGetValue(mesh,out var geo)){geo=(mesh.vertices,mesh.triangles);faces[mesh]=geo;}
+ var p=geo.p;var t=geo.t;
+ var mx=c.transform.localToWorldMatrix;
+ int count=t.Length/3;
+ int wanted=Math.Min(193,count),total=0,same=0,coincident=0,blocked=0,miss=0,up=0,upMiss=0;
+ for(int q=0;q<wanted;q++){
+  int i=(int)(((long)(2*q+1)*count)/(2*wanted))*3;
+  var a=mx.MultiplyPoint3x4(p[t[i]]);var b=mx.MultiplyPoint3x4(p[t[i+1]]);var z=mx.MultiplyPoint3x4(p[t[i+2]]);
+  var normal=Vector3.Cross(b-a,z-a);
+  if(normal.sqrMagnitude<1e-10f)continue;
+  normal.Normalize();total++;
+  var point=(a+b+z)/3f;if(normal.y>.52f)up++;
+  bool precise=false,other=false,surface=false;
+  for(int sign=1;sign>=-1;sign-=2){
+   if(!c.Raycast(new Ray(point+normal*(sign*.006f),-normal*sign),out var hit,.012f))continue;
+   other=true;
+   if((hit.point-point).sqrMagnitude>1e-6f)continue;
+   surface=true;
+   if(hit.triangleIndex==i/3){precise=true;break;}
+  }
+  if(precise)same++;
+  else if(surface)coincident++;
+  else{if(other)blocked++;else miss++;if(normal.y>.52f)upMiss++;}
+ }
+ hits.Add(string.Join("\t",key,count,total,same,coincident,blocked,miss,up,upMiss));
+}
+if(renewed!=6||!live.SequenceEqual(roster))throw new Exception("Invalid repair count");
+System.IO.File.WriteAllLines(directory+"CollisionAfter.tsv",hits);
+return new{s.isDirty,meshes=faces.Count,physical=hits.Count,targets=live.Count,all=coll.Length};

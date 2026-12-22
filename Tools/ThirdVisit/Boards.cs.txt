@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var data=new List<string>();
+var lines=new List<string>();var roof=new Bounds(new Vector3(530,574.9f,-2526),new Vector3(841,.3f,6));
+foreach(var r in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.bounds.Intersects(roof))){
+ var f=r.GetComponent<MeshFilter>();
+ if(!f||!f.sharedMesh||!f.sharedMesh.isReadable||!r.sharedMaterial)continue;
+ var m=f.sharedMesh;var mat=r.sharedMaterial;
+ var vs=m.vertices.Select(p=>r.transform.TransformPoint(p)).ToArray();var ids=m.triangles;
+ var uv=new List<Vector4>();m.GetUVs(3,uv);
+ float good=0,other=0,side=0;var ex=new HashSet<int>();
+ for(int j=0;j<ids.Length;j+=3){
+   var a=vs[ids[j]];var b=vs[ids[j+1]];var c=vs[ids[j+2]];
+   var ct=(a+b+c)/3;
+   if(Mathf.Abs(ct.x-530)>421||Mathf.Abs(ct.z+2526)>3.04f||Mathf.Abs(ct.y-575)>1f)continue;
+   var area=Vector3.Cross(b-a,c-a)/2;
+   if(Mathf.Abs(ct.y-575)<.03f&&Mathf.Abs(area.y)>.99f*area.magnitude){
+      if(uv.Count==vs.Length&&uv[ids[j]].w>40)good+=area.magnitude;else other+=area.magnitude;
+   }else if(Mathf.Abs(area.y)<.01f*area.magnitude)side+=area.magnitude;
+   if(ex.Count<25)ex.Add(ids[j]);
+ }
+ if(good+other+side<1)continue;
+ data.Add(string.Join("\t",r.name,m.name,m.vertexCount,mat.name,mat.shader.name,good,other,side,uv.Count,r.enabled));
+ if(good+other>1||m.name.Contains("Boardwalk"))foreach(var j in ex)lines.Add(m.name+" "+vs[j].ToString("F4")+" "+(uv.Count>0?uv[j].ToString("F3"):"-"));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Boards.tsv",data);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Axis.tsv",lines);
+return new{sc.isDirty,n=data.Count};

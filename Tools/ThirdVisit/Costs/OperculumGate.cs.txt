@@ -1,0 +1,44 @@
+ var first130=near127.GetComponent<MeshFilter>();
+ var second130=far127.GetComponent<MeshFilter>();
+ var original130=second130.sharedMesh;
+ int anchor130=Enumerable.Range(0,centers.Length).OrderBy(i=>(centers[i]-pivot127).sqrMagnitude).First();
+ var origin130=centers[anchor130];
+ var offset130=Vector3.Distance(pivot127,origin130);
+ bool match130=near127.localToWorldMatrix==far127.localToWorldMatrix;
+ System.IO.File.WriteAllLines(outdir+"Fit.txt",new[]{
+  string.Join("\t",anchor130,origin130.ToString("F3"),offset130,match130,near127.sharedMaterial==far127.sharedMaterial,far127.GetComponent<Collider>()!=null,near127.GetComponent<Collider>()!=null),
+  near127.localToWorldMatrix.ToString("F5"),far127.localToWorldMatrix.ToString("F5"),
+  first130.sharedMesh.bounds.ToString(),second130.sharedMesh.bounds.ToString(),
+  string.Join("\t",first130.sharedMesh.vertexCount,original130.vertexCount,first130.sharedMesh.GetIndexCount(0)/3,original130.GetIndexCount(0)/3)
+ });
+ var course130=new List<string>{"key\trange\tfromAnchor\tpriorFull\texposed"};
+ foreach(var v in views){
+  aim(v,shot);
+  var eye=host.transform.position;
+  var dir130=host.transform.rotation;
+  int count=0;
+  for(int i=-37;i<=37;i++){
+   host.transform.rotation=Quaternion.AngleAxis(i*.3f,Vector3.up)*dir130;
+   if(GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(cam),near127.bounds))count++;
+  }
+  float d=Vector3.Distance(eye,pivot127);
+  course130.Add(string.Join("\t",v[0],d,Vector3.Distance(eye,origin130),d*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad)<=current127,count));
+ }
+ System.IO.File.WriteAllLines(outdir+"Course.tsv",course130);
+ try{
+  group127.size=initial127*.5f;
+  int id=0;
+  foreach(float radius in new[]{810f,980f,1100f,1180f,1300f,1500f}){
+   foreach(var entry in new[]{(0f,112f,126f),(180f,112f,160f),(90f,90f,93f),(312f,106f,3f),(203f,83f,224f),(0f,70f,128f),(180f,70f,180f),(180f,60f,155f),(0f,60f,122f)}){
+    var h=entry.Item3;
+    var pos=origin130+Quaternion.AngleAxis(entry.Item1,Vector3.up)*Vector3.forward*Mathf.Sqrt(radius*radius-(h-origin130.y)*(h-origin130.y));
+    pos.y=h;host.transform.position=pos;host.transform.LookAt(pivot127);cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=entry.Item2;
+    Inspect127("A"+id,current127,1,entry.Item1,radius==1100f||radius==1300f);
+    id++;
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Boundary.tsv",stats127);
+ }finally{
+  group127.ForceLOD(-1);group127.size=initial127;
+  near127.forceRenderingOff=far127.forceRenderingOff=false;
+ }

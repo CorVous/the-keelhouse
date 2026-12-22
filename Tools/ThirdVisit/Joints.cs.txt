@@ -1,0 +1,35 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var root=scene.GetRootGameObjects();var d=root.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var all=root.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+var level=new Dictionary<Renderer,int>();
+foreach(var g in root.SelectMany(g=>g.GetComponentsInChildren<LODGroup>()).Where(g=>g.enabled)){
+ int k=0;foreach(var l in g.GetLODs()){foreach(var r in l.renderers)if(r&&!level.ContainsKey(r))level[r]=k;k++;}
+}
+var output="Tools/ThirdVisit/Output/";
+var info=new List<string>();
+foreach(var site in System.IO.File.ReadAllLines(output+"joints.tsv")){
+ var a=site.Split('\t'); if(a.Length!=7)continue;
+ Func<int,Vector3> V=i=>new Vector3(float.Parse(a[i]),float.Parse(a[i+1]),float.Parse(a[i+2]));
+ var region=new Bounds(V(1),V(4));var name=output+a[0];var rows=new List<string>();
+ using(var bin=new System.IO.BinaryWriter(System.IO.File.Create(name+".bin")))
+ using(var ids=new System.IO.BinaryWriter(System.IO.File.Create(name+".ids"))){
+ foreach(var r in all.Where(r=>r.bounds.Intersects(region))){
+ var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;
+ int quarter=Array.IndexOf(d.distant,r);int lod=level.ContainsKey(r)?level[r]:0;long start=bin.BaseStream.Position/36;
+ if(quarter<0&&lod==0&&m.isReadable){
+ var v=m.vertices;var tri=m.triangles;var tr=f.transform.localToWorldMatrix;
+ for(int i=0;i<v.Length;i++)v[i]=tr.MultiplyPoint3x4(v[i]);
+ for(int i=0;i<tri.Length;i+=3){
+ var b=new Bounds(v[tri[i]],Vector3.zero);b.Encapsulate(v[tri[i+1]]);b.Encapsulate(v[tri[i+2]]);if(!region.Intersects(b))continue;
+ ids.Write(i/3);
+ for(int j=0;j<3;j++){var p=v[tri[i+j]];bin.Write(p.x);bin.Write(p.y);bin.Write(p.z);}
+ }
+ }
+ rows.Add(string.Join("\t",start,bin.BaseStream.Position/36,lod,quarter,m.isReadable,r.name,m.name,r.sharedMaterial?r.sharedMaterial.name:"-",AssetDatabase.GetAssetPath(m),all.Count(other=>other.GetComponent<MeshFilter>().sharedMesh==m)));
+ }
+ info.Add(a[0]+" "+rows.Count+" "+bin.BaseStream.Position/36);
+ }
+ System.IO.File.WriteAllLines(name+".tsv",rows);
+}
+return new{scene.isDirty,info};

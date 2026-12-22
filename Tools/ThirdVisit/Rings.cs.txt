@@ -1,0 +1,113 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+string tag="RingPilot";
+var dd=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var originals=new Dictionary<MeshFilter,Mesh>();var swaps=new Dictionary<MeshFilter,Mesh>();
+var roster=new List<string>();var records=new List<string>();
+bool save=tag=="RingSave";
+var stands=filters.Where(z=>z.name.StartsWith("Bloom White trunks")).OrderBy(z=>z.name).ToArray();
+if(stands.Length!=9||dd.distant[236].name!="Quarter 236 - Tidal ivory"||dd.starts[237]-dd.starts[236]!=27)return "Tree roster";
+var quarter=dd.distant[236].GetComponent<MeshFilter>();
+void CopyRing(Mesh dst,Mesh src){
+ dst.Clear();dst.vertices=src.vertices;dst.normals=src.normals;dst.colors32=src.colors32;dst.uv=src.uv;dst.triangles=src.triangles;dst.RecalculateBounds();
+}
+void Shape(MeshFilter target,MeshFilter[] src,bool far){
+ var prevMesh=target.sharedMesh;
+ if(!EditorUtility.IsPersistent(prevMesh)||cols[prevMesh].Any()||filters.Count(g=>g.sharedMesh==prevMesh)!=1||prevMesh.subMeshCount!=1||prevMesh.GetVertexBufferStride(0)!=36)throw new Exception("Check usage "+target.name);
+ var view=target.transform.worldToLocalMatrix;
+ var vs=new List<Vector3>();var ns=new List<Vector3>();var cs=new List<Color32>();var us=new List<Vector2>();var ts=new List<int>();
+ void Connect(int[] a,int[] b,bool flip){
+   if(a==null)return;
+   int n=a.Length,m=b.Length,i=0,j=0;
+   while(i<n||j<m){
+     bool next=(2*i+1)*m<(2*j+1)*n;
+     int A=a[i%n],B=b[j%m],C=next?a[(i+1)%n]:b[(j+1)%m];
+     ts.Add(A);ts.Add(flip?C:B);ts.Add(flip?B:C);
+     if(next)i++;else j++;
+   }
+ }
+ foreach(var f in src){
+   var m=f.sharedMesh;var tr=m.triangles;var v=m.vertices;var normals=m.normals;var color=m.colors32;var uv=m.uv;
+   var mx=view*f.transform.localToWorldMatrix;var normal=mx.inverse.transpose;
+   if(mx.determinant<=0||uv.Length!=v.Length||color.Length!=v.Length||f.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Source mismatch");
+   int Add(int ix,Vector3 pos){
+      vs.Add(mx.MultiplyPoint3x4(pos));ns.Add(normal.MultiplyVector(normals[ix]).normalized);cs.Add(color[ix]);us.Add(uv[ix]);return vs.Count-1;
+   }
+   var starts=new List<int>();
+   for(int i=0;i<tr.Length;i+=3){
+     bool toe=Mathf.Abs(v[tr[i]].y+2)<.0001f;
+     if(toe&&(i==0||Mathf.Abs(v[tr[i-3]].y+2)>.0001f))starts.Add(i);
+   }
+   if(starts.Count!=(f.name.EndsWith("end")?4:10))throw new Exception("Toe count "+f.name+" "+starts.Count);
+   starts.Add(tr.Length);
+   for(int s=1;s<starts.Count;s++){
+      int start=starts[s-1],end=starts[s];
+      if((end-start-4680)%1506!=0)throw new Exception("Leaf topology "+f.name);
+      int[] last=null;
+      var bands=far?new[]{0,5,9,13,16,19,21,23,26}:new[]{0,3,6,8,10,12,14,16,18,20,21,22,24,26};
+      foreach(int k in bands){
+        int count=k==21||k==22?(far?15:30):(far?10:15);
+        int Ix(int j)=>tr[start+Mathf.Min(k,25)*180+j*6+(k==26?1:0)];
+        var center=Vector3.zero;for(int j=0;j<30;j++)center+=v[Ix(j)]/30;
+        var ring=new int[count];
+        for(int j=0;j<count;j++){
+          int ix=Ix(j*(30/count));var p=v[ix];var d=p-center;
+          if(far)p+=new Vector3(d.x,0,d.z)*.06f;
+          ring[j]=Add(ix,p);
+        }
+        Connect(last,ring,false);last=ring;
+      }
+      for(int leaf=start+4680;leaf<end;leaf+=1506){
+        last=null;
+        foreach(int k in new[]{0,6,10}){
+          int count=far?4:6;
+          var ring=new int[count];
+          for(int j=0;j<count;j++){
+             int ix=tr[leaf+Mathf.Min(k,9)*144+j*(24/count)*6+(k==10?5:0)];
+             ring[j]=Add(ix,v[ix]);
+          }
+          Connect(last,ring,true);last=ring;
+        }
+        for(int j=1;j<last.Length-1;j++){ts.Add(last[0]);ts.Add(last[j]);ts.Add(last[j+1]);}
+      }
+      records.Add(string.Join("\t",prevMesh.name,f.name,s,(end-start-4680)/1506,vs.Count,ts.Count/3));
+   }
+ }
+ if(vs.Count>=65535||ts.Count==0)throw new Exception("index budget");
+ int flat=0;
+ for(int i=0;i<ts.Count;i+=3)if(Vector3.Cross(vs[ts[i+1]]-vs[ts[i]],vs[ts[i+2]]-vs[ts[i]]).sqrMagnitude<1e-12f)flat++;
+ if(flat>0)throw new Exception("zero area "+flat);
+ var u=UnityEngine.Object.Instantiate(prevMesh);originals.Add(target,prevMesh);swaps.Add(target,u);
+ u.Clear();u.SetVertices(vs);u.SetNormals(ns);u.SetColors(cs);u.SetUVs(0,us);u.SetTriangles(ts,0);u.RecalculateBounds();
+ string hash;
+ using(var mem=new System.IO.MemoryStream())using(var bw=new System.IO.BinaryWriter(mem))using(var sha=System.Security.Cryptography.SHA256.Create()){
+     for(int j=0;j<vs.Count;j++){var v=vs[j];var n=ns[j];var c=cs[j];bw.Write(v.x);bw.Write(v.y);bw.Write(v.z);bw.Write(n.x);bw.Write(n.y);bw.Write(n.z);bw.Write(c.r);bw.Write(c.g);bw.Write(c.b);bw.Write(c.a);bw.Write(us[j].x);bw.Write(us[j].y);}
+     foreach(int j in ts)bw.Write(j);bw.Flush();hash=Convert.ToBase64String(sha.ComputeHash(mem.ToArray()));
+ }
+ roster.Add(string.Join("\t",prevMesh.name,prevMesh.vertexCount,prevMesh.triangles.Length/3,vs.Count,ts.Count/3,hash));
+ target.sharedMesh=u;
+}
+try{
+ foreach(var z in stands){
+   foreach(var level in z.GetComponent<LODGroup>().GetLODs().Skip(1)){
+     var t=level.renderers.Single().GetComponent<MeshFilter>();
+     Shape(t,new[]{z},false);
+   }
+ }
+ Shape(quarter,stands,true);
+ if(save){
+   if(swaps.Count!=19||!System.IO.File.ReadAllLines(directory+"RingTrial.tsv").SequenceEqual(roster))throw new Exception("Preview first");
+   foreach(var pair in swaps){var dst=originals[pair.Key];CopyRing(dst,pair.Value);EditorUtility.SetDirty(dst);}
+   foreach(var dst in originals.Values)AssetDatabase.SaveAssetIfDirty(dst);
+ }
+ System.IO.File.WriteAllLines(directory+tag+".tsv",roster);System.IO.File.WriteAllLines(directory+tag+"Sections.tsv",records);
+ // course
+}finally{
+ foreach(var pair in swaps){pair.Key.sharedMesh=originals[pair.Key];UnityEngine.Object.DestroyImmediate(pair.Value);}
+}
+return new{sc.isDirty,count=roster.Count,records=records.Count,first=roster.First(),last=roster.Last()};

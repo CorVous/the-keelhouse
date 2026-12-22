@@ -1,0 +1,62 @@
+{
+  // Preserve original local coordinates for the static-batching stand-ins,
+  // whose combined mesh otherwise repeats all members for each renderer.
+  var bay=outdir+"meshes/";
+  System.IO.Directory.CreateDirectory(bay);
+  var tiers=new Dictionary<Renderer,List<long[]>>();
+  foreach(var g in batches){
+   var lev=g.GetLODs();
+   for(int t=0;t<lev.Length;t++)foreach(var o in lev[t].renderers){
+    if(!o)continue;
+    if(!tiers.TryGetValue(o,out var list))tiers[o]=list=new List<long[]>();
+    list.Add(new long[]{g.GetInstanceID(),t});
+   }
+  }
+  var district=new Dictionary<Renderer,int>();
+  var alias=pairs.ToDictionary(x=>(Renderer)x.Value,x=>(Renderer)x.Key);
+  var names=new Dictionary<Renderer,string>();
+  string Label(Transform t){
+    var label=t.name;
+    while(t.parent){t=t.parent;label=t.name+"/"+label;}
+    return label;
+  }
+  for(int j=0;j<live.Count;j++){
+    district[live[j].r]=-j-1;
+    names[live[j].r]=Label(driver.distant[j].transform);
+    foreach(var o in live[j].p)district[alias.TryGetValue(o,out var orig)?orig:o]=j+1;
+  }
+  var variants=renderers.Where(o=>!sources.Contains(o)&&(!o.forceRenderingOff||pairs.ContainsKey(o)))
+     .Concat(splits).Concat(fused.OfType<MeshRenderer>()).Concat(distant.OfType<MeshRenderer>())
+     .Where(o=>o&&o.GetComponent<MeshFilter>()&&o.GetComponent<MeshFilter>().sharedMesh).Distinct().ToArray();
+  int variant=0,ignored=0;long total=0;
+  using(var raw=new System.IO.BinaryWriter(System.IO.File.Create(bay+"source.bin")))
+  using(var meta=new System.IO.StreamWriter(bay+"source.jsonl"))
+  using(var sceneMeshes=new System.IO.StreamWriter(bay+"renderers.jsonl")){
+    foreach(var family in variants.GroupBy(o=>o.GetComponent<MeshFilter>().sharedMesh)){
+      var m=family.Key;
+      if(!m.isReadable){ignored+=family.Count();continue;}
+      var v=m.vertices;var ix=m.triangles;if(v.Length==0||ix.Length==0)continue;
+      var xyz=new float[v.Length*3];
+      for(int j=0;j<v.Length;j++){
+        xyz[j*3]=v[j].x;xyz[j*3+1]=v[j].y;xyz[j*3+2]=v[j].z;
+      }
+      var bounds=new Bounds(v[0],Vector3.zero);
+      for(int j=1;j<v.Length;j++)bounds.Encapsulate(v[j]);
+      float[] vec(Vector3 p)=>new[]{p.x,p.y,p.z};
+      var record=new {n=variant,offset=raw.BaseStream.Position,faces=ix.Length/3,ids=family.Select(o=>o.GetInstanceID()).ToArray(),lo=vec(bounds.min),hi=vec(bounds.max)};
+      meta.WriteLine(Newtonsoft.Json.JsonConvert.SerializeObject(record));
+      raw.Write(variant++);raw.Write(v.Length);raw.Write(ix.Length);
+      byte[] tmp=new byte[Math.Max(xyz.Length,ix.Length)*4];
+      Buffer.BlockCopy(xyz,0,tmp,0,xyz.Length*4);raw.Write(tmp,0,xyz.Length*4);
+      Buffer.BlockCopy(ix,0,tmp,0,ix.Length*4);raw.Write(tmp,0,ix.Length*4);
+      foreach(var o in family){
+        var world=o.transform.localToWorldMatrix;
+        var item=new {id=o.GetInstanceID(),path=names.TryGetValue(o,out var title)?title:Label(o.transform),asset=m.name,local=0,
+           matrix=Enumerable.Range(0,12).Select(j=>world[j/4,j%4]).ToArray(),zone=district.TryGetValue(o,out var z)?z:0,
+           lod=tiers.TryGetValue(o,out var l)?l.ToArray():new long[0][],mat=o.sharedMaterial?o.sharedMaterial.name:""};
+        sceneMeshes.WriteLine(Newtonsoft.Json.JsonConvert.SerializeObject(item));total+=ix.Length/3;
+      }
+    }
+  }
+  System.IO.File.WriteAllText(bay+"recap.txt",$"{variant} meshes, {variants.Length} objects, {total} faces, {ignored} unreadable");
+}

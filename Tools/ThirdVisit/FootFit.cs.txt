@@ -1,0 +1,77 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.name.StartsWith("Bloom Joined branches ")).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+string tag="FootTrial";
+bool save=tag=="FootSave",pilot=tag=="FootPilot";
+var changes=System.IO.File.ReadAllLines(directory+"Boughs/"+(pilot?"Pilot":"")+"Changes.tsv").Select(t=>t.Split('\t')).ToArray();
+var copies=new Dictionary<MeshFilter,Mesh>();var src=new Dictionary<MeshFilter,Mesh>();
+var log=new List<string>();
+string Digest(Mesh m){
+ using(var mem=new System.IO.MemoryStream())using(var w=new System.IO.BinaryWriter(mem))using(var sha=System.Security.Cryptography.SHA256.Create()){
+  foreach(var a in new[]{m.vertices,m.normals})foreach(var p in a){w.Write(p.x);w.Write(p.y);w.Write(p.z);}
+  foreach(var i in m.triangles)w.Write(i);
+  foreach(var c in m.colors32){w.Write(c.r);w.Write(c.g);w.Write(c.b);w.Write(c.a);}
+  foreach(var p in m.uv){w.Write(p.x);w.Write(p.y);}
+  w.Flush();return Convert.ToBase64String(sha.ComputeHash(mem.ToArray()));
+ }
+}
+try{
+ foreach(var f in filters.OrderBy(u=>u.sharedMesh.name)){
+  var old=f.sharedMesh;
+  var name=old.name.Split(' ');string group=name[3];if(pilot&&group!="21")continue;
+  int tier=name.Length==4?0:1;
+  if(f.transform.localToWorldMatrix!=Matrix4x4.identity||cols[old].Count()!=1-tier||old.subMeshCount!=1||EditorUtility.IsDirty(old)||AssetDatabase.GetAssetPath(old)!="Assets/Nightjar/Keelhouse/Littoral/"+old.name+".asset")throw new Exception("Source "+old.name);
+  var work=UnityEngine.Object.Instantiate(old);
+  copies.Add(f,work);src.Add(f,old);
+  var p=old.vertices;var n=old.normals;var t=old.triangles;
+  var before=(Vector3[])p.Clone();
+  int sides=tier==0?12:6,rows=tier==0?18:10;
+  var updates=new HashSet<int>();
+  foreach(var e in changes.Where(a=>a[0]==group&&int.Parse(a[2])==tier)){
+   int arch=int.Parse(e[1]),end=int.Parse(e[3]),sector=int.Parse(e[4]);
+   int ix=t[((arch*rows+end*(rows-1))*sides+sector)*6+end*5];
+   if(!updates.Add(ix)||Vector3.Distance(p[ix],new Vector3(float.Parse(e[5]),float.Parse(e[6]),float.Parse(e[7])))>.00015f)throw new Exception("Taper index "+old.name+" "+ix);
+   p[ix]=new Vector3(float.Parse(e[8]),p[ix].y,float.Parse(e[9]));
+  }
+  // Rotate the existing shading at the reshaped ring by the change in
+  // the local area-weighted normal. Leave the next ring and crown intact.
+  var a0=new Vector3[p.Length];var a1=new Vector3[p.Length];
+  float minFacing=1;float minArea=10000;int affected=0;
+  for(int j=0;j<t.Length;j+=3){
+   int x=t[j],y=t[j+1],z=t[j+2];
+   if(!(updates.Contains(x)||updates.Contains(y)||updates.Contains(z)))continue;
+   affected++;
+   var b=Vector3.Cross(before[y]-before[x],before[z]-before[x]);
+   var a=Vector3.Cross(p[y]-p[x],p[z]-p[x]);
+   minFacing=Mathf.Min(minFacing,Vector3.Dot(b.normalized,a.normalized));
+   minArea=Mathf.Min(minArea,a.magnitude*.5f);
+   a0[x]+=b;a0[y]+=b;a0[z]+=b;a1[x]+=a;a1[y]+=a;a1[z]+=a;
+  }
+  if(minArea<.0001f||minFacing<=0||affected!=updates.Count*2)throw new Exception(old.name+" fold "+minArea+" "+minFacing+" "+affected+" "+updates.Count);
+  foreach(int ix in updates)n[ix]=Quaternion.FromToRotation(a0[ix],a1[ix])*n[ix];
+  work.vertices=p;work.normals=n;work.RecalculateBounds();
+  if(work.vertexCount!=old.vertexCount||work.GetVertexBufferStride(0)!=old.GetVertexBufferStride(0)||!work.colors32.SequenceEqual(old.colors32)||!work.uv.SequenceEqual(old.uv))throw new Exception("Attribute mismatch");
+  log.Add(string.Join("\t",old.name,updates.Count,affected,minFacing,minArea,cols[old].Count(),Digest(old),Digest(work)));
+ }
+ if(copies.Count!=(pilot?2:8))throw new Exception("Missing branch");
+ if(save){
+  if(!System.IO.File.ReadAllLines(directory+"FootTrial.tsv").SequenceEqual(log))throw new Exception("Run preview first");
+  foreach(var kv in copies){
+   var target=src[kv.Key];target.vertices=kv.Value.vertices;target.normals=kv.Value.normals;target.RecalculateBounds();
+   if(Digest(target)!=Digest(kv.Value))throw new Exception("Write mismatch");
+   EditorUtility.SetDirty(target);
+  }
+  foreach(var m in src.Values)AssetDatabase.SaveAssetIfDirty(m);
+  // Editing a Mesh in place can leave a live MeshCollider on its earlier shape.
+  foreach(var m in src.Values)foreach(var c in cols[m]){
+   try{c.sharedMesh=null;}finally{c.sharedMesh=m;}
+  }
+ }
+ System.IO.File.WriteAllLines(directory+tag+".tsv",log);
+ // preview
+}finally{
+ foreach(var kv in copies){if(kv.Key.sharedMesh==kv.Value)kv.Key.sharedMesh=src[kv.Key];UnityEngine.Object.DestroyImmediate(kv.Value);}
+}
+return new{sc.isDirty,count=log.Count,first=log.First(),last=log.Last()};

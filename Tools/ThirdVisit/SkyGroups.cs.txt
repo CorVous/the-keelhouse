@@ -1,0 +1,19 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.isDirty||sc.path!="Assets/Scenes/Keelhouse.unity")return "Busy";
+var fs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).ToArray();
+var gs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).ToArray();
+var cs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var rows=new List<string>();
+var q=new Vector3(226.5722f,539.2618f,-176.6f);
+foreach(var f in fs.Where(f=>f.GetComponent<MeshRenderer>()?.sharedMaterial?.shader.name=="Nightjar/Weather")){
+ var m=f.sharedMesh;var r=f.GetComponent<Renderer>();
+ var points=m.vertices.Select(v=>f.transform.TransformPoint(v)-q).ToArray();
+ if(!points.Any(p=>p.x< -8&&p.y>10))continue;
+ var g=gs.FirstOrDefault(y=>y.GetLODs().Any(l=>l.renderers.Contains(r)));
+ var ix=m.triangles;var inair=ix.Select(i=>points[i].x<0&&points[i].y>1).ToArray();
+ int count=0,other=0;
+ for(int j=0;j<ix.Length;j+=3){if(inair[j]&&inair[j+1]&&inair[j+2])count++;else if(inair[j]||inair[j+1]||inair[j+2])other++;}
+ rows.Add(string.Join("\t",m.name,m.vertexCount,ix.Length/3,count,other,cs.Count(c=>c.sharedMesh==m),fs.Count(z=>z.sharedMesh==m),string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute.ToString()+a.dimension)),g?string.Join(",",g.GetLODs().Select(l=>l.screenRelativeTransitionHeight)):"-",f.transform.lossyScale.ToString("F1")));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SkyGroups.tsv",rows);
+return rows.Count;

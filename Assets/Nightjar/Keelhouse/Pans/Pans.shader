@@ -143,7 +143,7 @@ Shader "Nightjar/Saltern" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

@@ -1,0 +1,85 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="BelfrySaved";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+
+var towers=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelCounterlift>().OrderBy(t=>t.name).ToArray();
+var routes=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelRailway>().OrderBy(t=>t.name).ToArray();
+var src=directory+"BelfrySite/";
+var paths=System.IO.File.ReadAllLines(src+"Report.tsv").Select(l=>l.Split('\t')[10]).ToArray();
+bool pilot=tag.Contains("Pilot"),write=tag=="BelfryInstall",verify=tag=="BelfrySaved";
+var copies=new Dictionary<Mesh,Mesh>();var restore=new Dictionary<MeshFilter,Mesh>();
+void Check(bool ok,string note){if(!ok)throw new Exception(note);}
+try{
+foreach(var k in pilot?new[]{0,3,6}:new[]{0,3,4,5,6,12,18}){
+ var m=AssetDatabase.LoadAssetAtPath<Mesh>(paths[k]);var a=UnityEngine.Object.Instantiate(m);copies[m]=a;
+ Check(!EditorUtility.IsDirty(m)&&m.subMeshCount==1&&m.vertexBufferCount==1&&m.GetVertexBufferStride(0)==28&&!cols[m].Any(),"Format or dirty "+k);
+ for(int phase=verify?1:0;phase<=1;phase++){
+ using(var b=new System.IO.BinaryReader(System.IO.File.OpenRead((phase==0?src:directory+"BelfryInputs/")+k+".bin"))){
+ int n=b.ReadInt32(),t=b.ReadInt32();Check(b.ReadInt32()==0,"uv");
+ Vector3[] Read(){var v=new Vector3[n];for(int i=0;i<n;i++)v[i]=P(b.ReadSingle(),b.ReadSingle(),b.ReadSingle());return v;}
+ var v=Read();var normals=Read();var c=new Color32[n];for(int i=0;i<n;i++)c[i]=new Color32(b.ReadByte(),b.ReadByte(),b.ReadByte(),b.ReadByte());
+ var f=new int[t];for(int i=0;i<t;i++)f[i]=b.ReadInt32();
+ if(phase==0||verify)Check(v.SequenceEqual(m.vertices)&&normals.SequenceEqual(m.normals)&&c.SequenceEqual(m.colors32)&&f.SequenceEqual(m.triangles),"Changed "+k);
+ else{
+ a.Clear(false);a.vertices=v;a.normals=normals;a.colors32=c;a.triangles=f;a.RecalculateBounds();
+ Check((a.bounds.max-m.bounds.max).magnitude<.005f && (a.bounds.min-m.bounds.min).magnitude<(k<6?.005f:.12f) && a.bounds.min.x>=m.bounds.min.x-.001f,"Bounds "+k+" "+m.bounds+" vs "+a.bounds);
+ }
+ }
+ }
+ var views=filters.Where(f=>f.sharedMesh==m).ToArray();
+ report.Add(string.Join("\t",k,paths[k],views.Length,m.triangles.Length/3,a.triangles.Length/3,a.vertexCount));
+ if(!verify&&!write)foreach(var view in views){restore.Add(view,m);view.sharedMesh=a;}
+}
+if(write){
+ foreach(var pair in copies){
+ var m=pair.Key;var a=pair.Value;
+ m.Clear(false);m.vertices=a.vertices;m.normals=a.normals;m.colors32=a.colors32;m.triangles=a.triangles;m.RecalculateBounds();
+ EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+ }
+}
+else{
+ void View(Transform car,string key,float side,float z){
+ Vector3 W(float x,float y,float s)=>car.TransformPoint(P(x,y,side*s));
+ Shot(key+"Bell",W(-.54f,1.42f,z-.52f),W(-1.50f,1.318f,z),49);
+ Shot(key+"In",W(.93f,1.64f,.08f),W(-1.62f,1.47f,0),72);
+ Shot(key+"Out",W(-4.5f,1.68f,-.95f),W(-1.69f,1.5f,0),73);
+ }
+ var lift=towers.First(t=>t.name=="Lift 06");
+ View(lift.cars[0],"Tern",1,1.358f);
+ if(!pilot)View(lift.cars[1],"Oyster",-1,1.358f);
+ foreach(var a in routes)if(!pilot||a.name=="Gale")View(a.cars[0],a.name,-1,1.596f);
+}
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Report.tsv",report);
+}finally{
+ foreach(var p in restore)p.Key.sharedMesh=p.Value;
+ foreach(var a in copies.Values)UnityEngine.Object.DestroyImmediate(a);
+
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.FirstOrDefault()};
+
+

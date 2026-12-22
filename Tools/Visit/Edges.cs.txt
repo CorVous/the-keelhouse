@@ -1,0 +1,34 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(s.path!="Assets/Scenes/Keelhouse.unity"||s.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling)return "Editor busy";
+var up=Vector3.up;Physics.SyncTransforms();var list=new List<string>();var space=new HashSet<Vector3Int>();int issues=0;int tested=0;
+var nearest=new List<Vector3>();
+bool Clear(Vector3 c,float radius,float height)=>!Physics.CheckCapsule(c+up*radius,c+up*(height-radius),radius,~0,QueryTriggerInteraction.Ignore);
+bool Step(Vector3 p,Collider col)=>Physics.Raycast(p+up*1.7f,-up,out var hit,1.78f,~0,QueryTriggerInteraction.Ignore)&&hit.collider==col&&Mathf.Abs(hit.point.y-p.y)<.06f&&hit.normal.y>.98f;
+string PathOf(Transform t)=>t.parent? PathOf(t.parent)+"/"+t.name:t.name;
+foreach(var mc in UnityEngine.Object.FindObjectsOfType<MeshCollider>().OrderBy(k=>k.name)){
+ if(!mc.enabled||mc.isTrigger||mc.convex||!mc.sharedMesh||!mc.sharedMesh.isReadable||mc.bounds.min.y>249||mc.bounds.max.y<.16||mc.bounds.min.z>1750||mc.bounds.max.z< -1600)continue;
+ var path=PathOf(mc.transform);if(path.Contains("Cabin")||path.Contains("gate leaf")||path.Contains("trolley")||path.Contains("Trolley")||path.Contains("Lift car"))continue;
+ var m=mc.sharedMesh;var world=mc.transform.localToWorldMatrix;var v=m.vertices;var t=m.triangles;
+ for(int i=0;i<t.Length;i+=3){
+  var a=world.MultiplyPoint3x4(v[t[i]]);var b=world.MultiplyPoint3x4(v[t[i+1]]);var c=world.MultiplyPoint3x4(v[t[i+2]]);
+  if(a.y<.22f||a.y>248||Mathf.Abs(b.y-a.y)>.04f||Mathf.Abs(c.y-a.y)>.04f||Vector3.Cross(b-a,c-a).y<1.5f)continue;
+  for(int side=0;side<3;side++){
+   var d=b-a;a=b;b=c;c=a-d; // a,b,c retain their cyclic order
+   float len=d.magnitude;if(len<1.95f||len>500)continue;
+   d/=len;var inward=Vector3.Cross(up,d).normalized;
+   int loops=Mathf.Min((int)(len/12)+1,24);
+   for(int k=0;k<loops;k++){
+    var p=c+d*(len*((k+.5f)/loops));if(p.z< -1600||p.z>1750||(p.z> -350&&p.z<550&&p.x> -500&&p.x<550))continue;
+    var code=Vector3Int.FloorToInt(p/4f);if(space.Contains(code))continue;
+    tested++;
+    if(!Step(p+inward*1.15f,mc)||!Step(p+inward*.48f,mc)||!Step(p+inward*.25f+d*.31f,mc)||!Step(p+inward*.25f-d*.31f,mc))continue;
+    if(!Clear(p+inward*1.14f+up*.09f,.34f,1.91f)||!Clear(p-inward*.78f+up*.025f,.465f,2.52f)||!Clear(p-inward*.27f+up*.053f,.115f,2.2f))continue;
+    if(Physics.Raycast(p-inward*.63f+up*1.65f,-up,out var sea,2.36f,~0,QueryTriggerInteraction.Ignore))continue;
+    space.Add(code);var hit=Physics.Raycast(p-inward*.78f,-up,out sea,240,~0,QueryTriggerInteraction.Ignore);
+    list.Add(string.Join("\t",path,p.x,p.y,p.z,inward.x,inward.z,hit?p.y-sea.point.y:999,mc.name));
+   }
+  }
+ }
+}
+System.IO.File.WriteAllLines("Tools/Visit/Output/edges.tsv",list);
+return new{tested,n=list.Count,s.isDirty};

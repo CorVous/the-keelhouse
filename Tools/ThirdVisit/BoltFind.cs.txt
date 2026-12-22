@@ -1,0 +1,17 @@
+try{
+ var gs=sc.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>0).SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Where(r=>r).Select(r=>(r,g,i)))).ToLookup(e=>e.r);
+ foreach(var f in filters){
+  var r=f.GetComponent<MeshRenderer>();var m=f.sharedMesh;var b=r.bounds;
+  if(!b.Intersects(new Bounds(P(9,5,259),P(118,34,166)))||!r.sharedMaterial)continue;
+  var parent=f.GetComponentInParent<LODGroup>();
+  report.Add(string.Join("\t",f.name,m.name,parent?parent.name:"-",r.sharedMaterial.shader.name,AssetDatabase.GetAssetPath(m),m.vertexCount,m.triangles.Length/3,cols[m].Count(),string.Join(",",gs[r].Select(q=>q.g.name+"#"+q.i)),r.enabled,f.gameObject.activeInHierarchy,b.center.ToString("F2"),b.size.ToString("F2"),string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute.ToString()))));
+ }
+ System.IO.File.WriteAllLines(outdir+"Index.tsv",report);
+ Shot("Quay",P(-11.75f,3.62f,195),P(-11,5,225),72);
+ Shot("Table",P(-8.28f,3.57f,209.6f),P(-6.8f,2.82f,210.85f),74);
+ Shot("Cloth",P(-7.22f,3.41f,210.35f),P(-6.5f,2.78f,211.06f),64);
+ Shot("East",P(30,3.57f,213),P(34.7f,2.94f,210),60);
+ Shot("Glass",P(-10,3.62f,213),P(-9,14,230),71);
+ Shot("Cross",P(1,3.63f,199),P(33,3,215),75);
+ System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);
+}finally{

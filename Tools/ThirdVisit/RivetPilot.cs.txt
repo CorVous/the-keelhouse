@@ -1,0 +1,33 @@
+ var g0=gs.Single(g=>g.name=="Rivetwork - Starboard 05");
+ var wallLevels=g0.GetLODs();
+ var r0=(MeshRenderer)wallLevels[0].renderers[0];
+ var r1=(MeshRenderer)wallLevels[1].renderers[0];var r2=pairs.TryGetValue(r1,out var copy0)?copy0:r1;
+ LODGroup twin=null;mirrors.TryGetValue(r2,out twin);
+ var data=new List<string>();
+ foreach(var r in new[]{r0,r1,r2}){
+  var f=r.GetComponent<MeshFilter>();var m=f.sharedMesh;
+  data.Add(string.Join("\t",r.name,r.enabled,r.forceRenderingOff,r.sharedMaterial.name,m.name,m.vertexCount,m.GetIndexCount(r.isPartOfStaticBatch?r.subMeshStartIndex:0)/3,r.bounds.ToString("F1"),r.isPartOfStaticBatch));
+ }
+ data.Add("twin "+(twin?twin.name:"none"));
+ System.IO.File.WriteAllLines(outdir+"Info.tsv",data);
+ var col=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Passages/BellGrade/Eyes.tsv").Single(q=>q.StartsWith("Rise33\t")).Split('\t');
+ aim(col,shot);ready=false;set(host.transform.position,"Alarm");
+ var off0=r0.forceRenderingOff;var off2=r2.forceRenderingOff;
+ var oldMaterial=r2.sharedMaterial;
+ var back=oldMaterial.HasProperty("_KeelSolidCull")?oldMaterial.GetFloat("_KeelSolidCull"):-1;
+ var testCopy=new Material(oldMaterial);
+ void Capture(string tag){
+   cam.Render();cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+   System.IO.File.WriteAllBytes(outdir+tag+".jpg",pic.EncodeToJPG(97));
+ }
+ try{
+   g0.ForceLOD(0);if(twin)twin.ForceLOD(0);Capture("Full");
+   g0.ForceLOD(1);if(twin)twin.ForceLOD(1);Capture("Far");
+   r0.forceRenderingOff=true;r2.forceRenderingOff=true;Capture("Absent");
+   r2.forceRenderingOff=false;
+   if(back>=0){testCopy.SetFloat("_KeelSolidCull",0);r2.sharedMaterial=testCopy;Capture("Both");}
+ }finally{
+   g0.ForceLOD(-1);if(twin)twin.ForceLOD(-1);r0.forceRenderingOff=off0;r2.forceRenderingOff=off2;
+   if(r2.sharedMaterial!=oldMaterial)r2.sharedMaterial=oldMaterial;
+   UnityEngine.Object.DestroyImmediate(testCopy);
+ }

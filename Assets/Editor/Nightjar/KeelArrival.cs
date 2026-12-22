@@ -38,6 +38,16 @@ namespace Nightjar
                 return;
             }
 
+            var revised = Ranges(controller);
+            controller.enterSquared = revised[0];
+            controller.leaveSquared = revised[1];
+            UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(controller);
+            if (!backing.publicVariables.TryGetVariableValue(nameof(controller.enterSquared), out float[] enter) ||
+                !backing.publicVariables.TryGetVariableValue(nameof(controller.leaveSquared), out float[] leave) ||
+                !enter.SequenceEqual(revised[0]) || !leave.SequenceEqual(revised[1]))
+                throw new BuildFailedException("Keelhouse distance groups did not serialize.");
+            initial = Select(controller, world.spawns, world.spawnRadius);
+
             int groups = 0, originals = 0;
             for (int i = 0; i < initial.Length; i++)
             {
@@ -51,6 +61,43 @@ namespace Nightjar
                 }
             }
             Debug.Log($"Keelhouse arrival prepared {groups} distant meshes for {originals} original renderers.");
+        }
+
+        // Retain the original in/out gap and at least 74 m of approach beyond
+        // the furthest corner of either representation. Only shorten long waits.
+        internal static float[][] Ranges(KeelDistance c)
+        {
+            var near = c.enterSquared.ToArray();
+            var far = c.leaveSquared.ToArray();
+            for (int i = 0; i < near.Length; ++i)
+            {
+                float Reach(Renderer r)
+                {
+                    var b = r.bounds;
+                    return Vector3.Distance(c.centers[i], b.center) + b.extents.magnitude;
+                }
+                float radius = Reach(c.distant[i]);
+                for (int j = c.starts[i]; j < c.starts[i + 1]; ++j)
+                    radius = Mathf.Max(radius, Reach(c.details[j]));
+                float a = Mathf.Sqrt(near[i]), b = Mathf.Sqrt(far[i]);
+                // On High the six tide ribs can still be showing their first
+                // profile when the rest of the quay is ready to merge.
+                float minimum = radius + 74f;
+                if (i == 11 && c.starts[i + 1] - c.starts[i] == 42 &&
+                    c.details.Skip(c.starts[i]).Take(42).Any(r => r.name == "Vela - the six tide ribs"))
+                    minimum = Mathf.Max(minimum, 300f);
+                // Looking up the Nursery from the water, the long rail and
+                // raised deck are still distinct after the individual cuts.
+                // Retain the authored 64 m hysteresis between both handoffs.
+                if (i == 14 && c.starts[i + 1] - c.starts[i] == 31 &&
+                    c.details.Skip(c.starts[i]).Take(31).Any(r => r.name == "01 Nursery rails"))
+                    minimum = Mathf.Max(minimum, 360f);
+                float shift = a - minimum;
+                if (shift <= 0) continue;
+                near[i] = (a - shift) * (a - shift);
+                far[i] = (b - shift) * (b - shift);
+            }
+            return new[] { near, far };
         }
 
         // Validate every group before making any changes to the build scene.

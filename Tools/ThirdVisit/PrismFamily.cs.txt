@@ -1,0 +1,35 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling)return "Busy";
+var o="Tools/ThirdVisit/Output/PrismFamily/";
+System.IO.Directory.CreateDirectory(o);
+var rs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+var signs=rs.First(x=>x.name=="Tide Reeds");
+var family=rs.Where(r=>r.transform.parent==signs.transform.parent).ToList();
+var gs=sc.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy).ToArray();
+var log=new List<string>{"name\tpath\tmesh\tmaterial\tverts\tfaces\tcenter\tsize\tgroup\tlevel\tasset"};
+var owners=new Dictionary<Renderer,string>();
+foreach(var g in gs){
+ int n=0;
+ foreach(var l in g.GetLODs()){
+  foreach(var r in l.renderers)if(r)owners[r]=g.name+"\t"+n;
+  n++;
+ }
+}
+var groups=new HashSet<string>(family.Where(r=>owners.ContainsKey(r)).Select(r=>owners[r].Split('\t')[0]));
+foreach(var r in rs){
+ string owner=owners.TryGetValue(r,out var gr)?gr:"-\t-";
+ if(!family.Contains(r)&&!groups.Contains(owner.Split('\t')[0])&&owner.Split('\t')[0]!="Long view 969")continue;
+ var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh)continue;
+ var m=f.sharedMesh;
+ log.Add(string.Join("\t",r.name,r.transform.parent?.name,m.name,r.sharedMaterial?.name,m.vertexCount,m.triangles.Length/3,r.bounds.center,r.bounds.size,owner,AssetDatabase.GetAssetPath(m)));
+ if(r.name=="Long view 969"||r.name=="Bloom Tuning forks"||r.name=="Tide Reeds"||m.name.Contains("Gossamer Bloom Tuning forks")){
+  using(var b=new System.IO.BinaryWriter(System.IO.File.Create(o+m.name+".bin"))){
+   var v=m.vertices;var idx=m.triangles;
+   b.Write(v.Length);b.Write(idx.Length);
+   foreach(var p0 in v){var p=r.transform.TransformPoint(p0);b.Write(p.x);b.Write(p.y);b.Write(p.z);}
+   foreach(var i in idx)b.Write(i);foreach(var x in m.colors32){b.Write(x.r);b.Write(x.g);b.Write(x.b);b.Write(x.a);}
+  }
+ }
+}
+System.IO.File.WriteAllLines(o+"Family.tsv",log);
+return new{parent=signs.transform.parent.name,count=family.Count,groups=groups.Count,total=log.Count,sc.isDirty};

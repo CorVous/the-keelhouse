@@ -1,0 +1,37 @@
+AssetDatabase.ImportAsset("Assets/Nightjar/Keelhouse/Crown/Press.png",ImportAssetOptions.ForceSynchronousImport);
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(!scene.path.EndsWith("Keelhouse.unity")||Application.isPlaying)return "Wrong scene or mode";
+var rs=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
+var lines=rs.Select(r=>string.Join("\t",r.name,r.bounds.center.ToString("F2"),r.bounds.size.ToString("F2"),r.shadowCastingMode,r.sharedMaterial?.name,r.sharedMaterial?.shader.name,r.sharedMaterial?.renderQueue,AssetDatabase.GetAssetPath(r.GetComponent<MeshFilter>()?.sharedMesh))).ToArray();
+System.IO.File.WriteAllLines("Tools/SoundingGlass/Output/Scene.tsv",lines);
+var host=EditorUtility.CreateGameObjectWithHideFlags("Rose check",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.05f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prev=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(1352,760,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+try{
+ cam.targetTexture=rt;cam.fieldOfView=68;
+ Action<string,Vector3,Vector3> shoot=(name,p,t)=>{
+ host.transform.position=p;host.transform.LookAt(t);
+ cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);pic.Apply();
+ System.IO.File.WriteAllBytes("Tools/SoundingGlass/Output/"+name+".jpg",pic.EncodeToJPG(95));};
+ var sheet=rs.Single(r=>r.name=="Charts Sound LOCKWATER");
+ var m=sheet.GetComponent<MeshFilter>().sharedMesh;
+ for(int i=0;i<2;i++){
+ var c=Vector3.zero;for(int j=0;j<4;j++)c+=sheet.transform.TransformPoint(m.vertices[4*i+j])*.25f;
+ var f=sheet.transform.TransformDirection(m.normals[4*i]);
+ shoot("Route"+i,c+f*(i==0?1.56f:.85f),c);
+ }
+ shoot("SecondLow",new Vector3(.23f,.85f,15.1f),new Vector3(.615f,0,17.57f));
+ shoot("FromWater",new Vector3(1,.55f,3),new Vector3(0,0,.6f));
+ shoot("ThirdLow",new Vector3(10,.6f,23),new Vector3(9,0,25));
+ foreach(var k in new[]{"Imprint/01 House marks","Imprint/02 Tally","Landfall/Hours","Landfall/Front","Landfall/Stars","Landfall/Chalk","Watch/Watch","Crown/Press"}){
+ var t=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Nightjar/Keelhouse/"+k+".png");if(!t)continue;
+ var thumb=RenderTexture.GetTemporary(768,768,0,RenderTextureFormat.ARGB32);
+ var pixels=new Texture2D(768,768,TextureFormat.RGB24,false);
+ try{Graphics.Blit(t,thumb);RenderTexture.active=thumb;pixels.ReadPixels(new Rect(0,0,768,768),0,0);pixels.Apply();
+ System.IO.File.WriteAllBytes("Tools/SoundingGlass/Output/"+k.Split('/')[1]+".jpg",pixels.EncodeToJPG(94));}
+ finally{RenderTexture.active=prev;RenderTexture.ReleaseTemporary(thumb);UnityEngine.Object.DestroyImmediate(pixels);}
+ }
+ return scene.isDirty+" "+rs.Count(r=>r.sharedMaterial?.shader?.name=="Nightjar/Station enamel")+" "+string.Join(",",rs.Select(r=>r.sharedMaterial?.shader).Where(s=>s!=null).Distinct().Where(s=>ShaderUtil.ShaderHasError(s)).Select(s=>s.name));
+}finally{cam.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);}

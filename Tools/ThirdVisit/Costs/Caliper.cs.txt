@@ -1,0 +1,63 @@
+  var rows122=new List<string>{"id\tname\tmaterial\tshader\tfaces\tvertices\ttier\tdistrict\tbatch\tclearance\tcomponents\tinside\tnear\tthin\tinvisible\toutside"};
+  var stats122=new List<string>{"id\tfaces\tcount\twidth\theight\tdepth\trange\tlength\tbreadth\tthickness\tpx\tpy\tpz\tbounds\tpivot\tarea"};
+  var focal122=540f/Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad);
+  for(int id=0;id<objects105.Length;id++){
+    var r=objects105[id];var m=r.GetComponent<MeshFilter>().sharedMesh;
+    if(!m.isReadable||m.subMeshCount!=1&&!r.isPartOfStaticBatch)continue;
+    int sub=r.isPartOfStaticBatch?r.subMeshStartIndex:0;
+    var indices=m.GetTriangles(sub);
+    var raw=m.vertices;
+    var toWorld=r.isPartOfStaticBatch?Matrix4x4.identity:r.localToWorldMatrix;
+    var joints=new Dictionary<Vector3Int,int>();
+    var ds=new Dictionary<int,int>();
+    var xyz=new Dictionary<int,Vector3>();
+    int Top122(int v){
+      int root122=v;
+      while(ds[root122]!=root122)root122=ds[root122];
+      while(v!=root122){int j=ds[v];ds[v]=root122;v=j;}
+      return root122;
+    }
+    foreach(int j in indices){
+      if(ds.ContainsKey(j))continue;
+      var p=toWorld.MultiplyPoint3x4(raw[j]);xyz.Add(j,p);
+      var key=Vector3Int.RoundToInt(p*1000);
+      if(!joints.TryGetValue(key,out int other)){joints[key]=j;other=j;}
+      ds.Add(j,other);
+    }
+    for(int i=0;i<indices.Length;i+=3){
+      int a=Top122(indices[i]);ds[Top122(indices[i+1])]=a;ds[Top122(indices[i+2])]=a;
+    }
+    var boxes=new Dictionary<int,Bounds>();var counts=new Dictionary<int,int>();var areas=new Dictionary<int,float>();
+    foreach(var kv in xyz){
+      int key=Top122(kv.Key);
+      if(!boxes.TryGetValue(key,out var b)){b=new Bounds(kv.Value,Vector3.zero);counts[key]=0;areas[key]=0;}
+      b.Encapsulate(kv.Value);boxes[key]=b;
+    }
+    for(int i=0;i<indices.Length;i+=3){
+      int key=Top122(indices[i]);counts[key]++;
+      var p=xyz[indices[i]];
+      areas[key]+=Vector3.Cross(xyz[indices[i+1]]-p,xyz[indices[i+2]]-p).magnitude*.5f;
+    }
+    int small=0,thin=0,far=0,off=0,mid=0;
+    var allBox=boxes.First().Value;
+    foreach(var kv in boxes){
+      var b=kv.Value;allBox.Encapsulate(b);
+      int count=counts[kv.Key];
+      if(!fields105.Any(f=>GeometryUtility.TestPlanesAABB(f,b))){off+=count;continue;}
+      float distance=Mathf.Max(.01f,Mathf.Sqrt(b.SqrDistance(eye62)));
+      float scale=focal122/distance;
+      var dims=new[]{b.size.x,b.size.y,b.size.z};Array.Sort(dims);
+      float len=dims[2]*scale,breadth=dims[1]*scale;
+      if(len<1)small+=count;
+      if(breadth<1)thin+=count;
+      if(len<4)mid+=count;
+      far+=count;
+      stats122.Add(string.Join("\t",id,count,boxes.Count,b.size.x,b.size.y,b.size.z,distance,dims[2],dims[1],dims[0],len,breadth,dims[0]*scale,b.center.ToString("F2"),Vector3.Distance(eye62,b.center),areas[kv.Key]*scale*scale));
+    }
+    if(!r.isPartOfStaticBatch&&Vector3.Distance(allBox.center,r.bounds.center)>r.bounds.size.magnitude+.01f)throw new Exception("bounds "+r.name);
+    rows122.Add(string.Join("\t",id,r.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,Faces105(r),ds.Count,tier62.TryGetValue(r,out int used)?used:-1,Array.IndexOf(distant,r),r.isPartOfStaticBatch,Mathf.Sqrt(r.bounds.SqrDistance(eye62)),boxes.Count,far,mid,thin,small,off));
+  }
+  System.IO.File.WriteAllLines(outdir+site62+"Parts.tsv",rows122);
+  System.IO.File.WriteAllLines(outdir+site62+"Bodies.tsv",stats122);
+  SaveFrame(site62);
+ }

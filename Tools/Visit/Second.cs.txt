@@ -1,0 +1,203 @@
+var active=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(active.path!="Assets/Scenes/Keelhouse.unity"||active.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var report="Tools/Visit/Output/second.txt";
+
+var names=new[]{"Leave for the next hand","Hand to hand","Mended with scraps","South settling slip","West return nosing"};
+if(names.Any(n=>GameObject.Find(n)))return "Check existing visit";
+var notes=new List<string>();
+string Step0(){
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var title="Leave for the next hand";
+if(GameObject.Find("/"+title))return "Keeper visit already present";
+var mat=GameObject.Find("The Menders Loft").transform.Find("Slings Facing ends").GetComponent<MeshRenderer>().sharedMaterial;
+if(mat.name!="Hardware")return "Hardware missing";
+var dir="Assets/Nightjar/Keelhouse/Spool/";
+if(!AssetDatabase.IsValidFolder(dir.TrimEnd('/')))return "Spool missing";
+var jobs=new List<Action<Transform>>();int triangles=0;
+using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead("Tools/KeeperVisit/Keeper.bin"))){
+ Vector3 Point()=>new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+ int count=reader.ReadInt32();
+ for(int i=0;i<count;i++){
+    var label="Keepsake "+reader.ReadString();var path=dir+label+".asset";
+    if(AssetDatabase.LoadMainAssetAtPath(path)!=null)return path+" already exists";
+    var origin=Point();int n=reader.ReadInt32(),k=reader.ReadInt32();
+    var v=new Vector3[n];var t=new int[k];var c=new Color32[n];
+    for(int j=0;j<n;j++)v[j]=Point();
+    for(int j=0;j<n;j++)c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),255);
+    for(int j=0;j<k;j++)t[j]=reader.ReadUInt16();
+    triangles+=k/3;
+    jobs.Add(parent=>{
+       var m=new Mesh{name=label,vertices=v,triangles=t,colors32=c};
+       m.RecalculateNormals();m.RecalculateBounds();
+       AssetDatabase.CreateAsset(m,path);
+       var go=new GameObject(label);go.transform.SetParent(parent,false);go.transform.position=origin;
+       go.AddComponent<MeshFilter>().sharedMesh=m;
+       var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
+       r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+       var g=go.AddComponent<LODGroup>();g.SetLODs(new[]{new LOD(.025f,new Renderer[]{r})});
+       g.localReferencePoint=m.bounds.center;g.size=Mathf.Clamp(m.bounds.size.magnitude*.23f,1.45f,5f);
+    });
+ }
+ if(reader.BaseStream.Position!=reader.BaseStream.Length)return "Bad keeper geometry file";
+}
+var group=new GameObject(title);
+foreach(var job in jobs)job(group.transform);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+return jobs.Count+" keeper meshes "+triangles+" triangles";
+
+}
+string Step1(){
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(UnityEngine.SceneManagement.SceneManager.sceneCount!=1||scene.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var title="Hand to hand";
+if(GameObject.Find("/"+title))return "Hand to hand already present";
+var mat=GameObject.Find("The Menders Loft").transform.Find("Slings Facing ends").GetComponent<MeshRenderer>().sharedMaterial;
+if(mat.name!="Hardware")return "Hardware missing";
+var dir="Assets/Nightjar/Keelhouse/Spool/";
+if(!AssetDatabase.IsValidFolder(dir.TrimEnd('/')))return "Spool missing";
+var jobs=new List<Action<Transform>>();int triangles=0;
+using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead("Tools/FoundVisit/Found.bin"))){
+ Vector3 Point()=>new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+ int count=reader.ReadInt32();if(count!=61)return "Incorrect site count";
+ for(int i=0;i<count;i++){
+    var label="Handwork "+reader.ReadString();var path=dir+label+".asset";
+    if(AssetDatabase.LoadMainAssetAtPath(path)!=null)return path+" already exists";
+    var origin=Point();int n=reader.ReadInt32(),k=reader.ReadInt32();
+    var v=new Vector3[n];var t=new int[k];var c=new Color32[n];
+    for(int j=0;j<n;j++)v[j]=Point();
+    for(int j=0;j<n;j++)c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),255);
+    for(int j=0;j<k;j++)t[j]=reader.ReadUInt16();
+    triangles+=k/3;
+    jobs.Add(parent=>{
+       var m=new Mesh{name=label,vertices=v,triangles=t,colors32=c};
+       m.RecalculateNormals();m.RecalculateBounds();
+       AssetDatabase.CreateAsset(m,path);
+       var go=new GameObject(label);go.transform.SetParent(parent,false);go.transform.position=origin;
+       go.AddComponent<MeshFilter>().sharedMesh=m;
+       var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
+       r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+       var g=go.AddComponent<LODGroup>();g.SetLODs(new[]{new LOD(.038f,new Renderer[]{r})});
+       g.localReferencePoint=m.bounds.center;g.size=Mathf.Clamp(m.bounds.size.magnitude*.86f,.59f,1.1f);
+    });
+ }
+ if(reader.BaseStream.Position!=reader.BaseStream.Length)return "Bad workshop geometry file";
+}
+var group=new GameObject(title);
+foreach(var job in jobs)job(group.transform);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+return jobs.Count+" neighbourhood meshes "+triangles+" triangles";
+
+
+}
+string Step2(){
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var title="Mended with scraps";
+if(GameObject.Find("/"+title))return "Mending visit already present";
+var mat=GameObject.Find("The Menders Loft").transform.Find("Slings Facing ends").GetComponent<MeshRenderer>().sharedMaterial;
+if(mat.name!="Hardware")return "Hardware missing";
+var dir="Assets/Nightjar/Keelhouse/Spool/";
+if(!AssetDatabase.IsValidFolder(dir.TrimEnd('/')))return "Spool missing";
+var jobs=new List<Action<Transform>>();int triangles=0;
+using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead("Tools/Visit/Mending.bin"))){
+ Vector3 Point()=>new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+ int count=reader.ReadInt32();
+ for(int i=0;i<count;i++){
+    var label= "Mending "+reader.ReadString();var path=dir+label+".asset";
+    if(AssetDatabase.LoadMainAssetAtPath(path)!=null)return path+" already exists";
+    var origin=Point();int n=reader.ReadInt32(),k=reader.ReadInt32();
+    var v=new Vector3[n];var t=new int[k];var c=new Color32[n];
+    for(int j=0;j<n;j++)v[j]=Point();
+    for(int j=0;j<n;j++)c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),255);
+    for(int j=0;j<k;j++)t[j]=reader.ReadUInt16();
+    triangles+=k/3;
+    jobs.Add(parent=>{
+       var m=new Mesh{name=label,vertices=v,triangles=t,colors32=c};
+       m.RecalculateNormals();m.RecalculateBounds();
+       AssetDatabase.CreateAsset(m,path);
+       var go=new GameObject(label);go.transform.SetParent(parent,false);go.transform.position=origin;
+       go.AddComponent<MeshFilter>().sharedMesh=m;
+       var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
+       r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+       var g=go.AddComponent<LODGroup>();g.SetLODs(new[]{new LOD(.030f,new Renderer[]{r})});
+       g.localReferencePoint=m.bounds.center;g.size=Mathf.Clamp(m.bounds.size.magnitude*.23f,1.05f,3.4f);
+    });
+ }
+ if(reader.BaseStream.Position!=reader.BaseStream.Length)return "Bad mending geometry file";
+}
+var group=new GameObject(title);
+foreach(var job in jobs)job(group.transform);
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+return jobs.Count+" mending meshes "+triangles+" triangles";
+
+}
+string Step3(){
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Check editor";
+var source=GameObject.Find("Wash Thinning boards");
+if(!source||!GameObject.Find("Soil Home past the roots")||!GameObject.Find("Wash Caisson"))return "Check shore objects";
+var material=source.GetComponent<MeshRenderer>().sharedMaterial;
+if(!material||material.shader.name!="Nightjar/Second Wash")return "Check finish";
+var folder="Tools/SiltReturn/";
+int added=0;
+foreach(var key in new[]{"Silt","Lip"}){
+ var label=key=="Silt"?"South settling slip":"West return nosing";
+ using(var br=new System.IO.BinaryReader(System.IO.File.OpenRead(folder+key+".bin"))){
+  int n=br.ReadInt32(),r=br.ReadInt32(),c=br.ReadInt32();
+  var vertices=new Vector3[n];var colours=new Color32[n];
+  var marks=new System.Collections.Generic.List<Vector4>(n);
+  for(int i=0;i<n;i++){
+    vertices[i]=new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());
+    colours[i]=new Color32(br.ReadByte(),br.ReadByte(),br.ReadByte(),255);
+    marks.Add(new Vector4(0,0,0,br.ReadByte()));
+  }
+  var indices=new int[r];for(int i=0;i<r;i++)indices[i]=br.ReadInt32();
+  if(br.BaseStream.Position!=br.BaseStream.Length||r<c||n>65000)return "Check mesh data";
+  Mesh WritePart(string suffix,int count){
+    string path="Assets/Nightjar/Keelhouse/Outer Works/"+label+suffix+".asset";
+    var m=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+    bool fresh=!m;
+    if(fresh)m=new Mesh{name=label+suffix};else m.Clear();
+    m.vertices=vertices;
+    m.SetTriangles(indices,0,count,0);
+    if(suffix==""){m.colors32=colours;m.SetUVs(3,marks);m.RecalculateNormals();}
+    m.RecalculateBounds();
+    if(fresh)AssetDatabase.CreateAsset(m,path);else EditorUtility.SetDirty(m);
+    return m;
+  }
+  var go=GameObject.Find("/"+label);
+  if(go&&(!go.GetComponent<MeshFilter>()||!go.GetComponent<MeshCollider>()||!go.GetComponent<MeshRenderer>()||go.transform.localToWorldMatrix!=Matrix4x4.identity))return "Check "+label;
+  if(!go){
+   go=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider));
+   Undo.RegisterCreatedObjectUndo(go,label);
+  }
+  var filter=go.GetComponent<MeshFilter>();var renderer=go.GetComponent<MeshRenderer>();var collider=go.GetComponent<MeshCollider>();
+  collider.sharedMesh=null;
+  filter.sharedMesh=WritePart("",r);
+  renderer.sharedMaterial=material;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  collider.sharedMesh=r==c?filter.sharedMesh:WritePart(" bearing",c);
+  added+=r/3;
+  EditorUtility.SetDirty(filter);EditorUtility.SetDirty(renderer);EditorUtility.SetDirty(collider);
+ }
+}
+Physics.SyncTransforms();
+UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+return "Installed two returns, "+added+" triangles. Run Check before saving.";
+
+}
+
+try{
+ foreach(var stage in new Func<string>[]{Step0,Step1,Step2,Step3}){
+  var message=stage();notes.Add(message);System.IO.File.WriteAllLines(report,notes);
+  if(!message.Contains("triangles"))return "Stopped "+message;
+ }
+ Physics.SyncTransforms();
+ foreach(var n in names){
+  var g=GameObject.Find(n);if(!g)return "Missing "+n;
+  var f=g.GetComponentsInChildren<MeshFilter>(true);
+  if(f.Length==0||f.Any(t=>!t.sharedMesh||!AssetDatabase.Contains(t.sharedMesh)))return "Invalid "+n;
+  notes.Add(n+" "+f.Length+" "+f.Sum(t=>t.sharedMesh.triangles.Length/3));
+ }
+ notes.Add("Checked");System.IO.File.WriteAllLines(report,notes);return notes;
+}catch(Exception e){notes.Add(e.GetBaseException().ToString());System.IO.File.WriteAllLines(report,notes);return notes;}

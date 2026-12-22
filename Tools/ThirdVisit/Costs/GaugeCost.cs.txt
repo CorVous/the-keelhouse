@@ -1,0 +1,27 @@
+
+ var stats=new List<string>();
+ foreach(var key in shortViews){
+  Ready(key);SaveFrame(key);
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  var visible=allr.Where(r=>r.enabled&&!r.forceRenderingOff&&GeometryUtility.TestPlanesAABB(planes,r.bounds)).ToArray();
+  foreach(var r in visible){
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   stats.Add(string.Join("\t",key,r.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,r.sharedMaterial.renderQueue,(int)m.GetIndexCount(0)/3,Mathf.Sqrt(r.bounds.SqrDistance(host.transform.position)),r.bounds.size.magnitude,r.transform.root.name));
+  }
+  var subsetModes=new[]{"all","water","sky","depth","far","origin","ice","all2"};
+  for(int run=0;run<2;run++)foreach(var item in run==0?subsetModes:subsetModes.Reverse()){
+    var hidden=visible.Where(r=>item=="water"?r.sharedMaterial.shader.name.ToLower().Contains("water"):item=="ice"?r.sharedMaterial.renderQueue>2500:item=="origin"&&r.bounds.SqrDistance(host.transform.position)>400*400).ToArray();
+    try{
+     foreach(var r in hidden)r.forceRenderingOff=true;
+     cam.clearFlags=item=="sky"?CameraClearFlags.SolidColor:CameraClearFlags.Skybox;
+     cam.depthTextureMode=item=="depth"?DepthTextureMode.None:DepthTextureMode.Depth;
+     cam.farClipPlane=item=="far"?1100:18000;
+     Measure(key,item,run,46);
+    }finally{
+     cam.farClipPlane=18000;cam.depthTextureMode=DepthTextureMode.Depth;cam.clearFlags=CameraClearFlags.Skybox;
+     foreach(var r in hidden)r.forceRenderingOff=false;
+    }
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Stats.tsv",stats);
+ System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);

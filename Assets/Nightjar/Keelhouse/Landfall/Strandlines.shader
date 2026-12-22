@@ -111,6 +111,7 @@ Shader "Nightjar/Strandlines"
    }
    ENDCG
   }
+ UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
  }
  Fallback Off
 }

@@ -1,0 +1,23 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Mantle/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+
+var used=new HashSet<Renderer>(gs.SelectMany(g=>g.GetLODs().SelectMany(level=>level.renderers)));
+var materials=fs.Where(f=>f.name=="Slings Mending shell"||f.name=="Slings Seed case").Select(f=>f.GetComponent<MeshRenderer>().sharedMaterial).Distinct().ToArray();
+if(materials.Length==0)return "Missing shell";
+var shaders=materials.Select(m=>m.shader).ToHashSet();
+var by=gs.SelectMany(g=>g.GetLODs().SelectMany(l=>l.renderers.Select(r=>(g,r)))).ToLookup(t=>t.r,t=>t.g);
+foreach(var f in fs){
+ var r=f.GetComponent<MeshRenderer>();if(!r.sharedMaterial||!shaders.Contains(r.sharedMaterial.shader))continue;
+ var m=f.sharedMesh;
+ var j=Array.IndexOf(d.details,r);var k=Array.IndexOf(d.distant,r);
+ var l=by[r].FirstOrDefault();
+ lines.Add(string.Join("\t",r.name,m.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,m.vertexCount,m.GetIndexCount(0)/3,r.bounds.extents.magnitude,r.bounds.center.ToString("F2"),j,k,l?l.name:"-",l?l.GetLODs()[0].renderers[0].name:"-",l?l.lodCount:0));
+}
+System.IO.File.WriteAllLines(folder+"Family.tsv",lines);return new{sc.isDirty,lines.Count};

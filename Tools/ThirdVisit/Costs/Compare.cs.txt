@@ -1,0 +1,21 @@
+  sets["Repeat"]=new Dictionary<Material,Material>();
+  var arrays=sets.ToDictionary(z=>z.Key,z=>attached.ToDictionary(p=>p.Key,p=>p.Value.Select(m=>m&&z.Value.TryGetValue(m,out var c)?c:m).ToArray()));
+  void ApplySet(string label){foreach(var pair in arrays[label])pair.Key.sharedMaterials=pair.Value;}
+  var order44=sets.Keys.ToArray();
+  foreach(string key in SHORT_ORDER){
+   Ready(key);
+   foreach(var item in order44){ApplySet(item);for(int j=0;j<5;j++)cam.Render();sync();}
+   if(owns.Any(s=>ShaderUtil.ShaderHasError(s)))throw new Exception("Shader compile failed "+string.Join(" ",owns.SelectMany(sh=>ShaderUtil.GetShaderMessages(sh)).Select(m=>m.message).Take(4)));
+   for(int j=0;j<4;j++)foreach(var item in (j==1||j==2)?order44.Reverse():order44.AsEnumerable()){
+    ApplySet(item);
+    if(j==0){cam.Render();sync();SaveFrame(key+item);}
+    Measure(key,item,j,N_FRAMES);
+   }
+   System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+  }
+ }finally{
+  ShaderUtil.allowAsyncCompilation=oldAsync;
+  foreach(var pair in attached)pair.Key.sharedMaterials=pair.Value;
+  foreach(var m in made)if(m)UnityEngine.Object.DestroyImmediate(m);
+  foreach(var s in owns)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ }

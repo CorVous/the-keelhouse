@@ -1,0 +1,52 @@
+ // Enclose each upper ellipsoid by tangent planes, with a short skirt for near clipping.
+ Mesh VeilMesh(Mesh source,int sides,int steps){
+    var verts=source.vertices;
+    var axis=new List<Vector4>();var heights=new List<Vector2>();var coords=new List<Vector3>();
+    source.GetUVs(0,coords);source.GetUVs(2,axis);source.GetUVs(3,heights);
+    if(verts.Length%24!=0||axis.Count!=verts.Length||coords.Count!=verts.Length||heights.Count!=verts.Length)
+        throw new Exception("Expected box data "+source.name+" "+verts.Length+" "+axis.Count+" "+coords.Count+" "+heights.Count);
+    var xyz=new List<Vector3>();var uv=new List<Vector3>();var basis=new List<Vector4>();var inv=new List<Vector2>();var tris=new List<int>();
+    float half=Mathf.PI/(4*steps);
+    float scale=1.0006f/Mathf.Cos(half);
+    for(int start=0;start<verts.Length;start+=24){
+        int first=xyz.Count;
+        Vector4 a=axis[start];var h=heights[start];
+        var x=new Vector3(a.x,0,a.y);var z=new Vector3(a.z,0,a.w);
+        x/=x.sqrMagnitude;z/=z.sqrMagnitude;
+        var y=Vector3.up/h.x;
+        var o=Vector3.zero;
+        for(int i=start;i<start+24;i++)o+=verts[i]-verts[start];
+        o=verts[start]+o/24f;
+        if(Vector3.Dot(Vector3.Cross(z,x),y)<=0)throw new Exception("Winding");
+        for(int i=start;i<start+24;i++){
+            var c=coords[i];
+            if(a!=axis[i]||h!=heights[i]||(o+x*c.x+y*c.y+z*c.z-verts[i]).sqrMagnitude>.000009f)throw new Exception("Box reconstruction "+source.name);
+        }
+        for(int j=0;j<=steps;j++){
+            float angle=(Mathf.Max(1,j)*2-1)*half;
+            float radius=scale*Mathf.Cos(angle)/Mathf.Cos(Mathf.PI/sides);
+            float v=j==0?-Mathf.Min(1,.38f*h.x):scale*Mathf.Sin(angle);
+            for(int k=0;k<sides;k++){
+                float t=(2*k+1)*Mathf.PI/sides;
+                var c=new Vector3(radius*Mathf.Cos(t),v,radius*Mathf.Sin(t));
+                xyz.Add(o+x*c.x+y*c.y+z*c.z);
+                uv.Add(c);basis.Add(a);inv.Add(h);
+                int left=first+j*sides+k, right=first+j*sides+(k+1)%sides;
+                if(j>0){
+                    tris.Add(left-sides);tris.Add(left);tris.Add(right);
+                    tris.Add(left-sides);tris.Add(right);tris.Add(right-sides);
+                }
+            }
+        }
+        int top=first+steps*sides;
+        for(int j=1;j<sides-1;j++){
+            tris.Add(first);tris.Add(first+j);tris.Add(first+j+1);
+            tris.Add(top);tris.Add(top+j+1);tris.Add(top+j);
+        }
+    }
+    var part=new Mesh{name=source.name+" lee"};
+    part.SetVertices(xyz);part.SetUVs(0,uv);part.SetUVs(2,basis);part.SetUVs(3,inv);
+    part.SetTriangles(tris,0);part.bounds=source.bounds;
+    return part;
+ }
+

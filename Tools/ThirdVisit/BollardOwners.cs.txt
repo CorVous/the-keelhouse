@@ -1,0 +1,10 @@
+  var strata72=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Concat(root.GetComponentsInChildren<LODGroup>(true)).Distinct().Where(g=>g.enabled&&g.gameObject.activeInHierarchy).ToArray();
+  var table72=new List<string>{"id\tname\tsize\tradius\tlod\tnear\tfar\tpaired\tslots\tactive\tcenter"};
+  int n72=0;
+  foreach(var pair in attached){
+   var r=pair.Key;
+   var levels72=strata72.SelectMany(g=>g.GetLODs().Select((l,i)=>(g,i,l))).Where(z=>z.l.renderers.Contains(r)).Select(z=>z.g.name+" #"+z.i+"@"+z.l.screenRelativeTransitionHeight);
+   table72.Add(string.Join("\t",n72++,r.name,r.bounds.size,r.bounds.extents.magnitude,string.Join(";",levels72),live.Any(y=>y.p.Contains(r)),live.Any(y=>y.r==r),pairs.ContainsKey(r)||pairs.ContainsValue(r),pair.Value.Length,r.enabled,r.bounds.center));
+  }
+  System.IO.File.WriteAllLines(outdir+"Ownership.tsv",table72);
+

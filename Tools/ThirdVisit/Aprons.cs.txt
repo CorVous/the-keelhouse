@@ -1,0 +1,20 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var notes=new List<string>();var paths=new HashSet<string>();
+foreach(var f in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true))){
+ var r=f.GetComponent<Renderer>();
+ if(!r||!f.sharedMesh||!f.sharedMesh.isReadable||!r.sharedMaterial||r.sharedMaterial.shader.name!="Nightjar/Ropewalk"||r.sharedMaterial.GetVector("_Grade").w!=1)continue;
+ var m=f.sharedMesh;
+ var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)).ToArray();var ids=m.triangles;
+ var uvs=new List<Vector4>();m.GetUVs(3,uvs);
+ for(int j=0;j<ids.Length;j+=3){
+    int[] tri={ids[j],ids[j+1],ids[j+2]};var a=vs[tri[0]];var b=vs[tri[1]];var c=vs[tri[2]];
+    if(Mathf.Abs(a.y-575)>.012f||Mathf.Abs(b.y-575)>.012f||Mathf.Abs(c.y-575)>.012f||Mathf.Abs(Vector3.Cross(b-a,c-a).y)<12||Mathf.Min(a.z,b.z,c.z)>-2523f)continue;
+    int flagged=tri.Count(k=>Mathf.Abs(vs[k].z+2526)<3.012f&&Mathf.Abs(vs[k].x-530)<420.012f);
+    var path=AssetDatabase.GetAssetPath(m);
+    notes.Add(string.Join("\t",r.name,m.name,flagged,tri.Count(k=>uvs.Count>0&&uvs[k].w>40),a.ToString("F5"),b.ToString("F5"),c.ToString("F5"),path,r.enabled,!!f.GetComponent<MeshCollider>()));
+    if(flagged==1||flagged==2)paths.Add(path);
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Aprons.tsv",notes);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/apron-paths.txt",paths);
+return new{sc.isDirty,n=notes.Count,paths=paths.Count};

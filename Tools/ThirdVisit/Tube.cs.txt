@@ -1,0 +1,19 @@
+// Integrated into the original six-sided rails using cast compression sleeves.
+// The profile arrays specify distances along the axis and radii at each ring.
+Action<Vector3,Vector3,float[],float[],Color32[],int> turn=(p,d,lengths,radii,colors,sides)=>{
+ var u=Vector3.Cross(d,Mathf.Abs(d.y)>.8f?Vector3.forward:Vector3.up).normalized;
+ var v=Vector3.Cross(d,u);
+ for(int k=1;k<lengths.Length;k++){
+    var a=p+d*lengths[k-1];var b=p+d*lengths[k];
+    for(int m=0;m<sides;m++){
+      float low=2*Mathf.PI*(m+.5f)/sides,high=2*Mathf.PI*(m+1.5f)/sides;
+      var vec=u*Mathf.Cos(low)+v*Mathf.Sin(low);var next=u*Mathf.Cos(high)+v*Mathf.Sin(high);
+      Vector3 l=a+vec*radii[k-1],r=a+next*radii[k-1],s=b+next*radii[k],t=b+vec*radii[k];
+      var norm=Vector3.Cross(r-l,t-l).normalized;
+      if(norm.sqrMagnitude<.9f)throw new Exception("Invalid collar");
+      int j=vs.Count;
+      foreach(var point in new[]{l,r,s,t}){vs.Add(f.transform.InverseTransformPoint(point));ns.Add(f.transform.InverseTransformDirection(norm));cs.Add(colors[k-1]);}
+      ids.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
+    }
+ }
+};

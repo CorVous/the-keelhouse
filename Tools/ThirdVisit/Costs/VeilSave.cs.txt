@@ -1,0 +1,47 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||scene.path!="Assets/Scenes/Keelhouse.unity"||Lightmapping.isRunning||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy or unsaved";
+const string where="Assets/Nightjar/Keelhouse/Air/";
+const string report="Tools/ThirdVisit/Output/VeilSave/";
+System.IO.Directory.CreateDirectory(report);
+var expected=new Dictionary<string,int>{{"Root air East 0",10},{"Root air East 1",9},{"Root air East 2",9},{"Root air West 0",10},{"Root air West 1",11},{"Root air West 2",9}};
+var bank=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterial&&r.sharedMaterial.shader.name=="Nightjar/Sheltered mist"&&r.sharedMaterial.name=="Root air").ToArray();
+if(bank.Length!=6)throw new Exception("Not six banks");
+var pairs=new Dictionary<Mesh,Mesh>();
+var all=new List<string>{"asset\tguid\toriginal\tcurrent\tverts\tbounds"};
+try{
+ foreach(var r in bank){
+    var m=r.GetComponent<MeshFilter>().sharedMesh;var path=AssetDatabase.GetAssetPath(m);
+    if(!expected.TryGetValue(m.name,out int number)||!expected.Remove(m.name)||path!=where+m.name+".asset"||m.vertexCount!=24*number||m.triangles.Length!=36*number||EditorUtility.IsDirty(m)||r.transform.localToWorldMatrix!=Matrix4x4.identity||r.GetComponent<MeshCollider>()||r.localBounds!=m.bounds||!r.enabled)
+        throw new Exception("Original source changed "+path);
+    var copy=VeilMesh(m,12,3);
+    copy.name=m.name;
+    pairs.Add(m,copy);
+    if(copy.vertexCount!=48*number||copy.triangles.Length!=276*number||copy.bounds!=m.bounds)throw new Exception("Replacement failed "+path);
+    var p=report+m.name+".asset";
+    if(System.IO.File.Exists(p)&&!System.IO.File.ReadAllBytes(p).SequenceEqual(System.IO.File.ReadAllBytes(path)))throw new Exception("Old backup "+path);
+    if(!System.IO.File.Exists(p))System.IO.File.Copy(path,p);
+ }
+ if(expected.Count!=0)throw new Exception("Incomplete set");
+ foreach(var item in pairs){
+   var m=item.Key;
+   var path=AssetDatabase.GetAssetPath(m);
+   var before=m.triangles.Length/3;
+   EditorUtility.CopySerialized(item.Value,m);
+   EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+   AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+   var saved=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+   var r=bank.Single(q=>q.GetComponent<MeshFilter>().sharedMesh==saved);
+   using(var a=Mesh.AcquireReadOnlyMeshData(saved))
+   using(var b=Mesh.AcquireReadOnlyMeshData(item.Value)){
+      if(!saved.triangles.SequenceEqual(item.Value.triangles)||r.localBounds!=item.Value.bounds||
+         !saved.GetVertexAttributes().SequenceEqual(item.Value.GetVertexAttributes())||
+         !a[0].GetVertexData<byte>(0).ToArray().SequenceEqual(b[0].GetVertexData<byte>(0).ToArray()))
+         throw new Exception("Reimport "+path);
+   }
+   all.Add(string.Join("\t",path,AssetDatabase.AssetPathToGUID(path),before,saved.triangles.Length/3,saved.vertexCount,r.localBounds));
+ }
+}finally{
+ foreach(var m in pairs.Values)UnityEngine.Object.DestroyImmediate(m);
+}
+System.IO.File.WriteAllLines(report+"Installed.tsv",all);
+return new {rows=all.Count-1,scene.isDirty};

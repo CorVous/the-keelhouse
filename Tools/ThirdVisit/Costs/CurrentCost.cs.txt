@@ -1,0 +1,44 @@
+
+
+ var data=new List<string>();
+ var activeGroups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Concat(root.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>0).Distinct().ToArray();
+ var waterms=allr.SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader.name.StartsWith("Mochie/")).Distinct();
+ System.IO.File.WriteAllLines(outdir+"Mats.tsv",waterms.Select(m=>string.Join("\t",m.name,m.shader.name,m.renderQueue,string.Join(" ",m.shaderKeywords),m.GetFloat("_ZWrite"),m.GetFloat("_TransparencyMode"),m.GetShaderPassEnabled("DEPTH PREPASS"),m.GetShaderPassEnabled("GrabPass"))));
+ foreach(var key in shortViews){
+  Ready(key);
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  var visible=allr.Where(r=>r.enabled&&!r.forceRenderingOff&&GeometryUtility.TestPlanesAABB(planes,r.bounds)).ToArray();
+  var mask=new HashSet<Renderer>();var level=new Dictionary<Renderer,string>();
+  foreach(var g in activeGroups){
+   float dist=Vector3.Distance(host.transform.position,g.transform.TransformPoint(g.localReferencePoint));
+   var scale=g.transform.lossyScale;float size=g.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+   float ratio=size*QualitySettings.lodBias/(2*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(.01f,dist));
+   var ll=g.GetLODs();int hit=Array.FindIndex(ll,l=>ratio>=l.screenRelativeTransitionHeight);
+   for(int j=0;j<ll.Length;j++)foreach(var r in ll[j].renderers)if(j!=hit)mask.Add(r);else level[r]=j+"/"+ll.Length;
+  }
+  foreach(var r in visible){
+   if(mask.Contains(r)&&!level.ContainsKey(r))continue;
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   data.Add(string.Join("\t",key,r.name,r.sharedMaterial.name,r.sharedMaterial.shader.name,r.sharedMaterial.renderQueue,(int)m.GetIndexCount(0)/3,Mathf.Sqrt(r.bounds.SqrDistance(host.transform.position)),r.bounds.size.magnitude,r.transform.root.name,level.TryGetValue(r,out string idx)?idx:"raw",m.name,r.shadowCastingMode));
+  }
+  var modes2=new[]{"normal","pools","sea","grass","building","surface","district","homes","normal2"};
+  for(int run=0;run<2;run++)foreach(var item in run==0?modes2:modes2.Reverse()){
+   var hidden=visible.Where(r=>{
+    var sh=r.sharedMaterial.shader.name;
+    switch(item){
+     case "pools":return sh.Contains("Keelhouse pools");
+     case "sea":return sh.Contains("Keelhouse sea");
+     case "grass":return sh=="Nightjar/Catchment";
+     case "building":return sh=="Nightjar/Outer Works"||sh=="Nightjar/Keelhouse Clay";
+     case "surface":return sh.Contains("Keelhouse runoff")||sh.Contains("Keelhouse pools");
+     case "district":return r.bounds.SqrDistance(host.transform.position)>1600*1600;
+     case "homes":return sh=="Nightjar/Bank nacre"||sh=="Nightjar/Shellworks";
+    }
+    return false;
+   }).ToArray();
+   try{foreach(var r in hidden)r.forceRenderingOff=true;Measure(key,item,run,48);}
+   finally{foreach(var r in hidden)r.forceRenderingOff=false;}
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Actual.tsv",data);
+ System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);

@@ -1,0 +1,48 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer)return "Busy";
+var ice=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.KeelAspect")).Single(x=>x!=null).GetNestedType("Changes",System.Reflection.BindingFlags.NonPublic);
+var apply=ice.GetMethod("StillWater",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+var start=Undo.GetCurrentGroup();
+var report=new List<string>{"shader\tvariant\teligible\tselected\trestored"};
+var tests=new List<(MeshRenderer r,Material m,string variant,bool eligible)>();
+var root=EditorUtility.CreateGameObjectWithHideFlags("Water variant tests",HideFlags.HideAndDontSave);
+try{
+ var stock=sc.GetRootGameObjects().SelectMany(x=>x.GetComponentsInChildren<MeshRenderer>(true)).SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader.name.StartsWith("Mochie/Water (Keelhouse")).Distinct().GroupBy(m=>m.shader.name).Select(g=>g.First()).ToArray();
+ if(stock.Length!=3)throw new Exception("Expected three variants");
+ foreach(var mat in stock){
+  var kind=mat.shader.name;
+  var flags=new List<string>{"unchanged","property block","_VERT_FLIPBOOK_ON","_VertOffsetToggle","_FlowToggle","_RainToggle","_EmissionToggle","_SpecularOcclusionToggle","_SubsurfaceToggle","_EdgeFadeToggle","_BaseColorStochasticToggle"};
+  flags.Add(kind.Contains("runoff")?"_DepthEffectsToggle":"_FoamToggle");
+  foreach(string flag in flags){
+   var go=EditorUtility.CreateGameObjectWithHideFlags("Variant",HideFlags.HideAndDontSave,typeof(MeshRenderer));
+   go.transform.SetParent(root.transform,false);
+   var r=go.GetComponent<MeshRenderer>();
+   var m=new Material(mat){hideFlags=HideFlags.HideAndDontSave};
+   tests.Add((r,m,flag,flag=="unchanged"||(kind.Contains("pools")&&flag=="_FoamToggle")));
+   if(flag=="property block"){var block=new MaterialPropertyBlock();block.SetFloat("_FlowToggle",1);r.SetPropertyBlock(block);}
+   else if(flag=="_VERT_FLIPBOOK_ON")m.EnableKeyword(flag);
+   else if(flag!="unchanged")m.SetFloat(flag,1);
+   r.sharedMaterial=m;
+  }
+ }
+ var selected=new List<bool>();
+ using(var scope=(IDisposable)Activator.CreateInstance(ice,true)){
+  apply.Invoke(scope,new object[]{tests.Select(t=>t.r).ToArray(),root});
+  foreach(var t in tests){
+   var q=t.r.sharedMaterial;
+   if(q.shader!=t.m.shader||q.renderQueue!=t.m.renderQueue||q.GetFloat("_FoamToggle")!=t.m.GetFloat("_FoamToggle")||t.m.IsKeywordEnabled("_KEEL_REST"))throw new Exception(t.variant+" source");
+   selected.Add(q!=t.m&&q.IsKeywordEnabled("_KEEL_REST"));
+  }
+ }
+ int fails=0;
+ for(int i=0;i<tests.Count;i++){
+  var t=tests[i];bool restored=t.r.sharedMaterial==t.m;
+  if(!restored||t.eligible!=selected[i])fails++;
+  report.Add(string.Join("\t",t.m.shader.name,t.variant,t.eligible,selected[i],restored));
+ }
+ System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/StillwaterGuard.tsv",report);
+ return new{checks=tests.Count,fails,sc.isDirty,undo=start==Undo.GetCurrentGroup()};
+}finally{
+ UnityEngine.Object.DestroyImmediate(root);
+ foreach(var t in tests)if(t.m)UnityEngine.Object.DestroyImmediate(t.m);
+}

@@ -1,0 +1,19 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var names=new[]{"Backstays","Crossing guide rolls","The long splice","Strand combs 0","Strand combs 1","Strand combs 2","Laying top"};
+var rows=new List<string>();
+using(var wr=new System.IO.BinaryWriter(System.IO.File.Open(directory+"stay.bin",System.IO.FileMode.Create))){
+foreach(var s in names){
+ var root=filters.Single(f=>f.name=="Splice "+s);
+ foreach(var f in root.GetComponentsInChildren<MeshFilter>(true)){
+   var m=f.sharedMesh;var v=m.vertices;var tr=m.triangles;var c=m.colors32;
+   if(f.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception(s);
+   rows.Add(string.Join("\t",s,f.name,m.name,v.Length,tr.Length/3,cols[m].Count(),filters.Count(t=>t.sharedMesh==m),m.GetVertexBufferStride(0),AssetDatabase.GetAssetPath(m)));
+   foreach(var i in tr){var p=v[i];wr.Write(p.x);wr.Write(p.y);wr.Write(p.z);wr.Write(c[i].r);wr.Write(c[i].g);wr.Write(c[i].b);wr.Write(c[i].a);}
+ }
+}}
+System.IO.File.WriteAllLines(directory+"StayGeo.tsv",rows);return new{sc.isDirty,n=rows.Count};

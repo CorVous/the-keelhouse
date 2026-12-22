@@ -1,0 +1,63 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var parent=GameObject.Find("The Menders Loft").transform;
+var mat=parent.Find("Slings Facing ends").GetComponent<MeshRenderer>().sharedMaterial;
+if(mat.name!="Hardware")return "Material";
+var places=new Vector3[]{new Vector3(299.9f,148.05f,-1510f),new Vector3(431f,165f,-1443f),new Vector3(491f,128f,-1323f),new Vector3(621f,115f,-1054f),new Vector3(632f,104f,-968f),new Vector3(632f,104f,-936f)};
+var dir="Assets/Nightjar/Keelhouse/Spool/";
+var results=new List<string>();var jobs=new List<Action>();
+for(int k=0;k<places.Length;k++){
+ var p=places[k];var x=k==0?Vector3.right:Vector3.forward;var z=Vector3.Cross(Vector3.up,x);
+ var length=k==0?1.22f:k==5?1.24f:.87f;
+ var half=k==0?1.46f:k==5?1.16f:1.26f;
+ var title="Slings Saddle "+(k+1);var path=dir+title+".asset";
+ if(parent.Find(title)!=null||AssetDatabase.LoadAssetAtPath<Mesh>(path)!=null)return "Already placed";
+ var v=new List<Vector3>();var t=new List<int>();var c=new List<Color32>();
+ void Quad(Vector3 a,Vector3 b,Vector3 d,Vector3 e,Color32 tint){
+  int n=v.Count;v.AddRange(new[]{a,b,d,e});for(int j=0;j<4;j++)c.Add(tint);
+  t.AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
+ }
+ float Height(float u,float side){
+  var from=p+x*u+z*side;
+  var hits=Physics.RaycastAll(from+Vector3.up*.64f,Vector3.down,1.25f,~0,QueryTriggerInteraction.Ignore)
+   .Where(h=>h.normal.y>.66f&&Mathf.Abs(h.point.y-p.y)<(p.x<300?.53f:.29f)).OrderBy(h=>h.distance).ToArray();
+  return hits.Length==0?-100:hits[0].point.y-p.y;
+ }
+ int nSeg=12,nRow=8;float[,] heights=new float[nSeg+1,nRow+1];
+ float U(int j)=>length*(2f*j/nSeg-1);
+ float S(int i)=>half*(2f*i/nRow-1);
+ for(int i=0;i<=nRow;i++){
+   float side=S(i);float start=Height(-length,side);float end=Height(length,side);
+   if(start<-1||end<-1)return $"Unseated {title} {i} {start} {end}";
+   for(int j=0;j<=nSeg;j++){
+    float baseH=Mathf.Lerp(start,end,(float)j/nSeg);
+    float y=Height(U(j),side);
+    heights[j,i]=Mathf.Max(baseH,y)+.009f+.022f*Mathf.Sin(Mathf.PI*j/nSeg);
+   }
+   for(int j=1;j<=nSeg;j++)heights[j,i]=Mathf.Max(heights[j,i],heights[j-1,i]-.20f*(2*length/nSeg));
+   for(int j=nSeg-1;j>=0;j--)heights[j,i]=Mathf.Max(heights[j,i],heights[j+1,i]-.20f*(2*length/nSeg));
+ }
+ var metal=new Color32(81,99,94,255);var brass=new Color32(201,150,83,255);
+ var rim=new Color32(48,63,65,255);var drop=Vector3.down*.126f;
+ Vector3 V(int j,int i)=>x*U(j)+z*S(i)+Vector3.up*heights[j,i];
+ for(int j=0;j<nSeg;j++)for(int i=0;i<nRow;i++){
+  var a=V(j,i);var b=V(j+1,i);var d=V(j+1,i+1);var e=V(j,i+1);
+  Quad(a,b,d,e,j==1||j==nSeg-2?brass:metal);Quad(e+drop,d+drop,b+drop,a+drop,rim);
+  if(j==0)Quad(a,e,e+drop,a+drop,rim);
+  if(j==nSeg-1)Quad(d,b,b+drop,d+drop,rim);
+  if(i==0)Quad(b,a,a+drop,b+drop,rim);
+  if(i==nRow-1)Quad(e,d,d+drop,e+drop,rim);
+ }
+ float step=0;
+ foreach(int j in new[]{0,nSeg})for(int i=0;i<=nRow;i++)step=Mathf.Max(step,heights[j,i]-Height(U(j),S(i)));
+ results.Add(title+" "+step);
+ if(step>.093f)return string.Join(",",results);
+ jobs.Add(()=>{
+  var m=new Mesh{name=title};m.SetVertices(v);m.SetTriangles(t,0);m.SetColors(c);m.RecalculateNormals();m.RecalculateBounds();
+  AssetDatabase.CreateAsset(m,path);
+  var go=new GameObject(title);go.transform.SetParent(parent,false);go.transform.position=p;
+  go.AddComponent<MeshFilter>().sharedMesh=m;go.AddComponent<MeshRenderer>().sharedMaterial=mat;go.AddComponent<MeshCollider>().sharedMesh=m;
+ });
+}
+if(jobs.Count==6){foreach(var job in jobs)job();Physics.SyncTransforms();UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);}
+return string.Join(",",results);

@@ -33,7 +33,7 @@ Shader "Nightjar/Last Mat"{
  float4 _SunAxis;
  sampler2D _Rush,_MainTex,_Bronze,_Linen,_Salt,_Stone,_Field;
  struct Input{float4 pos:POSITION;float3 norm:NORMAL;float4 color:COLOR;float4 uv:TEXCOORD3;float4 anchor:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
+ struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  Out vert(Input a){
     UNITY_SETUP_INSTANCE_ID(a);Out o;UNITY_INITIALIZE_OUTPUT(Out,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
     o.p=mul(unity_ObjectToWorld,a.pos).xyz;o.n=UnityObjectToWorldNormal(a.norm);
@@ -42,10 +42,10 @@ Shader "Nightjar/Last Mat"{
         float gust=.053*sin(dot(o.p.xz,float2(.43,.29))-1.25*_Time.y)+.018*sin(_Time.y*3.13+a.uv.z);
         o.p.xyz+=float3(.7,.28,.37)*gust*t0*t0;
     }
-    o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.col=GammaToLinearSpace(a.color.rgb);o.anchor=a.anchor;
+    o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.acrossBoard=frac(a.uv.y/64)*64;o.col=GammaToLinearSpace(a.color.rgb);o.anchor=a.anchor;
     return o;
  }
- float lightMap(float2 uv,float y){return smoothstep(-.175,-.043,y-(tex2D(_Field,uv).r*_SunHeight-4));}
+ float lightMap(float2 uv,float y,float2 gx,float2 gy){return smoothstep(-.175,-.043,y-(tex2Dgrad(_Field,uv,gx,gy).r*_SunHeight-4));}
  half4 frag(Out i):SV_Target{
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
     float3 p=i.p,v=_WorldSpaceCameraPos-p;float d=length(v);v/=max(d,.0001);
@@ -59,8 +59,9 @@ Shader "Nightjar/Last Mat"{
     float2 cast=p.xz+float2(.42,.295)*p.y;
     float2 st=(float2(dot(cast,_SunAxis.xy),dot(cast,float2(-_SunAxis.y,_SunAxis.x)))+_SunBounds.xy)/_SunBounds.zw;
     float2 b=float2(.00027,0);
-    float sun=(lightMap(st+b,p.y)+lightMap(st-b,p.y)+lightMap(st+b.yx,p.y)+lightMap(st-b.yx,p.y))*.25;
-    if(any(st<0)||any(st>1))sun=1;
+    float sun=1;
+    float2 gx=ddx(st),gy=ddy(st);
+    [branch] if(all(st>=0)&&all(st<=1))sun=(lightMap(st+b,p.y,gx,gy)+lightMap(st-b,p.y,gx,gy)+lightMap(st+b.yx,p.y,gx,gy)+lightMap(st-b.yx,p.y,gx,gy))*.25;
     float sky=n.y*.5+.5;
     float lambert=saturate(dot(n,L));
     float transmission=0;
@@ -85,7 +86,7 @@ Shader "Nightjar/Last Mat"{
         }else color*=tint*ao*lerp(.93,detail,wgt);
         spec=.048;lambert=.115+.65*abs(dot(n,L));transmission=.139;
     }else if(k>11.5&&k<13.5){ spec=k>12.5?.17:.024; color*=.90+.10*sky; }else if(k>40){
-        color*=clamp(DeckGrain(_MainTex,i.uv)*2.94,.24,1.74);
+        color*=clamp(DeckGrain(_MainTex,i.uv,i.acrossBoard)*2.94,.24,1.74);
         spec=.119;
     }else if(k<.5){
         color*=clamp(tex2D(_MainTex,q*float2(.39,.84)).rgb*2.65,.38,1.45);
@@ -148,7 +149,7 @@ Shader "Nightjar/Last Mat"{
     light+=float3(1.24,.96,.62)*(sun*lambert+transmission);
     light+=float3(.33,.15,.053)*(1-sun)*smoothstep(1.7,3.5,p.y);
     light+=float3(.056,.165,.181)*saturate(.52-.5*n.y)*exp(-abs(p.y+.61)*.19);
-    if(d<42)light+=YardLocal(min(.66,KeelLocalL0(p,n*.021,n,2))*saturate(1-d/42));
+    [branch] if(d<42)light+=YardLocal(min(.66,KeelLocalL0(p,n*.021,n,2))*saturate(1-d/42));
     // Bounce off the honey-coloured ceiling and contact under the feet and bench.
     if(p.x<-226.9 && p.x>-230.6 && abs(p.z+44)<3.08 && p.y>1.46){
         float shade=1-sun;
@@ -179,6 +180,6 @@ Shader "Nightjar/Last Mat"{
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
 }

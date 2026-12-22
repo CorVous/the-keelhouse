@@ -1,0 +1,60 @@
+ var idsQ=new[]{493,496,497};
+ var dataQ=new List<string>{"id\tview\tcut\tside\tx\ty\tz\tmetres\tlevel\tshown0\tshown1\tshown2\tforce\tpeak\tn2\tn8\tn32"};
+ var partsQ=new List<string>{"id\tlevel\tname\tmesh\tmat\tfaces\tcenter\tsize\tdistrict"};
+ var biasQ=QualitySettings.lodBias;
+ var xxQ=views.First(v=>v[0]=="Pier");
+ aim(xxQ,shot);var eyeQ=host.transform.position;var aimQ=host.transform.rotation;
+ try{
+ foreach(int idQ in idsQ){
+   var itemQ=gs.Single(g=>g.name=="Long view "+idQ);
+   var layersQ=itemQ.GetLODs();
+   if(layersQ.Length!=3||layersQ.SelectMany(t=>t.renderers).OfType<MeshRenderer>().Any(r=>pairs.ContainsKey(r)))throw new Exception("Changed targets");
+   var centerQ=itemQ.transform.TransformPoint(itemQ.localReferencePoint);
+   float spanQ=itemQ.size*Span17(itemQ);
+   for(int iQ=0;iQ<3;iQ++)foreach(var partQ in layersQ[iQ].renderers){
+    var faceQ=partQ.GetComponent<MeshFilter>().sharedMesh;
+    int ownerQ=Array.IndexOf(details,partQ);
+    partsQ.Add(string.Join("\t",idQ,iQ,partQ.name,faceQ.name,partQ.sharedMaterial.name,faceQ.GetIndexCount(0)/3,partQ.bounds.center,partQ.bounds.size,ownerQ<0?-1:Array.FindLastIndex(starts,n=>n<=ownerQ)));
+   }
+   try{
+    foreach(string kindQ in new[]{"Desktop","Wide"}){
+     QualitySettings.lodBias=kindQ=="Desktop"?biasQ:1f;
+     cam.fieldOfView=kindQ=="Desktop"?80f:112f;
+     var radiusQ=layersQ.Select(x=>spanQ*QualitySettings.lodBias/(2f*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*x.screenRelativeTransitionHeight)).ToArray();
+     foreach(int cutQ in new[]{-1,0,1})foreach(int sideQ in (cutQ<0?new[]{0}:new[]{-1,1})){
+      string unitQ=idQ+"_"+kindQ+"_"+cutQ+"_"+sideQ;
+      Vector3 posQ=eyeQ;
+      if(cutQ>=0){
+       var rayQ=eyeQ-centerQ;float hQ=rayQ.y;rayQ.y=0;
+       posQ=centerQ+rayQ.normalized*Mathf.Sqrt(Mathf.Max(0,Mathf.Pow(radiusQ[cutQ]+sideQ*.45f,2)-hQ*hQ));
+       posQ.y=eyeQ.y;
+      }
+      host.transform.position=posQ;host.transform.rotation=aimQ;
+      float actualQ=Vector3.Distance(posQ,centerQ);
+      int normalQ=Array.FindIndex(radiusQ,n=>actualQ<=n);
+      ready=false;set(posQ,unitQ);
+      var visibleQ=layersQ.Select(v=>v.renderers.Count(r=>r.enabled&&r.gameObject.activeInHierarchy&&!r.forceRenderingOff)).ToArray();
+      itemQ.ForceLOD(-1);cam.Render();sync();var refQ=take105();
+      System.IO.File.WriteAllBytes(outdir+unitQ+"_auto.jpg",pic.EncodeToJPG(96));
+      foreach(int variantQ in new[]{-1,0,1,2,3}){
+       var drawnQ=layersQ.SelectMany(l=>l.renderers).Distinct().Where(r=>!r.forceRenderingOff).ToArray();
+       byte[] bQ;
+       try{
+        itemQ.ForceLOD(variantQ==3?-1:variantQ);
+        if(variantQ==3)foreach(var drawQ in drawnQ)drawQ.forceRenderingOff=true;
+        cam.Render();sync();bQ=take105();
+        if(variantQ>=0&&variantQ<3&&(cutQ==-1||variantQ==cutQ||variantQ==cutQ+1))System.IO.File.WriteAllBytes(outdir+unitQ+"_"+variantQ+".jpg",pic.EncodeToJPG(96));
+       }finally{
+        if(variantQ==3)foreach(var drawQ in drawnQ)drawQ.forceRenderingOff=false;
+        itemQ.ForceLOD(-1);
+       }
+       var dQ=Score105(refQ,bQ);
+       dataQ.Add(string.Join("\t",idQ,kindQ,cutQ,sideQ,posQ.x,posQ.y,posQ.z,actualQ,normalQ,visibleQ[0],visibleQ[1],visibleQ[2],variantQ,dQ.peak,dQ.n2,dQ.n8,dQ.n32));
+      }
+     }
+    }
+   }finally{itemQ.ForceLOD(-1);}
+   System.IO.File.WriteAllLines(outdir+"Frames.tsv",dataQ);System.IO.File.WriteAllLines(outdir+"Parts.tsv",partsQ);
+ }
+ }finally{QualitySettings.lodBias=biasQ;cam.fieldOfView=80f;}
+ System.IO.File.WriteAllText(outdir+"Bias.txt",biasQ+" "+QualitySettings.lodBias);

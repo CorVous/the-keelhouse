@@ -1,0 +1,58 @@
+        // A dry crossing is continuous even when its deck, posts and distant
+        // substitutes are three separate renderers. Keep their last level
+        // together down to a nominal 32-pixel span at 1080p.
+        static Dictionary<Renderer, float> SpanRanges(MeshRenderer[] candidates,
+            KeelDistance controller, Renderer[] replacements, LODGroup[] sourceGroups,
+            Dictionary<MeshRenderer, MeshRenderer> copies)
+        {
+            var result = new Dictionary<Renderer, float>();
+            var owners = new Dictionary<Renderer, int>();
+            for (int i = 0; i < replacements.Length; i++)
+                for (int j = controller.starts[i]; j < controller.starts[i + 1]; j++)
+                    owners[controller.details[j]] = i;
+            var related = new Dictionary<Renderer, Renderer[]>();
+            foreach (var group in sourceGroups)
+            {
+                var all = group.GetLODs().SelectMany(l => l.renderers).Where(r => r).ToArray();
+                foreach (var item in all) related[item] = all;
+            }
+            void Keep(Renderer item, float value)
+            {
+                if (!item) return;
+                if (!result.TryGetValue(item, out var previous) || value > previous) result[item] = value;
+            }
+            void Extend(Renderer item, Vector3 origin, float value)
+            {
+                // At 112 degrees and bias 1 a metre of displacement costs
+                // just under three nominal metres in the LOD distance.
+                Keep(item, value + 3f * Vector3.Distance(item.bounds.center, origin));
+                if (item is MeshRenderer mr && copies.TryGetValue(mr, out var copy))
+                    Keep(copy, value + 3f * Vector3.Distance(copy.bounds.center, origin));
+                if (owners.TryGetValue(item, out var id))
+                {
+                    var district = replacements[id];
+                    Keep(district, value + 3f * Vector3.Distance(district.bounds.center, origin));
+                }
+            }
+            var parts = candidates.Where(r => r && (r.name.EndsWith(" frames", StringComparison.Ordinal)
+                || r.name == "Pressure frames")).ToLookup(r => (r.transform.parent, r.name));
+            foreach (var deck in candidates)
+            {
+                if (!deck) continue;
+                bool tube = deck.name == "Immersed tube and dry ramps";
+                if (!tube && !deck.name.EndsWith(" deck", StringComparison.Ordinal)) continue;
+                if (!deck.GetComponent<Collider>()) continue;
+                string paired = tube ? "Pressure frames" : deck.name.Substring(0, deck.name.Length - 5) + " frames";
+                var matches = parts[(deck.transform.parent, paired)].ToArray();
+                if (matches.Length != 1) continue;
+                var box = deck.bounds;
+                float range = 1080f * box.extents.magnitude / 32f;
+                foreach (var member in new[] { deck, matches[0] })
+                {
+                    if (related.TryGetValue(member, out var family))
+                        foreach (var item in family) Extend(item, box.center, range);
+                    else Extend(member, box.center, range);
+                }
+            }
+            return result;
+        }

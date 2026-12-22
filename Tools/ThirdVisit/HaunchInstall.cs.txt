@@ -1,0 +1,93 @@
+Mesh Refit(Renderer oldPart,Renderer[] source,List<string> proofs){
+ var mesh=oldPart.GetComponent<MeshFilter>().sharedMesh;
+ if(mesh.name!="Quarter 160"||mesh.vertexCount!=23794||mesh.subMeshCount!=1||mesh.triangles.Length!=13901*3||oldPart.GetComponent<Collider>())throw new Exception("Quarter changed");
+ var ids=mesh.triangles;
+ var pts=mesh.vertices;var ns=mesh.normals;var colors=mesh.colors32;
+ if(pts.Length!=ns.Length||pts.Length!=colors.Length)throw new Exception("Quarter attributes");
+ var prev=pts.Select(v=>oldPart.transform.TransformPoint(v)).ToArray();
+ var keep=new List<int>();var remove=new[]{0,0,0};int pins=0;
+ var origins=new[]{2365,2369,2379};
+ for(int i=0;i<ids.Length/3;i++){
+  int block=i>=1026&&i<1483?0:i>=1531&&i<2136?1:i>=13294&&i<13897?2:-1;
+  if(block>=0){
+   var tri=new[]{prev[ids[i*3]],prev[ids[i*3+1]],prev[ids[i*3+2]]};
+   if(block==0&&tri.All(v=>v.x>1655.28f&&v.x<1664.8f&&Math.Abs(v.y-95.938f)<2.6f&&Math.Abs(v.z+1289)<2.6f)){pins++;}
+   else{
+    var box=source[origins[block]].bounds;box.Expand(.4f);
+    if(tri.Any(v=>!box.Contains(v)))throw new Exception("Wrong island "+i);
+    remove[block]++;continue;
+   }
+  }
+  keep.Add(ids[3*i]);keep.Add(ids[3*i+1]);keep.Add(ids[3*i+2]);
+ }
+ if(!remove.SequenceEqual(new[]{427,605,603})||pins!=30)throw new Exception("Drive island");
+ var seen=keep.Distinct().OrderBy(i=>i).ToArray();
+ var map=seen.Select((j,k)=>(j,k)).ToDictionary(x=>x.j,x=>x.k);
+ var verts=seen.Select(i=>pts[i]).ToList();var normals=seen.Select(i=>ns[i]).ToList();var paint=seen.Select(i=>colors[i]).ToList();var idx=keep.Select(i=>map[i]).ToList();
+ for(int j=0;j<origins.Length;j++){
+  var r=source[origins[j]];var m=r.GetComponent<MeshFilter>().sharedMesh;
+  if(r.sharedMaterial!=oldPart.sharedMaterial||m.subMeshCount!=1||m.colors32.Length!=m.vertexCount||m.normals.Length!=m.vertexCount||r.transform.lossyScale!=Vector3.one)throw new Exception("Layout "+r.name);
+  int offset=verts.Count;
+  foreach(var v in m.vertices)verts.Add(oldPart.transform.InverseTransformPoint(r.transform.TransformPoint(v)));
+  foreach(var v in m.normals)normals.Add(oldPart.transform.InverseTransformDirection(r.transform.TransformDirection(v)));
+  paint.AddRange(m.colors32);
+  var max=0f;var vs=m.vertices;
+  for(int i=0;i<vs.Length;i++)max=Mathf.Max(max,Vector3.Distance(r.transform.TransformPoint(vs[i]),oldPart.transform.TransformPoint(verts[offset+i])));
+  if(max>.0003f)throw new Exception("Drift "+max);
+  proofs.Add(string.Join("\t",origins[j],remove[j],m.vertexCount,m.triangles.Length/3,max,offset,idx.Count/3));
+  idx.AddRange(m.triangles.Select(i=>i+offset));
+ }
+ if(verts.Count>=65535||idx.Count!=20554*3)throw new Exception("Counts");
+ var result=new Mesh{name=mesh.name};
+ result.vertices=verts.ToArray();result.normals=normals.ToArray();result.colors32=paint.ToArray();result.triangles=idx.ToArray();
+ result.RecalculateBounds();
+ var cover=mesh.bounds;
+ foreach(int origin in origins){
+   var b=source[origin].bounds;
+   cover.Encapsulate(oldPart.transform.InverseTransformPoint(b.min));cover.Encapsulate(oldPart.transform.InverseTransformPoint(b.max));
+ }
+ if((cover.max-result.bounds.max).magnitude>.01f||(cover.min-result.bounds.min).magnitude>.01f){UnityEngine.Object.DestroyImmediate(result);throw new Exception("Coverage "+cover);}
+ proofs.Add(string.Join("\t","union",mesh.bounds.ToString("F3"),result.bounds.ToString("F3")));
+ return result;
+}
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Haunch/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+
+var r=d.distant[160];var m=r.GetComponent<MeshFilter>().sharedMesh;
+var file=AssetDatabase.GetAssetPath(m);var backup=folder+"Prior.asset";
+if(file!="Assets/Nightjar/Keelhouse/Quarters/Range 03.asset"||fs.Count(f=>f.sharedMesh==m)!=1||m.GetVertexBufferStride(0)!=28||m.GetVertexAttributes().Length!=3||m.GetTopology(0)!=MeshTopology.Triangles||m.subMeshCount!=1||AssetDatabase.LoadAllAssetsAtPath(file).Any(a=>a&&EditorUtility.IsDirty(a)))return "Check proxy";
+string Hash(Mesh input){
+ using(var stream=new System.IO.MemoryStream())using(var w=new System.IO.BinaryWriter(stream))using(var sha=System.Security.Cryptography.SHA256.Create()){
+  foreach(var v in input.vertices.Concat(input.normals)){w.Write(v.x);w.Write(v.y);w.Write(v.z);}
+  foreach(var v in input.colors32){w.Write(v.r);w.Write(v.g);w.Write(v.b);w.Write(v.a);}
+  foreach(int j in input.triangles)w.Write(j);
+  w.Flush();return BitConverter.ToString(sha.ComputeHash(stream.ToArray())).Replace("-","").ToLowerInvariant();
+ }
+}
+var trialFolder="Tools/ThirdVisit/Output/HaunchTrial/";
+if(!System.IO.File.Exists(trialFolder+"Passed.txt")||!System.IO.File.ReadAllBytes(file).SequenceEqual(System.IO.File.ReadAllBytes(backup)))return "Changed or no approval from comparison";
+using(var sha=System.Security.Cryptography.SHA256.Create())if(BitConverter.ToString(sha.ComputeHash(System.IO.File.ReadAllBytes(file))).Replace("-","")!="F7CA9F2CD570A16BADD935001B3E952495D3DE8C3AABFEE519200349A77D61F4")return "Parallel change";
+var replacement=Refit(r,d.details,lines);
+try{
+ if(!lines.SequenceEqual(System.IO.File.ReadAllLines(trialFolder+"Proofs.tsv")))return "Trial geometry differs";
+ var expected=Hash(replacement);
+ var original=Hash(m);
+ m.Clear();m.vertices=replacement.vertices;m.normals=replacement.normals;m.colors32=replacement.colors32;m.triangles=replacement.triangles;m.bounds=replacement.bounds;
+ m.UploadMeshData(false);
+ if(Hash(m)!=expected)throw new Exception("Mismatch before save");
+ EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+ System.IO.File.WriteAllLines(folder+"Hash.tsv",new[]{original,expected});
+ AssetDatabase.ImportAsset(file,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+ var active=d.distant[160].GetComponent<MeshFilter>().sharedMesh;
+ if(Hash(active)!=expected||active.triangles.Length!=20554*3)throw new Exception("Reimport failed");
+ return new{expected,active.vertexCount,sc.isDirty};
+}finally{UnityEngine.Object.DestroyImmediate(replacement);}
+

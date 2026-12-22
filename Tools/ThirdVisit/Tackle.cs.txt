@@ -1,0 +1,335 @@
+var wind=UnityEngine.Object.FindObjectOfType<Nightjar.KeelBreath>();
+var type=typeof(Nightjar.KeelBreath).Assembly.GetType("Nightjar.Keelhouse")??AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.Keelhouse")).First(t=>t!=null);
+var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+var air=type.GetMethod("Air",flags);
+Vector3 A(float x,float z,float h)=>(Vector3)air.Invoke(null,new object[]{x,z,h});
+var c=wind.capstan.position;
+var w=P(417.5f,155.6f,-1479);
+var pair=GameObject.Find("Tension pair").transform;
+void Save(string name,List<string> data){System.IO.File.WriteAllLines(outdir+name+".tsv",data);}
+
+var lace=UnityEngine.Object.FindObjectOfType<Nightjar.KeelLace>();
+if(lace.pair!=pair)throw new Exception("Wrong loft");
+var transforms=new[]{wind.cowl,wind.shaft,wind.capstan,pair,lace.fall,lace.flywheel,lace.guide,lace.crown};
+var saved=transforms.ToDictionary(t=>t,t=>(t.localPosition,t.localRotation,t.localScale));
+var pilot=tag=="TackleFirst"||tag=="TackleTrial";
+var commit7=tag=="TackleSet";var check7=tag=="TackleCheck";
+var bins=new List<string>();var poses=new List<string>();
+var shots=new List<string>();var swaps=new List<string>();var triRows=new List<string>();
+var asyncState=ShaderUtil.allowAsyncCompilation;
+Shader s=null;Material test=null;Texture2D lookup=null;RenderTexture pixels=null;
+var restore7=new Dictionary<MeshFilter,Mesh>();
+MeshFilter reset7=null;Mesh undo7=null;
+var cleanup=new List<UnityEngine.Object>();
+try{
+ ShaderUtil.allowAsyncCompilation=false;
+ s=ShaderUtil.CreateShaderAsset(@"Shader ""Hidden/Tackle"" {
+  SubShader { Pass { ZWrite On ZTest LEqual Cull Off
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include ""UnityCG.cginc""
+   struct O {float4 pos:SV_POSITION;float4 c:COLOR;};
+   O vert(float4 p:POSITION,float4 c:COLOR){O o;o.pos=UnityObjectToClipPos(p);o.c=c;return o;}
+   float4 frag(O i):SV_Target{return i.c;}
+   ENDCG
+  }}
+ }",false);
+ if(!s||ShaderUtil.ShaderHasError(s))throw new Exception("Diagnostic shader");
+ test=new Material(s);
+ pixels=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear,1);
+ lookup=new Texture2D(800,450,TextureFormat.RGBA32,false,true);
+
+ void Pose(float t){
+  wind.cowl.localRotation=Quaternion.AngleAxis(-22+44*t,X);
+  wind.shaft.localRotation=Quaternion.AngleAxis(-352*t,X);
+  wind.capstan.localRotation=Quaternion.AngleAxis(704*t,X);
+  float h=2.46f*t;
+  pair.localPosition=saved[pair].localPosition+Y*h;
+  lace.fall.localScale=P(1,4.26f-h,1);
+  lace.flywheel.localRotation=Quaternion.AngleAxis(-h*Mathf.Rad2Deg/.195f,Z);
+  lace.guide.localRotation=Quaternion.AngleAxis(-h*Mathf.Rad2Deg/.352f,Z);
+  lace.crown.localRotation=lace.guide.localRotation;
+ }
+ Mesh Flip(Mesh orig){
+  var back=UnityEngine.Object.Instantiate(orig);cleanup.Add(back);var ids=orig.triangles;
+  back.SetTriangles(ids.Select((q,i)=>ids[ids.Length-3-3*(i/3)+i%3]).ToArray(),0,false);return back;
+ }
+ var byR=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>0).SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Where(r=>r).Select(r=>(r,g,i)))).ToLookup(x=>x.r);
+ bool Covers(MeshFilter f,int level){
+  var r=f.GetComponent<MeshRenderer>();var group=r.GetComponentInParent<LODGroup>();
+  if(!r.enabled||!r.gameObject.activeInHierarchy||!r.sharedMaterial)return false;
+  if(f.name.StartsWith("Long view ")||f.name.StartsWith("Quarter "))return false;
+  var membership=byR[r].ToArray();
+  if(membership.Length==0)return true;
+  return membership.Any(x=>x.i==level);
+ }
+if(tag=="TackleFirst"||tag=="TackleBefore"||check7){
+ var seen=new HashSet<Mesh>();
+ var manifest=new List<string>();
+ foreach(var f in filters){
+  var m=f.sharedMesh;var r=f.GetComponent<MeshRenderer>();
+  if(!r.sharedMaterial||!m.isReadable||!new[]{"Nightjar/Wind scoop","Nightjar/Shellworks"}.Contains(r.sharedMaterial.shader.name))continue;
+  if(pilot&&m.name!="Pinion"&&m.name!="Slings Standing weights"&&m.name!="Draft Steering spokes"&&m.name!="Draft Twelve and twenty four")continue;
+  if(!seen.Add(m))continue;
+  var path=AssetDatabase.GetAssetPath(m);
+  var name=seen.Count+".bin";
+  using(var wr=new System.IO.BinaryWriter(System.IO.File.Create(outdir+name))){
+   wr.Write(m.vertexCount);wr.Write(m.triangles.Length);
+   foreach(var a in m.vertices.Concat(m.normals)){wr.Write(a.x);wr.Write(a.y);wr.Write(a.z);}
+   var tint=m.colors32;wr.Write(tint.Length);
+   foreach(var a in tint){wr.Write(a.r);wr.Write(a.g);wr.Write(a.b);wr.Write(a.a);}
+   foreach(var i in m.triangles)wr.Write(i);
+  }
+  manifest.Add(string.Join("\t",m.name,name,m.vertexCount,m.triangles.Length/3,f.name,path,cols[m].Count(),f.transform.position.ToString("F4"),r.sharedMaterial.name,r.sharedMaterial.shader.name));
+ }
+ Save("Manifest",manifest);
+}
+
+
+ var original7=filters.Single(f=>f.name=="Draft Pedestal bearings");
+ var source7=original7.sharedMesh;reset7=original7;undo7=source7;var srcPath=AssetDatabase.GetAssetPath(source7);
+ var doing7=tag=="TackleTrial"||tag=="TackleFull"||tag=="TackleRig"||commit7;
+ if(cols[source7].Any()||source7.name!="Pinion"||source7.subMeshCount!=1||filters.Count(f=>f.sharedMesh==source7)!=1||original7.transform.localToWorldMatrix!=Matrix4x4.identity||EditorUtility.IsDirty(source7))throw new Exception("Pinion sharing");
+ if(source7.GetVertexAttributes().Length!=3)throw new Exception("Check channels "+string.Join(",",source7.GetVertexAttributes().Select(a=>a.attribute.ToString())));
+ var fitted=doing7?UnityEngine.Object.Instantiate(source7):source7;
+ if(doing7){cleanup.Add(fitted);fitted.name=source7.name;}
+ var plate=new List<string>();
+ var edges=new Dictionary<(Vector3,Vector3),int>();
+ var vertices=source7.vertices.ToList();var colors=source7.colors32.ToList();var norms=source7.normals.ToList();var ids=source7.triangles.ToList();
+ int oldCount=11418*3;int facets=0;
+ if(ids.Count!=(check7?oldCount+6*58:oldCount)||colors.Count!=vertices.Count||norms.Count!=vertices.Count)throw new Exception("Pinion layout");
+ void Edge7(Vector3 a,Vector3 b){
+  if(edges.ContainsKey((b,a)))edges.Remove((b,a));else edges.Add((a,b),1);
+ }
+ void Face7(int i){
+  Vector3 a=vertices[ids[i]],b=vertices[ids[i+1]],q=vertices[ids[i+2]];
+  if(Vector3.Cross(b-a,q-a).sqrMagnitude<1e-11f)throw new Exception("Flat gauge face");
+  Edge7(a,b);Edge7(b,q);Edge7(q,a);facets++;
+ }
+ var boundary=new Dictionary<(Vector3,Vector3),int>();var back=new Dictionary<Vector3,Vector3>();
+ for(int j=0;j<oldCount-11;j+=3){
+  var a=ids[j];var q=vertices[a]-c;
+  if(Mathf.Abs(q.x-.96f)>.001f||q.y>-.4f||q.y< -1.15f||Mathf.Abs(q.z)>.89f||norms[a].x<.9999f||!colors[a].Equals(new Color32(16,47,56,255)))continue;
+  if(a!=ids[j+3]||a==ids[j+1]||!colors[ids[j+6]].Equals(new Color32(24,91,97,255)))continue;
+  var ring=new[]{a,ids[j+1],ids[j+2],ids[j+5]};
+  var other=ids.GetRange(j+6,6).Distinct().ToArray();
+  if(other.Length!=4)throw new Exception("Arc back");
+  foreach(var b in other){
+   var front=ring.Single(k=>Mathf.Abs(vertices[k].z-vertices[b].z)<.00012f&&Mathf.Abs(vertices[k].y-vertices[b].y)<.00012f);
+   if(norms[b].x>-.999f||Mathf.Abs(vertices[front].x-vertices[b].x-(check7?.011f:0f))>.0001f)throw new Exception("Not paired");
+   if(doing7)vertices[b]=vertices[front]-X*.011f;
+   back[vertices[front]]=vertices[b];
+  }
+  for(int u=0;u<4;u++){
+   var h=vertices[ring[u]];var k=vertices[ring[(u+1)%4]];
+   if(boundary.ContainsKey((k,h)))boundary.Remove((k,h));else boundary.Add((h,k),1);
+  }
+  if(doing7||check7)for(int u=j;u<j+12;u+=3)Face7(u);
+  plate.Add(string.Join("\t",j/3,a,other[0],vertices[a].ToString("F6"),back[vertices[a]].ToString("F6"),vertices[a].x-back[vertices[a]].x));
+ }
+ if(plate.Count!=28||boundary.Count!=58)throw new Exception("Panels "+plate.Count+" edges "+boundary.Count);
+ if(doing7){
+  foreach(var e in boundary.Keys){
+   int ix=vertices.Count;
+   Vector3 a=e.Item2,b=e.Item1,p=back[b],q=back[a];
+   var normal=Vector3.Cross(b-a,p-a).normalized;
+   foreach(var v in new[]{a,b,p,q}){vertices.Add(v);norms.Add(normal);colors.Add(new Color32(24,91,97,255));}
+   ids.AddRange(new[]{ix,ix+1,ix+2,ix,ix+2,ix+3});
+  }
+  fitted.SetVertices(vertices);fitted.SetNormals(norms);fitted.SetColors(colors);fitted.SetTriangles(ids,0,false);
+  original7.sharedMesh=fitted;
+ }
+ if(doing7||check7){
+  for(int i=oldCount;i<ids.Count;i+=3)Face7(i);
+  if(edges.Count>0||facets!=228||fitted.bounds!=source7.bounds)throw new Exception("Plate openings "+edges.Count);
+ }
+ Save("Plate",plate);
+
+ var plan7=System.IO.File.ReadAllLines("Tools/ThirdVisit/TacklePlan.tsv").Select(l=>l.Split('\t')).ToArray();
+ var results7=new List<string>();
+ string Digest7(string path){
+  using(var h=System.Security.Cryptography.SHA256.Create())
+   return BitConverter.ToString(h.ComputeHash(System.IO.File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant();
+ }
+ if(plan7.Length!=6||plan7[0][1]!=srcPath)throw new Exception("Unexpected plan");
+ foreach(var a in plan7){
+  if(!check7&&Digest7(a[1])!=a[2])throw new Exception("Changed asset "+a[1]);
+  if(a[0]=="Pinion")continue;
+  var f=filters.Single(b=>b.sharedMesh.name==a[0]);
+  var m=f.sharedMesh;
+  if(AssetDatabase.GetAssetPath(m)!=a[1]||m.subMeshCount!=1||EditorUtility.IsDirty(m)||cols[m].Count()!=(a[0]=="Slings Darning pins"?1:0))throw new Exception("Asset guard "+m.name);
+  var remove=new HashSet<int>(a[4].Split(',').Select(x=>int.Parse(x)));
+  var old=m.triangles;var count=int.Parse(a[3]);
+  if(old.Length!=3*(count-(check7?remove.Count:0)))throw new Exception("Changed faces "+m.name);
+  if(!pilot&&doing7&&tag!="TackleFull"){
+   var clone=UnityEngine.Object.Instantiate(m);clone.name=m.name;cleanup.Add(clone);
+   clone.SetTriangles(old.Where((v,i)=>!remove.Contains(i/3)).ToArray(),0,false);
+   if(clone.bounds!=m.bounds||clone.triangles.Length!=3*(count-remove.Count))throw new Exception("Bounds "+m.name);
+   restore7.Add(f,m);f.sharedMesh=clone;
+  }
+  results7.Add(string.Join("\t",a[0],a[1],count,f.sharedMesh.triangles.Length/3,cols[m].Count()));
+ }
+ Save("Selection",results7);
+
+ void Test(bool air7,int level,MeshFilter[] group){
+  string bank=air7?"Horn":"Lace";
+  var parts=new List<(MeshFilter f,Mesh norm,Mesh flip,Mesh dbg,Mesh reverse,Material mat)>();
+  var bases=new List<(int offset,int id)>();
+  int offset=0;
+  foreach(var f in group){
+   var m=f.sharedMesh;var tr=f.transform;var mat=f.GetComponent<MeshRenderer>().sharedMaterial;
+   if(m.subMeshCount!=1||!m.isReadable)throw new Exception(m.name);
+   int id=report.Count;
+   report.Add(string.Join("\t",bank,level,id,f.name,m.name,mat.name,AssetDatabase.GetAssetPath(m),m.triangles.Length/3,cols[m].Count()));
+   var v=m.vertices;var idx=m.triangles;
+   var pts=new Vector3[idx.Length];var cc=new Color32[idx.Length];
+   bases.Add((offset,id));
+   for(int i=0;i<idx.Length;i++){
+    pts[i]=v[idx[i]];int value=offset+i/3+1;cc[i]=new Color32((byte)value,(byte)(value>>8),(byte)(value>>16),255);
+   }
+   offset+=idx.Length/3;
+   var debug=new Mesh();cleanup.Add(debug);debug.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   debug.vertices=pts;debug.colors32=cc;debug.triangles=Enumerable.Range(0,idx.Length).ToArray();
+   parts.Add((f,m,Flip(m),debug,Flip(debug),mat));
+  }
+  string Label(int face){
+   var a=bases.Last(t=>t.offset<face);
+   return a.id+"\t"+(face-1-a.offset);
+  }
+  var cb=new UnityEngine.Rendering.CommandBuffer();
+  int mask=cam.cullingMask;var clear=cam.clearFlags;var bg=cam.backgroundColor;var hdr=cam.allowHDR;
+  cam.cullingMask=0;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.allowHDR=false;
+  cam.targetTexture=pixels;cam.aspect=16f/9;cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb);
+  try{
+   int Code(Color32 v)=>v.r+(v.g<<8)+(v.b<<16);
+   Color32[] Pix(bool reverse,bool debug){
+    cb.Clear();
+    for(int i=0;i<parts.Count;i++){
+     var part=parts[reverse?parts.Count-i-1:i];
+     cb.DrawMesh(debug?(reverse?part.reverse:part.dbg):(reverse?part.flip:part.norm),part.f.transform.localToWorldMatrix,debug?test:part.mat,0,0);
+    }
+    cam.Render();RenderTexture.active=pixels;lookup.ReadPixels(new Rect(0,0,800,450),0,0);lookup.Apply();return lookup.GetPixels32();
+   }
+   void Frame(string label,float phase,Vector3 eye,Vector3 aim,float fov){
+    var name=bank+level+label;
+    Pose(phase);holder.transform.position=eye;holder.transform.LookAt(aim);cam.fieldOfView=fov;
+    var a=Pix(false,true);var b=Pix(true,true);var u=Pix(true,false);var v=Pix(false,false);
+    int seen=0,changed=0,paint=0,peak=0,gaps=0;
+    var counts=new Dictionary<(int,int),int>();var impact=new Dictionary<(int,int),int>();
+    for(int i=0;i<a.Length;i++){
+     int p=Code(a[i]),q=Code(b[i]);
+     if(p>0)seen++;
+     int distance=Math.Max(Math.Abs(u[i].r-v[i].r),Math.Max(Math.Abs(u[i].g-v[i].g),Math.Abs(u[i].b-v[i].b)));
+     if(distance>=4)paint++;peak=Math.Max(peak,distance);
+     if(p==q)continue;
+     if(p==0||q==0){gaps++;continue;}
+     changed++;
+     var k=(p,q);counts[k]=counts.TryGetValue(k,out var n7)?n7+1:1;
+     if(distance>=4)impact[k]=impact.TryGetValue(k,out var v7)?v7+1:1;
+    }
+    foreach(var e in counts)swaps.Add(string.Join("\t",name,Label(e.Key.Item1),Label(e.Key.Item2),e.Value,impact.TryGetValue(e.Key,out var n)?n:0));
+    shots.Add(string.Join("\t",name,phase,eye.ToString("F4"),aim.ToString("F4"),fov,seen,changed,paint,peak,gaps));
+   }
+
+   for(int j=0;j<(pilot?4:9);j++){
+    float t=new[]{0f,.247f,.59f,1f,.031f,.403f,.819f,.918f,.117f}[j];
+    if(air7){
+     Frame("Rail"+j,t,c+P(1.52f,.415f,-1.44f+t*2.21f),c+P(.01f,-.34f,.09f),74);
+     Frame("Teeth"+j,t,c+P(1.59f,.38f,1.71f-t*.6f),c+P(-1.4f,.33f,1.28f),59);
+     Frame("Gauge"+j,t,c+P(.65f+t*2,.23f,-.35f),c+P(.4f,-1,.03f),60);
+     if(!pilot)Frame("Back"+j,t,c+P(-2.82f,.24f,-1.74f),c+P(-.65f,0,.59f),57);
+    }else{
+     Frame("Band"+j,t,w+P(2.54f,1.65f,2f+t*.48f),w+P(0,7.42f,2.08f),49);
+     Frame("Foot"+j,t,w+P(2.16f,1.6f,-2.11f+t*.68f),w+P(0,2.88f,-2.08f),65);
+     Frame("Near"+j,t,w+P(6.32f,1.64f,-3.55f+t*7),w+Y*5.1f,70);
+     if(!pilot){
+      Frame("Pair"+j,t,w+P(6,1.6f,-16+t*8),w+P(0,5+2.46f*t,-12),72);
+      Frame("High"+j,t,w+P(5.8f,1.76f,14-t*5.6f),w+P(0,7.16f,12),61);
+      Frame("View"+j,t,P(439.4f,155.68f,-1507+t*8),w+Y*5.3f,63);
+      Frame("Winch"+j,t,P(423.1f,157.15f,-1492.12f+t*2.84f),lace.flywheel.position,60);
+     }
+    }
+   }
+   if(!pilot)for(int i=0;i<4;i++){
+    var at=air7?c:w+Y*5;
+    Frame("Range"+i,i/3f,at+P(1.1f,.13f,i%2==0?-.61f:.48f)*(i+1)*(air7?12:24),at,51);
+   }
+   if(!pilot&&tag!="TackleBefore"&&tag!="TackleFull")for(int i=0;i<7;i++){
+    float t=(i+.5f)/7;
+    if(air7)Frame("Stern"+i,t,c+P(3+t*13,1.45f,9.25f-t*20),c-Y*.64f,54);
+    else{
+     Frame("Outside"+i,t,w+P(-14+t*4,5.1f,18-t*35),w+P(-2,5,15-t*30),53);
+     Frame("Pass"+i,t,w+P(2.1f,1.68f,-18+t*37),w+P(-2.65f,4.1f,-14+t*30),68);
+    }
+   }
+  }finally{cam.RemoveCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb);cb.Release();cam.cullingMask=mask;cam.clearFlags=clear;cam.backgroundColor=bg;cam.allowHDR=hdr;}
+  foreach(var p in parts){UnityEngine.Object.DestroyImmediate(p.flip);UnityEngine.Object.DestroyImmediate(p.dbg);UnityEngine.Object.DestroyImmediate(p.reverse);}
+ }
+ foreach(bool air7 in new[]{true,false}){
+  var bank=filters.Where(f=>{
+   string line=f.name;var g=f.GetComponentInParent<LODGroup>();if(g)line=g.name;
+   return air7?new[]{"Draft Pedestal bearings","Draft Steering spokes","Draft Twelve and twenty four","Draft Turning floor"}.Contains(line):
+    line=="Slings Standing weights"||!pilot&&new[]{"Slings First pair","Slings Leading sheave","Slings Turn the rim","Slings Head sheave","Slings Foot and fast line","Slings Running line","Slings Darning pins","Slings Over and under","Slings Three landings"}.Contains(line);
+  }).ToArray();
+  for(int level=0;level<(pilot?1:3);level++){
+   var group=bank.Where(f=>Covers(f,level)).ToArray();
+   if(!group.Any())throw new Exception("Empty set");
+   Test(air7,level,group);
+  }
+ }
+ Save("Shots",shots);Save("Swaps",swaps);Save("Items",report);
+ int frame=0;
+ foreach(float t in new[]{0f,.371f,1f}){
+  Pose(t);
+  Shot("Horn"+frame,c+P(1.48f,.32f,.618f),c+P(-.5f,-.38f,.24f),78);
+  Shot("Scale"+frame,c+P(1.75f,-.23f,-.08f),c+P(.96f,-.89f,0),60);
+  Shot("Lever"+frame,c+P(2.3f,.42f,-1.34f),c+P(-1,.15f,.8f),69);
+  if(!pilot){
+   Shot("Weight"+frame,w+P(6.51f,1.58f,-8.11f),w+P(-.32f,6.19f,-11.98f),67);
+   Shot("Far"+frame,P(440.7f,155.66f,-1506),w+Y*6,60);
+   Shot("Winch"+frame,P(423.1f,157.15f,-1489.8f),lace.flywheel.position,63);
+   Shot("Pin"+frame,w+P(5.8f,1.66f,9),w+P(-1.42f,6.64f,12),67);
+  }
+  Shot("Fixed"+frame,w+P(6.51f,1.58f,1f),w+Y*5.4f,67);
+  frame++;
+ }
+ if(!pilot)Shot("HornLong",c+P(51,8.5f,23),c,46);
+ Save("Views",rows);
+ if(commit7){
+  if(sc.isDirty||restore7.Count!=5||shots.Count!=384||original7.sharedMesh!=fitted)throw new Exception("Set guard");
+  foreach(var name in new[]{"Plate","Selection","Shots","Items","Swaps","Views"}){
+   if(!System.IO.File.ReadAllLines(outdir+name+".tsv").SequenceEqual(System.IO.File.ReadAllLines(directory+"TackleRig/"+name+".tsv")))throw new Exception("Preview drift "+name);
+  }
+  var replacements=restore7.ToDictionary(entry=>entry.Value,entry=>entry.Key.sharedMesh);
+  replacements.Add(source7,fitted);
+  foreach(var entry in restore7)entry.Key.sharedMesh=entry.Value;
+  original7.sharedMesh=source7;
+  var files7=plan7.GroupBy(x=>x[1]).ToArray();
+  if(files7.Length!=5)throw new Exception("File count");
+  foreach(var g in files7){
+   string path=g.Key;var digest=g.First()[2];
+   if(!path.StartsWith("Assets/Nightjar/Keelhouse/")||Digest7(path)!=digest||AssetDatabase.LoadAllAssetsAtPath(path).Any(z=>z&&EditorUtility.IsDirty(z)))throw new Exception("Changed "+path);
+   var backup=outdir+digest+".original";
+   if(!System.IO.File.Exists(backup))System.IO.File.Copy(path,backup,false);
+   if(Digest7(backup)!=digest)throw new Exception("Backup failed "+path);
+  }
+  foreach(var e in replacements){
+   var m=e.Key;var candidate=e.Value;
+   if(m==source7){m.SetVertices(vertices);m.SetNormals(norms);m.SetColors(colors);}
+   m.SetTriangles(candidate.triangles,0,false);
+   if(!m.triangles.SequenceEqual(candidate.triangles)||!m.vertices.SequenceEqual(candidate.vertices)||m.bounds!=candidate.bounds)throw new Exception("Copy mismatch "+m.name);
+   EditorUtility.SetDirty(m);
+  }
+  foreach(var m in replacements.Keys)AssetDatabase.SaveAssetIfDirty(m);
+  foreach(var g in files7)AssetDatabase.ImportAsset(g.Key,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+ }
+}finally{
+ foreach(var x7 in restore7)x7.Key.sharedMesh=x7.Value;
+ if(reset7&&undo7)reset7.sharedMesh=undo7;
+ foreach(var e in saved){e.Key.localPosition=e.Value.localPosition;e.Key.localRotation=e.Value.localRotation;e.Key.localScale=e.Value.localScale;}
+ Physics.SyncTransforms();
+ ShaderUtil.allowAsyncCompilation=asyncState;
+ if(pixels)RenderTexture.ReleaseTemporary(pixels);if(lookup)UnityEngine.Object.DestroyImmediate(lookup);
+ if(test)UnityEngine.Object.DestroyImmediate(test);if(s)UnityEngine.Object.DestroyImmediate(s);
+ foreach(var obj in cleanup)if(obj)UnityEngine.Object.DestroyImmediate(obj);

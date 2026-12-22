@@ -164,7 +164,9 @@ namespace Nightjar
             mist.MarkFogSettingsDirty();
             for(int j=0;j<chambers.Length;j++)
                 chambers[j].SetIntensity(Mathf.Lerp(.225f,1f,day));
-            float brightness=Mathf.Lerp(.56f,1f,day);
+            // Snell's window can sample the bright reference cubemap below
+            // the surface. Match the night sky even outside the grab area.
+            float brightness=Mathf.Lerp(.055f,1f,day);
             // Match MaterialPropertyBlock.SetColor in the linear desktop project.
             Color linear = shift.linear;
             SkyGlobals.SetGlobalVector(waterId,new Vector4(linear.r,linear.g,linear.b,brightness));

@@ -1,0 +1,11 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var log=new List<string>();
+foreach(var f in filters.Where(q=>q.sharedMesh.name.StartsWith("Gallery DRAFT 1"))){
+ var r=f.GetComponent<MeshRenderer>();var l=f.GetComponentInParent<LODGroup>();
+ log.Add(string.Join(" ",f.name,f.sharedMesh.name,f.transform.position,f.transform.rotation,f.transform.localScale,f.gameObject.activeInHierarchy,r.enabled,r.forceRenderingOff,r.isPartOfStaticBatch,l?.name,l?.lodCount,l?.enabled));
+ if(l)foreach(var lvl in l.GetLODs())log.Add(string.Join("/",lvl.renderers.Select(q=>q.GetComponent<MeshFilter>()?.sharedMesh?.name)));
+}
+return log;

@@ -1,0 +1,50 @@
+ var cameraList=new[]{"Backwash","Rain","ReverseCrest","Pier"};
+ var modesForWater=new[]{"Control","FarPools","FarAll","Away","Pool","Sea","Stream","Return"};
+ var statsWater=new List<string>();var inventoryWater=new List<string>();
+ var wet=allr.Where(v=>v.sharedMaterials.Any(m=>m&&m.shader.name.StartsWith("Mochie/Water"))).ToArray();
+ Color32[] WaterFrame(){
+  cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);return pic.GetPixels32();
+ }
+ foreach(string station in cameraList){
+  Ready(station);
+  var point=host.transform.position;
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  var activeWater=wet.Where(v=>v.enabled&&!v.forceRenderingOff).ToArray();
+  string WaterName(MeshRenderer v)=>v.sharedMaterials.First(m=>m&&m.shader.name.StartsWith("Mochie/Water")).shader.name;
+  var labels=activeWater.ToDictionary(r=>r,r=>WaterName(r));
+  foreach(var r in activeWater.Where(v=>GeometryUtility.TestPlanesAABB(planes,v.bounds))){
+   inventoryWater.Add(string.Join("\t",station,r.name,labels[r],r.sharedMaterial.name,r.sharedMaterials.Length,Mathf.Sqrt(r.bounds.SqrDistance(point)),r.bounds.ToString("F1")));
+  }
+  var control=WaterFrame();
+  for(int pass=0;pass<3;pass++)foreach(var key in pass==1?modesForWater.Reverse():modesForWater.AsEnumerable()){
+   var skip=activeWater.Where(r=>{
+    float distance=Mathf.Sqrt(r.bounds.SqrDistance(point));
+    if(r.sharedMaterials.Length!=1)return false;
+    switch(key){
+     case "FarPools":return labels[r].Contains("pools")&&distance>1500;
+     case "FarAll":return distance>1500;
+     case "Away":return distance>600;
+     case "Pool":return labels[r].Contains("pools");
+     case "Sea":return labels[r].Contains("sea");
+     case "Stream":return labels[r].Contains("runoff");
+     default:return false;
+    }
+   }).ToArray();
+   try{
+    foreach(var r in skip)r.forceRenderingOff=true;
+    if(pass==0){
+      var v=WaterFrame();int pixels=0,sensitive=0,peak=0;
+      for(int k=0;k<v.Length;k++){
+       int diff=Math.Max(Math.Abs(v[k].r-control[k].r),Math.Max(Math.Abs(v[k].g-control[k].g),Math.Abs(v[k].b-control[k].b)));
+       peak=Math.Max(peak,diff);if(diff>8)sensitive++;if(diff>32)pixels++;
+      }
+      statsWater.Add(string.Join("\t",station,key,skip.Length,peak,sensitive,pixels));
+      if(key=="Control"||key=="Away"||key=="FarAll")System.IO.File.WriteAllBytes(outdir+station+key+".jpg",pic.EncodeToJPG(92));
+    }
+    Measure(station,key,pass,40);
+   }finally{foreach(var r in skip)r.forceRenderingOff=false;}
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Pixels.tsv",statsWater);
+ System.IO.File.WriteAllLines(outdir+"Water.tsv",inventoryWater);
+ System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);

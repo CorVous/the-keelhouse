@@ -10,15 +10,8 @@ Shader "Nightjar/Lockwater letterpress" {
  }
  SubShader {
   Tags{"RenderType"="Opaque"}
-  Pass {
-   Tags{"LightMode"="ForwardBase"}
-   Cull Off
-   CGPROGRAM
-   #pragma target 4.5
-   #pragma vertex vert
-   #pragma fragment frag
-   #pragma multi_compile_instancing
-   #include "UnityCG.cginc"
+  CGINCLUDE
+ #include "UnityCG.cginc"
  #include "Assets/Nightjar/Daywatch.cginc"
    #include "Assets/Nightjar/BasinAir.cginc"
    #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
@@ -31,6 +24,15 @@ Shader "Nightjar/Lockwater letterpress" {
     o.p=mul(unity_ObjectToWorld,a.pos).xyz;o.n=UnityObjectToWorldNormal(a.n);o.uv=a.uv;
     o.pos=UnityWorldToClipPos(o.p);o.col=half4(GammaToLinearSpace(a.col.rgb),a.col.a);return o;
    }
+ ENDCG
+ Pass {
+   Tags{"LightMode"="ForwardBase"}
+   Cull Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex vert
+   #pragma fragment frag
+   #pragma multi_compile_instancing
    half4 frag(V i):SV_Target {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
     float type=round(i.col.a*255);
@@ -78,5 +80,21 @@ Shader "Nightjar/Lockwater letterpress" {
    }
    ENDCG
   }
+ Pass {
+  Name "ShadowCaster"
+  Tags { "LightMode"="ShadowCaster" }
+  Cull Off ZWrite On ZTest LEqual
+  CGPROGRAM
+  #pragma target 4.5
+  #pragma vertex vert
+  #pragma fragment depthFrag
+  #pragma multi_compile_instancing
+  float4 depthFrag(V i):SV_Target {
+   UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+   if(round(i.col.a*255)==11) clip(.5-_Filled);
+   return 0;
+  }
+  ENDCG
+ }
  }
 }

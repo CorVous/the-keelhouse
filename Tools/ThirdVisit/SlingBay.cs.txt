@@ -1,0 +1,31 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<Renderer>()).ToArray();
+var notes=new List<string>();var points=new List<string>();
+var faces=new List<string>();
+foreach(var f in fs){
+ var r=f.GetComponent<Renderer>();var b=r.bounds;var m=f.sharedMesh;
+ if(!b.Intersects(new Bounds(new Vector3(530,315,-1240),new Vector3(1700,680,864)))||b.size.x<1240)continue;
+ var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)).ToArray();var ids=m.triangles;var cs=m.colors32;
+ int hit=0;
+ for(int k=0;k<ids.Length;k+=3){
+   var tri=new[]{vs[ids[k]],vs[ids[k+1]],vs[ids[k+2]]};
+   if(tri.Max(p=>p.x)-tri.Min(p=>p.x)<1110||tri.Min(p=>p.y)<200||tri.Max(p=>p.y)>700||tri.Min(p=>p.z)< -1700||tri.Max(p=>p.z)>-780)continue;
+   hit++;
+   faces.Add(m.name+" "+k/3+" "+string.Join(" ",tri.Select(v=>v.ToString("F2"))));
+ }
+ if(hit==0&&!f.name.StartsWith("10  "))continue;
+ int j=Array.IndexOf(d.details,r),q=Array.IndexOf(d.distant,r);
+ if(j>=0)q=Enumerable.Range(0,d.starts.Length-1).First(t=>d.starts[t]<=j&&j<d.starts[t+1]);
+ var mc=f.GetComponent<MeshCollider>();
+ notes.Add(string.Join("\t",r.name,m.name,m.vertexCount,hit,AssetDatabase.GetAssetPath(m),r.sharedMaterial.shader.name,cs.Length,m.GetVertexBufferStride(0),q,mc?mc.sharedMesh.name:"-",b.center,b.size));
+ if(f.name.StartsWith("10  "))for(int i=0;i<vs.Length;i++){
+    var v=vs[i];if(v.z> -780||v.z< -1700)continue;
+    points.Add(string.Join("\t",i,v.x,v.y,v.z,cs[i].r,cs[i].g,cs[i].b,cs[i].a));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Steel.tsv",notes);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SteelFaces.tsv",faces);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SteelPoints.tsv",points);
+return new{sc.isDirty,n=notes.Count,points=points.Count};

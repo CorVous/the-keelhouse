@@ -1,0 +1,21 @@
+ 
+ var towerGroup=gs.Single(g=>g.name=="Long view 653");
+ var mounts=towerGroup.GetLODs().Select(l=>l.renderers.Single().GetComponent<MeshFilter>()).Concat(new[]{driver.distant[180].GetComponent<MeshFilter>()}).ToArray();
+ for(int id=1;id<4;id++){
+  var f=mounts[id];var m=f.sharedMesh;
+  using(var br=new System.IO.BinaryReader(System.IO.File.OpenRead("Tools/ThirdVisit/Output/SeatTwin/Add"+id+".bin"))){
+   int num=br.ReadInt32();int numIx=br.ReadInt32();
+   var points=new Vector3[num];var normals=new Vector3[num];var tint=new Color32[num];var index=new int[numIx];
+   var original=m.vertices;int keep=int.Parse(System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/SeatStart/Mesh.tsv")[id].Split('\t')[3]);
+   for(int a=0;a<num;a++){
+    var p=new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());
+    points[a]=a<keep?original[a]:f.transform.InverseTransformPoint(p);
+    normals[a]=new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());
+    tint[a]=new Color32(br.ReadByte(),br.ReadByte(),br.ReadByte(),br.ReadByte());
+   }
+   for(int a=0;a<numIx;a++)index[a]=br.ReadInt32();
+   var twin=new Mesh{name=m.name};twin.vertices=points;twin.normals=normals;twin.colors32=tint;twin.triangles=index;twin.bounds=m.bounds;
+   seatRestore.Add(f,m);f.sharedMesh=twin;meshes.Add(twin);
+  }
+ }
+

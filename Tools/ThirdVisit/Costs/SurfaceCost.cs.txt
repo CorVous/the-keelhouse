@@ -1,0 +1,13 @@
+  string header="#include \"Packages/com.mochie.shaders/Water Shader/WaterDefines.cginc\"";
+  string kw="#define WATER_TEXTURE_KEYWORDS\n#define _FOAM_ON\n#define _SHORE_FIX_ON\n";
+  string extra="\n#define _SubsurfaceToggle 0\n#define _EdgeFadeToggle 0\n#define _SpecularOcclusionToggle 0\n#define _VertOffsetToggle 0\n#define _EmissionToggle 0\n#define _BaseColorStochasticToggle 0\n#define _Normal0StochasticToggle 0\n#define _Normal1StochasticToggle 0\n#define _NormalMapMode 0\n";
+  string[] disabled={"_FlowToggle","_EmissionToggle","_AudioLink","_RainToggle","_SubsurfaceToggle","_EdgeFadeToggle","_SpecularOcclusionToggle","_VertOffsetToggle","_BaseColorStochasticToggle","_Normal0StochasticToggle","_Normal1StochasticToggle","_NormalMapMode"};
+  var ws=available.Where(m=>m.shader.name.StartsWith("Mochie/")).ToArray();
+  System.IO.File.WriteAllLines(outdir+"Surface.tsv",ws.Select(m=>string.Join("\t",m.name,m.shader.name,string.Join(" ",disabled.Where(v=>!m.HasProperty(v)||m.GetFloat(v)!=0)),string.Join(" ",new[]{"_RoughnessMap","_MetallicMap","_VertexOffsetMask","_MainTex"}.Where(v=>m.HasProperty(v)&&m.GetTexture(v))))));
+  foreach(string t in panel.Skip(2)){
+   NewVariant("Active",t,x=>x.Replace(header,kw+header));
+   NewVariant("Constant",t,x=>x.Replace(header,kw+header+extra));
+   NewVariant("Control",t,x=>x.Replace(header,header+"\n// Control\n"));
+  }
+  NewVariant("Dominant","Works",s=>s.Replace("if((w.x>0?1:0)+(w.y>0?1:0)+(w.z>0?1:0)==1)","if(max(w.x,max(w.y,w.z))>.996)").Replace("w.x>0?a.zy:w.y>0?a.xz","w.x>.5?a.zy:w.y>.5?a.xz").Replace("w.x>0?dx.zy:w.y>0?dx.xz","w.x>.5?dx.zy:w.y>.5?dx.xz").Replace("w.x>0?dy.zy:w.y>0?dy.xz","w.x>.5?dy.zy:w.y>.5?dy.xz"));
+  NewVariant("Speckle","Works",s=>s.Replace("noise(uv*.53)+noise(uv*3.1)*.42","noise(uv*.53)+.21"));

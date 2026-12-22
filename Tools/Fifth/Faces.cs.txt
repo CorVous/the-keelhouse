@@ -1,0 +1,41 @@
+var sixPix=new List<string>{"View\tArm\tPeak\tOver12\tOver48\tOver1\tMeanMaxRGB"};
+Color32[] sixFrame(){
+ cam.Render();cam.Render();RenderTexture.active=shot;
+ pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+ return pic.GetPixels32();
+}
+void sixDelta(string title,string arm,Color32[] reference,Color32[] sample){
+ int peak=0,over12=0,over48=0,over1=0;long total=0;
+ for(int i=0;i<sample.Length;i++){
+  var a=sample[i];var b=reference[i];
+  int d=Math.Max(Math.Abs(a.r-b.r),Math.Max(Math.Abs(a.g-b.g),Math.Abs(a.b-b.b)));
+  peak=Math.Max(peak,d);if(d>12)over12++;if(d>48)over48++;if(d>1)over1++;total+=d;
+ }
+ sixPix.Add(string.Join("\t",title,arm,peak,over12,over48,over1,(double)total/sample.Length));
+}
+
+var fState=scope.GetType().GetField("solids",flag).GetValue(scope);
+var fOriginal=(List<(MeshRenderer r, MeshFilter filter, Mesh mesh, Material mat)>)fState.GetType().GetField("originals",flag).GetValue(fState);
+var fNew=fOriginal.Select(x=>(r:x.r,filter:x.filter,mesh:x.filter.sharedMesh,mat:x.r.sharedMaterial)).ToList();
+if(fNew.Count<900||fNew.Any(t=>!t.mat||t.mat.GetFloat("_KeelSolidCull")!=2||t.mat.FindPass("ShadowCaster")<0||ShaderUtil.ShaderHasError(t.mat.shader)))throw new Exception("Invalid pass count or material "+fNew.Count);
+void fSet(bool applyNew){
+ foreach(var t in applyNew?fNew:fOriginal){
+  t.r.sharedMaterial=t.mat;t.filter.sharedMesh=t.mesh;
+ }
+}
+var fTest=new[]{"Harp","Pier","ReverseCrest","WatchRoof","Right","Water_Backwash","ReverseHomes","ReverseYard","Start","Water_Diving","LineReturn","Lark"};
+var fViews=views.Where(v=>fTest.Contains(v[0])).ToArray();
+var fData=new Dictionary<string,Color32[]>();
+foreach(var chunk in Enumerable.Range(0,(views.Length+5)/6)){
+ var chunkViews=views.Skip(6*chunk).Take(6).ToArray();
+ fSet(false);fData.Clear();
+ foreach(var v in chunkViews){var key=v[0];aim(v,shot);ready=false;set(new Vector3(0,0,-11500),key);ready=false;set(host.transform.position,key);fData.Add(key,sixFrame());}
+ fSet(true);
+ foreach(var v in chunkViews){
+ var key=v[0];aim(v,shot);ready=false;set(new Vector3(0,0,-11500),key);ready=false;set(host.transform.position,key);
+ sixDelta(key,"Solid",fData[key],sixFrame());
+ if(fTest.Contains(key))System.IO.File.WriteAllBytes(outdir+key+"Checked.png",pic.EncodeToPNG());
+ }
+ System.IO.File.WriteAllLines(outdir+"Faces.tsv",sixPix);
+}
+

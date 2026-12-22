@@ -1,0 +1,71 @@
+  var checks109=new List<string>{"id\tcase\teye\taim\tchange\tgt2\tgt8\tgt32\tredraw\tredraw2\tvisible8\tvisible2\tu\tv\told\tnew"};
+  var safety109=new List<string>{"id\tfamily\torigin\theight\tplanes\tminSlack\twind\tminFloor"};
+  if(fog108.Length!=6)throw new Exception("Expected six banks");
+  int worst109=0,most109=0;
+  void Probe109(int id,string title,Vector3 eye,Vector3 target,float fov){
+    cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=fov;
+    host.transform.position=eye;host.transform.LookAt(target);
+    ready=false;set(eye,title+id);Apply108("Control");cam.Render();
+    var a=take105();Apply108("Round");var b=take105();
+    Apply108("None");var n=take105();
+    Apply108("Control");var c=take105();
+    var q=Score105(a,b);var visible=Score105(a,n);var redraw=Score105(a,c);
+    int j=0;
+    if(q.peak>2)while(j<a.Length&&Math.Abs(a[j]-b[j])!=q.peak)j++;
+    if(j==a.Length)throw new Exception("Invalid maximum");
+    int u=(j/3)%1920,v=1079-j/5760;
+    if(q.peak>worst109||q.n8>most109||id==0){
+      if(q.peak>worst109)worst109=q.peak;
+      if(q.n8>most109)most109=q.n8;
+      string file=outdir+id+"_"+title;
+      pic.LoadRawTextureData(a);System.IO.File.WriteAllBytes(file+"Before.png",pic.EncodeToPNG());
+      pic.LoadRawTextureData(b);System.IO.File.WriteAllBytes(file+"After.png",pic.EncodeToPNG());
+    }
+    checks109.Add(string.Join("\t",id,title,eye.ToString("F4"),target.ToString("F4"),q.peak,q.n2,q.n8,q.n32,redraw.peak,redraw.n2,visible.n8,visible.n2,u,v,a[j],b[j]));
+  }
+  var west109=views.Single(v=>v[0]=="West");
+  aim(west109,shot);var westEye=host.transform.position;var gaze=host.transform.forward;
+  foreach(int a in new[]{-11,-5})Probe109(0,"West"+a,westEye,westEye+(Quaternion.AngleAxis(a,Vector3.up)*gaze)*300f,74);
+  int id109=0;
+  foreach(var entry109 in fog108){
+    var m=tmp108[entry109.m][1];
+    var pos=m.vertices;var pos0=entry109.m.vertices;
+    var ax=new List<Vector4>();var hh=new List<Vector2>();m.GetUVs(2,ax);m.GetUVs(3,hh);
+    var faces=m.triangles;
+    if(pos.Length*24!=pos0.Length*48||faces.Length*24!=pos0.Length*276)throw new Exception("Ring layout");
+    for(int k=0;k<pos0.Length/24;k++){
+      id109++;
+      var origin=Vector3.zero;
+      for(int i=0;i<24;i++)origin+=pos0[24*k+i]-pos0[24*k];
+      origin=pos0[24*k]+origin/24f;
+      var b=ax[48*k];var h=hh[48*k].x;
+      Vector3 Local(int j){
+        if(j/48!=k)throw new Exception("Wrong source");
+        var d=pos[j]-origin;
+        return new Vector3(d.x*b.x+d.z*b.y,d.y*h,d.x*b.z+d.z*b.w);
+      }
+      float slack=999,below=999;
+      int slopes=0,bottoms=0;
+      for(int j=276*k;j<276*k+276;j+=3){
+        var p=Local(faces[j]);var q=Local(faces[j+1]);var r=Local(faces[j+2]);
+        var n=Vector3.Cross(q-p,r-p).normalized;
+        float offset=Vector3.Dot(p,n);
+        if(n.y<-.999f){below=Mathf.Min(below,offset/h);bottoms++;}
+        else {slack=Mathf.Min(slack,offset-1f);slopes++;}
+      }
+      if(slack<=0||below<.37f||slopes!=82||bottoms!=10)throw new Exception("Unsafe plane "+id109+" "+slack+" "+below+" "+slopes);
+      var x=new Vector3(b.x,0,b.y);x/=x.sqrMagnitude;
+      var z=new Vector3(b.z,0,b.w);z/=z.sqrMagnitude;
+      var up=Vector3.up;
+      safety109.Add(string.Join("\t",id109,m.name,origin.ToString("F3"),1/h,slopes,slack,z.ToString("F2"),below));
+      Probe109(id109,"Surface",origin+up*.08f,origin+z*.85f+up*.081f,84);
+      Probe109(id109,"Diver",origin-up*1.56f,origin+x*.12f+up*3,75);
+      Probe109(id109,"Edge",origin+up*1.53f+x*1.04f,origin+z*.6f+up*1.4f+x*.68f,76);
+      Probe109(id109,"High",origin+up*(1.1f/h),origin+z*.13f,92);
+      Probe109(id109,"Skim",origin-up*.018f-x*.53f,origin+z*.54f+up*.27f,87);
+      System.IO.File.WriteAllLines(outdir+"Probes.tsv",checks109);
+      System.IO.File.WriteAllLines(outdir+"Planes.tsv",safety109);
+    }
+  }
+  if(id109!=58)throw new Exception("Expected 58 grove sources");
+

@@ -1,0 +1,30 @@
+var stop7=filters.Single(f=>f.name=="Crown Sound return");
+var source7=stop7.sharedMesh;var guard7=stop7.GetComponent<MeshCollider>().sharedMesh;
+var span7=filters.Single(f=>f.name=="Crown Sound split").sharedMesh;
+var log7=new List<string>();
+foreach(var mesh7 in new[]{source7,guard7,span7}){
+ var tr7=mesh7==span7?filters.Single(f=>f.sharedMesh==span7).transform:stop7.transform;
+ var lod7=tr7.GetComponentInParent<LODGroup>();
+ log7.Add(string.Join("\t",mesh7.name,mesh7.vertexCount,mesh7.subMeshCount,mesh7.GetIndexCount(0),filters.Count(f=>f.sharedMesh==mesh7),cols[mesh7].Count(),tr7.position.ToString(),tr7.rotation.ToString(),tr7.localScale.ToString(),lod7?string.Join("|",lod7.GetLODs().Select(l=>string.Join(",",l.renderers.Select(q=>q.name)))):"-",string.Join(",",mesh7.GetVertexAttributes().Select(a=>a.ToString()))));
+ var v=mesh7.vertices;var t=mesh7.triangles;var c=mesh7.colors32;var n=mesh7.normals;
+ System.IO.File.WriteAllLines(outdir+mesh7.name+".tsv",v.Select((q,i)=>{var pt=tr7.TransformPoint(q);return string.Join("\t",i,pt.x,pt.y,pt.z,c.Length>0?c[i].ToString():"-",n.Length>0?n[i].ToString():"-");}));
+ System.IO.File.WriteAllLines(outdir+mesh7.name+"Tri.tsv",Enumerable.Range(0,t.Length/3).Select(i=>string.Join("\t",t[3*i],t[3*i+1],t[3*i+2])));
+}
+System.IO.File.WriteAllLines(outdir+"Meshes.tsv",log7);
+var map7=new List<string>();
+for(int j=0;j<=72;j++){
+ float z=-1708+j*.5f;
+ for(int i=0;i<=36;i++){
+ float x=206.5f+i*.17f;
+ var at=new Vector3(x,96,z);
+ var hits=Physics.RaycastAll(at,-Y,10,~0,QueryTriggerInteraction.Ignore).Where(h=>h.collider.name.StartsWith("11  Walking")).OrderByDescending(h=>h.point.y).ToArray();
+ if(hits.Any())map7.Add(string.Join("\t",x,z,hits[0].point.y));
+ }}
+System.IO.File.WriteAllLines(outdir+"Deck.tsv",map7);
+Shot("Nose",P(205.38f,91.51f,-1678.6f),P(207.35f,89.3f,-1673),69);
+Shot("Return",P(208.02f,91.4f,-1682),P(207.6f,89.6f,-1673),65);
+Shot("Plan",P(207.5f,102,-1675),P(207.5f,89,-1675.01f),48);
+Shot("Offside",P(214,93.2f,-1672),P(207,89,-1675),62);
+Shot("Outside",P(218,96,-1677),P(207,89,-1677),62);
+Shot("PlanLong",P(208,115,-1690),P(208,89,-1690.01f),82);
+

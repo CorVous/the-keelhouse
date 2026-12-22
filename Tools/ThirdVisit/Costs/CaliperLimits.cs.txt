@@ -1,0 +1,75 @@
+    var limits=new Dictionary<int,int>();
+    foreach(var kv in boxes){
+      var b=kv.Value;
+      float distance=Mathf.Max(.01f,Mathf.Sqrt(b.SqrDistance(eye62)));
+      float scale=focal122/distance;
+      var dims=new[]{b.size.x,b.size.y,b.size.z};Array.Sort(dims);
+      float len=dims[2]*scale,breadth=dims[1]*scale;
+      int mask=0;
+      if(distance>20){
+        if(len<1)mask|=4;
+        if(len<2)mask|=8;
+        if(len<4)mask|=16;
+        if(len<8)mask|=32;
+        if(len<8&&breadth<1)mask|=64;
+      }
+      limits[kv.Key]=mask;
+    }
+    if(!limits.Values.Any(x=>x!=0))continue;
+    var flags123=new int[indices.Length/3];
+    for(int i=0;i<flags123.Length;i++)flags123[i]=limits[Top122(indices[i*3])];
+    var variants=new int[modes123.Length][];
+    variants[1]=indices;
+    var keep123=new List<int>(indices.Length);
+    for(int j=2;j<variants.Length-1;j++){
+      keep123.Clear();
+      for(int i=0;i<flags123.Length;i++){
+        if((flags123[i]&(1<<j))!=0)continue;
+        keep123.Add(indices[3*i]);keep123.Add(indices[3*i+1]);keep123.Add(indices[3*i+2]);
+      }
+      variants[j]=keep123.Count==indices.Length?indices:keep123.ToArray();
+    }
+    var copy=UnityEngine.Object.Instantiate(m);copy.hideFlags=HideFlags.HideAndDontSave;
+    slots123.Add((r,r.GetComponent<MeshFilter>(),m,copy,variants));
+   }
+   if(slots123.Count<100)throw new Exception("Missing cohort "+slots123.Count);
+   void Change123(int j){
+     foreach(var a in slots123){
+       var ix=a.ix[j];
+       a.r.forceRenderingOff=ix!=null&&ix.Length==0;
+       if(ix==null||ix.Length==0){a.f.sharedMesh=a.m;continue;}
+       a.trial.SetIndices(ix,MeshTopology.Triangles,0,false);
+       a.trial.bounds=a.m.bounds;
+       a.f.sharedMesh=a.trial;
+     }
+   }
+   for(int j=0;j<modes123.Length;j++){
+     int removed123=slots123.Sum(x=>x.ix[j]==null?0:(x.ix[1].Length-x.ix[j].Length)/3);
+     counts105.Add(string.Join("\t",site62,modes123[j],slots123.Count,removed123));
+   }
+   System.IO.File.WriteAllLines(outdir+"Counts.tsv",counts105);
+   foreach(float angle105 in new[]{0f,-11f,11f,-4.5f,7.5f}){
+     Change123(0);Rotate105(angle105);cam.Render();sync();
+     var raw105=take105();
+     for(int j=0;j<modes123.Length;j++){
+       Change123(j);cam.Render();sync();
+       var c123=take105();var q=Score105(raw105,c123);
+       checks105.Add(string.Join("\t",site62,angle105,modes123[j],q.peak,q.n2,q.n8,q.n32));
+       if(angle105==0&&(j==0||j==4||j==5))System.IO.File.WriteAllBytes(outdir+site62+modes123[j]+".jpg",pic.EncodeToJPG(95));
+     }
+   }
+   System.IO.File.WriteAllLines(outdir+"Frames.tsv",checks105);
+   Rotate105(0);
+   for(int pass=0;pass<6;pass++){
+     for(int step=0;step<modes123.Length;step++){
+       int j=(pass/2*3+(pass%2==0?step:modes123.Length-1-step))%modes123.Length;
+       Change123(j);cam.Render();cam.Render();sync();
+       Measure(site62,modes123[j],pass,44);
+     }
+   }
+   System.IO.File.WriteAllLines(outdir+"Times.tsv",results);
+  }finally{
+   foreach(var x in slots123){x.r.forceRenderingOff=false;x.f.sharedMesh=x.m;UnityEngine.Object.DestroyImmediate(x.trial);}
+  }
+  if(slots123.Any(x=>x.r.forceRenderingOff||x.f.sharedMesh!=x.m))throw new Exception("Restore");
+ }

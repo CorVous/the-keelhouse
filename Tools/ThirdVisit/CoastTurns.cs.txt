@@ -1,0 +1,51 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var types=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=types.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var road=types.GetMethod("ByRoad",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float x=0,float y=0)=>(Vector3)walk.Invoke(null,new object[]{z,x,y});
+Vector3 Road(float z,float x=0,float y=0)=>(Vector3)road.Invoke(null,new object[]{z,x,y});
+var castNames=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv").Skip(1).Select(s=>s.Split('\t')[0]).ToArray();
+var shortNames=new[]{"Chartmakers","Long gauge","Tea in the lee","The retired casts"};
+var rooms=new[]{-1497f,-1142f,-801f,-450f};
+var bays=new[]{-1552,-1416,-1274,-1174,-1054,-924,-836,-714,-606,-504,-410};
+
+var info=new List<string>();var nearby=new List<string>();var edges=new List<string>();
+var zlist=new[]{-1548,-876,-750,-414};
+var host=EditorUtility.CreateGameObjectWithHideFlags("Coast side",HideFlags.HideAndDontSave);
+var ctl=host.AddComponent<CharacterController>();ctl.enabled=false;ctl.height=1.66f;ctl.center=Vector3.up*.83f;ctl.skinWidth=.018f;ctl.stepOffset=.18f;ctl.minMoveDistance=0;
+try{
+for(int j=0;j<4;j++){
+ var z=zlist[j];var p=Walk(z);var b=new Bounds(p+Vector3.up*.53f,new Vector3(10,2.7f,8.1f));
+ foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(b)&&f.sharedMesh.isReadable)){
+   var m=f.sharedMesh;var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)).Where(v=>b.Contains(v)).ToArray();
+   if(vs.Length==0)continue;
+   var q=new Bounds(vs[0],Vector3.zero);foreach(var v in vs)q.Encapsulate(v);
+   nearby.Add(string.Join("\t",j+1,p.ToString("F3"),f.name,m.name,vs.Length,q.min.ToString("F4"),q.max.ToString("F4"),AssetDatabase.GetAssetPath(m)));
+ }
+ for(int k=-40;k<=40;k++){
+   var pt=Walk(z+.09f*k,1,.47f);
+   var hit=Physics.Raycast(pt,Vector3.right,out var h,2.35f,~0,QueryTriggerInteraction.Ignore);
+   if(hit)edges.Add(string.Join("\t",j+1,k,h.collider.name,h.distance+1,h.point.ToString("F4")));
+ }
+ foreach(float r in new[]{.21f,.28f,.315f})foreach(int dir in new[]{-1,1})foreach(float x in new[]{1.62f,1.79f,1.83f,1.9f}){
+    var start=Walk(z-dir*3.6f,x,.28f);host.transform.position=start;ctl.radius=r;ctl.enabled=true;ctl.Move(Vector3.down*.6f);
+    float drift=0;var point=Vector3.zero;int lost=0;string touch="";
+    for(int i=1;i<=160;i++){
+        var target=Walk(z+dir*(i*.045f-3.6f),x);
+        var flags=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(target-host.transform.position,Vector3.up),.064f)-Vector3.up*.048f);
+        var here=host.transform.position;float err=Vector3.ProjectOnPlane(target-here,Vector3.up).magnitude;
+        if((flags&CollisionFlags.Below)==0)lost++;
+        if(err>drift){
+           drift=err;point=here;touch=string.Join("+",Physics.OverlapCapsule(here+Vector3.up*.36f,here+Vector3.up*1.27f,r+.033f,~0,QueryTriggerInteraction.Ignore).Where(c=>c!=ctl).Select(c=>c.name).Distinct());
+        }
+    }
+    info.Add(string.Join("\t",j+1,r,dir,x,drift,lost,point.ToString("F4"),touch));ctl.enabled=false;
+ }
+}
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines(directory+"CoastTurns.tsv",info);System.IO.File.WriteAllLines(directory+"CoastTips.tsv",edges);System.IO.File.WriteAllLines(directory+"CoastEdges.tsv",nearby);return info.Count;

@@ -1,0 +1,17 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var toe=new Vector3(169.92f,-2.55f,76.82f);
+var contacts=Physics.OverlapCapsule(toe+Vector3.up*.27f,toe+Vector3.up*2.07f,.32f,~0,QueryTriggerInteraction.Ignore);
+var rows=new List<string>();
+foreach(var m in contacts.OfType<MeshCollider>()){
+ var f=m.sharedMesh;
+ var vs=f.vertices.Select(v=>m.transform.TransformPoint(v)).ToArray();
+ var tri=f.triangles;
+ for(int j=0;j<tri.Length;j+=3){
+   var a=vs[tri[j]];var b=vs[tri[j+1]];var c=vs[tri[j+2]];
+   var bounds=new Bounds(a,Vector3.zero);bounds.Encapsulate(b);bounds.Encapsulate(c);
+   if(!bounds.Intersects(new Bounds(toe+Vector3.up,new Vector3(.85f,2.37f,.85f))))continue;
+   rows.Add(m.name+" "+j+" "+a.ToString("F3")+" "+b.ToString("F3")+" "+c.ToString("F3"));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Toe.txt",rows);
+return new{sc.isDirty,colliders=contacts.Select(c=>c.name).ToArray(),n=rows.Count,nearest=rows.Take(3).ToArray()};

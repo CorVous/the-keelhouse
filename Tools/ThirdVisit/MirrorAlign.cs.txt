@@ -1,0 +1,29 @@
+  // Bake copies from the final callback output. A combined renderer shares
+  // the author's local-to-world transform until StaticBatchingUtility runs.
+  var authored=gs.Where(g=>g.GetLODs().Last().renderers.Length==1)
+    .ToDictionary(g=>g.GetLODs().Last().renderers[0]);
+  float Span17(LODGroup x){
+    var s17=x.transform.lossyScale;
+    return Mathf.Max(Mathf.Abs(s17.x),Mathf.Abs(s17.y),Mathf.Abs(s17.z));
+  }
+  foreach(var kv17 in pairs){
+    var original17=kv17.Key;var shown17=kv17.Value;
+    var mf17=original17.GetComponent<MeshFilter>();
+    var copy17=shown17.GetComponent<MeshFilter>();
+    if(!mf17.sharedMesh||mf17.sharedMesh.subMeshCount!=1||original17.sharedMaterials.Length!=1)
+       throw new Exception("Unsupported final profile "+original17.name);
+    copy17.sharedMesh=mf17.sharedMesh;
+    shown17.sharedMaterial=original17.sharedMaterial;
+    var group17=authored[original17];var proxy17=mirrors[shown17];
+    var levels17=group17.GetLODs();
+    for(int j=0;j<levels17.Length;j++)
+      levels17[j]=new LOD(levels17[j].screenRelativeTransitionHeight,
+        j==levels17.Length-1?new Renderer[]{shown17}:Array.Empty<Renderer>());
+    proxy17.SetLODs(levels17);
+    // Flattening a deep hierarchy can round its lossy scale. Match the
+    // actual world diameter even when local sizes would compare equal.
+    float world17=group17.size*Span17(group17);
+    proxy17.size=world17/Span17(proxy17);proxy17.localReferencePoint=group17.localReferencePoint;
+  }
+  // COMBINE
+  foreach(var kv17 in pairs)kv17.Value.forceRenderingOff=false;

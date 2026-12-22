@@ -1,0 +1,8 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var dr=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar.KeelArrival")).First(t=>t!=null);
+var radii=(float[][])type.GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{dr});
+var data=new List<string>();
+for(int i=dr.starts[9];i<dr.starts[10];i++)data.Add(i+" "+dr.details[i].GetComponent<MeshFilter>().sharedMesh.name);
+var m=dr.distant[9].GetComponent<MeshFilter>().sharedMesh;
+return new{data,enter=Mathf.Sqrt(radii[0][9]),leave=Mathf.Sqrt(radii[1][9]),m.name,m.vertexCount,center=dr.centers[9].ToString("F3"),mats=dr.distant[9].sharedMaterial.name,xf=dr.distant[9].localToWorldMatrix==Matrix4x4.identity};

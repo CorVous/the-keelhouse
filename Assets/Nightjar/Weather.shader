@@ -8,6 +8,32 @@ Shader "Nightjar/Weather" {
  }
  SubShader{
  Tags{"RenderType"="Opaque" "Queue"="Geometry"}
+ CGINCLUDE
+ #include "UnityCG.cginc"
+ // WeatherBuild.WsLead is the eye at the wire house. The whole train
+ // shares one field, including the reduced meshes welded into quarters.
+ float3 WeatherOffset(float3 p,float2 uv,float tag){
+    float3 lead=p-float3(226.5722,539.2618,-176.6);
+    float3 offset=0;
+    // The rigging is on the outboard side, above the last fairlead.
+    if(lead.x<0 && lead.y>1){
+        float reach=length(lead);
+        float load=smoothstep(1,15,lead.y)*smoothstep(0,9,-lead.x);
+        float time=_Time.y-reach*.014;
+        // A travelling gust pulls across the line and then unloads.
+        // Remove the axial component to keep the wire under tension.
+        float gust=sin(time*.71)+.39*sin(time*1.13+.63);
+        float3 wind=float3(.76,.44,.24);
+        float3 lateral=wind-lead*(dot(lead,wind)/max(1,dot(lead,lead)));
+        offset=lateral*(load*min(.255,.0039*reach)*gust);
+    }
+    if(tag==7 && uv.x>0){
+        float phase=dot(p,float3(-.184,.082,.226))+uv.y*3.6-_Time.y*2.74;
+        offset.y+=uv.x*(sin(phase)+.26*sin(phase*2.1+1.31));
+    }
+    return offset;
+ }
+ ENDCG
  Pass{
  Tags{"LightMode"="ForwardBase"}
  Cull Off
@@ -21,15 +47,11 @@ Shader "Nightjar/Weather" {
  #pragma multi_compile_instancing
  sampler2D _MainTex,_Bronze,_Salt,_Stone,_Field;
  struct Input{float4 pos:POSITION;float3 norm:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half4 col:COLOR;float2 uv:TEXCOORD2;UNITY_VERTEX_OUTPUT_STEREO};
+ struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half4 col:COLOR;float2 uv:TEXCOORD2;float3 bind:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
  Out vert(Input a){
     UNITY_SETUP_INSTANCE_ID(a);Out o;UNITY_INITIALIZE_OUTPUT(Out,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-    o.p=mul(unity_ObjectToWorld,a.pos).xyz;
-    // The moving part is the loose cloth between stays. Sewn edges and all four bridles stay loaded.
-    if(round(a.color.a*255)==7){
-        float phase=dot(o.p,float3(-.184,.082,.226))+a.uv.y*3.6-_Time.y*2.74;
-        o.p.y+=a.uv.x*(sin(phase)+.26*sin(phase*2.1+1.31));
-    }
+    o.bind=mul(unity_ObjectToWorld,a.pos).xyz;
+    o.p=o.bind+WeatherOffset(o.bind,a.uv,round(a.color.a*255));
     o.n=UnityObjectToWorldNormal(a.norm);
     o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.col=half4(GammaToLinearSpace(a.color.rgb),a.color.a);return o;
  }
@@ -39,7 +61,7 @@ Shader "Nightjar/Weather" {
     float3 p=i.p,v=_WorldSpaceCameraPos-p;float d=length(v);v/=max(d,.0001);
     float3 n=normalize(i.n);if(dot(n,v)<0)n=-n;
     float3 a=abs(n),color=i.col.rgb;
-    float2 q=a.y>max(a.z,a.x)?p.xz:a.x>a.z?p.zy:p.xy;
+    float2 q=a.y>max(a.z,a.x)?i.bind.xz:a.x>a.z?i.bind.zy:i.bind.xy;
     float k=round(i.col.a*255);
     float wear=tex2D(_Salt,q*.343).r;
     float spec=.062;
@@ -86,6 +108,29 @@ Shader "Nightjar/Weather" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ Pass {
+   Name "ShadowCaster"
+   Tags { "LightMode"="ShadowCaster" }
+   Cull Off ZWrite On ZTest LEqual
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex depthVert
+   #pragma fragment depthFrag
+   #pragma multi_compile_shadowcaster
+   #pragma multi_compile_instancing
+   struct DepthOutput { V2F_SHADOW_CASTER; UNITY_VERTEX_OUTPUT_STEREO };
+   DepthOutput depthVert(appdata_full v) {
+      UNITY_SETUP_INSTANCE_ID(v);
+      DepthOutput o;
+      UNITY_INITIALIZE_OUTPUT(DepthOutput,o);
+      UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+      float3 p=mul(unity_ObjectToWorld,v.vertex).xyz;
+      v.vertex.xyz+=mul((float3x3)unity_WorldToObject,WeatherOffset(p,v.texcoord.xy,round(v.color.a*255)));
+      TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+      return o;
+   }
+   float4 depthFrag(DepthOutput i):SV_Target { SHADOW_CASTER_FRAGMENT(i) }
+   ENDCG
+ }
  }
 }

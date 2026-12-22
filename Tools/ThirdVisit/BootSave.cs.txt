@@ -1,0 +1,23 @@
+var expected=new Dictionary<int,int>{{68227,45397},{100130,40941},{82497,47108},{78888,35991},{28672,16003},{28298,15704},{81213,46022},{62137,38739},{66644,37865}};
+if(pilot||store.Count!=9||old.Values.Distinct().Count()!=9)throw new Exception("Check nine sources");
+var ok=System.IO.File.ReadAllLines(output+"ThroatTestTests.tsv");
+if(ok.Last()!="summary\t129248\t0\t12672\t0"||ok[ok.Length-2]!="lift broad phase\t0\t0")throw new Exception("Clearance guard");
+foreach(var kv in store){
+  var orig=old[kv.Key];var m=kv.Value;
+  if(expected[orig.vertexCount]!=m.triangles.Length/3||m.GetVertexBufferStride(0)!=28||orig.subMeshCount!=1||EditorUtility.IsDirty(orig)||m.colors32.Length!=m.vertexCount||m.normals.Length!=m.vertexCount||!AssetDatabase.GetAssetPath(orig).StartsWith("Assets/Nightjar/Keelhouse/"))throw new Exception("Mesh mismatch "+orig.name);
+}
+var bind=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>old.ContainsValue(c.sharedMesh)).ToDictionary(c=>c,c=>c.sharedMesh);
+if(bind.Count!=6)throw new Exception("Check bindings "+bind.Count);
+foreach(var kv in store){
+ var orig=old[kv.Key];var m=kv.Value;
+ orig.SetTriangles(Array.Empty<int>(),0);
+ if(orig.indexFormat!=m.indexFormat)orig.indexFormat=m.indexFormat;
+ orig.SetVertices(m.vertices);orig.SetNormals(m.normals);orig.SetColors(m.colors32);orig.SetTriangles(m.triangles,0);orig.RecalculateBounds();
+ foreach(var c in bind.Keys.Where(c=>bind[c]==orig)){
+    try{c.sharedMesh=null;}finally{c.sharedMesh=orig;}
+ }
+ EditorUtility.SetDirty(orig);
+}
+foreach(var pair in old)AssetDatabase.SaveAssetIfDirty(pair.Value);
+if(bind.Any(kv=>kv.Key.sharedMesh!=kv.Value))throw new Exception("Collider binding");
+log.Add("bindings\t"+bind.Count);

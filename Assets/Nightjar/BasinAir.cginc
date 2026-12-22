@@ -14,7 +14,7 @@ float BasinWetPath(float metres, float elevation)
 {
     float3 camera = _WorldSpaceCameraPos;
     float wet = -.608 - camera.y;
-    if (wet <= 0.) return 0.;
+    [branch] if (wet <= 0.) return 0.;
     float2 xz=camera.xz;
     if (all(abs(xz-float2(530,3230))<float2(82,72)) ||
         all(abs(xz-float2(1556.587,2846))<float2(63,83)) ||
@@ -46,7 +46,7 @@ float3 BasinSurfaceLight()
 }
 float3 BasinWaterLight(float3 radiance, float path, float elevation)
 {
-    if (path <= 0.) return radiance;
+    [branch] if (path <= 0.) return radiance;
     // Scattered light is weighted towards the eye as the ray gets longer.
     // Limit the sampled depth to the first optical length along the wet segment.
     float eyeDepth = max(0., -.608 - _WorldSpaceCameraPos.y);
@@ -77,7 +77,7 @@ float3 BasinBedLight(float3 rgb, float range, float elevation, float glow, float
 // water segment last, in linear space and before the shared day/night scale.
 float3 BasinSightline(float3 radiance, float3 world)
 {
-    if (_WorldSpaceCameraPos.y >= -.608) return radiance;
+    [branch] if (_WorldSpaceCameraPos.y >= -.608) return radiance;
     float path = BasinWetPath(length(world - _WorldSpaceCameraPos), world.y);
     return BasinWaterLight(radiance, path, world.y);
 }

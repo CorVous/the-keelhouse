@@ -1,0 +1,94 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var root="Tools/ThirdVisit/Output/";
+var log=new List<string>();var cams=new List<string>();
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var patches=new Dictionary<MeshFilter,Mesh>();var originals=new Dictionary<MeshFilter,Mesh>();
+bool save=false;
+int nearCount=0,midCount=0,farCount=0;
+try{
+ foreach(var path in System.IO.File.ReadAllLines("Tools/ThirdVisit/lamp-paths.txt")){
+   foreach(var m in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().Where(m=>m.name=="Quarter 159"||m.name.Contains("Draft ")&&m.name.EndsWith(" hangers")&&new[]{"Turnmouth","Lee trumpet","Scallop"}.Any(k=>m.name.Contains(k)))){
+    var f=filters.Single(q=>q.sharedMesh==m);
+    if(EditorUtility.IsDirty(m)||m.subMeshCount!=1||m.GetVertexBufferStride(0)!=28||f.GetComponent<MeshCollider>())throw new Exception("Layout "+m.name);
+    int before=log.Count;
+    var mesh=UnityEngine.Object.Instantiate(m);mesh.name=m.name;patches.Add(f,mesh);originals.Add(f,m);
+    var vs=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var ids=m.triangles.ToList();
+    var src=vs.Select(v=>f.transform.TransformPoint(v)).ToArray();int originalIndexCount=ids.Count;
+    bool near=path.Contains("/Selvedge/"),mid=path.Contains("/Reach/");
+    // TURN
+    for(int i=0;i<3;i++){
+      string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+      var o=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge").position;
+      var posts=GameObject.Find(tag+" air walk frames").GetComponent<MeshFilter>();
+      var real=posts.sharedMesh.vertices.Select(v=>posts.transform.TransformPoint(v)-o).Where(v=>v.x>163&&v.y>1.072f&&v.y<1.084f).ToArray();
+      var end=new[]{245,222,254}[i];
+      for(int x=166;x<end-3;x+=13)foreach(int side in new[]{-1,1}){
+        var ctr=o+new Vector3(x,0,2.03f*side);
+        var ix=Enumerable.Range(0,src.Length).Where(j=>{var p=src[j]-ctr;return Mathf.Abs(p.x)<.145f&&Mathf.Abs(p.z)<.145f&&p.y>.99f&&p.y<1.5f;}).ToArray();
+        if(ix.Length==0)continue;
+        if(near?(ix.Length<144||ix.Length>160):mid?(ix.Length<30||ix.Length>36):ix.Length!=8)throw new Exception(m.name+" "+x+" unexpected count "+ix.Length);
+        var pin=real.Where(v=>Mathf.Abs(v.z-2.095f*side)<.002f&&Mathf.Abs(v.x-x)<1.71f).OrderBy(v=>Mathf.Abs(v.x-x)).First();
+        var target=o+new Vector3(pin.x,0,side*2.095f);
+        var last=new HashSet<int>(ix);
+        for(int r=0;r<originalIndexCount;r+=3){
+          var n=(last.Contains(ids[r])?1:0)+(last.Contains(ids[r+1])?1:0)+(last.Contains(ids[r+2])?1:0);
+          if(n==1||n==2)throw new Exception(m.name+" partial fixture "+n+" at "+x);
+        }
+        foreach(int j in ix)vs[j]=f.transform.InverseTransformPoint(src[j]+(target-ctr));
+        log.Add(string.Join("\t",m.name,tag,side,x,pin.x,Vector3.Distance(target,ctr),ix.Length));
+        if(!near){if(mid)midCount++;else farCount++;continue;}
+        nearCount++;
+        var brass=new Color32(192,133,72,255);var black=new Color32(39,56,58,255);
+        var seal=new Color32(24,35,38,255);var enamel=new Color32(43,98,102,255);var salt=new Color32(79,130,115,255);
+        var outboard=Vector3.forward*side;
+        var up=Vector3.up;
+        // Foot, cable gland, upper keeper, rolled rain hood.
+        turn(target,up,new[]{1.012f,1.024f,1.106f,1.133f,1.143f},new[]{.041f,.069f,.076f,.074f,.052f},new[]{black,enamel,black,brass},8);
+        turn(target,up,new[]{1.221f,1.246f,1.266f,1.285f,1.289f},new[]{.053f,.09f,.09f,.086f,.069f},new[]{black,enamel,brass,seal},8);
+        turn(target,up,new[]{1.396f,1.403f,1.419f,1.431f,1.439f,1.472f,1.476f},new[]{.069f,.087f,.103f,.103f,.091f,.032f,.0005f},new[]{seal,black,brass,black,enamel,salt},8);
+        foreach(var axis in new[]{outboard,-outboard,Vector3.right,Vector3.left}){
+            turn(target+axis*.074f,up,new[]{1.267f,1.418f},new[]{.008f,.008f},new[]{black},5);
+        }
+        turn(target+outboard*.064f,up,new[]{.058f,1.036f,1.108f,1.113f},new[]{.011f,.011f,.015f,.006f},new[]{black,brass,black},6);
+        turn(target+outboard*.064f,up,new[]{-.013f,.072f,.087f},new[]{.018f,.018f,.009f},new[]{black,brass},6);
+        foreach(float y in new[]{.23f,.74f}){
+            turn(target+up*y,outboard,new[]{.02f,.068f,.081f},new[]{.022f,.022f,.0006f},new[]{enamel,brass},6);
+            // A thin trail of verdigris beneath the exposed gland. Leave the
+            // inside of the hood and the sheltered throat clear.
+            if(x<190)continue;
+            float run=.052f+.009f*((x+i+(int)(y*10))%7);
+            turn(target+up*y+outboard*.0735f,-up,new[]{.01f,.029f,run},new[]{.005f,.004f,.001f},new[]{salt,enamel},5);
+        }
+        if(side>0&&x==166){
+           var a=target+up*1.26f;
+           var origins=new[]{a+new Vector3(-.94f,.38f,-.82f),a+new Vector3(1.15f,-1.43f,1.08f),a+new Vector3(-4.35f,.34f,-1.83f)};
+           for(int j=0;j<3;j++)cams.Add(string.Join("\t","Marker"+i+j,origins[j].x,origins[j].y,origins[j].z,a.x,a.y,a.z,48));
+        }
+      }
+    }
+    if(before==log.Count){patches.Remove(f);originals.Remove(f);UnityEngine.Object.DestroyImmediate(mesh);continue;}
+    mesh.SetVertices(vs);if(near){mesh.SetNormals(ns);mesh.SetColors(cs);mesh.SetTriangles(ids,0);}mesh.RecalculateBounds();
+    if(mesh.GetVertexBufferStride(0)!=28||mesh.vertexCount>=65535)throw new Exception("Vertex layout");
+   }
+ }
+ if(nearCount!=36||midCount!=36||farCount!=19||patches.Count!=9)throw new Exception("Scope "+nearCount+" "+midCount+" "+farCount+" "+patches.Count);
+ System.IO.File.WriteAllLines(root+"MarkerViews.tsv",cams);
+ if(save){
+    foreach(var pair in patches){
+       var t=originals[pair.Key];var src=pair.Value;
+       t.SetVertices(src.vertices);t.SetNormals(src.normals);t.SetColors(src.colors32);t.SetTriangles(src.triangles,0);
+       t.RecalculateBounds();EditorUtility.SetDirty(t);AssetDatabase.SaveAssetIfDirty(t);
+    }
+ }else{
+    foreach(var pair in patches)pair.Key.sharedMesh=pair.Value;
+    // CAMERAS
+ }
+}finally{
+ foreach(var pair in patches){
+    if(pair.Key.sharedMesh==pair.Value)pair.Key.sharedMesh=originals[pair.Key];
+    UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+}
+System.IO.File.WriteAllLines(root+(save?"Beacons.tsv":"LightTrial.tsv"),log);
+return new{sc.isDirty,nearCount,midCount,farCount,save};

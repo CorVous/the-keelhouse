@@ -63,6 +63,7 @@ Shader "Nightjar/Skein" {
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  Fallback Off
 }

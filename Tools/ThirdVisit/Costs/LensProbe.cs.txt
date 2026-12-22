@@ -1,0 +1,12 @@
+  // All overrides exist only within the preview. Use the same paths as the desktop materials.
+  string inc="#include \"Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc\"";
+  foreach(var lake in new[]{"KeelPools","KeelRunoff"}){
+    NewVariant("Recoded",lake,s=>s.Replace(inc,"// control\n"+inc));
+    NewVariant("Share",lake,s=>s.Replace(inc,"// one capture\n"+inc).Replace("_KeelRunoff","_NightjarPoolScene"));
+    string fragment=System.IO.File.ReadAllText("Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc");
+    if(!fragment.Contains("float4 frag (")||fragment.Contains("SV_Depth")||fragment.Contains("discard;"))throw new Exception("Check early depth");
+    string early=fragment.Replace("float4 frag (","[earlydepthstencil]\nfloat4 frag (");
+    NewVariant("Early",lake,s=>s.Replace(inc,early));
+    NewVariant("Once",lake,s=>s.Replace(inc,early).Replace("_KeelRunoff","_NightjarPoolScene"));
+  }
+

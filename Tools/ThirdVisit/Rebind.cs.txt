@@ -1,0 +1,18 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var log=new List<string>();
+foreach(var path in System.IO.File.ReadAllLines("Tools/ThirdVisit/railpaths.txt")){
+   foreach(var a in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>()){if(!a.isReadable||!(path.Contains("/Spool/")||path.Contains("/Reach/")||new[]{"Gossamer 8e205bd05d72b3140abe5513e32bc21e","Gossamer Reach Scallop air walk frames","Bank 4","Quarter 037"}.Contains(a.name)))continue;a.vertices=a.vertices;a.RecalculateBounds();a.UploadMeshData(false);}
+}
+var fs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+foreach(var tag in new[]{"Turnmouth","Lee trumpet","Scallop"}){
+ var f=GameObject.Find(tag+" air walk frames").GetComponent<MeshFilter>();
+ var m=f.sharedMesh;
+ var c=f.GetComponent<MeshCollider>();
+ m.UploadMeshData(false);
+ try{c.sharedMesh=null;}finally{c.sharedMesh=m;}
+ log.Add(m.name+" "+m.vertexCount+" "+m.bounds.size+" "+c.bounds.size+" "+f.GetComponent<Renderer>().bounds.size);
+}
+Physics.SyncTransforms();
+return new{sc.isDirty,log};
+

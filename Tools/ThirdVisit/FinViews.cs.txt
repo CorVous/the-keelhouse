@@ -1,0 +1,67 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+string tag="FinBefore";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Fin survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,1);
+var img=new Texture2D(960,540,TextureFormat.RGB24,false);
+cam.targetTexture=rt;cam.aspect=16f/9;
+Color32[] Frame(string name){
+ cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,960,540),0,0);img.Apply();
+ if(name!=null)System.IO.File.WriteAllBytes(outdir+name+".jpg",img.EncodeToJPG(95));return img.GetPixels32();
+}
+int Count(Color32[] a,Color32[] b){
+ int n=0;for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>35)n++;
+ return n;
+}
+var restore=new Dictionary<MeshFilter,Mesh>();
+try{
+ // patch
+ foreach(string key in new[]{"DRAFT 1","DRAFT 5","REEF 1","POOLS 1"}){
+ var g=filters.Single(f=>f.name=="Gallery "+key);
+ var group=sc.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<LODGroup>(true)).Single(h=>h.enabled&&h.GetLODs().Any(v=>v.renderers.Contains(g.GetComponent<MeshRenderer>())));
+ if(!group)throw new Exception("Missing group");
+ for(int tier=0;tier<group.lodCount;tier++){
+ var target=tier>=2?group.GetLODs()[tier].renderers.Single().GetComponent<MeshFilter>():filters.Single(f=>f.sharedMesh.name=="Gallery "+key+(tier==0?"":" distant"));
+ var orig=target.sharedMesh;var rev=UnityEngine.Object.Instantiate(orig);
+ var te=orig.triangles;var ts=(int[])te.Clone();for(int j=0;j<te.Length;j+=3)Array.Copy(te,j,ts,te.Length-j-3,3);rev.triangles=ts;
+ try{
+ group.ForceLOD(tier);
+ void Look(string title,Vector3 eye,Vector3 to,float fov){
+  string label=key.Replace(" ","")+tier+title;
+  holder.transform.position=g.transform.TransformPoint(eye);holder.transform.LookAt(g.transform.TransformPoint(to));cam.fieldOfView=fov;
+  cam.Render();var a=Frame(label);
+  target.sharedMesh=rev;var b=Frame(label+"Rev");
+  target.sharedMesh=orig;var c=Frame(null);
+  var rr=target.GetComponent<MeshRenderer>();var off=rr.forceRenderingOff;
+  Color32[] d;
+  try{rr.forceRenderingOff=true;d=Frame(null);}finally{rr.forceRenderingOff=off;}
+  rows.Add(string.Join("\t",label,Count(a,b),Count(a,c),Count(a,d),eye.ToString("F3"),to.ToString("F3")));
+ }
+ Look("Aisle",new Vector3(-11,1.66f,-1.2f),new Vector3(-6,2.8f,-5.6f),68);
+ Look("Low",new Vector3(-7.75f,.4f,-3.58f),new Vector3(-7.7f,1.926f,-6.09f),46);
+ Look("High",new Vector3(-7.74f,2.142f,-6.137f),new Vector3(-7.7f,1.947f,-6.088f),65);
+ Look("Lamp",new Vector3(-1.409f,.758f,4.58f),new Vector3(-1.1f,.91f,4.81f),59);
+ Look("Sill",new Vector3(-9.334f,-.34f,-5.2f),new Vector3(-9.251f,0,-5.66f),48);
+ Look("Hinge",new Vector3(-5.56f,1.5f,-5.64f),new Vector3(-5.63f,.6f,-5.234f),53);
+ Look("Rim",new Vector3(-7.635f,.255f,-5.046f),new Vector3(-7.7f,.593f,-5.232f),51);
+ Look("Close",new Vector3(-7.6f,2.52f,-5.75f),new Vector3(-7.7f,1.947f,-6.08f),56);
+ Look("Bench",new Vector3(-1.3f,.69f,4.65f),new Vector3(-1.1f,.91f,4.81f),62);
+ Look("Keel",new Vector3(-10,-3,-3.4f),new Vector3(-7,0,-5.6f),70);
+ Look("Below",new Vector3(-9.25f,-.12f,-5.66f),new Vector3(-9.25f,0,-5.659f),75);
+ Look("Floor",new Vector3(-10,-1,-3.4f),new Vector3(-7,0,-5.6f),70);
+ }finally{group.ForceLOD(-1);target.sharedMesh=orig;UnityEngine.Object.DestroyImmediate(rev);}
+ }
+ }
+ System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);
+}finally{
+ foreach(var kv in restore){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;if(tmp!=kv.Value)UnityEngine.Object.DestroyImmediate(tmp);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=rows.Count,edited=restore.Count};

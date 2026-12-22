@@ -1,0 +1,41 @@
+var fs=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Moor/Saved/Stops.tsv").Take(9).Select(l=>l.Split('\t')).ToArray();
+var rs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var geo=new List<string>();var list=new List<string>();var hits=new List<string>();var mset=new Dictionary<Mesh,int>();
+var series=System.IO.File.ReadAllLines("Tools/ThirdVisit/GutterCases.tsv").Skip(1).Select(v=>v.Split('\t')).ToArray();
+foreach(var pair in series){
+ var key=pair[0];if(tag=="GutterLook"&&key!="REEF"||tag=="GutterSome"&&pair[1]=="reserved")continue;
+ var p=fs.Single(x=>x[0]=="Gale"+key)[1].Trim('(',')').Split(',').Select(float.Parse).ToArray();
+ var center=P(p[0]-15,68.5f,p[2]);
+ var b=new Bounds(center,P(3,1,19));
+ var whole=filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(b)).Select(f=>(f.sharedMesh,f.transform,"View")).Concat(rs.Where(c=>c.sharedMesh&&c.bounds.Intersects(b)).Select(c=>(c.sharedMesh,c.transform,"Hit"))).ToArray();
+ foreach(var item in whole){
+  var m=item.Item1;var tr=item.Item2;
+  if(!m.isReadable)continue;
+  var mt=tr.localToWorldMatrix;
+  var v=m.vertices.Select(q=>mt.MultiplyPoint3x4(q)-center).ToArray();
+  var tris=m.triangles;int close=0;
+  if(!mset.ContainsKey(m))mset[m]=mset.Count;
+  var id=mset[m];
+  for(int i=0;i<tris.Length;i+=3){
+   var a=v[tris[i]];var e=v[tris[i+1]];var g=v[tris[i+2]];
+   var lo=Vector3.Min(a,Vector3.Min(e,g));var hi=Vector3.Max(a,Vector3.Max(e,g));
+   if(lo.x>1.4f||hi.x< -1.4f||lo.z>8.4f||hi.z< -8.4f||lo.y>.32f||hi.y<-.4f)continue;
+   close++;
+   geo.Add(string.Join("\t",key,id,item.Item3,i/3,tris[i],tris[i+1],tris[i+2],a.x,a.y,a.z,e.x,e.y,e.z,g.x,g.y,g.z));
+  }
+  if(close==0)continue;
+  var lod=tr.GetComponentInParent<LODGroup>();var r=tr.GetComponent<MeshRenderer>();
+  list.Add(string.Join("\t",key,id,item.Item3,tr.name,m.name,m.vertexCount,tris.Length/3,filters.Count(f=>f.sharedMesh==m),cols[m].Count(),tr.position.ToString("F4"),lod?lod.name:"-",r?r.sharedMaterial.name:"-",r?r.sharedMaterial.shader.name:"-",AssetDatabase.GetAssetPath(m),close));
+ }
+ for(int k=-6;k<=6;k+=3)foreach(float x in new[]{-.82f,-.19f,-.044f,-.005f,.005f,.04f,.18f,.45f,.54f,.65f,1.2f}){
+  var h=Physics.RaycastAll(center+X*x+Z*k+Y*.49f,-Y,.92f,~0,QueryTriggerInteraction.Ignore);
+  hits.Add(string.Join("\t",key,k,x,h.Length,string.Join("|",h.Select(a=>a.collider.name+" "+a.triangleIndex+" "+a.point.y))));
+ }
+ Shot(key+"Across",center-X*1.7f+Y*1.61f+Z*2.6f,center+X*.3f+Z*4.3f,72);
+ Shot(key+"West",center+X*4+Y*1.58f-Z*1.3f,center-X*2+Z*1.2f,62);
+ Shot(key+"Mouth",center+X*3+Y*1.59f-Z*2.7f,center-X*40+Y*4.4f,70);
+}
+System.IO.File.WriteAllLines(outdir+"Geo.tsv",geo);
+System.IO.File.WriteAllLines(outdir+"Items.tsv",list);
+System.IO.File.WriteAllLines(outdir+"Hits.tsv",hits);
+System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);

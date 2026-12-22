@@ -1,0 +1,84 @@
+// Fit to the original v6 mesh set. Refuses to repeat the extension.
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var root="Tools/ThirdVisit/Output/";
+var log=new List<string>();
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var patches=new Dictionary<MeshFilter,Mesh>();
+var colliders=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var originals=new Dictionary<MeshFilter,Mesh>();
+var fit=false; // FIT
+try{
+ foreach(var path in System.IO.File.ReadAllLines("Tools/ThirdVisit/railpaths.txt")){
+   foreach(var original in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().Where(m=>path.Contains("/Spool/")||path.Contains("/Reach/")||new[]{"Gossamer 8e205bd05d72b3140abe5513e32bc21e","Gossamer Reach Scallop air walk frames","Bank 4","Quarter 037"}.Contains(m.name))){
+   if(!original||!original.isReadable||original.subMeshCount!=1||EditorUtility.IsDirty(original))throw new Exception(path);
+   var f=filters.Single(q=>q.sharedMesh==original);
+   if(colliders.Count(c=>c.sharedMesh==original)!=(path.Contains("/Spool/")?1:0))throw new Exception("Collision asset "+path);
+   var mesh=UnityEngine.Object.Instantiate(original);mesh.name=original.name;
+   patches.Add(f,mesh);originals.Add(f,original);
+   var vs=mesh.vertices.ToList();var ns=mesh.normals.ToList();var cs=mesh.colors32.ToList();var ids=mesh.triangles.ToList();
+   int originalIndexCount=ids.Count;var src=vs.Select(v=>f.transform.TransformPoint(v)).ToArray();
+   var near=path.Contains("/Spool/");
+   var count=0;
+   // TURN
+   for(int i=0;i<3;i++){
+     string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+     var t=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge");
+     var o=t.position+Vector3.right*new[]{245f,222f,254f}[i];
+     foreach(var side in new[]{-1,1}){
+       var ix=Enumerable.Range(0,src.Length).Where(j=>{
+          var v=src[j]-o;return Mathf.Abs(v.x)<.002f&&Mathf.Abs(v.z-2.095f*side)<.08f&&(Mathf.Abs(v.y-1.06f)<.08f||Mathf.Abs(v.y-.49f)<.05f);
+       }).ToArray();
+       if(ix.Length==0)continue;
+       if(near&&(ix.Length!=36||cs.Count!=vs.Count||ns.Count!=vs.Count||mesh.vertexBufferCount!=1||mesh.GetVertexBufferStride(0)!=28))throw new Exception("Near mesh layout "+path);
+       var last=new HashSet<int>(ix);
+       int connections=0;
+       for(int r=0;r<originalIndexCount;r+=3){
+          if(!last.Contains(ids[r])&&!last.Contains(ids[r+1])&&!last.Contains(ids[r+2]))continue;
+          for(int l=0;l<3;l++){
+            int j=ids[r+l]; if(last.Contains(j))continue;
+            var d=src[j]-o;
+            if(d.x>-.6f||Mathf.Abs(d.z-2.095f*side)>.12f)throw new Exception("Not a rail "+path+" "+d.ToString("F4"));
+            connections++;
+          }
+       }
+       if(connections==0)throw new Exception("No connection "+tag);
+       foreach(var j in ix)vs[j]=f.transform.InverseTransformPoint(src[j]+new Vector3(.69f,0,-.025f*side));
+       count+=ix.Length;
+       log.Add(string.Join("\t",mesh.name,tag,side,ix.Length,connections));
+       if(!near)continue;
+       var foot=o+new Vector3(.69f,0,side*2.07f);
+       var teal=new Color32(53,78,82,255);var oxide=new Color32(42,59,61,255);var gold=new Color32(181,135,72,255);
+       turn(foot-Vector3.right*.361f,Vector3.up,new[]{-.048f,.049f,.07f,.081f,.965f,.992f,1.06f},new[]{.062f,.062f,.038f,.038f,.038f,.047f,.033f},new[]{oxide,teal,gold,teal,oxide,oxide},6);
+       turn(foot,Vector3.up,new[]{.422f,.438f,.453f,.527f,.542f,.558f},new[]{.031f,.053f,.053f,.053f,.053f,.031f},new[]{oxide,oxide,teal,oxide,oxide},8);
+       turn(foot,Vector3.up,new[]{.964f,.978f,.991f,1.11f,1.124f,1.13f,1.13f},new[]{.03f,.064f,.064f,.064f,.055f,.034f,.0004f},new[]{teal,gold,teal,oxide,gold,gold},8);
+       turn(foot+Vector3.up*1.06f,Vector3.left,new[]{.032f,.076f,.088f,.099f},new[]{.054f,.054f,.054f,.038f},new[]{teal,gold,teal},8);
+     }
+   }
+   if(count==0)throw new Exception("Unmatched "+path);
+   mesh.SetVertices(vs);
+   if(near){mesh.SetNormals(ns);mesh.SetColors(cs);mesh.SetTriangles(ids,0);}
+   mesh.RecalculateBounds();
+   if(mesh.vertexCount!=vs.Count||mesh.GetVertexBufferStride(0)!=original.GetVertexBufferStride(0))throw new Exception("Layout");
+   }
+ }
+ if(patches.Count!=10||log.Count!=26)throw new Exception("Expected 10 meshes, 26 rail ends. Found "+patches.Count+" and "+log.Count);
+ if(fit){
+    foreach(var pair in patches){
+      var original=originals[pair.Key];
+      EditorUtility.CopySerialized(pair.Value,original);EditorUtility.SetDirty(original);
+      AssetDatabase.SaveAssetIfDirty(original);
+    }
+ }else{
+    foreach(var pair in patches)pair.Key.sharedMesh=pair.Value;
+    // CAMERAS
+ }
+}finally{
+ foreach(var pair in patches){
+   if(pair.Key.sharedMesh==pair.Value)pair.Key.sharedMesh=originals[pair.Key];
+   UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+}
+System.IO.File.WriteAllLines(root+(fit?"Corners.tsv":"Preview.tsv"),log);
+return new{fit,sc.isDirty,n=log.Count,head=log.Take(4).ToArray()};
+

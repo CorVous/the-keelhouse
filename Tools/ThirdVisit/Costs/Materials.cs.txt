@@ -1,0 +1,26 @@
+ var panel=new[]{"Works","Keelhouse","KeelPools","KeelRunoff","KeelSea"};
+ var originalShaders=panel.ToDictionary(t=>t,t=>AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/"+t+".shader"));
+ var attached=allr.Where(r=>r.sharedMaterials.Any(m=>m&&originalShaders.Values.Contains(m.shader))).ToDictionary(r=>r,r=>r.sharedMaterials);
+ var available=attached.Values.SelectMany(v=>v).Where(m=>m&&originalShaders.Values.Contains(m.shader)).Distinct().ToArray();
+ System.IO.File.WriteAllLines(outdir+"Properties.tsv",available.Select(m=>string.Join("\t",m.name,m.shader.name,string.Join(" ",m.shaderKeywords),string.Join(" ",m.GetTexturePropertyNames().Where(s=>m.GetTexture(s)).Select(s=>s+"="+m.GetTexture(s).name)))));
+ var owns=new List<Shader>();var made=new List<Material>();
+ var sets=new Dictionary<string,Dictionary<Material,Material>>();
+ void NewVariant(string modeName,string t,Func<string,string> edit){
+  var originalShader=originalShaders[t];
+  if(!sets.TryGetValue(modeName,out var swaps))sets.Add(modeName,swaps=new Dictionary<Material,Material>());
+  string source=System.IO.File.ReadAllText("Assets/Nightjar/"+t+".shader");
+  string edited=edit(source);
+  if(edited==source)throw new Exception("Missing anchor "+modeName);
+  var shader=ShaderUtil.CreateShaderAsset(edited.Replace("\""+originalShader.name+"\"","\"Hidden/Nightjar/Probe"+t+modeName+"\""),false);
+  owns.Add(shader);
+  if(!shader||shader.name==originalShader.name||ShaderUtil.ShaderHasError(shader))throw new Exception("Shader "+t+" "+modeName+" "+string.Join(" ",ShaderUtil.GetShaderMessages(shader).Select(m=>m.message).Take(4)));
+  foreach(var material in available.Where(m=>m.shader==originalShader)){
+   var clone=new Material(material){hideFlags=HideFlags.HideAndDontSave};made.Add(clone);
+   clone.shader=shader;clone.shaderKeywords=material.shaderKeywords;clone.renderQueue=material.renderQueue;
+   swaps.Add(material,clone);
+  }
+ }
+ var oldAsync=ShaderUtil.allowAsyncCompilation;
+ try{
+  ShaderUtil.allowAsyncCompilation=false;
+  sets["Standard"]=new Dictionary<Material,Material>();

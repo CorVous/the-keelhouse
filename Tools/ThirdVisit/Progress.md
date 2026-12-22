@@ -1,0 +1,67 @@
+# Feedback checklist
+
+The [full work list](Tasks.tsv) gives the original timecodes, actions and acceptance checks. [Results](README.md) include test limits. Each link opens a VOD cue. An editor check leaves visitor experience open until a client retest.
+
+## Footing and VR comfort
+
+| Cue | Work | Current evidence or next check |
+|---|---|---|
+| [A01](https://www.twitch.tv/videos/2962663559?t=1h35m26s) | Find the first swim trap | Matched Line House and 03. All 800 continued approaches reached a deck. Reproduce with friends. |
+| [A02](https://www.twitch.tv/videos/2962663559?t=3h27m49s) | Reproduce the last stuck report | Matched Long Gauge. No trapped controller on 108 entries. Check two avatars. |
+| [A03](https://www.twitch.tv/videos/2962663559?t=2h10m31s) | Keep standing riders together | 26 cars, 624 uneven-frame arrivals. No lost rider. Shortest shared exit 11.29 seconds. Check the 1.71 m peak step after a stall in VR. |
+| [A04](https://www.twitch.tv/videos/2962663559?t=2h41m2s) | Test the horn and final slab separately | Repaired six side gaps. 1,170 guard tests blocked as intended. All 540 lane checks clear. Retest in VR. |
+| [A05](https://www.twitch.tv/videos/2962663559?t=3h8m11s) | Traverse both shells without flight | 105,840 installed bridge samples clear. The old orchard curve hits a rail. Both nursery paths and seven views checked. See A07 for lateral hazards. |
+| [A06](https://www.twitch.tv/videos/2962663559?t=2h2m13s) | Find the bumps on the flat road | Matched the Towpath. No recurring pulse in 151,064 moves. On Along the nacre, lowered the steep corner from 43.46° to 25°. All 198 crossings stayed grounded. Same 24 edge paths touched rails. Verify comfort in VR. |
+| [A07](https://www.twitch.tv/videos/2962663559?t=2h28m34s) | Fit the landings, rail ends and steep turns | Fitted three shell bridge joints after the lateral checks found two fall hazards. 97 drops became zero in 6,138 tests. All 162 forward and reverse walks stayed grounded. Check passing in VR. |
+| [A08](https://www.twitch.tv/videos/2962663559?t=3h15m7s) | Separate physical sway from visual instability | 112/112 original walks and 160/160 clearance walks passed after setting the four Bobbin posts back. Additional weaving tests still touch the rails. Confirm motion comfort and head tracking in VR. |
+| [A09](https://www.twitch.tv/videos/2962663559?t=1h43m35s) | Test jumping and regrouping on a moving car | 480 simulated trolley trips on 40 legs. No lost rider during jumps and no VR yaw writes. Check the moving platform in VR with five or more people and regroup at the next stop. |
+## Surfaces, distance and frame pacing
+
+| Cue | Work | Current evidence or next check |
+|---|---|---|
+| [B01](https://www.twitch.tv/videos/2962663559?t=2h17m9s) | Wrap crater relief around the limb | All three relief maps reprojected. Corrected a narrow atlas bleed on Rust and Ice. 96 isolation checks and 24 camera views repeated. Verify moving limbs in stereo. |
+| [B02](https://www.twitch.tv/videos/2962663559?t=1h36m24s) | Recheck flicker and the small hole | Table, Salt oak and Tide Marks repaired. All 12 remaining contacts checked, including 24 views of the affected board. Retest the reported hole and motion in VR. |
+| [B03](https://www.twitch.tv/videos/2962663559?t=1h31m29s) | Keep important silhouettes through distance changes | Crossing fix installed, 307 groups checked. Rebuilt Teku’s three distant models. Kiosk mismatch dropped from 2,749 to 660 pixels. Check compiled bridges and new skyline in package and client. |
+| [B04](https://www.twitch.tv/videos/2962663559?t=2h29m38s) | Protect horn profiles and bridge continuity | All 112 passage endpoints held. Across 52 reserved wall views the change at the detail switch fell 88%. All 14 drains kept colliders. Mending shell matched at 55 approaches. Check Bell flicker, crossings and shell at speed in VR. |
+| [B05](https://www.twitch.tv/videos/2962663559?t=2h19m36s) | Stop boards changing direction with gaze | Both Splice joints and the shared plank phase repaired. 33 image comparisons passed. Verify moving LODs and VR. |
+| [B06](https://www.twitch.tv/videos/2962663559?t=2h26m54s) | Give boards believable ends and thickness | Splice, three bays and eight shell walks fitted. Rechecked all 38 shell walk profiles. Four distant Tail Walk tops differ by up to 34 mm. Matched tops changed at most five pixels in 212 natural views. Test stereo and motion. |
+| [B07](https://www.twitch.tv/videos/2962663559?t=1h59m22s) | Resolve equipment entering the hull | Four roof openings fitted. 129,248 clearance checks, 12,672 rim samples, both lift envelopes and installed camera views passed. Check in client. |
+| [B08](https://www.twitch.tv/videos/2962663559?t=2h20m53s) | Check rope path and guide angles | Aligned overhead clamps to both cable runs and seated four drums. Measured 172 guide profiles, 24 strand contacts and 132 sleeve axes. Inspect distance transitions in client. |
+| [B09](https://www.twitch.tv/videos/2962663559?t=2h41m49s) | Seat the lamps and explain their construction | 36 lamps now keep their posts across far and district changes. Checked 354 profile combinations, 27 approach and forced views, 16 at dusk and 231,799 wall ties. Check moving between levels in VR. |
+| [B10](https://www.twitch.tv/videos/2962663559?t=2h51m34s) | Trace rail colour and the pipe through the beam | Located upper Draft. Raised the gallery beam over all three ducts, fitted 51 mixed-metal rail joints and closed four collector corners. All 40 walks passed. Check night lighting and LOD in client. |
+| [B11](https://www.twitch.tv/videos/2962663559?t=2h46m23s) | Resolve three ambiguous visual reports | Matched all three reports. 33 signs bracketed, 180 rope spans refitted, seven distant profiles restored, 2,591 planks rechecked. Night and headset motion open. |
+| [B12](https://www.twitch.tv/videos/2962663559?t=3h23m45s) | Keep steel out of the walk and survey reliefs | All 53 supports clear the reliefs. Fitted eight rail corners. 96 crossings and 100 full walks passed with zero drift. Retest near/far changes and body clearance in client. |
+| [B13](https://www.twitch.tv/videos/2962663559?t=3h13m15s) | Finish the blank-looking landing and approach | Loft rail now marks the lookout and return. Checked 28 socket contacts, six other signs, 112 walks and 160 edge traces. High Lip, Bobbin and nursery fitted earlier. Ask visitors to interpret the marker in motion. |
+| [B14](https://www.twitch.tv/videos/2962663559?t=1h33m15s) | Keep frame pacing during the fixes | Desktop 4.691 and 4.571 ms vs 4.178 baseline. 100 and 108 of 124 below 5. Nine persistent misses. Intermittent waits up to 648 ms. Package predates the last two changes. |
+## Mechanisms, sound and discovery
+
+| Cue | Work | Current evidence or next check |
+|---|---|---|
+| [C01](https://www.twitch.tv/videos/2962663559?t=2h5m21s) | Distinguish a request from arrival | Removed the seat symbols on 58 cars. Fitted one bell to each of 26 lifts. Seven saved meshes match and 2,496 arrival logic checks passed. Listen at the shared landing with two players. |
+| [C02](https://www.twitch.tv/videos/2962663559?t=1h30m7s) | Locate the rustle behind the listener | Quay wash rhythm and Vault draft aligned independently in the recording. Check fixed direction and rustle in headphones. |
+| [C03](https://www.twitch.tv/videos/2962663559?t=3h19m49s) | Identify the sound that drove people away | Matched High Lip in later VOD windows. Retuned just that source against The Leeward Branch. Confirm speech over a full cycle with two listeners. |
+| [C04](https://www.twitch.tv/videos/2962663559?t=2h38m53s) | Make the music discoverable while retaining silence | Three instruments visibly present and 20,136 distance checks covered. Check walls, underwater transition and low client volume. |
+| [C05](https://www.twitch.tv/videos/2962663559?t=3h0m5s) | Keep the abyss reveal and fix any daylight below | Reduced night window. 8,667 dry and wet checks passed. Test transition in client. |
+| [C06](https://www.twitch.tv/videos/2962663559?t=2h12m42s) | Let the rope explain what it lifts | Fish travels 0.933 m. Check sightline from arrival. |
+| [C07](https://www.twitch.tv/videos/2962663559?t=2h47m57s) | Make the pen traces legible | Three traces close and align within 2.001 mm. Ask a visitor to read one. |
+| [C08](https://www.twitch.tv/videos/2962663559?t=3h17m23s) | Connect the stitch to a visible result | Rod and pin connections checked. Verify stitch result is visible from arrival. |
+| [C09](https://www.twitch.tv/videos/2962663559?t=3h26m52s) | Check the actual giant kites for wind response | Restored bridles, instruments, coloured silk and line at both distant tiers. Five kites, 48 gust phases and two district crossings checked. Fine-wire aliasing and airborne collider offsets remain for headset review. |
+| [C10](https://www.twitch.tv/videos/2962663559?t=1h44m6s) | Test whether the language can actually be learned | Six motions checked. Need a first-time reader. |
+| [C11](https://www.twitch.tv/videos/2962663559?t=2h36m9s) | Give friends a shared cause and effect | Reader uses a shared selection and time. Test with two clients before adding a new control. |
+## Places and purpose
+
+| Cue | Work | Current evidence or next check |
+|---|---|---|
+| [D01](https://www.twitch.tv/videos/2962663559?t=1h39m10s) | Make the organ read from the aisle | Matched Song school. Four full-size instruments now have pipe mouths and rims, wind chests, bellows, treadles and two ranks. Both sides and all 4 saved meshes checked. Fresh listener identification open. |
+| [D02](https://www.twitch.tv/videos/2962663559?t=1h39m46s) | Show what the rising bar handles | Matched all three Molt silk racks, 26 bound hanks and nine bobbins. Original stair and colliders intact. Three saved meshes match. Pair interpretation and client viewing open. |
+| [D03](https://www.twitch.tv/videos/2962663559?t=1h49m33s) | Resolve the serving cylinders and row of capped shapes | Matched both cues. Cut pie, server and mugs at the Grease Cup. Six rope benches with all 30 shaft contacts verified and hand props intact. Check unprompted recognition with visitors. |
+| [D04](https://www.twitch.tv/videos/2962663559?t=3h4m45s) | Break up rectangular supports with structural logic | Four bridge stays now echo the large truss pins. Eight smaller joints, 910 landing samples and 3,383 camera poses checked. All 21 district switches matched. Check group movement and the view up to the towers in VR. |
+| [D05](https://www.twitch.tv/videos/2962663559?t=2h11m12s) | Distinguish shells by their occupants and work | Nursery and loft linked by red cord and drilled samples to the three forks, mould and bench in the hollow reef. All 40 earlier tree profiles, 25 new meshes, nine cuts and 12 approach walks checked. Animated clearance and two visitors’ interpretations still open. |
+| [D06](https://www.twitch.tv/videos/2962663559?t=1h34m52s) | Give a stop a destination and a way back | All 20 platforms have a landmark, timed walk and return cue. Marked Bellows and aligned Crown’s 45 arrow pairs. 156 inner trips passed without stalls or lost ground. One 9 mm drift at Lockwater in both control and final. Try rejoining without a guide. |
+| [D07](https://www.twitch.tv/videos/2962663559?t=2h16m22s) | Give the long gaps a reason | Walked from the bench to the shell farm. The harvest boat carries matching tray marks. Six boarding and six long walks passed, with 649 boat-clearance checks. Ask friends what the channels are for. The earlier wetland report remains unlocated. |
+| [D08](https://www.twitch.tv/videos/2962663559?t=1h41m1s) | Give two theories evidence people can compare | Four chart pairs, five existing fork pairs and nine new beds checked. In both LODs the new collar centres fit within 0.05 mm. Return 19 passed 10 traversals. Check the swim transition and independent visitor readings. |
+## Quality checks
+
+| Cue | Work | Current evidence or next check |
+|---|---|---|
+| [E01](https://www.twitch.tv/videos/2962663559?t=2h1m4s) | Use independent checks for every repeated defect | 42 of 48 independent Teku poses visible, six obscured. Seven small middle-level reversals. All 3,524 mesh collider references retained. Verify packaged skyline and crossings. |

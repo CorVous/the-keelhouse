@@ -1,0 +1,28 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="RimRefresh";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var family=filters.Where(f=>f.name.StartsWith("Splice Lift apron ")||f.name.StartsWith("Splice Boardwalk ")).OrderBy(f=>f.name).ToArray();
+
+
+if(family.Length!=9)throw new Exception("Count");
+foreach(var f in family){
+ var m=f.sharedMesh;if(m.vertexCount<100||m.vertexCount>200)throw new Exception("Unchanged");
+ var v=m.vertices;var n=m.normals;var c=m.colors32;var uv=new List<Vector4>();m.GetUVs(3,uv);var t=m.triangles;
+ var shape=new List<string>();
+ for(int k=0;k<v.Length;k++)shape.Add(string.Join("\t",v[k].ToString("F6"),n[k].ToString("F6"),c[k],uv[k].ToString("F6")));
+ shape.Add(string.Join(",",t));
+ if(!shape.SequenceEqual(System.IO.File.ReadAllLines(directory+"RimCheck/"+f.name+".tsv")))throw new Exception("Data drift");
+ m.Clear(false);m.vertices=v;m.normals=n;m.colors32=c;m.SetUVs(3,uv);m.triangles=t;m.RecalculateBounds();m.UploadMeshData(false);
+ EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+}
+return new{sc.isDirty,family.Length};

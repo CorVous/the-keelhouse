@@ -1,0 +1,10 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var log=new List<string>();
+foreach(var f in filters.Where(t=>t.name.EndsWith(" passage deck"))){
+ var g=f.GetComponent<MeshRenderer>();var m=f.sharedMesh;
+ log.Add(string.Join("\t",f.name,m.name,g.bounds.ToString("F4"),g.sharedMaterial.name,g.sharedMaterial.shader.name,m.triangles.Length/3,f.GetComponent<MeshCollider>()?.sharedMesh==m));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/BackDeck.tsv",log);return new{log.Count,first=log.FirstOrDefault()};

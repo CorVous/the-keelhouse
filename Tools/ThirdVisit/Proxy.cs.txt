@@ -1,0 +1,17 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var roots=sc.GetRootGameObjects();var log=new List<string>();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+foreach(var name in new[]{"Long view 648","Long view 1365","Long view 1366","Long view 1367","Long view 1368","Quarter 521 - Elm","Quarter 522 - Elm"}){
+ var f=GameObject.Find(name).GetComponent<MeshFilter>();
+ var m=f.sharedMesh;var tri=m.triangles;var v=m.vertices.Select(t=>f.transform.TransformPoint(t)).ToArray();var parent=Enumerable.Range(0,v.Length).ToArray();
+ var u=new List<Vector4>();m.GetUVs(3,u);
+ int Top(int j){while(parent[j]!=j){parent[j]=parent[parent[j]];j=parent[j];}return j;}
+ for(int k=0;k<tri.Length;k+=3)for(int j=0;j<2;j++){int a=Top(tri[k+j]),b=Top(tri[k+j+1]);parent[a]=b;}
+ foreach(var set in Enumerable.Range(0,v.Length).GroupBy(i=>Top(i)).OrderByDescending(g=>g.Count())){
+    var bounds=new Bounds(v[set.First()],Vector3.zero);
+    foreach(int i in set)bounds.Encapsulate(v[i]);
+    log.Add(string.Join("\t",name,set.Count(),set.Count(i=>u[i].w>40),bounds.center.ToString("F1"),bounds.size.ToString("F1")));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Proxies.tsv",log);
+return new{sc.isDirty,n=log.Count};

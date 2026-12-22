@@ -1,0 +1,38 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+string folder="Tools/SurfaceReview/Output/current/";
+var rows=System.IO.File.ReadAllLines(folder+"lanes.tsv");
+int n=0,floor=0,gap=0,blocked=0,limit=0;
+var columns=new Collider[128];
+var hits=new RaycastHit[128];
+Physics.SyncTransforms();
+using(var w=new System.IO.StreamWriter(folder+"physics-lanes.tsv")){
+ w.WriteLine("route\tsection\tlane\tpos\tlength\tx\ty\tz\tfloor_error\thits\tpath\tfloor\tcontacts");
+ foreach(var row in rows.Skip(1)){
+  var s=row.Split('\t');
+  Func<int,Vector3> v=i=>new Vector3(float.Parse(s[i]),float.Parse(s[i+1]),float.Parse(s[i+2]));
+  var a=v(3);var b=v(6);
+  var length=Vector3.Distance(a,b);
+  int samples=Math.Max(1,Mathf.CeilToInt(length/.31f));
+  for(int j=0;j<samples;j++){
+   var mark=(j+.5f)/samples;
+   var pt=Vector3.Lerp(a,b,mark);
+   n++;
+   int nh=Physics.RaycastNonAlloc(pt+Vector3.up*.55f,Vector3.down,hits,1.15f,~0,QueryTriggerInteraction.Ignore);
+   int nc=Physics.OverlapCapsuleNonAlloc(pt+Vector3.up*.45f,pt+Vector3.up*1.61f,.23f,columns,~0,QueryTriggerInteraction.Ignore);
+   if(nh>=hits.Length||nc>=columns.Length)limit++;
+   float diff=-100;
+   string under="";
+   for(int k=0;k<nh;k++)if(hits[k].normal.y>.45f&&hits[k].point.y-pt.y>diff){
+    diff=hits[k].point.y-pt.y;under=hits[k].collider.name;
+   }
+   if(diff<-.16f)gap++;
+   if(diff>.16f)floor++;
+   if(nc>0)blocked++;
+   if(nc==0&&Mathf.Abs(diff)<.075f)continue;
+   var names=string.Join("|",columns.Take(nc).Select(c=>c.name).Distinct());
+   w.WriteLine($"{s[0]}\t{s[1]}\t{s[2]}\t{mark*length}\t{length}\t{pt.x}\t{pt.y}\t{pt.z}\t{diff}\t{nc}\t{s[9]}\t{under}\t{names}");
+  }
+ }
+}
+return new{n,gap,floor,blocked,limit,scene.isDirty};

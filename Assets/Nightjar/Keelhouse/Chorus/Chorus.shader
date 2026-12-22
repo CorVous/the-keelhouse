@@ -1,5 +1,6 @@
 Shader "Nightjar/Chorus" {
  Properties {
+ [HideInInspector] _KeelSolidCull ("Checked faces", Float) = 0
  _MainTex ("Surface",2D)="white"{}
  _Center ("Deck",Vector)=(0,0,0,0)
  _Tint ("Reflected light",Color)=(.3,.6,.55,1)
@@ -10,7 +11,7 @@ Shader "Nightjar/Chorus" {
  Tags{"RenderType"="Opaque" "Queue"="Geometry"}
  Pass {
  Tags{"LightMode"="ForwardBase"}
- Cull Off
+ Cull [_KeelSolidCull]
  CGPROGRAM
  #pragma vertex vert
  #pragma fragment frag
@@ -25,11 +26,11 @@ Shader "Nightjar/Chorus" {
  float4 _Center,_Map,_Tunnel;
  half4 _Tint;
  struct app {float4 pos:POSITION;float3 n:NORMAL;half4 color:COLOR;float4 deck:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct fragIn {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 n:TEXCOORD1;half4 color:COLOR;float4 deck:TEXCOORD6;UNITY_VERTEX_OUTPUT_STEREO};
+ struct fragIn {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 n:TEXCOORD1;half4 color:COLOR;float4 deck:TEXCOORD6;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  fragIn vert(app v){
     UNITY_SETUP_INSTANCE_ID(v);fragIn f;UNITY_INITIALIZE_OUTPUT(fragIn,f);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(f);
     f.clip=UnityObjectToClipPos(v.pos);f.pos=mul(unity_ObjectToWorld,v.pos).xyz;
-    f.n=UnityObjectToWorldNormal(v.n);f.color=half4(GammaToLinearSpace(v.color.rgb),v.color.a);f.deck=v.deck;return f;
+    f.n=UnityObjectToWorldNormal(v.n);f.color=half4(GammaToLinearSpace(v.color.rgb),v.color.a);f.deck=v.deck;f.acrossBoard=frac(v.deck.y/64)*64;return f;
  }
  half4 frag(fragIn f):SV_Target {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(f);
@@ -39,7 +40,7 @@ Shader "Nightjar/Chorus" {
     float3 w=pow(abs(n),6);w/=max(.001,w.x+w.y+w.z);
     float3 a=f.pos/_Map.x;
     half3 tex=tex2D(_MainTex,a.zy).rgb*w.x+tex2D(_MainTex,a.xz).rgb*w.y+tex2D(_MainTex,a.xy).rgb*w.z;
-    if(f.deck.w>40)tex=DeckGrain(_MainTex,f.deck);
+    if(f.deck.w>40)tex=DeckGrain(_MainTex,f.deck,f.acrossBoard);
     half3 albedo=f.color.rgb*lerp(1,clamp(tex*_Map.y,.32,1.96),_Map.z);
     float r=length(p.xz);
     float3 lamp=0;
@@ -78,7 +79,7 @@ Shader "Nightjar/Chorus" {
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Solid Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

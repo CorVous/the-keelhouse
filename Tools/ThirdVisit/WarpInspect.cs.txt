@@ -1,0 +1,33 @@
+  var rafts9=batches.Where(g=>g.GetLODs()[0].renderers.Any(r=>r&&r.name.StartsWith("Wash Batea "))).OrderBy(g=>g.name).ToArray();
+  if(rafts9.Length!=3)throw new Exception("Raft count");
+  var rows9=new List<string>{"group\ttier\trenderer\tdistrict\tenter\tleave\tcenter\tproxy\ttriangles\tlocal_m\tcutoff"};
+  foreach(var group9 in rafts9){
+   var lev=group9.GetLODs();
+   var pivot=group9.transform.TransformPoint(group9.localReferencePoint);
+   var id=lev.Last().renderers.Single().name.Split(' ').Last();
+   for(int j=0;j<lev.Length;j++)foreach(var item in lev[j].renderers){
+    var owner=Enumerable.Range(0,live.Count).Where(i=>live[i].p.Contains(item)).DefaultIfEmpty(-1).Single();
+    var px=owner>=0?live[owner].r:null;
+    var model=px?px.GetComponent<MeshFilter>().sharedMesh:null;
+    rows9.Add(string.Join("\t",id,j,item.name,owner,px?Mathf.Sqrt(enterSquared[owner]):0,px?Mathf.Sqrt(leaveSquared[owner]):0,px?centers[owner].ToString("F3"):"-",model?model.name:"-",model?model.triangles.Length/3:0,px?Vector3.Distance(pivot,centers[owner]):0,group9.size*group9.transform.lossyScale.x/lev[j].screenRelativeTransitionHeight));
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Owners.tsv",rows9);
+  var diag9=new List<string>();
+  var item9=rafts9.Single(g=>g.GetLODs().Last().renderers.Single().name=="Long view 805");
+  var target9=distant[295];var rf9=item9.GetLODs().Last().renderers.Single();
+  var district9=new HashSet<Renderer>(driver.details.Skip(driver.starts[295]).Take(driver.starts[296]-driver.starts[295]));
+  var mesh9=target9.GetComponent<MeshFilter>().sharedMesh;
+  var points9=mesh9.vertices.Select(v=>target9.localToWorldMatrix.MultiplyPoint3x4(v)).ToArray();var idx9=mesh9.triangles;
+  diag9.Add(string.Join(" ",mesh9.name,mesh9.subMeshCount,mesh9.GetIndexCount(0),rf9.sharedMaterial==target9.sharedMaterial,item9.GetLODs().All(l=>l.renderers.All(district9.Contains)),target9.isPartOfStaticBatch,mesh9.vertexCount));
+  foreach(float pad in new[]{0f,.0001f,.0005f,.002f,.1f}){
+   var b=rf9.bounds;b.Expand(pad*2);int full=0,partial=0;
+   for(int k=0;k<idx9.Length;k+=3){
+    int count=0;for(int m=0;m<3;m++)if(b.Contains(points9[idx9[k+m]]))count++;
+    if(count==3)full++;else if(count!=0)partial++;
+   }
+   diag9.Add(string.Join(" ",pad,full,partial,b.min.ToString("F6"),points9.Min(y=>y.y)));
+  }
+  System.IO.File.WriteAllLines(outdir+"Inspection.txt",diag9);
+ }
+

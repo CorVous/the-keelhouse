@@ -20,7 +20,7 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 2900
   stringTagMap:
-    MochieWaterMap: 6257a59139f057cc|fd511c0b9cacd3f27e197749da5a7820
+    MochieWaterMap: 90f5c072ef23b120|feebecc9221cf47cbd4bb0289fb637fa
   disabledShaderPasses:
   - SHADOWCASTER
   m_LockedProperties: 
@@ -255,6 +255,7 @@ Material:
     - _GodRaysLightmapThresholdMin: 0
     - _IndirectSaturation: 1
     - _IndirectStrength: 1
+    - _KeelPalette: 1
     - _LTCGI: 0
     - _LTCGIRoughness: 1
     - _LTCGISpecularOcclusion: 0
@@ -398,6 +399,6 @@ Material:
     - _WaterMapHeightsUV: {r: 0, g: 0, b: 0, a: 0}
     - _WaterMapMomentsInfo: {r: 1, g: 0, b: 0, a: 0}
     - _WaterMapShoreFixUV: {r: 0, g: 0, b: 0, a: 0}
-    - _WaterMapUV: {r: 0.4273504, g: 0.98039174, b: -1.1111112, a: -59.676445}
+    - _WaterMapUV: {r: 0.42735043, g: 0.98039216, b: -1.1111113, a: -59.676476}
     - _WaterSunMapDir: {r: 0.63022256, g: 0.52991927, b: -0.56745493, a: 1}
   m_BuildTextureStacks: []

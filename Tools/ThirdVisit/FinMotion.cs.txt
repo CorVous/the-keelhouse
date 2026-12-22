@@ -1,0 +1,86 @@
+      bool pilot=label=="Quarter508V4"||label=="Quarter507V1"||label=="Longview905V5";
+      var wanted=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/GalleryJoints/GalleryOuter/Eyes.tsv").Select(q=>q.Split('\t')).Any(q=>q[0]==label&&int.Parse(q[9])>0);
+      string phase="STAGE";
+      if(phase=="FinPilot"&&!pilot||phase=="FinHold"&&(!wanted||pilot))continue;
+      var eye=core+Quaternion.Euler(angle%2==0?-2:-7,angle*90+17,0)*Vector3.forward*(range*1.04f);
+      var aimAt=subject.bounds.center;
+      if(angle>=4){
+       var sight=rawLayer.bounds.center;sight.y=rawLayer.bounds.min.y+1.65f;aimAt=sight;
+       eye=sight+Vector3.right*(angle==4?1:-1)*range*1.04f;
+      }
+      var filt=subject.GetComponent<MeshFilter>();
+      var old=filt.sharedMesh;
+      var tri=old.triangles;
+      var pts=old.vertices;
+      if(old.subMeshCount!=1)throw new Exception("multiple "+label);
+      var ids=new HashSet<int>();
+      foreach(var row in candidates[key])for(int side=0;side<2;side++){
+        int ix=int.Parse(row[1+side]);
+        ids.Add(ix);
+        for(int j=0;j<3;j++){
+          int a=3+side*9+j*3;
+          var expected=new Vector3(float.Parse(row[a]),float.Parse(row[a+1]),float.Parse(row[a+2]));
+          if(ix*3+j>=tri.Length||Vector3.Distance(pts[tri[ix*3+j]],expected)>.002f)throw new Exception("Remapped "+label+" "+ix+" "+old.name+" "+tri.Length/3);
+        }
+      }
+      Mesh WithIndices(IEnumerable<int> order){
+        var tmp=UnityEngine.Object.Instantiate(old);tmp.hideFlags=HideFlags.HideAndDontSave;
+        tmp.SetIndices(order.SelectMany(i=>new[]{tri[i*3],tri[i*3+1],tri[i*3+2]}).ToArray(),MeshTopology.Triangles,0,false);
+        return tmp;
+      }
+      var seq=Enumerable.Range(0,tri.Length/3);
+      var flip=WithIndices(seq.Reverse());
+      var omit=WithIndices(seq.Where(i=>!ids.Contains(i)));
+      var strip=new Texture2D(1024,192,TextureFormat.RGB24,false);
+      var savedHidden=subject.forceRenderingOff;
+      try{
+        byte[] capture(Mesh obj,bool hide){
+          filt.sharedMesh=obj;subject.forceRenderingOff=hide;
+          cam.Render();RenderTexture.active=shot;strip.ReadPixels(new Rect(448,444,1024,192),0,0,false);strip.Apply(false);
+          return strip.GetRawTextureData();
+        }
+        var sideAxis=Vector3.Cross(Vector3.up,aimAt-eye).normalized;
+        var direction=(aimAt-eye).normalized;
+        int limit=wanted||ids.Count>0?6:1;
+        for(int step=-limit;step<=limit;step++){
+          var pos=eye+(sideAxis*.20f+direction*.31f)*(step*6f/limit);
+          var target=pos+direction*range;
+          aim(new[]{label,pos.x.ToString("R"),pos.y.ToString("R"),pos.z.ToString("R"),target.x.ToString("R"),target.y.ToString("R"),target.z.ToString("R"),"90"},shot);
+          ready=false;set(pos,label);
+          bool off=subject.forceRenderingOff;savedHidden=off;
+          if(step==-6)cam.Render();
+          var orig=capture(old,off);
+          if(step==0&&wanted){
+            pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+            System.IO.File.WriteAllBytes(outdir+label+".jpg",pic.EncodeToJPG(94));
+          }
+          var rev=capture(flip,off);
+          var cut=ids.Count==0?orig:capture(omit,off);
+          var hidden=capture(old,true);
+          var rep=capture(old,off);
+          int diff(byte[] a,int i)=>Math.Abs(orig[i]-a[i])+Math.Abs(orig[i+1]-a[i+1])+Math.Abs(orig[i+2]-a[i+2]);
+          int shown=0,faces=0,swaps=0,overlap=0,control=0,peak=0,minor=0;
+          for(int i=0;i<orig.Length;i+=3){
+            if(diff(hidden,i)>24)shown++;
+            if(diff(cut,i)>24)faces++;
+            int delta=diff(rev,i);
+            peak=Math.Max(delta,peak);
+            if(delta>3)minor++;
+            if(delta>24){swaps++;if(diff(cut,i)>24)overlap++;}
+            if(diff(rep,i)>24)control++;
+          }
+          eyeLog.Add(string.Join("\t",label,step,pos.ToString("F5"),subject.enabled,off,shown,faces,swaps,overlap,control,peak,minor,ids.Count));
+          if(wanted||swaps>0||faces>0){
+            using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+label+"_"+step+".bin"))){
+              file.Write(orig);file.Write(rev);file.Write(cut);file.Write(hidden);file.Write(rep);
+            }
+          }
+        }
+      }finally{
+        subject.forceRenderingOff=savedHidden;filt.sharedMesh=old;
+        UnityEngine.Object.DestroyImmediate(flip);UnityEngine.Object.DestroyImmediate(omit);UnityEngine.Object.DestroyImmediate(strip);
+      }
+      System.IO.File.WriteAllLines(outdir+"Steps.tsv",eyeLog);
+    }
+ }
+

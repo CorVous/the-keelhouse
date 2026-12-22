@@ -1,0 +1,67 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var types=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=types.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var road=types.GetMethod("ByRoad",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+Vector3 Walk(float z,float x=0,float y=0)=>(Vector3)walk.Invoke(null,new object[]{z,x,y});
+Vector3 Road(float z,float x=0,float y=0)=>(Vector3)road.Invoke(null,new object[]{z,x,y});
+var castNames=System.IO.File.ReadAllLines("Concepts/Keelhouse/Soundings/Coasts.tsv").Skip(1).Select(s=>s.Split('\t')[0]).ToArray();
+var shortNames=new[]{"Chartmakers","Long gauge","Tea in the lee","The retired casts"};
+var rooms=new[]{-1497f,-1142f,-801f,-450f};
+var bays=new[]{-1552,-1416,-1274,-1174,-1054,-924,-836,-714,-606,-504,-410};
+
+var route=new List<string>();var model=new List<string>();var pairs=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Coast walk",HideFlags.HideAndDontSave);
+var ctl=host.AddComponent<CharacterController>();ctl.enabled=false;ctl.height=1.68f;ctl.center=Vector3.up*.84f;ctl.skinWidth=.018f;ctl.stepOffset=.18f;ctl.minMoveDistance=0;
+var path=directory+"coast.bin";
+try{
+using(var writer=new System.IO.BinaryWriter(System.IO.File.Open(path,System.IO.FileMode.Create))){
+ void Dump(Mesh m,string tag,int length){
+   var vs=m.vertices;var cs=m.colors32;var tr=m.triangles;
+   if(length==0)length=tr.Length;
+   for(int k=tr.Length-length;k<tr.Length;k++){
+      var v=vs[tr[k]];writer.Write(v.x);writer.Write(v.y);writer.Write(v.z);
+      var c=cs[tr[k]];writer.Write(c.r);writer.Write(c.g);writer.Write(c.b);writer.Write(c.a);
+   }
+   model.Add(string.Join("\t",tag,m.name,length/3,filters.Count(f=>f.sharedMesh==m),cols[m].Count(),AssetDatabase.GetAssetPath(m)));
+ }
+ int n=0;
+ foreach(var row in System.IO.File.ReadAllLines("Tools/SurfaceReview/Evidence/Cradles.tsv")){
+    var t=row.Split('\t');var m=AssetDatabase.LoadAllAssetsAtPath(t[6]).OfType<Mesh>().Single(u=>u.name==t[0]);
+    Dump(m,"support"+(n++),int.Parse(t[5]));
+ }
+ foreach(var name in castNames.Concat(shortNames)){
+    var f=filters.Single(v=>v.name=="Soundings "+name);
+    var far=filters.Single(v=>v.name=="Horizon detail"&&v.transform.parent==f.transform);
+    var cl=f.GetComponent<MeshCollider>();var a=f.sharedMesh;var b=far.sharedMesh;
+    if(f.transform.localToWorldMatrix!=Matrix4x4.identity||far.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception(name);
+    Dump(a,"near "+name,0);Dump(b,"far "+name,0);
+    pairs.Add(string.Join("\t",name,a.vertexCount,b.vertexCount,cl&&cl.sharedMesh==a,f.GetComponentsInChildren<Animator>(true).Length,f.GetComponentsInChildren<Animation>(true).Length,f.GetComponents<Component>().Length));
+ }
+}
+for(int j=1;j<bays.Length;j++)foreach(float lane in new[]{-1.83f,-1.07f,0,1.07f,1.83f})foreach(int d in new[]{-1,1}){
+   int z0=bays[j-1],z1=bays[j];
+   float start=z0+(j==1?.64f:0),end=z1-(j==10?.64f:0);
+   int n=Mathf.CeilToInt((end-start)/.062f);float peak=0,drift=0;int air=0,count=0;var worst=Vector3.zero;
+   ctl.radius=d>0?.22f:.291f;host.transform.position=Walk(d>0?start:end,lane,.22f);ctl.enabled=true;ctl.Move(Vector3.down*.45f);
+   for(int k=1;k<=n;k++){
+     var v=Walk(Mathf.Lerp(start,end,d>0?(float)k/n:1-(float)k/n),lane);var prev=host.transform.position;
+     var flags=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(v-prev,Vector3.up),.079f)+Vector3.down*.061f);
+     count++;if((flags&CollisionFlags.Below)==0)air++;
+     var p=host.transform.position;float err=Vector3.ProjectOnPlane(p-v,Vector3.up).magnitude;
+     if(err>drift){drift=err;worst=p;}
+     peak=Mathf.Max(peak,Mathf.Abs(p.y-prev.y));
+     if(err>.33f)break;
+   }
+   ctl.enabled=false;
+   route.Add(string.Join("\t",j,lane,d,n,count,air,peak,drift,worst.ToString("F3"),air==0&&drift<.15f?"OK":"CHECK"));
+}
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines(directory+"CoastWalk.tsv",route);
+System.IO.File.WriteAllLines(directory+"CoastGeo.tsv",model);
+System.IO.File.WriteAllLines(directory+"CoastPairs.tsv",pairs);
+return new{sc.isDirty,n=route.Count,issues=route.Where(r=>r.EndsWith("CHECK")).Take(3).ToArray(),m=model.Count};

@@ -1,0 +1,237 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="RackTrial";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+var restore=new Dictionary<MeshFilter,Mesh>();
+try{
+string[] names={"Last rinse","First wash","Long staple"};
+for(int n=0;n<(tag=="RackPilot"?1:3);n++){
+ string title="Wash Lace Molt "+names[n];
+ var root=filters.Single(x=>x.name==title+" hanks");var bench=filters.Single(x=>x.name==title+" trestles");
+ var u=n==2?-Z:X;var f=n==2?X:Z;float span=n==2?7.35f:4.5f;
+ var p=n==2?new Vector3(115.25f,8.57f,221.35f):new Vector3(124.3f,8.57f,n==1?213.15f:217.05f);
+ int count=n==2?13:n==1?7:6;float height=n==2?4.18f:n==1?3.61f:2.86f;
+ Vector3 A(float x,float y,float z)=>p+u*x+Y*y+f*z;
+ foreach(var mf in new[]{root,bench}){
+  var m=mf.sharedMesh;
+  report.Add(string.Join("\t",n,mf.name,m.name,m.vertexCount,m.triangles.Length/3,filters.Count(r=>r.sharedMesh==m),cols[m].Count(),mf.transform.localToWorldMatrix==Matrix4x4.identity,AssetDatabase.GetAssetPath(m),string.Join(",",mf.GetComponents<Component>().Select(c=>c.GetType().Name))));
+ }
+ 
+ var original=root.sharedMesh;
+ if(cols[original].Any()||filters.Count(a=>a.sharedMesh==original)!=1||original.GetVertexBufferStride(0)!=44||original.subMeshCount!=1||root.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Unexpected silk rack mesh "+root.name);
+ var vs=original.vertices.ToList();var ns=original.normals.ToList();var cs=original.colors32.ToList();
+ var uv=new List<Vector4>();original.GetUVs(3,uv);
+ Vector3 L(Vector3 x)=>new Vector3(Vector3.Dot(x-p,u),x.y-p.y,Vector3.Dot(x-p,f));
+
+ var tr=original.triangles.ToList();int first=tr.Count;int kept=vs.Count;
+ var oak=new Color32(103,61,43,255);var cedar=new Color32(162,84,44,255);var ink=new Color32(36,34,36,255);var felt=new Color32(111,38,36,255);
+ var tin=new Color32(201,194,167,255);var gilt=new Color32(235,177,78,255);var brass=new Color32(193,119,56,255);var bone=new Color32(255,238,201,255);
+ var green=new[]{new Color32(32,109,102,255),new Color32(143,55,44,255),new Color32(54,84,127,255),new Color32(79,113,81,255)}[n];
+ Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
+ Vector3 W(Vector3 v)=>u*v.x+Y*v.y+f*v.z;
+
+ void Q(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 tint,int mat=1,Vector3? norm=null){
+  Vector3 h=Vector3.Cross(b-a,c-a);if(h.sqrMagnitude<1e-13f||Vector3.Cross(c-a,d-a).sqrMagnitude<1e-13f)throw new Exception("Collapsed face");
+  var normal=(norm??h).normalized;int t=vs.Count;
+  foreach(var v in new[]{a,b,c,d}){vs.Add(p+W(v));cs.Add(tint);ns.Add(W(normal));uv.Add(new Vector4(0,0,0,mat));}
+  if(Vector3.Dot(Vector3.Cross(vs[t+1]-vs[t],vs[t+2]-vs[t]),ns[t])>0)tr.AddRange(new[]{t,t+1,t+2,t,t+2,t+3});
+  else tr.AddRange(new[]{t,t+2,t+1,t,t+3,t+2});
+ }
+ void B(float x,float y,float z,float w,float h,float deep,Color32 color,int material=0){
+  var o=V(x,y,z);var a=X*w*.5f;var b=Y*h*.5f;var c=Z*deep*.5f;
+  foreach(int s in new[]{-1,1}){
+   var v=o+a*s;Q(v-b-c,v+b-c,v+b+c,v-b+c,color,material,s*X);
+   v=o+b*s;Q(v-a-c,v-a+c,v+a+c,v+a-c,color,material,s*Y);
+   v=o+c*s;Q(v-a-b,v+a-b,v+a+b,v-a+b,color,material,s*Z);
+  }
+ }
+ void Ring(float x,float z,float y0,float y1,float r0,float r1,Color32 color,int count=10,int omit=0,bool inside=false){
+  for(int j=omit;j<count-omit;j++){
+   float tau=2*Mathf.PI/count;
+   Vector3 Ray(float h)=>V(Mathf.Sin(h*tau),0,Mathf.Cos(h*tau));
+   var a=V(x,y0,z);var b=V(x,y1,z);
+   Q(a+Ray(j)*r0,a+Ray(j+1)*r0,b+Ray(j+1)*r1,b+Ray(j)*r1,color,1,(inside?-1:1)*(Ray(j+.5f)*(y1-y0)+Y*(r0-r1)));
+  }
+ }
+
+ int dyed=0,threads=0;
+ var plum=new Color32(104,51,61,255);var marine=new Color32(29,100,100,255);
+ var amber=new Color32(235,147,49,255);var madder=new Color32(167,64,33,255);
+ Color32 Dye(float grade)=>grade<.52f?Color32.Lerp(madder,amber,grade/.52f):Color32.Lerp(amber,bone,(grade-.52f)/.48f);
+ float Phase(int j)=>j/(float)(count-1);
+ float Grade(int j)=>Mathf.Clamp01(.08f+.83f*Phase(j)+(n==0?.12f:n==1?-.09f:0));
+ float Drop(int j)=>(height-.89f)*(.61f+.32f*(.5f+.5f*Mathf.Cos(Phase(j)*Mathf.PI*2.7f+count))+.07f*Mathf.Sin(j*8.1f));
+ float Pos(int j)=>Mathf.Lerp(.65f,span-.65f,Phase(j));
+ // Follow the six faces and two loose filaments of each original hanging skein.
+ for(int i=0;i<kept;i++){
+  if(Mathf.Abs(uv[i].w-4)>.1f)continue;
+  var a=L(vs[i]);int j=Mathf.Clamp(Mathf.RoundToInt((a.x-.65f)*(count-1)/(span-1.3f)),0,count-1);
+  if(Mathf.Abs(a.x-Pos(j))>.29f)throw new Exception("Unexpected silk vertex "+a);
+  float t=Mathf.Clamp01((height-a.y)/Drop(j));
+  var shade=Dye(Grade(j));
+  cs[i]=Color32.Lerp(cs[i],shade,.66f-.23f*t*t);dyed++;
+ }
+ if(dyed==0)throw new Exception("No silk found "+string.Join(",",uv.GroupBy(v=>v.w).Select(g=>g.Key+" "+g.Count())));
+ void Wire(Vector3[] pts,float r,Color32 tint,int sides=6){
+  Vector3[] prev=null;var across=X;
+  for(int j=0;j<pts.Length;j++){
+   var v=pts[j];var axis=(pts[Math.Min(j+1,pts.Length-1)]-pts[Math.Max(j-1,0)]).normalized;
+   if(j==0&&Mathf.Abs(Vector3.Dot(across,axis))>.95f)across=Z;
+   var side=Vector3.Cross(axis,across).normalized;across=Vector3.Cross(side,axis);
+   var nextRow=Enumerable.Range(0,sides).Select(i=>v+r*(across*Mathf.Cos(2*Mathf.PI*i/sides)+side*Mathf.Sin(2*Mathf.PI*i/sides))).ToArray();
+   if(j>0)for(int k=0;k<sides;k++){
+    int h=(k+1)%sides;Q(prev[k],prev[h],nextRow[h],nextRow[k],tint,1);
+   }
+   prev=nextRow;
+  }
+ }
+ void Line(Vector3 a,Vector3 b,float r,Color32 tint)=>Wire(new[]{a,b},r,tint);
+ // The tied end of each loop is colour-graded here, before it reaches the spindle.
+ for(int j=0;j<count;j++){
+  float x=Pos(j),z=.145f+.059f*Mathf.Sin(1.82f*j),y=height-Drop(j);
+  var bound=new List<Vector3>();
+  for(int k=-2;k<=2;k++){
+   float angle=k*.205f;
+   bound.Add(V(x+.144f*Mathf.Sin(angle),y-.144f*Mathf.Cos(angle),z));
+  }
+  Wire(bound.ToArray(),.087f,n==0?marine:n==1?plum:oak,10);
+  Wire(new[]{bound[1],bound[2],bound[3]},.09f,gilt,10);
+  // The ends below each tie separate into fibres, short enough to stay clear of the boards.
+  for(int k=-2;k<=2;k++){
+   var tail=V(x+.009f*k,y-.212f,z+.026f);
+   Wire(new[]{tail,tail+V(.014f*k,-.051f,.014f),tail+V(.017f*k,-.113f-.014f*Mathf.Cos(k*3+j),.03f)},.0068f,k%2==0?Dye(Grade(j)):bone,4);
+   threads++;
+  }
+ }
+ rows.Add("Section\tBands\t"+(tr.Count-first)/3);
+ // One bare hook and a matching hook with the colour reference for this batch.
+ foreach(int end in new[]{0,1}){
+  float x=end==0?.435f:span-.409f;
+  var rail=V(x,height,0);var points=new List<Vector3>();
+  for(int j=0;j<=8;j++){
+   float a=j*Mathf.PI/8;points.Add(rail+V(0,.093f*Mathf.Sin(a),-.093f*Mathf.Cos(a)));
+  }
+  points.Insert(0,rail+V(0,-.10f,-.093f));points.Add(rail+V(0,-.333f,.093f));
+  float slide=end==1?.366f:0;
+  if(end==1){
+   points.Add(rail+V(0,-.333f,.459f));
+   Line(rail+V(0,-.173f,.093f),rail+V(0,-.334f,.421f),.012f,brass);
+  }
+  for(int j=1;j<=6;j++){float a=j*Mathf.PI/6;points.Add(rail+V(0,-.333f-.061f*Mathf.Sin(a),slide+.154f-.061f*Mathf.Cos(a)));}
+  points.Add(rail+V(0,-.28f,.215f+slide));Wire(points.ToArray(),.018f,gilt,7);
+  if(end==1){
+   Line(rail+V(0,-.391f,.52f),rail+V(0,-.491f,.52f),.011f,bone);
+   B(x,height-.667f,.52f,.124f,.36f,.025f,marine,1);
+   for(int k=0;k<6;k++)B(x,height-.529f-k*.055f,.52f,.094f,.037f,.034f,Dye(k/5f),4);
+  }
+ }
+ rows.Add("Section\tHooks\t"+(tr.Count-first)/3);
+ // Sliding tally against the end post. Each visible notch is one hand of travel.
+ B(span-.079f,height-.623f,.131f,.057f,1.358f,.029f,marine,1);
+ for(int t=0;t<12;t++){
+  float y=height-.019f-t*.11f;
+  B(span-.079f,y,.147f,t%4==0?.046f:.028f,t%4==0?.025f:.011f,.011f,t%4==0?gilt:bone,1);
+ }
+ B(span-.176f,height,.074f,.082f,.042f,.06f,brass,1);
+ rows.Add("Section\tTally\t"+(tr.Count-first)/3);
+ // Offset bracket between post and foot, leaving the brace and lowering line clear.
+ B(span-.149f,1.081f,0,.077f,.361f,.157f,marine,1);
+ B(span-.152f,.983f,.419f,.059f,.055f,.78f,brass,1);
+ Line(V(span-.149f,.931f,.062f),V(span-.149f,.974f,.668f),.021f,marine);
+ B(span-.188f,1.032f,.692f,.856f,.055f,.358f,oak);
+ B(span-.179f,1.035f,.872f,.821f,.036f,.018f,gilt,1);
+ rows.Add("Section\tShelf\t"+(tr.Count-first)/3);
+ // A bare spindle, a half-wound bobbin and finished silk with the sample-book colours.
+ for(int j=0;j<3;j++){
+  float x=span-.464f+.274f*j,z=.693f;
+  float h=1.363f+.026f*(j%2);
+  Ring(x,z,1.053f,h-.01f,.043f,.043f,cedar);
+  foreach(float y in new[]{1.058f,h-.023f}){
+   Ring(x,z,y,y+.026f,.118f,.118f,green,12);
+   Ring(x,z,y,y,.039f,.118f,oak,12);
+   Ring(x,z,y+.026f,y+.026f,.118f,.039f,gilt,12);
+  }
+  Ring(x,z,h-.012f,h+.035f,.036f,.036f,brass);
+  Ring(x,z,h+.035f,h+.035f,.036f,.008f,gilt);
+  Ring(x,z,h-.011f,h+.035f,.008f,.008f,ink,10,0,true);
+  if(j==2)continue;
+  float radius=j==0?.106f:.070f;
+  var dye=Dye(j==0?(n==1?.61f:.92f):n==1?.07f:.32f);
+  Ring(x,z,1.083f,1.12f,.068f,radius,dye,12);
+  Ring(x,z,1.12f,h-.061f,radius,radius,dye,12);
+  Ring(x,z,h-.061f,h-.021f,radius,.062f,dye,12);
+  for(int k=0;k<7;k++){
+   float y=Mathf.Lerp(1.128f,h-.079f,k/6f);
+   Ring(x,z,y,y+.009f,radius+.0018f,radius+.0018f,Color32.Lerp(dye,k%3==0?bone:madder,.26f),12);
+  }
+ }
+ rows.Add("Section\tSpools\t"+(tr.Count-first)/3);
+ var next=UnityEngine.Object.Instantiate(original);next.name=original.name;
+ next.Clear();next.SetVertices(vs);next.SetNormals(ns);next.SetColors(cs);next.SetUVs(3,uv);next.SetTriangles(tr,0);next.RecalculateBounds();
+ restore.Add(root,original);root.sharedMesh=next;
+ rows.Add(string.Join("\t","Mesh",n,original.name,original.vertexCount,kept,count,dyed,threads,vs.Count,tr.Count/3,first/3,AssetDatabase.GetAssetPath(original)));
+
+ void Export(string s,Mesh mesh){
+  var v=mesh.vertices;var t=mesh.triangles;
+  using(var writer=new System.IO.BinaryWriter(System.IO.File.Open(outdir+s+n+".bin", System.IO.FileMode.Create))){
+   foreach(var j in t){
+    var point=L(v[j]);writer.Write(point.x);writer.Write(point.y);writer.Write(point.z);
+   }
+  }
+ }
+ Export("Final",next);Export("Original",original);
+ Export("Bench",bench.sharedMesh);
+ if(next.vertexCount>=65535||next.GetVertexBufferStride(0)!=44||tr.Any(i=>i<0||i>=vs.Count))throw new Exception("Bad mesh");
+
+ Shot("Axle"+n,A(.85f,1.54f,1.39f),A(.1f,1.6f,.32f),61);
+ Shot("Front"+n,A(-1.55f,1.58f,3.21f),A(1.93f,1.91f,0),73);
+ Shot("Back"+n,A(span-.65f,1.64f,-2.48f),A(span*.45f,1.99f,0),81);
+ Shot("Spools"+n,A(span-.882f,1.39f,1.67f),A(span-.19f,1.171f,.693f),54);
+ Shot("Close"+n,A(span-.54f,1.49f,1.66f),A(span-1.21f,1.17f,.12f),69);
+}
+Shot("Steps",new Vector3(121.12f,10.13f,224.89f),new Vector3(126.6f,10.26f,217.25f),68);
+Shot("Samples",new Vector3(123.86f,10.09f,220.29f),new Vector3(124.44f,9.34f,220.85f),70);
+const int expected=3;string prefix="Rack";
+
+if(tag==prefix+"Save"){
+ var check=directory+prefix+"Trial/";
+ if(!System.IO.File.Exists(check+"Check.tsv")||restore.Count!=expected||!rows.SequenceEqual(System.IO.File.ReadAllLines(check+"Views.tsv")))throw new Exception("Missing proof");
+ for(int j=0;j<expected;j++)foreach(string file in new[]{"Original","Final","Bench"}){
+   string key=file+j+".bin";if(!System.IO.File.ReadAllBytes(outdir+key).SequenceEqual(System.IO.File.ReadAllBytes(check+key)))throw new Exception("Trial changed "+key);
+ }
+ foreach(var pair in restore){
+   var m=pair.Value;var next=pair.Key.sharedMesh;var copy=new List<Vector4>();next.GetUVs(3,copy);
+   m.Clear();m.vertices=next.vertices;m.normals=next.normals;m.colors32=next.colors32;m.SetUVs(3,copy);m.triangles=next.triangles;m.RecalculateBounds();
+   if(m.GetVertexBufferStride(0)!=44||!m.triangles.SequenceEqual(next.triangles)||!m.vertices.SequenceEqual(next.vertices))throw new Exception("Copy failed");
+   EditorUtility.SetDirty(m);
+ }
+ foreach(var m in restore.Values)AssetDatabase.SaveAssetIfDirty(m);
+}
+System.IO.File.WriteAllLines(outdir+"Info.tsv",report);
+System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);
+}finally{
+ foreach(var kv in restore){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.First()};

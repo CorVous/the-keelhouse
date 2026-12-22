@@ -131,6 +131,7 @@ Shader "Nightjar/Walking Wood" {
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

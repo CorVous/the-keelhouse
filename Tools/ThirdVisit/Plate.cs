@@ -1,0 +1,13 @@
+using System.Numerics;
+using SurfaceReview;
+var input=args[0];
+using var stream=new BinaryReader(File.OpenRead(input));
+Vector3 Vertex()=>new(stream.ReadSingle(),stream.ReadSingle(),stream.ReadSingle());
+var triangles=Enumerable.Range(0,(int)(stream.BaseStream.Length/36)).Select(i=>new Triangle(Vertex(),Vertex(),Vertex(),i)).ToArray();
+var tree=new SurfaceTree(triangles.ToArray());
+var hits=new List<(int i,int j,Hit h)>();
+tree.Compare(tree,.002,.002,(i,j,h)=>hits.Add((i,j,h)));
+var log=hits.OrderByDescending(x=>x.h.Area).Select(x=>$"{x.i}\t{x.j}\t{x.h.Area:F5}\t{x.h.Gap:F6}\t{x.h.Location}\t{x.h.Opposite}").ToArray();
+File.WriteAllLines(Path.ChangeExtension(input,"hits"),log);
+Console.WriteLine($"{triangles.Length} triangles. {hits.Count} overlapping faces including {hits.Count(x=>x.h.Opposite)} reverse hits. Area sum {hits.Sum(x=>x.h.Area):F5}.");
+foreach(var row in log.Take(5))Console.WriteLine(row);

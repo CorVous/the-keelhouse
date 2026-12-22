@@ -1,0 +1,43 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var sh=RenderSettings.skybox.shader;
+if(sh.name!="Nightjar/Landfall"||ShaderUtil.ShaderHasError(sh))return "Check sky "+sh.name+" "+string.Join(" ",ShaderUtil.GetShaderMessages(sh).Select(m=>m.message));
+string path="Tools/ThirdVisit/Output/"+(System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(sh)).Contains("MoonChart")?"after/":"before/");
+System.IO.Directory.CreateDirectory(path);
+var names=new[]{"Sun","Watch","Moon","Rust","Ice"}.Select(s=>"_Udon_Keel"+s).ToArray();
+var old=names.Select(n=>Shader.GetGlobalVector(n)).ToArray();
+var go=EditorUtility.CreateGameObjectWithHideFlags("Chart",HideFlags.HideAndDontSave);
+var cam=go.AddComponent<Camera>();cam.enabled=false;cam.cullingMask=0;cam.clearFlags=CameraClearFlags.Skybox;cam.allowHDR=true;
+var prev=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(512,512,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var pic=new Texture2D(512,512,TextureFormat.RGB24,false);
+var digest=new List<string>();
+try{
+ cam.targetTexture=rt;cam.aspect=1;
+ var m=new Vector3(.5f,.68f,.27f).normalized;
+ var e=Vector3.Cross(Vector3.up,m).normalized;
+ var n=Vector3.Cross(m,e);
+ Action<int,Vector3> set=(i,v)=>Shader.SetGlobalVector(names[i],new Vector4(v.x,v.y,v.z,1));
+ foreach(string row in System.IO.File.ReadAllLines("Tools/ThirdVisit/Cases.tsv").Where(x=>x.StartsWith("moon\t")).Concat(new[]{"moon\tChalk-6","moon\tRust-6","moon\tIce-6","moon\tChalk-7","moon\tRust-7","moon\tIce-7"})){
+    string key=row.Split('\t')[1];int j=int.Parse(key.Split('-')[1]);int i=key.StartsWith("Chalk")?0:key.StartsWith("Rust")?1:2;
+    for(int k=0;k<3;k++)set(k+2,k==i?m:-m);
+    var sun=(-m*.83f+e*.43f+n*.28f).normalized;
+    if(j==1)sun=(-m*.19f-e*.97f).normalized;
+    if(j==2)sun=(m*.54f+n*.71f+e*.4f).normalized;
+    if(j==3)sun=-m;
+    set(0,sun);Shader.SetGlobalVector(names[1],new Vector4(0,1,0,.5f));
+    cam.fieldOfView=(i==0?RenderSettings.skybox.GetFloat("_HalfAngle"):i==1?2.85f:1.5f)*(j==3?3.9f:2.45f);
+    go.transform.rotation=Quaternion.LookRotation(m,Vector3.up)*Quaternion.Euler(0,0,j==1?43:0);
+    go.transform.position=new Vector3(j==4?-.032f:j==5?.032f:0,10,0);
+    if(j>=6)go.transform.position=new Vector3(1165.5f+(j==6?.032f:-.032f),10,-3651);cam.Render();RenderTexture.active=rt;
+    pic.ReadPixels(new Rect(0,0,512,512),0,0);pic.Apply();
+    byte[] png=pic.EncodeToPNG();
+    System.IO.File.WriteAllBytes(path+key+".png",png);
+    digest.Add(key+" "+png.Length);
+ }
+}finally{
+ for(int i=0;i<names.Length;i++)Shader.SetGlobalVector(names[i],old[i]);
+ cam.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(go);
+}
+return new{sc.isDirty,path,count=digest.Count,first=digest.First()};
+

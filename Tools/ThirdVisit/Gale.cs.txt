@@ -1,0 +1,49 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var rows=new List<string>();var paths=new List<string>();var rails=new List<string>();
+var all=roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).Where(r=>r.sharedMaterial!=null).ToArray();
+var groups=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled).ToArray();
+var owner=new Dictionary<Renderer,LODGroup>();
+foreach(var g in groups)foreach(var l in g.GetLODs())foreach(var r in l.renderers)if(r)owner[r]=g;
+var draft=GameObject.Find("Turning mouth").transform.parent;
+var selected=draft.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.bounds.size.magnitude>8).ToArray();
+var done=new HashSet<Renderer>();
+void Add(Renderer r,string tag,string id,float rel,string position,float size){
+ if(!r||!done.Add(r))return;
+ var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh)return;
+ var m=f.sharedMesh;var path=AssetDatabase.GetAssetPath(m);paths.Add(path);
+ rows.Add(string.Join("\t",tag,id,r.name,m.name,m.triangles.Length/3,r.sharedMaterial.name,r.bounds.center.ToString("F1"),r.bounds.size.ToString("F1"),rel,position,size,r.enabled,path));
+}
+foreach(var r in selected){
+ var j=Array.IndexOf(d.details,r);
+ if(j>=0){
+    var k=Enumerable.Range(0,d.starts.Length-1).First(t=>d.starts[t]<=j&&j<d.starts[t+1]);
+    Add(d.distant[k],"Q",k.ToString(),Mathf.Sqrt(d.enterSquared[k]),d.centers[k].ToString("F1"),Mathf.Sqrt(d.leaveSquared[k]));
+ }
+ if(!owner.ContainsKey(r))Add(r,"always",j.ToString(),0,"-",0);
+ else{
+    var g=owner[r];int i=0;var pos=g.transform.TransformPoint(g.localReferencePoint);
+    foreach(var l in g.GetLODs()){
+       foreach(var rr in l.renderers)Add(rr,"L"+i,g.name,l.screenRelativeTransitionHeight,pos.ToString("F1"),g.size);
+       i++;
+    }
+ }
+}
+var gale=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelRailway>(true)).Single(g=>g.name=="Gale");
+foreach(var p in gale.route)rails.Add(string.Join("\t","Gale",p.x,p.y,p.z));
+var timber=GameObject.Find("Slings Between the shells").GetComponent<MeshFilter>();
+var wood=timber.sharedMesh;var uv=new List<Vector4>();wood.GetUVs(3,uv);
+var v=wood.vertices.Select(p=>timber.transform.TransformPoint(p)).ToArray();
+var tri=wood.triangles;
+for(int i=0;i<tri.Length;i+=3){
+ int a=tri[i],b=tri[i+1],c=tri[i+2];
+ if(uv[a].w<40||Vector3.Cross(v[b]-v[a],v[c]-v[a]).normalized.y<.82f)continue;
+ var p=(v[a]+v[b]+v[c])/3f;
+ rails.Add(string.Join("\t","Elm",p.x,p.y,p.z));
+}
+var output="Tools/ThirdVisit/Output/";
+System.IO.File.WriteAllLines(output+"Gale.tsv",rows);
+System.IO.File.WriteAllLines(output+"Conductors.tsv",rails);
+System.IO.File.WriteAllLines(output+"gale-assets.txt",paths.Distinct());
+return new{sc.isDirty,n=selected.Length,entries=rows.Count,rails=rails.Count,bias=QualitySettings.lodBias,root=draft.name};

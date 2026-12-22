@@ -1,0 +1,20 @@
+ var parts7=System.IO.File.ReadAllText("Tools/ThirdVisit/ShoalPlan.tsv").Trim().Split('\t');
+ var loft7=filters.Single(f=>f.sharedMesh.name==parts7[0]);
+ var data7=loft7.sharedMesh;
+ bool change7=tag=="ShoalTableTrial"||tag=="ShoalTableApply";
+ var file7=parts7[1];
+ string Digest7(string path){
+  using(var h=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(h.ComputeHash(System.IO.File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant();
+ }
+ bool done7=tag=="ShoalTableSaved";
+ var source7=data7.triangles;
+ if(AssetDatabase.GetAssetPath(data7)!=file7||!file7.StartsWith("Assets/Nightjar/Keelhouse/Gossamer/")||data7.subMeshCount!=1||data7.vertexCount!=938||cols[data7].Any()||source7.Length!=(done7?906:1380)||(!done7&&Digest7(file7)!=parts7[2]))throw new Exception("Unexpected loft");
+ var omit7=new HashSet<int>(parts7[3].Split(',').Select(int.Parse));
+ var expect7=done7?source7:source7.Where((x,i)=>!omit7.Contains(i/3)).ToArray();
+ if(expect7.Length!=906)throw new Exception("Index layout");
+ if(change7){
+  var alt7=UnityEngine.Object.Instantiate(data7);cleanup.Add(alt7);alt7.name=data7.name;
+  alt7.SetTriangles(expect7,0,false);restore7.Add(loft7,data7);loft7.sharedMesh=alt7;
+ }
+ Save("Triangles",new List<string>{string.Join(",",loft7.sharedMesh.triangles)});
+

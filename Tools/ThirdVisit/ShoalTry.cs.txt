@@ -1,0 +1,84 @@
+ var restoredLevels=new Dictionary<LODGroup,LOD[]>();
+ var staged=new List<string>();
+        // The first shoreline walk sees the sides of the cars through the stair
+        // canopy and the white dwellings through the crane. Keep those openings
+        // while the observer is close. Distances are for bias 2 at 90 degrees.
+        void ProtectShore(Renderer first, LOD[] levels, float size)
+        {
+            if (levels.Length < 2 || levels.Length > 3) return;
+            string id = first.name;
+            float near, middle;
+            if (id.StartsWith("Cabin ", StringComparison.Ordinal) &&
+                first.TryGetComponent(out MeshFilter filter) && filter.sharedMesh &&
+                filter.sharedMesh.name.EndsWith(" observation car", StringComparison.Ordinal))
+            {
+                near = 64f;
+                middle = 104f;
+            }
+            else if (id.EndsWith(" canopy", StringComparison.Ordinal) &&
+                     (id.StartsWith("Sound ", StringComparison.Ordinal) ||
+                      id.StartsWith("Salt ", StringComparison.Ordinal) ||
+                      id.StartsWith("Gale ", StringComparison.Ordinal)))
+            {
+                near = 86f;
+                middle = 120f;
+            }
+            else if (id == "Open tide")
+            {
+                near = 76f;
+                middle = 112f;
+            }
+            else if (id.EndsWith(" chart", StringComparison.Ordinal) &&
+                     levels[1].renderers.Any(r => r && r.name == "Distant profile"))
+            {
+                near = 72f;
+                middle = 105f;
+            }
+            else if (id.StartsWith("Lace Molt fan ", StringComparison.Ordinal))
+            {
+                // The fan banks exceed 120k faces each. Only retain the
+                // intermediate profile longer, not the full lacework.
+                near = 0f;
+                middle = 104f;
+            }
+            else if (id.StartsWith("Bloom Lace stair mantle ", StringComparison.Ordinal))
+            {
+                near = 73f;
+                middle = 124f;
+            }
+            else if (id == "Bloom 16 By the steam yard")
+            {
+                // A single group spans the piers on both sides of the basin.
+                near = 185f;
+                middle = 242f;
+            }
+            else return;
+
+            // Keep the existing final cut and enough room for the other levels.
+            for (int j = levels.Length - 2; j >= 0; j--)
+            {
+                float target = j == 0 ? near : middle;
+                if (target <= 0f) continue;
+                float height = Mathf.Max(size / target,
+                    levels[j + 1].screenRelativeTransitionHeight * 1.05f);
+                levels[j].screenRelativeTransitionHeight =
+                    Mathf.Min(levels[j].screenRelativeTransitionHeight, height);
+            }
+        }
+
+ try{
+ foreach(var g in pool){
+  var l=g.GetLODs();
+  var f=l[0].renderers.FirstOrDefault();if(!f)continue;
+  var factor=g.transform.lossyScale;float scale7=g.size*Mathf.Max(Mathf.Abs(factor.x),Mathf.Abs(factor.y),Mathf.Abs(factor.z));
+  var proposal=g.GetLODs();
+  ProtectShore(f,proposal,scale7);
+  if(!l.Where((v,j)=>v.screenRelativeTransitionHeight!=proposal[j].screenRelativeTransitionHeight).Any())continue;
+  var ctr7=g.transform.TransformPoint(g.localReferencePoint);
+  staged.Add(string.Join("\t",g.name,f.name,ctr7.ToString("F2"),string.Join(" ",l.Select(v=>scale7/v.screenRelativeTransitionHeight)),string.Join(" ",proposal.Select(v=>scale7/v.screenRelativeTransitionHeight)),string.Join(" ",l.Select(v=>v.renderers.Where(r=>r).Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3)))));
+  if(!outdir.Contains("Fit")&&!outdir.Contains("Trial"))continue;
+  restoredLevels.Add(g,l);float size7=g.size;var local7=g.localReferencePoint;
+  g.SetLODs(proposal);g.size=size7;g.localReferencePoint=local7;
+ }
+ System.IO.File.WriteAllLines(outdir+"Staged.tsv",staged);
+

@@ -1,0 +1,44 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rig=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelRigging>().Single();
+if(!rig.pair||!rig.rod||!rig.shoe||!rig.thread||rig.rolls.Length!=3||rig.pens.Length!=3||rig.marks.Length<6||rig.marks.Length%3!=0||rig.marks.Any(x=>float.IsNaN(x)||float.IsInfinity(x)))return "Rigging bindings";
+var reader=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelReader>().Single();
+var pose=reader.GetType().GetMethod("Pose",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+if(!reader.shaft||!reader.pointer||!reader.pawl||reader.parts.Length!=12||reader.parts.Any(t=>!t)||reader.parts.Distinct().Count()!=12)return "Reader bindings";
+var report=new List<string>();
+var tmp=EditorUtility.CreateGameObjectWithHideFlags("Model sweep",HideFlags.HideAndDontSave);
+var original=reader.parts;
+try{
+ var test=original.Select(q=>{var t=new GameObject(q.name).transform;t.gameObject.hideFlags=HideFlags.HideAndDontSave;t.parent=tmp.transform;t.localPosition=q.localPosition;t.localScale=q.localScale;t.localRotation=q.localRotation;return t;}).ToArray();
+ reader.parts=test;
+ for(int s=0;s<6;s++){
+  pose.Invoke(reader,new object[]{s,0f,0f});
+  var pair=test.Skip(s*2).Take(2).ToArray();
+  var start=pair.Select(t=>t.localToWorldMatrix).ToArray();
+  var last=pair.Select(t=>t.localToWorldMatrix).ToArray();
+  float moved=0,step=0;
+  for(int j=0;j<=355;j++){
+   float t=j*.008f;
+   float f=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.08f)/.72f))*Mathf.SmoothStep(0,1,Mathf.Clamp01((2.84f-t)/.79f));
+   pose.Invoke(reader,new object[]{s,f,j==355?0:t});
+   for(int k=0;k<2;k++){
+    var m=pair[k].localToWorldMatrix;
+    for(int a=0;a<16;a++){
+     if(float.IsInfinity(m[a])||float.IsNaN(m[a]))throw new Exception("Invalid pose");
+     moved=Mathf.Max(moved,Mathf.Abs(m[a]-start[k][a]));
+     step=Mathf.Max(step,Mathf.Abs(m[a]-last[k][a]));
+    }
+    last[k]=m;
+   }
+  }
+  if(moved<.05f||step>.48f||last[0]!=start[0]||last[1]!=start[1])return "Motion "+s+" "+moved+" "+step;
+  report.Add(s+"\t"+moved+"\t"+step);
+ }
+}finally{reader.parts=original;UnityEngine.Object.DestroyImmediate(tmp);}
+int bad=0;var empty=new List<string>();
+foreach(var col in UnityEngine.Object.FindObjectsOfType<MeshCollider>()){
+ if(!col.enabled||col.isTrigger)continue;
+ if(!col.sharedMesh)bad++;else if(col.bounds.size==Vector3.zero)empty.Add(col.name);
+}
+System.IO.File.WriteAllLines("Tools/SurfaceReview/Output/Reader.tsv",report);
+return new{sc.isDirty,count=report.Count,samples=rig.marks.Length,bad,empty=empty.Count,names=empty.Take(5).ToArray()};

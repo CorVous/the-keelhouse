@@ -1,0 +1,170 @@
+  string mode9="@mode@";
+  var rafts9=batches.Where(g=>g.GetLODs()[0].renderers.Any(r=>r&&r.name.StartsWith("Wash Batea "))).OrderBy(g=>g.name).ToArray();
+  var lines9=new List<string>{"zone\tgroup\ttier\trenderer\tmesh\ttriangles\tcut\tposition\tmaterial\tbatch\tcovered"};
+  var measurements9=new List<string>{"cohort\tcode\tzone\tyaw\theight\tfov\tbias\ttravel\toffset\teye\tpop\tresidual\tproxysignal\tlocsignal\tmissing\textra"};
+  var details9=new List<string>{"cohort\tcode\tyaw\ttravel\toffset\tgroup\tlocal\tproxy\tpop\treference\tmissinglocal\tmissingproxy\tterminaldelta"};
+  var families9=new Dictionary<int,LODGroup[]>();
+  foreach(var z in new[]{295,504}){
+   var local9=live[z].p.ToHashSet();
+   var groups9=batches.Where(g=>g.GetLODs().Any(l=>l.renderers.Any(local9.Contains))).ToArray();
+   families9.Add(z,groups9);
+   var covered9=new HashSet<Renderer>();
+   foreach(var g in groups9){
+    var lvls9=g.GetLODs();var name=lvls9.Last().renderers.First().name;
+    for(int j=0;j<lvls9.Length;j++)foreach(var item in lvls9[j].renderers){
+     var m=item.GetComponent<MeshFilter>().sharedMesh;
+     lines9.Add(string.Join("\t",z,name,j,item.name,m.name,m.triangles.Length/3,g.size*g.transform.lossyScale.x/lvls9[j].screenRelativeTransitionHeight,item.bounds.center,item.sharedMaterial.name,item.isPartOfStaticBatch,local9.Contains(item)));
+     covered9.Add(item);
+    }
+   }
+   foreach(var other in local9.Except(covered9))lines9.Add(string.Join("\t",z,"unmatched",0,other.name,other.GetComponent<MeshFilter>().sharedMesh.name));
+  }
+  System.IO.File.WriteAllLines(outdir+"Parts.tsv",lines9);
+  if(mode9=="SelvageSaved"){
+   var angles9=new List<string>{"zone\tdestination\tpart\tfaces\tretained\tseparation_mm\tnormal_error\tcolour_errors\tuv3_errors\toutside\tmaterial_equal"};
+   var ledger9=new List<string>{"zone\tmesh\tvertices\tfaces\tindex_bits\tbuffer_bytes\tcomplete"};
+   foreach(var z in new[]{295,504}){
+    void Verify9(Renderer target9,IEnumerable<Renderer> components9){
+     var combo9=target9.GetComponent<MeshFilter>().sharedMesh;
+     var verts9=combo9.vertices;var tris9=combo9.triangles;var nc9=combo9.normals;var color9=combo9.colors32;
+     var uv9=new List<Vector4>();combo9.GetUVs(3,uv9);
+     int next9=0;var region9=target9.bounds;region9.Expand(.002f);
+     foreach(var source9 in components9){
+      var part9=source9.GetComponent<MeshFilter>().sharedMesh;
+      var pts9=part9.vertices;var faces9=part9.triangles;var ns9=part9.normals;var tints9=part9.colors32;
+      var flags9=new List<Vector4>();part9.GetUVs(3,flags9);
+      int start9=next9,badColour9=0,badFlag9=0,outside9=0;float posErr9=0,nErr9=0;
+      var src9=source9.localToWorldMatrix;var dst9=target9.localToWorldMatrix;
+      for(int j9=0;j9<faces9.Length;j9+=3){
+       float worst9=0;
+       if(next9>=tris9.Length)worst9=float.MaxValue;
+       else for(int h=0;h<3;h++){
+        var a9=src9.MultiplyPoint3x4(pts9[faces9[j9+h]]);var b9=dst9.MultiplyPoint3x4(verts9[tris9[next9+h]]);
+        worst9=Mathf.Max(worst9,Vector3.Distance(a9,b9)*1000);
+       }
+       if(worst9>.3f&&source9.name=="Wash Sorting")continue;
+       if(worst9>.3f)throw new Exception("Join mismatch "+combo9.name+" "+part9.name+" "+j9+" "+next9+" "+worst9);
+       posErr9=Mathf.Max(posErr9,worst9);
+       for(int h=0;h<3;h++){
+        var a9=faces9[j9+h];var b9=tris9[next9++];
+        nErr9=Mathf.Max(nErr9,Vector3.Distance(src9.MultiplyVector(ns9[a9]),dst9.MultiplyVector(nc9[b9])));
+        if(!tints9[a9].Equals(color9[b9]))badColour9++;
+        if(flags9[a9]!=uv9[b9])badFlag9++;
+        if(!region9.Contains(dst9.MultiplyPoint3x4(verts9[b9])))outside9++;
+       }
+      }
+      angles9.Add(string.Join("\t",z,combo9.name,part9.name,faces9.Length/3,(next9-start9)/3,posErr9,nErr9,badColour9,badFlag9,outside9,target9.sharedMaterial==source9.sharedMaterial));
+     }
+     int width9=combo9.indexFormat==UnityEngine.Rendering.IndexFormat.UInt16?2:4;
+     int stride9=Enumerable.Range(0,combo9.vertexBufferCount).Sum(q=>combo9.GetVertexBufferStride(q));
+     ledger9.Add(string.Join("\t",z,combo9.name,verts9.Length,tris9.Length/3,width9*8,verts9.Length*stride9+tris9.Length*width9,next9==tris9.Length));
+     System.IO.File.WriteAllLines(outdir+"Corners.tsv",angles9);
+     System.IO.File.WriteAllLines(outdir+"Buffers.tsv",ledger9);
+    }
+    var dest9=distant[z];
+    var family9=families9[z];
+    var pieces9=family9.Select(g=>g.GetLODs().Last().renderers.Single()).ToArray();
+    var ungrouped9=live[z].p.Except(family9.SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers)).ToArray();
+    if(!dest9.GetComponent<MeshFilter>().sharedMesh.name.EndsWith(" wash frames"))throw new Exception("Skipped shoreline "+z);
+    foreach(var g in family9){
+     var ls9=g.GetLODs();var tail9=ls9.Last().renderers.Single();
+     if(ls9.Last().screenRelativeTransitionHeight!=0)throw new Exception("Early local cutoff "+tail9.name);
+     if(tail9.name=="Long view 112"||tail9.name=="Long view 804"||tail9.name=="Long view 1385")Verify9(tail9,ls9[ls9.Length-2].renderers);
+    }
+    Verify9(dest9,pieces9.Concat(ungrouped9));
+   }
+  }
+  var prevBias9=QualitySettings.lodBias;
+  try{
+   foreach(var cohort9 in new[]{"First","Hold","New"}){
+   bool held9=cohort9=="Hold";
+   bool pilot9=false;
+   bool fresh9=cohort9=="New";
+   foreach(var g9 in rafts9){
+    var levels9=g9.GetLODs();
+    var last9=levels9.Length-1;
+    var end9=levels9[last9].renderers.Single();
+    var code9=end9.name.Split(' ').Last();
+    if(pilot9&&code9!="1382")continue;
+    var owner9=Enumerable.Range(0,live.Count).Single(i=>live[i].p.Contains(end9));
+    var zone9=live[owner9];var center9=centers[owner9];var aim9=end9.bounds.center;aim9.y=.35f;
+    var groupMembers9=levels9.SelectMany(q=>q.renderers).Distinct().ToArray();
+    if(groupMembers9.Any(q=>!zone9.p.Contains(q)))throw new Exception("District split");
+    var bearings9=fresh9?new[]{313,88,269,22,194,138}:held9?new[]{161,206,298,46,117,235}:new[]{165,192,235,104,63,321};
+    for(int trial9=0;trial9<(pilot9?2:bearings9.Length);trial9++){
+     int yaw9=bearings9[trial9];
+     float eye9=(fresh9?new[]{6.7f,29f,2.5f,13f,1.1f,-1.8f}:held9?new[]{1.77f,7.89f,-1.5f,42,12.5f,1.1f}:new[]{1.65f,9.25f,42f,1.7f,-2.45f,5})[trial9];
+     int fov9=(fresh9?new[]{74,83,97,107,88,101}:held9?new[]{110,92,100,78,117,86}:new[]{104,93,80,95,112,70})[trial9];
+     QualitySettings.lodBias=fresh9?(trial9<3?2f:1f):(trial9==2&&!held9||trial9==3&&held9||trial9==5?2f:1f);
+     cam.fieldOfView=fov9;cam.targetTexture=shot;cam.aspect=16f/9;
+     Vector3 along9=new Vector3(Mathf.Cos(yaw9*Mathf.Deg2Rad),0,Mathf.Sin(yaw9*Mathf.Deg2Rad));
+     Vector3 Eye9(float rad){
+      float dy=eye9-center9.y;
+      return center9+along9*Mathf.Sqrt(rad*rad-dy*dy)+Vector3.up*dy;
+     }
+     foreach(int travel9 in new[]{1,-1}){
+      float dist9=Mathf.Sqrt(travel9>0?leaveSquared[owner9]:enterSquared[owner9]);
+      ready=false;set(Eye9(dist9-travel9*82),code9);
+      foreach(float delta9 in new[]{-1f,1f}){
+       var eyePos9=Eye9(dist9+travel9*delta9);
+       host.transform.position=eyePos9;
+       host.transform.LookAt(aim9+new Vector3(0,0,delta9*travel9*.8f));
+       ready=false;set(eyePos9,code9);
+       bool away9=zone9.r.enabled;
+       if(away9!=(travel9*delta9>0))throw new Exception("Transition failed");
+       void Region9(bool away){
+        foreach(var r in zone9.p)r.forceRenderingOff=away;
+        zone9.r.enabled=away;
+       }
+       Color32[] Read9(string name){
+        cam.Render();cam.Render();RenderTexture.active=shot;
+        pic.ReadPixels(new Rect(0,0,shot.width,shot.height),0,0,false);pic.Apply(false);
+        if(name.Length>0&&delta9>0&&travel9<0&&(yaw9==321||yaw9==313||yaw9==104))System.IO.File.WriteAllBytes(outdir+code9+"_"+yaw9+"_"+travel9+name+".jpg",pic.EncodeToJPG(96));
+        return pic.GetPixels32();
+       }
+       int Diff9(Color32 a,Color32 b)=>Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+       int Count9(Color32[] a,Color32[] b){int n=0;for(int k=0;k<a.Length;k++)if(Diff9(a[k],b[k])>60)n++;return n;}
+       var family9=families9[owner9];
+       try{
+        Region9(false);var here9=Read9("local");
+        Region9(true);var there9=Read9("far");
+        zone9.r.enabled=false;var absent9=Read9("");
+        Region9(false);var repeated9=Read9("");
+        int missing9=0,extra9=0,near9=0,far9=0;
+        for(int k=0;k<here9.Length;k++){
+         bool h=Diff9(here9[k],absent9[k])>60, f=Diff9(there9[k],absent9[k])>60;
+         if(h)near9++;if(f)far9++;if(h&&!f)missing9++;if(f&&!h)extra9++;
+        }
+        measurements9.Add(string.Join("\t",cohort9,code9,owner9,yaw9,eye9,fov9,QualitySettings.lodBias,travel9,delta9,eyePos9.ToString("F3"),Count9(here9,there9),Count9(here9,repeated9),far9,near9,missing9,extra9));
+        if(travel9==-1&&delta9>0&&(yaw9==321||yaw9==313||yaw9==104||yaw9==165)){
+         foreach(var sub9 in family9){
+          var tiers9=sub9.GetLODs();
+          var tag9=tiers9.Last().renderers.First().name;
+          foreach(var r in zone9.p)r.forceRenderingOff=true;
+          foreach(var r in tiers9.SelectMany(l=>l.renderers))r.forceRenderingOff=false;
+          var selected9=Read9("");
+          sub9.ForceLOD(tiers9.Length-1);var endFrame9=Read9("");
+          sub9.ForceLOD(tiers9.Length-2);var reference9=Read9(tag9.Replace(" ","_"));
+          sub9.ForceLOD(-1);
+          int ref9=0,nearLoss9=0,farLoss9=0,pop9=0,visible9=0;
+          for(int k=0;k<here9.Length;k++){
+           if(Diff9(selected9[k],absent9[k])>60){visible9++;if(Diff9(there9[k],here9[k])>60)pop9++;}
+           if(Diff9(reference9[k],absent9[k])<=60)continue;
+           ref9++;
+           if(Diff9(here9[k],absent9[k])<=60)nearLoss9++;
+           if(Diff9(there9[k],absent9[k])<=60)farLoss9++;
+          }
+          details9.Add(string.Join("\t",cohort9,code9,yaw9,travel9,delta9,tag9,visible9,far9,pop9,ref9,nearLoss9,farLoss9,Count9(endFrame9,reference9)));
+         }
+        }
+       }finally{foreach(var g in family9)g.ForceLOD(-1);Region9(away9);}
+      }
+     }
+    }
+    System.IO.File.WriteAllLines(outdir+"Trace.tsv",details9);
+    System.IO.File.WriteAllLines(outdir+"Steps.tsv",measurements9);
+   }
+   }
+  }finally{QualitySettings.lodBias=prevBias9;}
+ }
+

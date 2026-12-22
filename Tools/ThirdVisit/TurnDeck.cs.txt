@@ -1,0 +1,169 @@
+void Save(string name,List<string> data){System.IO.File.WriteAllLines(outdir+name+".tsv",data);}
+var shots=new List<string>();var swaps=new List<string>();var triRows=new List<string>();
+var asyncState=ShaderUtil.allowAsyncCompilation;
+Shader s=null;Material test=null;Texture2D lookup=null;RenderTexture pixels=null;
+
+var cleanup=new List<UnityEngine.Object>();
+try{
+ ShaderUtil.allowAsyncCompilation=false;
+ s=ShaderUtil.CreateShaderAsset(@"Shader ""Hidden/TurnDeck"" {
+  SubShader { Pass { ZWrite On ZTest LEqual Cull Off
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include ""UnityCG.cginc""
+   struct O {float4 pos:SV_POSITION;float4 c:COLOR;};
+   O vert(float4 p:POSITION,float4 c:COLOR){O o;o.pos=UnityObjectToClipPos(p);o.c=c;return o;}
+   float4 frag(O i):SV_Target{return i.c;}
+   ENDCG
+  }}
+ }",false);
+ if(!s||ShaderUtil.ShaderHasError(s))throw new Exception("Diagnostic shader");
+ test=new Material(s);
+ pixels=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear,1);
+ lookup=new Texture2D(800,450,TextureFormat.RGBA32,false,true);
+
+ Mesh Flip(Mesh orig){
+  var back=UnityEngine.Object.Instantiate(orig);cleanup.Add(back);var ids=orig.triangles;
+  back.SetTriangles(ids.Select((q,i)=>ids[ids.Length-3-3*(i/3)+i%3]).ToArray(),0,false);return back;
+ }
+ var byR=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>0).SelectMany(g=>g.GetLODs().SelectMany((l,i)=>l.renderers.Where(r=>r).Select(r=>(r,g,i)))).ToLookup(x=>x.r);
+
+
+ var list=new List<string>();var floor=new List<string>();
+ Vector3 H(float a,float r,float y)=>P(125+Mathf.Cos(a*Mathf.Deg2Rad)*r,y,-3250+Mathf.Sin(a*Mathf.Deg2Rad)*r);
+ var ends=new[]{(85,25,"Oil",1),(210,5,"Oil",-1),(265,25,"Upper",1),(390,45,"Upper",-1)};
+ var named=filters.Where(f=>new[]{"Heel Upper run","Heel Oil run","Heel deck 5","Heel deck 25","Heel deck 45"}.Contains(f.name)).ToArray();
+ if(named.Length!=5)throw new Exception("Endpoints");
+ var keep=new Dictionary<int,HashSet<MeshFilter>>();
+ foreach(var f in named){
+  var r=f.GetComponent<MeshRenderer>();
+  var data=byR[r].ToArray();
+  if(data.Length==0)throw new Exception("No active levels "+f.name);
+  foreach(var g in data.Select(x=>x.g).Distinct()){
+   var levels=g.GetLODs();
+   for(int i=0;i<levels.Length;i++){
+    if(!keep.ContainsKey(i))keep.Add(i,new HashSet<MeshFilter>());
+    foreach(var entry in levels[i].renderers.Where(z=>z)){
+     var m=entry.GetComponent<MeshFilter>();
+     bool take=m&&entry.enabled&&entry.gameObject.activeInHierarchy&&entry.bounds.Intersects(new Bounds(P(125,25,-3250),P(82,56,82)));
+     list.Add(string.Join("\t",f.name,g.name,i,entry.name,take,entry.sharedMaterial.shader.name,levels[i].screenRelativeTransitionHeight));
+     if(take)keep[i].Add(m);
+    }
+   }
+  }
+ }
+ Save("Levels",list);
+ foreach(int side in new[]{-1,1}){
+  var part=side<0?"Oil":"Upper";var run=named.Single(f=>f.name=="Heel "+part+" run");
+  var col=run.GetComponent<MeshCollider>();if(col.sharedMesh!=run.sharedMesh)throw new Exception("Support binding");
+  for(int j=0;j<26;j++){
+   float a=(side<0?85:265)+5*j;
+   int gap=0;float worst=0;int below=0;
+   for(int i=0;i<49;i++)for(int k=0;k<24;k++){
+    float t=(i+.5f)/49,r=24.62f+2.76f*(k+.5f)/24;
+    float y=25+side*20*Mathf.Clamp01((j-1+t)/24f);
+    var p=Vector3.Lerp(H(a,r,y),H(a+5,r,y),t);
+    if(!col.Raycast(new Ray(p+Y*.19f,-Y),out var hit,.38f))gap++;else worst=Mathf.Max(worst,Mathf.Abs(hit.point.y-y));
+    if(!col.Raycast(new Ray(p-Y*.65f,Y),out var hit2,.38f))below++;
+   }
+   floor.Add(string.Join("\t",part,j,49*24,gap,below,worst));
+  }
+ }
+ Save("Support",floor);
+ var strip=new Mesh();cleanup.Add(strip);
+ void Test(bool air7,int level,MeshFilter[] group){
+  string bank="Heel";
+  var parts=new List<(MeshFilter f,Mesh norm,Mesh flip,Mesh dbg,Mesh reverse,Material mat)>();
+  var bases=new List<(int offset,int id)>();
+  int offset=0;
+  foreach(var f in group){
+   var m=f.sharedMesh;var tr=f.transform;var mat=f.GetComponent<MeshRenderer>().sharedMaterial;
+   if(m.subMeshCount!=1||!m.isReadable)throw new Exception(m.name);
+   int id=report.Count;
+   report.Add(string.Join("\t",bank,level,id,f.name,m.name,mat.name,AssetDatabase.GetAssetPath(m),m.triangles.Length/3,cols[m].Count()));
+   var v=m.vertices;var idx=m.triangles;
+   var pts=new Vector3[idx.Length];var cc=new Color32[idx.Length];
+   bases.Add((offset,id));
+   for(int i=0;i<idx.Length;i++){
+    pts[i]=v[idx[i]];int value=offset+i/3+1;cc[i]=new Color32((byte)value,(byte)(value>>8),(byte)(value>>16),255);
+   }
+   offset+=idx.Length/3;
+   var debug=new Mesh();cleanup.Add(debug);debug.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   debug.vertices=pts;debug.colors32=cc;debug.triangles=Enumerable.Range(0,idx.Length).ToArray();
+   parts.Add((f,m,Flip(m),debug,Flip(debug),mat));
+  }
+  string Label(int face){
+   var a=bases.Last(t=>t.offset<face);
+   return a.id+"\t"+(face-1-a.offset);
+  }
+  var cb=new UnityEngine.Rendering.CommandBuffer();
+  int mask=cam.cullingMask;var clear=cam.clearFlags;var bg=cam.backgroundColor;var hdr=cam.allowHDR;
+  cam.cullingMask=0;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.allowHDR=false;
+  cam.targetTexture=pixels;cam.aspect=16f/9;cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb);
+  try{
+   int Code(Color32 v)=>v.r+(v.g<<8)+(v.b<<16);
+   Color32[] Pix(bool reverse,bool debug,bool target=false){
+    cb.Clear();
+    if(target)cb.DrawMesh(strip,Matrix4x4.identity,test,0,0);else for(int i=0;i<parts.Count;i++){
+     var part=parts[reverse?parts.Count-i-1:i];
+     cb.DrawMesh(debug?(reverse?part.reverse:part.dbg):(reverse?part.flip:part.norm),part.f.transform.localToWorldMatrix,debug?test:part.mat,0,0);
+    }
+    cam.Render();RenderTexture.active=pixels;lookup.ReadPixels(new Rect(0,0,800,450),0,0);lookup.Apply();return lookup.GetPixels32();
+   }
+   void Frame(string label,float phase,Vector3 eye,Vector3 aim,float fov){
+    var name=bank+level+label;
+    holder.transform.position=eye;holder.transform.LookAt(aim);cam.fieldOfView=fov;
+    var a=Pix(false,true);var b=Pix(true,true);var u=Pix(true,false);var v=Pix(false,false);
+    uint maskHash=2166136261;var ref7=Pix(false,true,true);int miss=0,area=0;int seen=0,changed=0,paint=0,peak=0,gaps=0;
+    var counts=new Dictionary<(int,int),int>();var impact=new Dictionary<(int,int),int>();
+    for(int i=0;i<a.Length;i++){
+     int p=Code(a[i]),q=Code(b[i]);
+     if(ref7[i].r>0){area++;if(p==0)miss++;}if(p>0){seen++;maskHash=unchecked((maskHash^(uint)i)*16777619u);}
+     int distance=Math.Max(Math.Abs(u[i].r-v[i].r),Math.Max(Math.Abs(u[i].g-v[i].g),Math.Abs(u[i].b-v[i].b)));
+     if(distance>=4)paint++;peak=Math.Max(peak,distance);
+     if(p==q)continue;
+     if(p==0||q==0){gaps++;continue;}
+     changed++;
+     var k=(p,q);counts[k]=counts.TryGetValue(k,out var n7)?n7+1:1;
+     if(distance>=4)impact[k]=impact.TryGetValue(k,out var v7)?v7+1:1;
+    }
+    foreach(var e in counts)swaps.Add(string.Join("\t",name,Label(e.Key.Item1),Label(e.Key.Item2),e.Value,impact.TryGetValue(e.Key,out var n)?n:0));
+    shots.Add(string.Join("\t",name,phase,eye.ToString("F4"),aim.ToString("F4"),fov,seen,changed,paint,peak,gaps,maskHash,area,miss));
+   }
+
+
+   foreach(var anchor in ends){
+    var (a,y,part,way)=anchor;
+    Vector3 At(float radius,float t,float h)=>Vector3.Lerp(H(a,radius,y+h),H(a+5,radius,y+h),t);
+    strip.vertices=new[]{At(24.65f,.06f,-.24f),At(24.65f,.94f,-.24f),At(33.18f,.94f,-.24f),At(33.18f,.06f,-.24f)};
+    strip.colors32=Enumerable.Repeat(new Color32(255,255,255,255),4).ToArray();strip.triangles=new[]{0,1,2,0,2,3};
+    for(int i=0;i<11;i++){
+     float t=i*.1f;
+     Frame(part+y+"Across"+i,t,At(25.1f+t*7.85f,.23f+.54f*t,1.61f),At(27.55f+3.45f*t,.5f,0),78);
+     Frame(part+y+"Below"+i,t,At(32.8f-t*7.49f,.72f-.44f*t,-1.65f),At(31-3.45f*t,.5f,-.38f),69);
+     float angle=a+2.5f+way*(14-12*t);
+     Frame(part+y+"Climb"+i,t,H(angle,26,y+1.61f+way*(part=="Oil"?-1:1)*(11.5f-12*t)/6),H(a+2.5f,26,y+.23f),73);
+    }
+   }
+  }finally{cam.RemoveCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterEverything,cb);cb.Release();cam.cullingMask=mask;cam.clearFlags=clear;cam.backgroundColor=bg;cam.allowHDR=hdr;}
+  foreach(var p in parts){UnityEngine.Object.DestroyImmediate(p.flip);UnityEngine.Object.DestroyImmediate(p.dbg);UnityEngine.Object.DestroyImmediate(p.reverse);}
+ }
+
+
+ foreach(var k in keep.Keys.OrderBy(z=>z))if(keep[k].Count>0)Test(true,k,keep[k].OrderBy(f=>f.name).ToArray());
+ Save("Shots",shots);Save("Items",report);Save("Swaps",swaps);
+ foreach(var anchor in ends){
+  var (a,y,part,way)=anchor;
+  for(int i=0;i<7;i++){
+   float t=i/6f,angle=a+2.5f+way*(14-12*t);
+   Shot(part+y+"Climb"+i,H(angle,26,y+1.61f+way*(part=="Oil"?-1:1)*(11.5f-12*t)/6),H(a+2.5f,26,y+.23f),73);
+  }
+  Shot(part+y+"Under",H(a+2.5f,30.7f,y-2),H(a+2.5f,27.55f,y-.38f),69);
+ }
+ Save("Views",rows);
+}finally{
+ ShaderUtil.allowAsyncCompilation=asyncState;
+ if(pixels)RenderTexture.ReleaseTemporary(pixels);if(lookup)UnityEngine.Object.DestroyImmediate(lookup);
+ if(test)UnityEngine.Object.DestroyImmediate(test);if(s)UnityEngine.Object.DestroyImmediate(s);
+ foreach(var obj in cleanup)if(obj)UnityEngine.Object.DestroyImmediate(obj);

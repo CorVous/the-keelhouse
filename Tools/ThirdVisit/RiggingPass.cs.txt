@@ -1,0 +1,116 @@
+ // Simulate the build-time edit only during previews. KeelAspect's scope restores original levels.
+ if(outdir.Contains("Trial") && !outdir.EndsWith("RiggingTrial/")){
+  foreach(var g in gs.Concat(shadowRoot.GetComponentsInChildren<LODGroup>(true)).Where(x=>new[]{"Slings Approach trusses","Slings Backstays","Slings Short collar","Slings Long collar"}.Contains(x.GetLODs().First().renderers[0].name))){
+   var l=g.GetLODs();var pos=g.localReferencePoint;var size=g.size;
+   if(!driver.details.Skip(driver.starts[180]).Take(driver.starts[181]-driver.starts[180]).Contains(l[0].renderers[0]))throw new Exception("Wrong district");
+   l[l.Length-1].screenRelativeTransitionHeight=0;
+   g.SetLODs(l);g.localReferencePoint=pos;g.size=size;
+  }
+ }
+ var pool=gs.Concat(shadowRoot.GetComponentsInChildren<LODGroup>(true)).ToArray();
+ string Id(LODGroup g)=>g.GetLODs().First().renderers[0].name;
+ var wanted=new HashSet<string>(new[]{"Slings Approach trusses","Slings Darning pins","Slings Mending shell","Slings Seed case","Slings Short collar","Slings Long collar","Slings Between the shells","Slings Backstays","Slings Along the nacre","Slings Seed tunnel","Slings East descent","Slings Tide feet","Slings Facing ends","Slings Through the sill","Slings Three landings"});
+ var pieces=pool.Where(g=>g.GetLODs().First().renderers.Any(r=>r&&wanted.Contains(r.name))).Distinct().ToArray();
+ var meta=pieces.Select(g=>string.Join("\t",Id(g),g.size,g.transform.TransformPoint(g.localReferencePoint),string.Join(" ",g.GetLODs().Select(l=>g.size/l.screenRelativeTransitionHeight)),string.Join(" ",g.GetLODs().SelectMany(l=>l.renderers).Select(r=>r.name)),g.GetLODs().SelectMany(l=>l.renderers).Any(r=>r is MeshRenderer mr&&pairs.ContainsKey(mr)))).ToArray();
+ System.IO.File.WriteAllLines(outdir+"Groups.tsv",meta);
+ var records=new List<string>();var events=new List<string>();
+ int[] quarters=new[]{180,521,522};
+ void District(int k,bool far){
+  distant[k].enabled=far;
+  for(int j=starts[k];j<starts[k+1];j++)details[j].forceRenderingOff=far;
+ }
+ float Range(LODGroup g)=>g.size*Mathf.Max(g.transform.lossyScale.x,g.transform.lossyScale.y,g.transform.lossyScale.z)*QualitySettings.lodBias/(2*Mathf.Tan(Mathf.Deg2Rad*.5f*cam.fieldOfView));
+ int Level(LODGroup g,Vector3 eye){
+  var lv=g.GetLODs();float screen=Range(g)/Vector3.Distance(eye,g.transform.TransformPoint(g.localReferencePoint));
+  return Array.FindIndex(lv,l=>screen>=l.screenRelativeTransitionHeight);
+ }
+ Color32[] Snap(string key){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+   if(key!="")System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+   return pic.GetPixels32();
+ }
+ int Changed(Color32[] a,Color32[] b){
+   int n=0;
+   for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>60)n++;
+   return n;
+ }
+
+ var site=new Dictionary<string,int>();
+ var saves=new Dictionary<Renderer,bool>();
+ void Restore(){foreach(var s in saves)s.Key.forceRenderingOff=s.Value;saves.Clear();}
+ void Force(LODGroup g,int priorLevel){
+  if(priorLevel>=0){g.ForceLOD(priorLevel);return;}
+  foreach(var r in g.GetLODs().SelectMany(l=>l.renderers)){
+   saves[r]=r.forceRenderingOff;r.forceRenderingOff=true;
+  }
+ }
+
+ try{
+  var itinerary=new List<string>();
+  void Add(string name,Vector3 eyePt,Vector3 focus,float field,bool clear,bool shoot){
+   itinerary.Add(string.Join("\t",name,eyePt.x,eyePt.y,eyePt.z,focus.x,focus.y,focus.z,field,clear,shoot));
+  }
+  for(int n=0;n<=230;n++)Add("Road"+n,new Vector3(879,21.6f,-2080+n*8),new Vector3(544,130,-1190),78,n==0,n%25==0||n==180||n==65);
+  if(!outdir.Contains("Pilot")){
+   for(int n=0;n<=230;n++)Add("West"+n,new Vector3(164,62,-240-n*8),new Vector3(542,119,-1190),89,n==0,n%30==0);
+   for(int n=0;n<=230;n++)Add("Reverse"+n,new Vector3(882,35.75f,-240-n*8),new Vector3(556,120,-1184),96,n==0,n%30==0);
+   foreach(int pathIndex in new[]{0,1,2,3,4,5,6,7}){
+    string folder=pathIndex==2?"HeelData":pathIndex==3?"BowData":"PliesData";
+    var banks=System.IO.File.ReadAllLines("Tools/ThirdVisit/Output/"+folder+"/"+pathIndex+".tsv").Select(text=>text.Split('\t')).Select(t=>new Vector3(float.Parse(t[2]),float.Parse(t[3]),float.Parse(t[4]))).ToArray();
+    int count=banks.Length/2;
+    foreach(bool backward in new[]{false,true}){
+     float h=backward?1.83f:1.18f;
+     var points=Enumerable.Range(0,count).Select(n=>Vector3.Lerp(banks[n],banks[count+n],backward ? .6f : .4f)+h*Vector3.up).ToArray();
+     if(backward)Array.Reverse(points);
+     for(int n=0;n<count;n++){
+      var aimDir=points[Mathf.Min(count-1,n+4)]-points[Mathf.Min(n,count-2)];
+      Add("Walk"+pathIndex+(backward?"B":"A")+n,points[n],points[n]+aimDir.normalized*9f-Vector3.up,78,n==0,n==1||n==count/2||n==count-2);
+     }
+    }
+   }
+  }
+  if(outdir.Contains("Outer")){
+   itinerary.Clear();
+   // Reserved after pilot. Cross the truss district obliquely from both ends and both water levels.
+   for(int k=0;k<4;k++){
+    for(int j=0;j<=160;j++){
+     float t=j/160f;
+     var start=new Vector3(120f,1.64f,-680);
+     var finish=new Vector3(820,184.5f,-2060);
+     if(k>=2){start=new Vector3(920,4,-740);finish=new Vector3(44,120,-1900);}
+     var pos=Vector3.Lerp(start,finish,k%2==0?t:1-t);
+     Add("Cross"+k+"x"+j,pos,new Vector3(460,133,-1350),new[]{88f,105f,72f,96f}[k],j==0,j%40==0);
+    }
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Eyes.tsv",itinerary);
+  foreach(var entry in itinerary){
+   var cols=entry.Split('\t');var row=cols[0];if(bool.Parse(cols[8]))site.Clear();
+   aim(cols,shot);var eye=host.transform.position;
+   ready=false;set(eye,row);
+   if(bool.Parse(cols[9])){cam.Render();Snap(row);}
+   foreach(int k in quarters){
+    string qid="District"+k;
+    int bit=distant[k].enabled?1:0;
+    if(site.TryGetValue(qid,out int old)&&bit!=old){
+      string key=row+"_"+qid;
+      cam.Render();var act=Snap(key+"Auto");District(k,old==1);var alt=Snap(key+"Prior");District(k,bit==1);
+      events.Add(string.Join("\t",key,qid,old,bit,Changed(act,Snap("")),Changed(act,alt)));
+    }
+    site[qid]=bit;
+   }
+   foreach(var g in pieces){
+    int cur=Level(g,eye);var id=Id(g);int last=site.TryGetValue(id,out int previous)?previous:cur;site[id]=cur;
+    bool visible=g.GetLODs().SelectMany(l=>l.renderers).Any(r=>r.enabled&&!r.forceRenderingOff);
+    records.Add(string.Join("\t",row,id,cur,visible,Vector3.Distance(eye,g.transform.TransformPoint(g.localReferencePoint))));
+    if(!visible||last==cur)continue;
+    string label=row+"_"+Array.IndexOf(pieces,g);
+    cam.Render();var normal=Snap(label+"Auto");
+    Force(g,last);var priorImage=Snap(label+"Prior");g.ForceLOD(-1);Restore();
+    Force(g,cur);int match=Changed(normal,Snap(""));g.ForceLOD(-1);Restore();
+    events.Add(string.Join("\t",label,id,last,cur,match,Changed(normal,priorImage)));
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Route.tsv",records);
+  System.IO.File.WriteAllLines(outdir+"Events.tsv",events);
+ }finally{Restore();foreach(var g in pieces)g.ForceLOD(-1);}

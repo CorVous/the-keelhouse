@@ -1,0 +1,63 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+string tag="ReefInspect";
+var input=directory+"TineBase/";
+var plan=System.IO.File.ReadAllLines(input+"Plan.tsv").Skip(1).Select(s=>s.Split('\t')).ToList();
+var info=System.IO.File.ReadAllLines(input+"Shell.tsv").Select(s=>s.Split('\t')).ToList();
+bool save=tag=="ReefSave";
+var table=new Dictionary<Mesh,Mesh>();var restore=new Dictionary<MeshFilter,Mesh>();
+var records=new List<string>();var raw=filters.GroupBy(f=>f.sharedMesh).ToDictionary(g=>g.Key,g=>g.ToList());
+string Hash(Mesh m,bool all=false){
+ using(var s=new System.IO.MemoryStream())using(var w=new System.IO.BinaryWriter(s))using(var sha=System.Security.Cryptography.SHA256.Create()){
+   foreach(var v in m.vertices){w.Write(v.x);w.Write(v.y);w.Write(v.z);}
+   foreach(var k in m.triangles)w.Write(k);
+   if(all){
+      foreach(var n in m.normals){w.Write(n.x);w.Write(n.y);w.Write(n.z);}
+      foreach(var c in m.colors32){w.Write(c.r);w.Write(c.g);w.Write(c.b);w.Write(c.a);}
+      foreach(var uv in m.uv){w.Write(uv.x);w.Write(uv.y);}
+   }
+   w.Flush();return BitConverter.ToString(sha.ComputeHash(s.ToArray())).Replace("-","").ToLowerInvariant();
+ }
+}
+void Assign(Mesh m,Mesh u){m.Clear();m.vertices=u.vertices;m.normals=u.normals;m.colors32=u.colors32;m.uv=u.uv;m.triangles=u.triangles;m.RecalculateBounds();}
+try{
+ using(var br=new System.IO.BinaryReader(System.IO.File.OpenRead(input+"Folds.bin"))){
+ foreach(var entry in plan){
+    int ix=int.Parse(entry[0]);var a=info[ix];
+    var m=raw.Keys.Single(v=>v.name==a[1]&&AssetDatabase.GetAssetPath(v)==a[8]);
+    if(cols[m].Count()>0||m.vertexCount!=int.Parse(a[2])||m.subMeshCount!=1||m.GetVertexBufferStride(0)!=36||m.triangles.Length!=int.Parse(a[3])*3||raw[m].Count!=int.Parse(a[7])||Hash(m)!=entry[8])throw new Exception("Wrong source "+m.name);
+    var vs=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var us=m.uv.ToList();var tr=m.triangles.ToList();
+    int n=int.Parse(entry[6]);
+    for(int i=vs.Count;i<n;i++){
+       vs.Add(new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle()));ns.Add(new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle()));
+       cs.Add(new Color32(br.ReadByte(),br.ReadByte(),br.ReadByte(),br.ReadByte()));us.Add(new Vector2(br.ReadSingle(),br.ReadSingle()));
+    }
+    int nt=int.Parse(entry[7]);for(int i=tr.Count;i<nt;i++){int k=br.ReadInt32();if(k<m.vertexCount||k>=n)throw new Exception("outside range");tr.Add(k);}
+    var u=UnityEngine.Object.Instantiate(m);table.Add(m,u);u.name=m.name;u.Clear();u.SetVertices(vs);u.SetNormals(ns);u.SetUVs(0,us);u.SetColors(cs);u.SetTriangles(tr,0);u.RecalculateBounds();
+    if(Hash(u)!=entry[9])throw new Exception("wrong geometry "+m.name);
+    records.Add(string.Join("\t",ix,m.name,raw[m].Count,u.vertexCount,nt/3,Hash(u,true)));
+    foreach(var f in raw[m]){restore.Add(f,m);f.sharedMesh=u;}
+ }
+ if(br.BaseStream.Position!=br.BaseStream.Length||table.Count!=212||restore.Count!=1255)throw new Exception("unexpected mesh count "+table.Count+" "+restore.Count);
+ }
+ if(save){
+    if(!System.IO.File.ReadAllLines(directory+"ReefPreview.tsv").SequenceEqual(records)||!System.IO.File.Exists(directory+"ReefTrial/Verified.tsv"))throw new Exception("Check preview");
+    foreach(var pair in table){
+      Assign(pair.Key,pair.Value);EditorUtility.SetDirty(pair.Key);
+      if(Hash(pair.Key,true)!=Hash(pair.Value,true))throw new Exception("copy "+pair.Key.name);
+    }
+    foreach(var m in table.Keys.GroupBy(o=>AssetDatabase.GetAssetPath(o)))AssetDatabase.SaveAssetIfDirty(m.First());
+ }
+ System.IO.File.WriteAllLines(directory+tag+".tsv",records);
+ // course
+}finally{
+ foreach(var kv in restore)kv.Key.sharedMesh=kv.Value;
+ foreach(var t in table.Values)UnityEngine.Object.DestroyImmediate(t);
+}
+return new{sc.isDirty,n=table.Count,count=restore.Count};
+

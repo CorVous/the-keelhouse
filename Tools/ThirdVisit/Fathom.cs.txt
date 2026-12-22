@@ -1,0 +1,92 @@
+results.Clear();
+ var seq=new[]{"Pier","ReverseCrest"};
+ var variants=new[]{"Edge","Linear"};
+ var times=new List<string>();
+ var overview=new List<string>{"View\tMode\tKeywords\tGrid\tCamera\tAbove8\tPeak\tMean"};
+ var fog=UnityEngine.Object.FindObjectOfType<VolumetricFogManager>();
+ var fmr=renderers.Single(x=>x.sharedMaterial==fog.RenderMaterial);
+ var oldMat=fog.RenderMaterial;
+ var oldBuild=fog.FroxelMaterial;
+ var src=System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(oldMat.shader)).Replace("\r","");
+ var preview=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("VolumetricFogSceneViewPreview")).Single(t=>t!=null);
+ var flagsFoam=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+ Delegate Hook(Type kind,string method)=>Delegate.CreateDelegate(kind,preview.GetMethod(method,flagsFoam));
+ var ensure=(Func<VolumetricFogManager,Camera,bool,RenderTexture>)Hook(typeof(Func<VolumetricFogManager,Camera,bool,RenderTexture>),"EnsureFroxelTexture");
+ var updateFog=(Action<VolumetricFogManager,Camera,RenderTexture>)Hook(typeof(Action<VolumetricFogManager,Camera,RenderTexture>),"UpdateMaterialState");
+ var blitFog=(Action<VolumetricFogManager,RenderTexture,Camera,bool,bool>)Hook(typeof(Action<VolumetricFogManager,RenderTexture,Camera,bool,bool>),"BlitVolume");
+ var clearFog=(Action)Hook(typeof(Action),"RestorePreviewState");
+ if(!fog.InitializeOnStart||!fog.BicubicFroxelFilter)return "Fog state changed";
+ var shaders=new List<Shader>();
+ var materials=new Dictionary<string,Material>();
+ var prevAsync=ShaderUtil.allowAsyncCompilation;
+ var tempBuild=new Material(oldBuild){hideFlags=HideFlags.HideAndDontSave};
+ var normal=new Material(oldMat){hideFlags=HideFlags.HideAndDontSave};
+ materials["Normal"]=normal;
+ try{
+ ShaderUtil.allowAsyncCompilation=false;
+ string snippet=@"[branch] if (froxelDepth01 >= 1.0) {
+                    return inFront ? VRCLVFogSampleFroxelTexture(froxelUV, slices - 1.0, froxelGridParams, froxelAtlasTexelSize, froxelSource) : 0.0;
+                }
+                ";
+ var edgeSrc=src.Replace(oldMat.shader.name,"Hidden/Nightjar/EdgeProbe").Replace("#include \"../","#include \"Assets/RED_SIM/VRCLV Fog/Shaders/").Replace("float invSlices = rcp(slices);\n                float slice =",snippet+"float invSlices = rcp(slices);\n                float slice =");
+ if(!edgeSrc.Contains(snippet))throw new Exception("Anchor missing");
+ var edgeProgram=ShaderUtil.CreateShaderAsset(edgeSrc,false);shaders.Add(edgeProgram);
+ if(!edgeProgram||ShaderUtil.ShaderHasError(edgeProgram))throw new Exception("Compile "+string.Join(" | ",ShaderUtil.GetShaderMessages(edgeProgram).Take(2).Select(x=>x.message)));
+ materials["Edge"]=new Material(oldMat){hideFlags=HideFlags.HideAndDontSave,shader=edgeProgram,renderQueue=oldMat.renderQueue};
+ materials["Linear"]=new Material(oldMat){hideFlags=HideFlags.HideAndDontSave};
+ fog.FroxelMaterial=tempBuild;
+ for(int run=0;run<4;run++)for(int at=0;at<seq.Length;at++){
+  foreach(var x in live){x.r.enabled=false;foreach(var item in x.p)item.forceRenderingOff=false;}
+  cursor=remaining=inbound=0;ready=false;lastSurvey=Vector3.zero;
+  var v=views.Single(x=>x[0]==seq[(at+run)%seq.Length]);
+  aim(v,shot);ready=false;set(host.transform.position,v[0]);
+  Color32[] pixelsNormal=null;
+  for(int slot=0;slot<=variants.Length*2;slot++){
+   var variant=slot%2==0?"Normal":variants[((run%2==0?slot/2:variants.Length-1-slot/2))%variants.Length];
+   var key=string.Join("/",v[0],run,slot,variant);
+   var originalRotation=host.transform.rotation;
+   var mat=materials[variant];
+   fmr.sharedMaterial=mat;fog.RenderMaterial=mat;
+   int nFog=0;
+   void Frame(){
+    try{
+     RenderTexture atlas=ensure(fog,cam,true);
+     if(!atlas)throw new Exception("No atlas");
+     updateFog(fog,cam,atlas);blitFog(fog,atlas,cam,false,true);
+     if(variant=="Linear")mat.EnableKeyword("_FROXEL_BILINEAR");
+     else mat.DisableKeyword("_FROXEL_BILINEAR");
+     if(!atlas.IsCreated()||mat.GetVector("_VRCLVFogFroxelGridParams").y<2||mat.GetVector("_VRCLVFogFroxelCameraParams").x!=fog.LightRenderDistance)throw new Exception("Invalid grid "+mat.GetVector("_VRCLVFogFroxelGridParams")+" at "+variant);
+     cam.Render();nFog++;
+    }finally{clearFog();}
+   }
+   try{
+    if(run==0){
+     Frame();sync();Frame();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();
+     var raw=pic.GetPixels32();
+     if(pixelsNormal==null)pixelsNormal=raw;
+     int above=0,peak=0;long sumDiff=0;
+     for(int ix=0;ix<raw.Length;ix++){
+      var A=raw[ix];var B=pixelsNormal[ix];int diff=Math.Max(Math.Abs(A.r-B.r),Math.Max(Math.Abs(A.g-B.g),Math.Abs(A.b-B.b)));
+      if(diff>8)above++;
+      peak=Math.Max(peak,diff);sumDiff+=diff;
+     }
+     overview.Add(string.Join("\t",v[0],variant,string.Join(",",mat.shaderKeywords),mat.GetVector("_VRCLVFogFroxelGridParams").ToString(),mat.GetVector("_VRCLVFogFroxelCameraParams").ToString(),above,peak,sumDiff/(double)raw.Length));
+     if(variant!="Normal"||slot==0)System.IO.File.WriteAllBytes(outdir+v[0]+variant+".jpg",pic.EncodeToJPG(93));
+    }
+    $TIMING
+   }finally{host.transform.rotation=originalRotation;}
+  }
+  System.IO.File.WriteAllLines(outdir+"Compare.tsv",overview);
+  System.IO.File.WriteAllLines(outdir+"Clocks.tsv",times);
+  System.IO.File.WriteAllLines(outdir+"Intervals.tsv",results);
+ }
+ }finally{
+  fog.RenderMaterial=oldMat;fog.FroxelMaterial=oldBuild;fmr.sharedMaterial=oldMat;
+  ShaderUtil.allowAsyncCompilation=prevAsync;
+  foreach(var m in materials.Values)UnityEngine.Object.DestroyImmediate(m);
+  UnityEngine.Object.DestroyImmediate(tempBuild);
+  foreach(var sh in shaders)UnityEngine.Object.DestroyImmediate(sh);
+ }
+ if(results.Count!=seq.Length*4*5*114)return "Wrong count";
+ }
+ 

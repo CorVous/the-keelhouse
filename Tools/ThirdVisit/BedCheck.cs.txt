@@ -1,0 +1,84 @@
+ var limbs=gs.Where(t=>t.name.StartsWith("Bloom Joined branches ")).ToArray();
+ var stems=gs.Where(t=>t.name.StartsWith("Bloom White trunks ")).ToArray();
+ var bloomBeds=gs.Where(t=>t.name.StartsWith("Bloom Tuning beds ")).ToArray();
+ if(limbs.Length!=4||stems.Length!=9||bloomBeds.Length!=3)throw new Exception("Tree roster "+limbs.Length+" "+stems.Length+" "+bloomBeds.Length);
+ var logFeet=new List<string>();
+ void ChooseTree(LODGroup group,int k){
+  group.ForceLOD(k);
+  foreach(var lev in group.GetLODs())foreach(var mr in lev.renderers.OfType<MeshRenderer>()){
+    if(pairs.TryGetValue(mr,out var rep)&&mirrors.TryGetValue(rep,out var joint))joint.ForceLOD(k);
+  }
+ }
+ void LookFoot(string key,Vector3 eye,Vector3 target,float fov){
+  aim(new[]{key,eye.x.ToString(),eye.y.ToString(),eye.z.ToString(),target.x.ToString(),target.y.ToString(),target.z.ToString(),fov.ToString()},shot);
+  ready=false;set(eye,key);cam.Render();
+ }
+ Color32[] ReadFoot(string key){
+  cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+  if(key!=null)System.IO.File.WriteAllBytes(outdir+key+".jpg",pic.EncodeToJPG(93));
+  return pic.GetPixels32();
+ }
+ int CompareFoot(Color32[] a,Color32[] b){
+  int q=0;for(int i=0;i<a.Length;i++)if(Math.Abs(a[i].r-b[i].r)+Math.Abs(a[i].g-b[i].g)+Math.Abs(a[i].b-b[i].b)>60)q++;
+  return q;
+ }
+
+ var bedNumbers=new List<string>();
+ var bedStats=new List<string>();
+ foreach(var bed in bloomBeds){
+   var token=bed.name.Split(' ').Last();
+   if(token!="4"&&outdir.Contains("Study"))continue;
+   var lev=bed.GetLODs();
+   var pivot=bed.transform.TransformPoint(bed.localReferencePoint);
+   var allMembers=lev.SelectMany(l=>l.renderers).OfType<MeshRenderer>().Select(q=>pairs.TryGetValue(q,out var rep)?rep:q).Distinct().ToArray();
+   int i=0;
+   foreach(var l in lev){
+     foreach(var originalBed in l.renderers.OfType<MeshRenderer>()){
+       var face=pairs.TryGetValue(originalBed,out var actualBed)?actualBed:originalBed;
+       var m=face.GetComponent<MeshFilter>().sharedMesh;
+       var src=originalBed.GetComponent<MeshFilter>();
+       var srcBed=origBuffers.TryGetValue(src,out var ss)?ss:src.sharedMesh;
+       int sub=face.isPartOfStaticBatch?face.subMeshStartIndex:0;
+       bedNumbers.Add(string.Join("\t",token,i,originalBed.name,m.name,m.GetIndexCount(sub)/3,srcBed.name,srcBed.triangles.Length/3,AssetDatabase.GetAssetPath(srcBed),face.bounds.ToString("F2"),face.sharedMaterial.name,face.isPartOfStaticBatch,Array.IndexOf(details,originalBed)));
+     }
+     i++;
+   }
+   var viewpoints=new List<string[]>();
+   for(int slot=0;slot<lev.Length-1;slot++){
+      float rad=bed.size*bed.transform.lossyScale.x*QualitySettings.lodBias/(2*lev[slot].screenRelativeTransitionHeight);
+      for(int h=0;h<8;h++){
+        var dir=Quaternion.AngleAxis(h*45+13,Vector3.up)*Vector3.forward;
+        var target=pivot;target.y=1.6f;
+        var away=target+dir*rad;away.y=h%2==0?1.6f:18;
+        away=pivot+(away-pivot).normalized*rad;
+        viewpoints.Add(new[]{"Swap"+slot+"A"+h,away.x.ToString(),away.y.ToString(),away.z.ToString(),target.x.ToString(),target.y.ToString(),target.z.ToString(),"90"});
+      }
+   }
+   var crane=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Harbour/PierReserveRetry/Eyes.tsv").First(v=>v.StartsWith("Crane64\t")).Split('\t');
+   viewpoints.Add(crane);
+   for(int angle=0;angle<8;angle++){
+     var from=pivot+Quaternion.AngleAxis(angle*45+12,Vector3.up)*Vector3.forward*(angle%2==0?125:185);
+     from.y=angle%2==0?2.25f:36f;
+     viewpoints.Add(new[]{"Eye"+angle,from.x.ToString(),from.y.ToString(),from.z.ToString(),pivot.x.ToString(),pivot.y.ToString(),pivot.z.ToString(),"91"});
+   }
+   foreach(var pose in viewpoints){
+    string nameNow="Beds"+token+pose[0];
+    aim(pose,shot);ready=false;set(host.transform.position,nameNow);cam.Render();
+    var visible=allMembers.Where(m=>!m.forceRenderingOff).ToArray();
+    var free=ReadFoot(null);
+    try{
+      var frames=new List<Color32[]>();
+      for(int k=0;k<lev.Length;k++){
+        ChooseTree(bed,k);frames.Add(ReadFoot(nameNow+"L"+k));
+      }
+      Color32[] empty;
+      try{foreach(var q in visible)q.forceRenderingOff=true;empty=ReadFoot(null);}
+      finally{foreach(var q in visible)q.forceRenderingOff=false;}
+      ChooseTree(bed,-1);
+      var again=ReadFoot(null);
+      for(int k=0;k<lev.Length;k++)bedStats.Add(string.Join("\t",nameNow,k,CompareFoot(frames[k],frames[0]),CompareFoot(frames[k],frames[Math.Max(0,k-1)]),CompareFoot(frames[k],empty),CompareFoot(free,frames[k]),CompareFoot(free,again),visible.Length,allMembers.Length,lev[k].screenRelativeTransitionHeight,bed.size,Vector3.Distance(pivot,host.transform.position)));
+    }finally{ChooseTree(bed,-1);}
+   }
+ }
+ System.IO.File.WriteAllLines(outdir+"BedNumbers.tsv",bedNumbers);
+ System.IO.File.WriteAllLines(outdir+"BedStats.tsv",bedStats);

@@ -1,0 +1,119 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+bool pilot=true,install=false;
+string output="Tools/ThirdVisit/Output/";
+string tag="ThroatPilot";
+var log=new List<string>();var store=new Dictionary<MeshFilter,Mesh>();var old=new Dictionary<MeshFilter,Mesh>();
+var hostProbe=EditorUtility.CreateGameObjectWithHideFlags("Throat survey",HideFlags.HideAndDontSave);
+var probe=hostProbe.AddComponent<MeshCollider>();
+var extra=new Dictionary<MeshCollider,MeshFilter>();
+MeshFilter CMesh(MeshFilter source){
+ var mc=source.GetComponent<MeshCollider>();
+ if(!extra.ContainsKey(mc)){
+    var temp=EditorUtility.CreateGameObjectWithHideFlags("Physics "+source.name,HideFlags.HideAndDontSave);
+    temp.transform.SetParent(hostProbe.transform,false);
+    var clone=temp.AddComponent<MeshFilter>();clone.sharedMesh=mc.sharedMesh;
+    extra.Add(mc,clone);
+ }
+ return extra[mc];
+}
+var Y=Vector3.up;
+try{
+foreach(int s in pilot?new[]{-1}:new[]{-1,1}){
+ string side=s<0?"west":"east";
+ var roof=GameObject.Find((s<0?"03":"04")+"  Daylight vault "+side).GetComponent<MeshFilter>();
+ var seams=GameObject.Find("Keel Shell seams "+side).GetComponent<MeshFilter>();
+ var frames=GameObject.Find("05  Transverse frames").GetComponent<LODGroup>().GetLODs().SelectMany(l=>l.renderers).Select(r=>r.GetComponent<MeshFilter>()).ToArray();
+ var webs=GameObject.Find("Keel Arch webs 4").GetComponent<MeshFilter>();
+ foreach(var f in new[]{roof,seams}.Concat(pilot?new MeshFilter[0]:frames.Concat(new[]{webs,CMesh(webs),CMesh(frames.First(a=>a.GetComponent<MeshCollider>()))}))){
+    var src=f.sharedMesh;var col=f.GetComponent<MeshCollider>();
+    bool plate=f==roof||f==seams;
+    if(f.transform.localToWorldMatrix!=Matrix4x4.identity||plate&&(!col||col.sharedMesh!=src)||src.subMeshCount!=1||src.GetVertexBufferStride(0)!=28||EditorUtility.IsDirty(src))throw new Exception("Format "+f.name+" "+src.GetVertexBufferStride(0));
+    if(!store.ContainsKey(f)){store.Add(f,UnityEngine.Object.Instantiate(src));old.Add(f,src);}
+    var m=store[f];
+    var vs=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var ids=m.triangles.ToList();
+    foreach(int t in pilot?new[]{1}:new[]{1,-1}){
+      if(!plate&&t>0)continue;
+      var foot=new Vector3(530+659*s,116,-2480+398*t);var head=new Vector3(530+420*s,512,-2480);
+      var q=(head-foot).normalized;var e=Vector3.Cross(Y,q).normalized;var u=Vector3.Cross(q,e);
+      var h=e*(-s*t);
+      Vector3 Local(Vector3 a){a-=foot;return new Vector3(Vector3.Dot(a,h),Vector3.Dot(a,u),Vector3.Dot(a,q));}
+      Vector3 W(float x,float y,float z)=>foot+x*h+y*u+z*q;
+      probe.sharedMesh=roof.sharedMesh;
+      float Surface(float x,float y,int face){
+         float at=face<0?60:565;
+         if(!probe.Raycast(new Ray(W(x,y,at),-face*q),out var hit,505))return -1;
+         return Local(hit.point).z;
+      }
+      float lower=Surface(0,0,-1),upper=Surface(0,0,1);
+      if(t==1&&(lower<0||upper<0))throw new Exception("Missing vault");
+      var points=vs.Select(Local).ToList();
+      var normals=new List<Vector3>();var ds=new List<float>();
+      void Plane(float x,float y,float z,float off){normals.Add(new Vector3(x,y,z));ds.Add(off);}
+      float border=f==roof?8:19.35f;
+      float width=58+border,height=40+border;
+      Plane(1,0,0,width+9);Plane(-1,0,0,width-9);Plane(0,-1,0,height);Plane(0,1,0,height);
+      foreach(int a in new[]{-1,1})foreach(int b in new[]{-1,1})Plane(a,b,0,width+9*a+height-(3+.42f*border));
+      Plane(0,0,-1,t==1?-60:5);Plane(0,0,1,565);
+      float Dist(int i,int k)=>Vector3.Dot(points[i],normals[k])-ds[k];
+      int Cut(int a,int b,float da,float db){
+        if(Mathf.Abs(da)<.0003f)return a;if(Mathf.Abs(db)<.0003f)return b;
+        float z=da/(da-db);var pos=Vector3.Lerp(vs[a],vs[b],z);
+        vs.Add(pos);ns.Add(Vector3.Lerp(ns[a],ns[b],z).normalized);cs.Add(Color32.Lerp(cs[a],cs[b],z));points.Add(Local(pos));return vs.Count-1;
+      }
+      var edited=new List<int>();int changed=0;float first=999,last=-1;
+      void Tri(int a,int b,int c){
+        if(a==b||b==c||a==c||Vector3.Cross(vs[b]-vs[a],vs[c]-vs[a]).sqrMagnitude<.00000001f)return;
+        edited.Add(a);edited.Add(b);edited.Add(c);
+      }
+      for(int j=0;j<ids.Count;j+=3){
+         int a=ids[j],b=ids[j+1],c=ids[j+2];bool disjoint=false;
+         for(int k=0;k<ds.Count;k++)if(Dist(a,k)>=0&&Dist(b,k)>=0&&Dist(c,k)>=0){disjoint=true;break;}
+         if(disjoint){edited.Add(a);edited.Add(b);edited.Add(c);continue;}
+         int original=edited.Count;var fragment=new List<int>{a,b,c};
+         for(int k=0;k<ds.Count&&fragment.Count>=3;k++){
+            var outside=new List<int>();var inside=new List<int>();
+            for(int n=0;n<fragment.Count;n++){
+               int ia=fragment[n],ib=fragment[(n+1)%fragment.Count];float da=Dist(ia,k),db=Dist(ib,k);
+               if(da>=0)outside.Add(ia);else inside.Add(ia);
+               if((da>=0)!=(db>=0)){int mid=Cut(ia,ib,da,db);outside.Add(mid);inside.Add(mid);}
+            }
+            for(int l=2;l<outside.Count;l++)Tri(outside[0],outside[l-1],outside[l]);
+            fragment=inside;
+         }
+         if(fragment.Distinct().Count()<3){
+            edited.RemoveRange(original,edited.Count-original);
+            edited.Add(a);edited.Add(b);edited.Add(c);
+         }else{
+            changed++;
+            foreach(var a0 in fragment){first=Mathf.Min(first,points[a0].z);last=Mathf.Max(last,points[a0].z);}
+         }
+      }
+      ids=edited;
+      log.Add(string.Join("\t",s,t,f.name,"cut",lower,upper,changed,first,last));
+      if(f!=roof)continue;
+      // FRAME
+    }
+    var used=ids.Distinct().ToList();var map=new int[vs.Count];for(int j=0;j<used.Count;j++)map[used[j]]=j;
+    var fresh=used.Select(j=>vs[j]).ToArray();var nrm=used.Select(j=>ns[j]).ToArray();var col32=used.Select(j=>cs[j]).ToArray();var tr=ids.Select(j=>map[j]).ToArray();
+    if(src.indexFormat==UnityEngine.Rendering.IndexFormat.UInt16&&used.Count>65534)m.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+    m.SetTriangles(Array.Empty<int>(),0);m.SetVertices(fresh);m.SetNormals(nrm);m.SetColors(col32);m.SetTriangles(tr,0);m.RecalculateBounds();
+    log.Add(string.Join("\t",s,0,f.name,"result",src.vertexCount,used.Count,src.triangles.Length/3,tr.Length/3,m.indexFormat));
+ }
+}
+probe.sharedMesh=null;
+// VERIFY
+if(!install){
+ foreach(var kv in store)kv.Key.sharedMesh=kv.Value;
+ // CAMERA
+}
+else{
+ // INSTALL
+}
+}finally{
+ foreach(var kv in store){if(kv.Key.sharedMesh==kv.Value)kv.Key.sharedMesh=old[kv.Key];}
+ UnityEngine.Object.DestroyImmediate(hostProbe);
+ foreach(var m in store.Values)UnityEngine.Object.DestroyImmediate(m);
+}
+System.IO.File.WriteAllLines(output+tag+".tsv",log);
+return new{sc.isDirty,pilot,install,n=store.Count,log};

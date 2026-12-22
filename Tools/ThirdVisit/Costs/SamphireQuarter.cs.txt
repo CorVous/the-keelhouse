@@ -1,0 +1,60 @@
+  int q116=14;
+  float enter116=Mathf.Sqrt(enterSquared[q116]),leave116=Mathf.Sqrt(leaveSquared[q116]);
+  var origin116=centers[q116];
+  var proxy116=distant[q116];
+  var parts116=details.Skip(starts[q116]).Take(starts[q116+1]-starts[q116]).ToArray();
+  var range116=new List<string>{"index\tcenter\tenter\tleave\tpart\tgroup\tlayer\tfarthest"};
+  foreach(var part in parts116){
+    int index=Array.FindIndex(members,ls=>ls.Any(l=>l.renderers.Select(Shown).Contains(part)));
+    int layer=index<0?-1:Array.FindIndex(members[index],l=>l.renderers.Select(Shown).Contains(part));
+    range116.Add(string.Join("\t",q116,origin116.ToString("F3"),enter116,leave116,part.name,index,layer,index<0?-1:leave116+Vector3.Distance(centersLocal[index],origin116)));
+  }
+  System.IO.File.WriteAllLines(outdir+"Range.tsv",range116);
+  var summary116=new List<string>{"name\tbias\tfov\tkey\tautoFar\tchanges\tnear\tfar\tredraw\teye\ttarget"};
+  void Set116(bool showNear,bool showFar){
+    proxy116.enabled=showFar;
+    foreach(var part in parts116)part.forceRenderingOff=!showNear;
+  }
+  foreach(var p116 in new[]{(bias:1f,fov:115f),(bias:2f,fov:84f)}){
+    Bias112(p116.bias);
+    foreach(int angle in Enumerable.Range(0,12).Select(i=>30*i)){
+      var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+      foreach(bool leaving in new[]{true,false}){
+        float radius=leaving?leave116:enter116;
+        float dy=angle%90==60?.21f*radius:Mathf.Clamp((angle%90==0?1.54f:14.1f)-origin116.y,-.7f*radius,.7f*radius);
+        var delta=dir*Mathf.Sqrt(radius*radius-dy*dy)+Vector3.up*dy;
+        var eye=origin116+delta*(leaving?1.002f:.998f);
+        string name="Gate"+(int)p116.fov+"A"+angle+(leaving?"Out":"In");
+        host.transform.position=eye;host.transform.LookAt(origin116);cam.fieldOfView=p116.fov;cam.aspect=16f/9;cam.targetTexture=shot;
+        ready=false;set(origin116+delta.normalized*(leaving?enter116*.99f:leave116*1.01f),name+"Start");
+        if(proxy116.enabled==leaving)throw new Exception("Starting quarter "+name);
+        ready=false;set(eye,name);
+        if(proxy116.enabled!=leaving)throw new Exception("Quarter "+name);
+        cam.Render();var automatic=Snap();
+        Color32[] opposite,off;
+        try{
+          Set116(leaving,!leaving);opposite=Snap();
+          Set116(false,false);off=Snap();
+        }finally{Set116(!leaving,leaving);}
+        var again=Snap();
+        int score=Diff(automatic,opposite);
+        var near=leaving?opposite:automatic;var far=leaving?automatic:opposite;
+        summary116.Add(string.Join("\t",name,p116.bias,p116.fov,angle,leaving,score,Diff(near,off),Diff(far,off),Diff(again,automatic),eye.ToString("F4"),origin116.ToString("F4")));
+        if(score>120||angle==0){file112(name+"Near",near);file112(name+"Far",far);}
+      }
+    }
+    System.IO.File.WriteAllLines(outdir+"Gate.tsv",summary116);
+  }
+  Bias112(1);
+  foreach(int id in new[]{184,188,2966}){
+    var center=centersLocal[id];
+    for(int k=1;k<members[id].Length;k++){
+      float r=sizes[id]*QualitySettings.lodBias/(2*Mathf.Tan(57.5f*Mathf.Deg2Rad)*members[id][k].screenRelativeTransitionHeight);
+      foreach(int angle in Enumerable.Range(0,20).Select(x=>18*x)){
+        float dy=(angle%36==0?.12f*r:1.58f-center.y);
+        var delta=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward*Mathf.Sqrt(r*r-dy*dy)+Vector3.up*dy;
+        ready=false;set(origin116,"Start");
+        View112(id,"Corner"+id+"A"+angle+"L"+k,center+delta*.998f,center,115,1,k,k+1<members[id].Length?k+1:-1,false);
+      }
+    }
+  }

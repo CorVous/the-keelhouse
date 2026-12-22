@@ -1,0 +1,81 @@
+ var tiersQ=rowQ.GetLODs();
+ var areaQ=distant[12];
+ var allQ=tiersQ.SelectMany(l=>l.renderers).ToArray();
+ var hotQ=tiersQ[0].renderers;
+ var midQ=tiersQ[1].renderers;
+ var lastQ=tiersQ[2].renderers.Single();
+ var freshQ=oldQ.Keys.ToDictionary(r=>r,r=>r.GetComponent<MeshFilter>().sharedMesh);
+ var layerQ=scope.GetType().GetField("horizon",flag).GetValue(scope);
+ var fittingQ=layerQ.GetType().GetField("wash",flag).GetValue(layerQ);
+ var originalsQ=(Dictionary<MeshFilter,Mesh>)skyType.GetField("originals",flag).GetValue(fittingQ);
+ foreach(var rQ in freshQ.Keys){
+  var mfQ=rQ.GetComponent<MeshFilter>();
+  if(hotQ.Contains(rQ)){
+    if(originalsQ.ContainsKey(mfQ))throw new Exception("Also replaced near "+rQ.name);
+    oldQ[rQ]=freshQ[rQ];
+  }else oldQ[rQ]=originalsQ[mfQ];
+ }
+ var checkGeoQ=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/QuayLens/Parts.tsv").Skip(1).Select(s=>s.Split('\t')).Where(t=>t[0]=="493").ToDictionary(t=>t[2]);
+ foreach(var rQ in allQ)if(oldQ[rQ].GetIndexCount(0)/3!=int.Parse(checkGeoQ[rQ.name][5])||oldQ[rQ].name!=checkGeoQ[rQ.name][3])throw new Exception("Changed baseline "+rQ.name+" "+oldQ[rQ].name);
+ int slotQ=Array.IndexOf(skylineIds99,12);
+ if(slotQ<0||hotQ.Any(r=>oldQ[r]!=freshQ[r])||midQ.Any(r=>oldQ[r]==freshQ[r])||oldQ[lastQ]==freshQ[lastQ]||oldQ[areaQ]==freshQ[areaQ]||tiersQ[2].screenRelativeTransitionHeight!=0f)throw new Exception("Incomplete row "+slotQ+" "+tiersQ[2].screenRelativeTransitionHeight);
+ var histQ=new List<string>{"bearing\tview\tstation\tmetres\tx\ty\tz\tactive\tmode\tpeak\tn2\tn8\tn32\tauto8\tauto32"};
+ var geoQ=new List<string>{"name\tcurrent\tbefore\tfaces\tvertices\tvbytes"};
+ foreach(var kvQ in freshQ){
+  var meshQ=kvQ.Value;
+  geoQ.Add(string.Join("\t",kvQ.Key.name,meshQ.name,oldQ[kvQ.Key].GetIndexCount(0)/3,meshQ.GetIndexCount(0)/3,meshQ.vertexCount,meshQ.vertexCount*Enumerable.Range(0,meshQ.vertexBufferCount).Sum(i=>meshQ.GetVertexBufferStride(i))));
+ }
+ System.IO.File.WriteAllLines(outdir+"Meshes.tsv",geoQ);
+ var centerQ=centers[12];
+ float entryQ=Mathf.Sqrt(enterSquared[12]),exitQ=Mathf.Sqrt(leaveSquared[12]);
+ float lowQ=Mathf.Sqrt(previewSky.skylineEntry[slotQ]),highQ=Mathf.Sqrt(previewSky.skylineExit[slotQ]);
+ var lodCenterQ=rowQ.transform.TransformPoint(rowQ.localReferencePoint);
+ var biasQ=QualitySettings.lodBias;
+ var filterQ=areaQ.GetComponent<MeshFilter>();
+ aim(views.First(v=>v[0]=="Pier"),shot);
+ try{
+ foreach(int directionQ in new[]{0,90,270})foreach(int fQ in new[]{80,112}){
+  QualitySettings.lodBias=fQ==80?biasQ:1;cam.fieldOfView=fQ;
+  var axisQ=Quaternion.AngleAxis(directionQ,Vector3.up)*Vector3.forward;
+  var attemptsQ=new[]{("close",76f),("middle",96f),("before",exitQ-.5f),("after",exitQ+.5f),("upper",highQ+1f),("lower",lowQ-1f),("return",entryQ+.5f),("inside",entryQ-.5f)};
+  foreach(var checkQ in attemptsQ){
+   var labelQ=directionQ+"_"+fQ+"_"+checkQ.Item1;
+   float hQ=checkQ.Item1=="middle"||checkQ.Item1=="return"||checkQ.Item1=="after"?1.7f:Mathf.Min(80,checkQ.Item2*.16f+10);
+   var newQ=centerQ+axisQ*Mathf.Sqrt(checkQ.Item2*checkQ.Item2-Mathf.Pow(hQ-centerQ.y,2));
+   newQ.y=hQ;host.transform.position=newQ;host.transform.LookAt(centerQ);
+   ready=false;set(newQ,labelQ);
+   bool useQ=areaQ.enabled;var priorQ=filterQ.sharedMesh;
+   bool skyQ=priorQ==previewSky.skylineReduced[slotQ];
+   if(useQ!=(checkQ.Item1=="after"||checkQ.Item1=="upper"||checkQ.Item1=="lower"||checkQ.Item1=="return"))throw new Exception("Bad quarter "+labelQ);
+   if(skyQ!=(checkQ.Item1=="upper"))throw new Exception("Bad skyline "+labelQ);
+   float scaleQ=2*Vector3.Distance(lodCenterQ,newQ)*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f);
+   int tierQ=Array.FindIndex(tiersQ,l=>rowQ.size*Span17(rowQ)*QualitySettings.lodBias>=scaleQ*l.screenRelativeTransitionHeight);
+   string expectQ=useQ?(skyQ?"sky":"district"):new[]{"near","middle","end"}[tierQ];
+   cam.Render();sync();var automaticQ=take105();
+   try{
+    byte[] baselineQ=null;
+    foreach(string optionQ in new[]{"near","same","oldmiddle","middle","oldend","end","olddistrict","district","sky","hidden"}){
+     bool oldArmQ=optionQ.StartsWith("old");
+     bool mergedQ=optionQ.EndsWith("district")||optionQ=="sky";
+     areaQ.enabled=mergedQ;
+     filterQ.sharedMesh=optionQ=="sky"?previewSky.skylineReduced[slotQ]:oldArmQ?oldQ[areaQ]:freshQ[areaQ];
+     foreach(var pieceQ in allQ){
+      pieceQ.forceRenderingOff=mergedQ||optionQ=="hidden";
+      if(!hotQ.Contains(pieceQ))pieceQ.GetComponent<MeshFilter>().sharedMesh=oldArmQ?oldQ[pieceQ]:freshQ[pieceQ];
+     }
+     rowQ.ForceLOD(optionQ.EndsWith("middle")?1:optionQ.EndsWith("end")?2:0);
+     cam.Render();sync();var rawQ=take105();
+     if(optionQ=="near")baselineQ=rawQ;
+     var errQ=Score105(baselineQ,rawQ);var actQ=Score105(automaticQ,rawQ);
+     histQ.Add(string.Join("\t",directionQ,fQ,checkQ.Item1,checkQ.Item2,newQ.x,newQ.y,newQ.z,expectQ,optionQ,errQ.peak,errQ.n2,errQ.n8,errQ.n32,actQ.n8,actQ.n32));
+     if((checkQ.Item1=="close"||checkQ.Item1=="before"||checkQ.Item1=="middle")&&optionQ!="same"&&optionQ!="sky"&&optionQ!="hidden")
+      System.IO.File.WriteAllBytes(outdir+labelQ+"_"+optionQ+".jpg",pic.EncodeToJPG(96));
+    }
+   }finally{
+    rowQ.ForceLOD(-1);areaQ.enabled=useQ;filterQ.sharedMesh=priorQ;
+    foreach(var pieceQ in allQ){pieceQ.forceRenderingOff=useQ;if(!hotQ.Contains(pieceQ))pieceQ.GetComponent<MeshFilter>().sharedMesh=freshQ[pieceQ];}
+   }
+   System.IO.File.WriteAllLines(outdir+"Check.tsv",histQ);
+  }
+ }
+ }finally{rowQ.ForceLOD(-1);QualitySettings.lodBias=biasQ;cam.fieldOfView=80f;}

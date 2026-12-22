@@ -1,0 +1,92 @@
+ var oldSize131=group127.size;
+ int shell131=nSky-1;
+ var src131=near127.GetComponent<MeshFilter>();
+ var dst131=far127.GetComponent<MeshFilter>();
+ var mesh131=previewSky.skylineReduced[shell131];
+ var full131=previewSky.skylineDetailed[shell131];
+ var home131=centers[previewSky.skylineDistricts[shell131]];
+ var body131=near127.GetComponent<MeshCollider>();
+ var col131=body131.sharedMesh;
+ var seed131=allr.Single(r=>r.name=="Slings Seed case");
+ var seedMesh131=seed131.GetComponent<MeshFilter>().sharedMesh;
+ if(dst131!=previewSky.skylineFilters[shell131]||mesh131!=dst131.sharedMesh||full131!=src131.sharedMesh||full131.GetIndexCount(0)!=52800*3||mesh131.GetIndexCount(0)!=8950*3||!col131||seedMesh131==null)throw new Exception("Wrong Mending slot");
+ var rows131=new List<string>{"pose\tangle\tbias\tfield\tlighting\trange\tguard\tautoFull\tautoFar\tfullFar\tfullVisible\tfarVisible\tcontrol"};
+ var track131=new List<string>{"pose\trange\tfull\twanted\tupdates"};
+ var irradiance131=Shader.GetGlobalVector("_Udon_KeelIrradiance");
+ var key131=Shader.GetGlobalVector("_Udon_KeelKey");
+ void Record131(string name,int bias,float angle,bool dark,bool save){
+  group127.size=oldSize131*bias*.5f;
+  if(dark){
+    Shader.SetGlobalVector("_Udon_KeelIrradiance",new Vector4(.14f,.21f,.35f,1));
+    Shader.SetGlobalVector("_Udon_KeelKey",new Vector4(-.27f,.78f,-.565f,1));
+  }else{
+    Shader.SetGlobalVector("_Udon_KeelIrradiance",irradiance131);
+    Shader.SetGlobalVector("_Udon_KeelKey",key131);
+  }
+  var eye=host.transform.position;
+  ready=false;set(eye,name);cam.Render();sync();
+  var active=dst131.sharedMesh;
+  var range=Vector3.Distance(home131,eye);
+  if(range<1292&&active!=full131||range>1325&&active!=mesh131)throw new Exception("Unsettled "+name+" "+range);
+  if(near127.forceRenderingOff||far127.forceRenderingOff)throw new Exception("Hidden");
+  var actual=Snap127(save?name+"Actual":"");
+  group127.ForceLOD(0);var full=Snap127(save?name+"Full":"");
+  dst131.sharedMesh=mesh131;
+  group127.ForceLOD(1);var far=Snap127(save?name+"Far":"");
+  near127.forceRenderingOff=far127.forceRenderingOff=true;
+  var hidden=Snap127("");
+  near127.forceRenderingOff=far127.forceRenderingOff=false;
+  dst131.sharedMesh=active;group127.ForceLOD(-1);
+  var repeat=Snap127("");
+  rows131.Add(string.Join("\t",name,angle,bias,cam.fieldOfView,dark?"cool":"day",range,active==full131,Diff127(actual,full),Diff127(actual,far),Diff127(full,far),Diff127(full,hidden),Diff127(far,hidden),Diff127(actual,repeat)));
+  if(body131.sharedMesh!=col131||src131.sharedMesh!=full131||seed131.GetComponent<MeshFilter>().sharedMesh!=seedMesh131)throw new Exception("Source change");
+ }
+ try{
+   int steps=0;
+   bool high=false;
+   foreach(float range in new[]{2100f,1600,1336,1316,1304,1290,1298,1310,1322,1334,1347,820,1800,1190,1800,112}){
+    var at131=home131+Vector3.forward*range;
+    if(range<1300)high=true;else if(range>1324)high=false;
+    int frames=0;
+    for(int i=0;i<nSky;i++){
+     driveSky(at131);
+     if(frames==0&&((dst131.sharedMesh==full131)==high))frames=i+1;
+    }
+    if(frames==0||(dst131.sharedMesh==full131)!=high)throw new Exception("Missed controller "+range);
+    track131.Add(string.Join("\t",steps++,range,dst131.sharedMesh==full131,high,frames));
+   }
+   System.IO.File.WriteAllLines(outdir+"Lag.tsv",track131);
+   foreach(string name in new[]{"LowWideWalk1B108","LowSurvey9x70","WideWalk4B40","LowSweep0x10","LowSweep2x17"}){
+    var folder=name.Contains("Survey")?"Reserve":"Bank";
+    var line=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Mantle/Mantle"+folder+"Saved/Eyes.tsv").Single(z=>z.StartsWith(name+"\t",StringComparison.Ordinal));
+    aim(line.Split('\t'),shot);Record131(name,name.StartsWith("Low")?1:2,-1,false,true);
+   }
+   var route131=System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Mantle/MantleBankSaved/Eyes.tsv").Where(z=>z.StartsWith("WideWalk4B",StringComparison.Ordinal)).Reverse().ToArray();
+   for(int j=0;j<route131.Length;j++){
+    aim(route131[j].Split('\t'),shot);var eye=host.transform.position;
+    var toward=(pivot127-eye).normalized;host.transform.position=eye-Vector3.Cross(Vector3.up,toward).normalized*.19f;
+    cam.fieldOfView=109;host.transform.LookAt(pivot127);
+    Record131("Return"+j,1,host.transform.eulerAngles.y,j>=25,j==0||j==25||j==49);
+   }
+   System.IO.File.WriteAllLines(outdir+"Appearance.tsv",rows131);
+   foreach(int preset in new[]{1,2}){
+    for(int k=0;k<12;k++)foreach(bool mirror in new[]{false,true})foreach(bool entering in new[]{false,true}){
+     float yaw=9.75f+31f*k+(mirror?180:0);
+     float h=188f-16*k;
+     var radius=entering?1284f:1326f;
+     var pos=home131+Quaternion.AngleAxis(yaw,Vector3.up)*Vector3.forward*Mathf.Sqrt(radius*radius-(h-home131.y)*(h-home131.y));
+     pos.y=h;host.transform.position=pos;host.transform.LookAt(pivot127);
+     cam.fieldOfView=new[]{60f,71f,90f,112f}[k%4];
+     var prior131=home131+(pos-home131).normalized*(entering?1400:1200);
+     for(int j=0;j<nSky;j++)driveSky(prior131);
+     string name="B"+preset+"H"+k+(mirror?"M":"A")+(entering?"In":"Out");
+     Record131(name,preset,yaw,mirror,preset==1&&entering&&(k==0||k==4||k==10));
+    }
+    System.IO.File.WriteAllLines(outdir+"Appearance.tsv",rows131);
+   }
+ }finally{
+   group127.size=oldSize131;group127.ForceLOD(-1);
+   near127.forceRenderingOff=far127.forceRenderingOff=false;dst131.sharedMesh=mesh131;
+   Shader.SetGlobalVector("_Udon_KeelIrradiance",irradiance131);Shader.SetGlobalVector("_Udon_KeelKey",key131);
+ }
+ if(Shader.GetGlobalVector("_Udon_KeelIrradiance")!=irradiance131||Shader.GetGlobalVector("_Udon_KeelKey")!=key131)throw new Exception("Light restore");

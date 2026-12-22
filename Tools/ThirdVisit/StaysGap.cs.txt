@@ -1,0 +1,110 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="StaysGap";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+
+var re=new Dictionary<MeshFilter,Mesh>();
+var list=new[]{"Slings East descent","Slings Between the shells","Slings Tail walk","Slings Loop to the lintel","Slings Seed tunnel","Slings From the nursery","Slings Bobbin landing","Slings Along the nacre"};
+var group=list.Select(q=>filters.Single(f=>f.name==q)).ToArray();
+
+var user=EditorUtility.CreateGameObjectWithHideFlags("Workway visitor",HideFlags.HideAndDontSave);
+try{
+var ctl=user.AddComponent<CharacterController>();ctl.enabled=false;ctl.height=1.72f;ctl.radius=.245f;ctl.center=Y*.86f;ctl.minMoveDistance=0;ctl.skinWidth=.018f;ctl.stepOffset=.19f;
+var lines=new List<string>();var audit=new List<string>();
+for(int j=0;j<8;j++){
+ var table=System.IO.File.ReadAllLines(directory+(j==3?"BowData/":"PliesData/")+j+".tsv").Select(line=>line.Split('\t').Select(float.Parse).ToArray()).ToArray();
+ var len=table.Length/2;
+ Vector3 Pos(int side,int i)=>P(table[len*side+i][2],table[len*side+i][3],table[len*side+i][4]);
+ // Compare in plan, independent of section skew and grade.
+ Vector3 Ground(Vector3 a)=>new Vector3(a.x,0,a.z);
+ float Gap(Vector3 p,int s,int k){
+  float best=float.PositiveInfinity;
+  for(int seg=Mathf.Max(0,k-4);seg<Mathf.Min(len-1,k+4);seg++){
+   var a=Ground(Pos(s,seg));var d=Ground(Pos(s,seg+1))-a;
+   var q=Ground(p)-a;
+   best=Mathf.Min(best,(q-Mathf.Clamp01(Vector3.Dot(q,d)/d.sqrMagnitude)*d).sqrMagnitude);
+  }
+  return Mathf.Sqrt(best);
+ }
+ Vector3 Offset(float width,int k){
+  int side=width>0?0:1;var a=Pos(side,k);var b=Pos(1-side,k);
+  float lo=0,hi=.5f;
+  for(int u=0;u<18;u++){
+   float frac=(lo+hi)*.5f;
+   if(Gap(Vector3.Lerp(a,b,frac),side,k)<Mathf.Abs(width))lo=frac;else hi=frac;
+  }
+  return Vector3.Lerp(a,b,hi);
+ }
+ foreach(int side in new[]{0,1}){
+  var a=Enumerable.Range(0,len).Select(k=>Vector3.Lerp(Pos(side,k),Pos(1-side,k),.095f)).ToArray();
+  var positions=Enumerable.Range(0,len-1).SelectMany(k=>Enumerable.Range(0,21).Select(i=>Gap(Vector3.Lerp(a[k],a[k+1],i/20f),side,k))).ToArray();
+  audit.Add(string.Join("\t",j,side,positions.Min(),positions.Max(),positions.Count(x=>x<.245f),positions.Length));
+ }
+ foreach(float lane in new[]{.40f,.45f,.5f,.60f,.75f,-.40f,-.45f,-.5f,-.60f,-.75f})foreach(int orient in new[]{1,-1}){
+  var curve=Enumerable.Range(0,len).Select(k=>Offset(lane,k)).ToArray();if(orient<0)Array.Reverse(curve);
+  var start=curve[0]+(curve[1]-curve[0]).normalized*.19f;
+  ctl.enabled=false;user.transform.position=start+Y*.1f;ctl.enabled=true;Physics.SyncTransforms();ctl.Move(-Y*.28f);
+  int steps=0,air=0,block=0,miss=0;float high=0,low=0,dis=0;int peak=0;var obstacles=new HashSet<string>();
+  for(int k=1;k<curve.Length;k++){
+    var from=k==1?start:curve[k-1];
+    var to=curve[k];if(k==curve.Length-1)to-=(to-from).normalized*.19f;
+    int n=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(from,to)/.048f));
+    for(int i=1;i<=n;i++){
+      var q=Vector3.Lerp(from,to,i/(float)n);
+      var old=user.transform.position;
+      var flags=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(q-old,Y),.066f)-Y*.074f);
+      var pos=user.transform.position;steps++;
+      bool grounded=(flags&CollisionFlags.Below)!=0;bool obstruction=(flags&CollisionFlags.Sides)!=0;
+      if(!grounded)air++;if(obstruction)block++;
+      float delta=pos.y-old.y;high=Mathf.Max(high,delta);low=Mathf.Min(low,delta);
+      var off=Vector3.ProjectOnPlane(q-pos,Y).magnitude;
+      if(off>dis){dis=off;peak=orient>0?k-1:len-1-k;}
+      if(off>.005f)miss++;
+      if((off>.005f||!grounded||Mathf.Abs(delta)>.05f)&&off<.12f){
+       var touching=Physics.OverlapCapsule(pos+Y*.245f,pos+Y*1.47f,.29f,-1,QueryTriggerInteraction.Ignore).Where(c=>c!=ctl).Select(c=>c.name);
+       foreach(string key in touching)obstacles.Add(key);
+       lines.Add(string.Join("\t",j,lane,orient,orient>0?k-1:len-1-k,steps,off,delta,grounded,string.Join(",",touching)));
+      }
+      if(off>.5f)break;
+    }
+    if(dis>.5f)break;
+  }
+  report.Add(string.Join("\t",j,lane,orient,steps,air,block,miss,high,low,dis,peak,string.Join(",",obstacles)));
+ }
+}
+ctl.enabled=false;
+System.IO.File.WriteAllLines(outdir+"Gaps.tsv",audit);
+Shot("Bobbin",P(427,164,-1497.6f),P(427,154.7f,-1497.5f),56);
+Shot("BobbinEye",P(430,155.6f,-1500.4f),P(425,155.55f,-1496.2f),71);
+Shot("Stays",P(492.5f,129.5f,-1291),P(495.42f,128.23f,-1286),72);
+Shot("Pair",P(495.3f,136,-1285.6f),P(495.3f,127.68f,-1285.5f),64);
+System.IO.File.WriteAllLines(outdir+"Contacts.tsv",lines);
+System.IO.File.WriteAllLines(outdir+"Cameras.tsv",rows);
+System.IO.File.WriteAllLines(outdir+"Mesh.tsv",report);
+}finally{UnityEngine.Object.DestroyImmediate(user);
+ foreach(var kv in re){var tmp=kv.Key.sharedMesh;kv.Key.sharedMesh=kv.Value;UnityEngine.Object.DestroyImmediate(tmp);}
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,count=report.Count,item=report.FirstOrDefault()};

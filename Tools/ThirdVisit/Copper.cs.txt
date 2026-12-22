@@ -1,0 +1,103 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var driver=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var replace=new Dictionary<MeshFilter,Mesh>();
+var build=new List<string>();var data=new List<string>();
+bool install=false;string tag="Test";
+var test=EditorUtility.CreateGameObjectWithHideFlags("Bell gauge",HideFlags.HideAndDontSave);
+try{
+var probe=test.AddComponent<MeshCollider>();
+var groups=new[]{334,336,337,335}.Select(n=>GameObject.Find("Long view "+n).GetComponent<LODGroup>()).ToArray();
+var sources=groups.Select(g=>g.GetLODs()[1].renderers.Select(r=>r.GetComponent<MeshFilter>()).ToArray()).ToArray();
+var local=groups.Select(g=>g.GetLODs()[2].renderers.Single().GetComponent<MeshFilter>()).ToArray();
+var distant=new[]{493,494}.Select(k=>driver.distant[k].GetComponent<MeshFilter>()).ToArray();
+Mesh M(MeshFilter f)=>replace.ContainsKey(f)?replace[f]:f.sharedMesh;
+void Make(MeshFilter dst,MeshFilter[] inputs,bool merged,bool tube){
+ var p=new List<Vector3>();var normal=new List<Vector3>();var color=new List<Color32>();var tri=new List<int>();
+ var m=UnityEngine.Object.Instantiate(dst.sharedMesh);
+ replace.Add(dst,m);
+ foreach(var src in inputs){
+   var matrix=dst.transform.worldToLocalMatrix*src.transform.localToWorldMatrix;
+   var mesh=M(src);var pos=mesh.vertices;var ns=mesh.normals;var cs=mesh.colors32;var tr=mesh.triangles;
+   if(mesh.subMeshCount!=1||mesh.GetVertexBufferStride(0)!=28||cs.Length!=pos.Length||ns.Length!=pos.Length)throw new Exception(src.name);
+   var idx=Enumerable.Range(0,pos.Length).ToArray();
+   int T(int x){while(idx[x]!=x){idx[x]=idx[idx[x]];x=idx[x];}return x;}
+   var loc=new Dictionary<Vector3Int,int>();
+   for(int i=0;i<pos.Length;i++){
+      var key=Vector3Int.RoundToInt(pos[i]*500);
+      if(loc.TryGetValue(key,out int prior))idx[T(i)]=T(prior);else loc.Add(key,i);
+   }
+   for(int j=0;j<tr.Length;j+=3){idx[T(tr[j+1])]=T(tr[j]);idx[T(tr[j+2])]=T(tr[j]);}
+   var keep=new HashSet<int>();
+   foreach(var island in Enumerable.Range(0,pos.Length).GroupBy(i=>T(i))){
+      var bb=new Bounds(pos[island.First()],Vector3.zero);
+      foreach(var j in island)bb.Encapsulate(pos[j]);
+      var s=bb.size;
+      bool large=Mathf.Min(s.y,s.z)>15;
+      bool rim=cs[island.First()].r==199;
+      if(tube?Mathf.Max(s.x,s.y,s.z)>180:large&&(src.name=="Horizon detail"?!rim:rim))keep.Add(island.Key);
+   }
+   var remap=new Dictionary<(Vector3Int,Color32),List<int>>();
+   int Add(int i){
+      var key=(Vector3Int.RoundToInt(pos[i]*3000),cs[i]);
+      var nr=matrix.MultiplyVector(ns[i]).normalized;
+      if(!remap.TryGetValue(key,out var candidates))remap.Add(key,candidates=new List<int>());
+      foreach(int k in candidates)if(Vector3.Dot(nr,normal[k])>.985f)return k;
+      int result=p.Count;candidates.Add(result);p.Add(matrix.MultiplyPoint3x4(pos[i]));normal.Add(nr);color.Add(cs[i]);return result;
+   }
+   for(int j=0;j<tr.Length;j+=3){
+      if(!merged&&!keep.Contains(T(tr[j])))continue;
+      tri.Add(Add(tr[j]));tri.Add(Add(tr[j+1]));tri.Add(Add(tr[j+2]));
+   }
+ }
+ if(p.Count>=65000||p.Count==0)throw new Exception("Index "+dst.name+" "+p.Count);
+ m.SetTriangles(Array.Empty<int>(),0);m.SetVertices(p);m.SetColors(color);m.SetNormals(normal);m.SetTriangles(tri,0);m.RecalculateBounds();
+ build.Add(string.Join("\t",dst.name,dst.sharedMesh.vertexCount,p.Count,dst.sharedMesh.triangles.Length/3,tri.Count/3,m.bounds.size.ToString("F3")));
+}
+// GENERATE
+for(int i=0;i<3;i++){
+ var src=sources[i][0];var frame=src.transform;var b=src.sharedMesh.bounds;
+ var rays=new List<Ray>();
+ for(int n=1;n<=92;n++)for(int j=0;j<96;j++){
+    float ang=(j+.29f)*Mathf.PI/48f;
+    var side=new Vector3(0,Mathf.Sin(ang),Mathf.Cos(ang));
+    var at=new Vector3(Mathf.Lerp(b.min.x,b.max.x,(n-.27f)/92),0,0);
+    rays.Add(new Ray(frame.TransformPoint(at+side*70),frame.TransformDirection(-side)));
+ }
+ float[] baseline=null;Color32[] old=null;
+ var near=groups[i].GetLODs()[0].renderers.Single().GetComponent<MeshFilter>();
+ foreach(var f in new[]{near,src,local[i],distant[i==0?0:1]}){
+    var mesh=M(f);var cols=mesh.colors32;var ids=mesh.triangles;
+    var dist=new float[rays.Count];var shades=new Color32[rays.Count];
+    probe.sharedMesh=null;test.transform.position=f.transform.position;test.transform.rotation=f.transform.rotation;test.transform.localScale=f.transform.lossyScale;
+    probe.sharedMesh=mesh;Physics.SyncTransforms();
+    int misses=0,leak=0,loss=0,refCount=0;
+    for(int j=0;j<rays.Count;j++){
+       if(probe.Raycast(rays[j],out var hit,70)){
+         dist[j]=hit.distance;shades[j]=cols[ids[hit.triangleIndex*3]];
+       }else misses++;
+       if(baseline==null||baseline[j]==0)continue;
+       refCount++;
+       if(dist[j]==0||dist[j]-baseline[j]>.50f)loss++;
+       if(old[j].g>old[j].r&&shades[j].r>shades[j].g+30)leak++;
+    }
+    data.Add(string.Join("\t",i,f.name,rays.Count,misses,refCount,loss,leak));
+    if(baseline==null){baseline=dist;old=shades;}
+ }
+}
+probe.sharedMesh=null;
+if(install){
+ if(replace.Count!=6||distant[0].sharedMesh.vertexCount!=1782||!local.Select(f=>f.sharedMesh.vertexCount).SequenceEqual(new[]{3073,2797,3138,4401})||distant[1].sharedMesh.vertexCount!=6095)throw new Exception("Prior repair or changed count");
+ if(data.Count!=12||data.Any(row=>int.Parse(row.Split('\t')[6])!=0||int.Parse(row.Split('\t')[5])>25))throw new Exception("Radial regression");
+ foreach(var kv in replace){
+   var o=kv.Key.sharedMesh;var m=kv.Value;
+   o.SetTriangles(Array.Empty<int>(),0);o.SetVertices(m.vertices);o.SetNormals(m.normals);o.SetColors(m.colors32);o.SetTriangles(m.triangles,0);o.RecalculateBounds();
+   EditorUtility.SetDirty(o);AssetDatabase.SaveAssetIfDirty(o);
+ }
+}
+}finally{
+ UnityEngine.Object.DestroyImmediate(test);
+ foreach(var m in replace.Values)UnityEngine.Object.DestroyImmediate(m);
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Copper"+tag+".tsv",data.Concat(build));
+return new{sc.isDirty,install,n=data.Count,build,first=data.Take(4).ToArray()};

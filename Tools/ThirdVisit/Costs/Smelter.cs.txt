@@ -1,0 +1,61 @@
+ var originals140=allr.Where(r=>(r.sharedMaterial.shader.name=="Nightjar/Outer Works"||r.sharedMaterial.shader.name=="Nightjar/Keelhouse Clay")&&r.sharedMaterials.Length==1).ToDictionary(r=>r,r=>r.sharedMaterial);
+ var async140=ShaderUtil.allowAsyncCompilation;
+ var copies140=new Dictionary<(Material,int),Material>();
+ var shaders140=new List<Shader>();
+ var built140=new Dictionary<string,Shader>();
+ var inventory140=new List<string>{"site\tname\tmaterial\tshader\tfamily\tblock\tfinish\tpigment\tclearance\tfaces"};
+ string Eligible140(MeshRenderer r){
+  var m=originals140[r];
+  if(r.HasPropertyBlock())return "";
+  if(m.shader.name=="Nightjar/Keelhouse Clay")return m.GetFloat("_Water")==0f?"Clay":"";
+  if(m.GetFloat("_Vehicle")!=0||m.GetFloat("_Ink")!=0||m.GetFloat("_Zone")!=0)return "";
+  if(m.GetVector("_Map")!=new Vector4(2,6.8f,.64f,.88f)||m.GetFloat("_FinishKind")!=2)return "";
+  return m.IsKeywordEnabled("_QUAY_LIGHT")?"Quay":"Bronze";
+ }
+ string Number140(float x){return x.ToString("R",System.Globalization.CultureInfo.InvariantCulture);}
+ try{
+  ShaderUtil.allowAsyncCompilation=false;
+  string[] modes123={"Control","Compile","Bronze","Quay","Clay","All","Simple","Repeat"};
+  var skin140=System.IO.File.ReadAllText("Assets/Nightjar/KeelSurface.cginc").Replace("\r","");
+  var sets140=originals140.Keys.ToDictionary(r=>r,r=>Eligible140(r));
+  foreach(var pair140 in originals140){
+   var m=pair140.Value;string family140=sets140[pair140.Key];
+   if(family140=="")continue;
+   for(int kind140=0;kind140<3;kind140++){
+    if(copies140.ContainsKey((m,kind140)))continue;
+    string finish140=Number140(m.GetFloat("_FinishKind")),newskin140=Number140(m.GetFloat("_NewSkins"));
+    string id140=family140+" "+kind140+" "+finish140+" "+newskin140;
+    if(!built140.TryGetValue(id140,out var shader140)){
+     string src140=System.IO.File.ReadAllText("Assets/Nightjar/"+(family140=="Clay"?"Keelhouse":"Works")+".shader").Replace("\r","");
+     if(kind140!=0){
+      string surface140=skin140.Replace("float _FinishKind,_NewSkins;","static const float _FinishKind="+finish140+",_NewSkins="+newskin140+";");
+      src140=src140.Replace("#include \"Assets/Nightjar/KeelSurface.cginc\"",surface140);
+      if(family140=="Bronze"){
+       src140=src140.Replace("float _Ink,_Zone,_Vehicle;","static const float _Ink=0, _Zone=0, _Vehicle=0;").Replace("float4 _Map;","static const float4 _Map=float4(2,6.8,.64,.88);");
+      }
+      if(family140=="Clay")src140=src140.Replace("float _Water;","static const float _Water=0;");
+      if(family140=="Quay"||kind140==2&&family140=="Bronze"){
+       int a140=src140.IndexOf("float2 proj=p.xz+"),b140=src140.IndexOf("// The atlas holds visibility");
+       if(a140<0||b140<a140)throw new Exception("Light volume region");
+       src140=src140.Substring(0,a140)+"\n #if defined(_QUAY_LIGHT)\n "+src140.Substring(b140);
+      }
+      if(kind140==2&&family140=="Bronze")src140=src140.Replace("if(i.deck.w>40)","if(false)");
+     }
+     if(built140.Count>=36)throw new Exception("Too many material combinations");
+     shader140=ShaderUtil.CreateShaderAsset(src140.Replace("\""+m.shader.name+"\"","\"Hidden/Nightjar/Smelter "+id140+"\""),false);
+     shaders140.Add(shader140);built140.Add(id140,shader140);
+     if(!shader140||ShaderUtil.ShaderHasError(shader140)||!shader140.name.StartsWith("Hidden/"))throw new Exception("Shader "+id140+" "+string.Join(" ",ShaderUtil.GetShaderMessages(shader140).Select(mess=>mess.message).Take(4)));
+    }
+    var clone140=new Material(m){shader=shader140};copies140.Add((m,kind140),clone140);
+    clone140.shaderKeywords=m.shaderKeywords;
+    if(clone140.IsKeywordEnabled("_QUAY_LIGHT")!=m.IsKeywordEnabled("_QUAY_LIGHT")||clone140.renderQueue!=m.renderQueue)throw new Exception("Keyword or queue "+m.name);
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Programs.txt",built140.Keys);
+  void Change123(int j){
+   foreach(var pair in originals140){
+    string family=sets140[pair.Key];
+    int kind=j==6?2:j==5||family==modes123[j]?1:0;
+    pair.Key.sharedMaterial=j==0||j==7||family==""?pair.Value:copies140[(pair.Value,kind)];
+   }
+  }

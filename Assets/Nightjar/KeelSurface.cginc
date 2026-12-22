@@ -48,7 +48,13 @@ half3 KeelFinishProjected(float3 p,float3 axisNormal,float3 n,float3 tint,float 
     surface+=salt*.71*smoothstep(.2,.81,coarse)*float3(1,.98,.88);
  }else{
     float3 sampleE=tex2Dgrad(_PaintSkin,q*.977,dx*.977,dy*.977).rgb;
+    #if defined(NIGHTJAR_BRANCH_GRIP)
+    // Outer Works uses bronze only on rails. Enamel still supplies rust everywhere.
+    float3 grip=0;
+    [branch] if(rail)grip=tex2Dgrad(_GripSkin,q*2.857,dx*2.857,dy*2.857).rgb;
+    #else
     float3 grip=tex2Dgrad(_GripSkin,q*2.857,dx*2.857,dy*2.857).rgb;
+    #endif
     float enamel=dot(sampleE,float3(.28,.59,.13));
     float bronze=dot(grip,float3(.3,.55,.15));
     float wear=rail?bronze:enamel;

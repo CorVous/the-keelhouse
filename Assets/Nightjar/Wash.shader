@@ -6,6 +6,7 @@ Shader "Nightjar/Second Wash"{
  _Salt("Wear",2D)="black"{}
  _Stone("Lichen",2D)="white"{}
  _Field("Sun",2D)="black"{}
+ [Toggle(_SOUNDING_ROOM)] _SoundingRoom("Dry inspection room", Float)=0
  }
  SubShader{
  Tags{"RenderType"="Opaque"}
@@ -22,9 +23,10 @@ Shader "Nightjar/Second Wash"{
  #pragma vertex vert
  #pragma fragment frag
  #pragma multi_compile_instancing
+ #pragma shader_feature_local _SOUNDING_ROOM
  sampler2D _MainTex,_Bronze,_Linen,_Salt,_Stone,_Field;
  struct Input{float4 pos:POSITION;float3 norm:NORMAL;float4 color:COLOR;float4 uv:TEXCOORD3;float4 anchor:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
+ struct Out{float4 clip:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;half3 col:COLOR;float4 uv:TEXCOORD2;float4 anchor:TEXCOORD3;float acrossBoard:TEXCOORD7;UNITY_VERTEX_OUTPUT_STEREO};
  Out vert(Input a){
     UNITY_SETUP_INSTANCE_ID(a);Out o;UNITY_INITIALIZE_OUTPUT(Out,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
     o.p=mul(unity_ObjectToWorld,a.pos).xyz;o.n=UnityObjectToWorldNormal(a.norm);
@@ -33,7 +35,7 @@ Shader "Nightjar/Second Wash"{
         float gust=.053*sin(dot(o.p.xz,float2(.43,.29))-1.25*_Time.y)+.018*sin(_Time.y*3.13+a.uv.z);
         o.p.xyz+=float3(.7,.28,.37)*gust*t0*t0;
     }
-    o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.col=GammaToLinearSpace(a.color.rgb);o.anchor=a.anchor;
+    o.clip=UnityWorldToClipPos(o.p);o.uv=a.uv;o.acrossBoard=frac(a.uv.y/64)*64;o.col=GammaToLinearSpace(a.color.rgb);o.anchor=a.anchor;
     return o;
  }
  float lightMap(float2 uv,float y){return smoothstep(-.365,-.065,y-(tex2D(_Field,uv).r*62-4));}
@@ -43,7 +45,7 @@ Shader "Nightjar/Second Wash"{
     float3 n=normalize(i.n);if(dot(n,v)<0)n=-n;
     float3 a=abs(n),color=i.col;
     float2 q=a.y>max(a.z,a.x)?p.xz:a.x>a.z?p.zy:p.xy;
-    float k=i.uv.w;
+    float k=abs(i.uv.w-21)<.1?1:i.uv.w;
     float wear=tex2D(_Salt,q*.431).r;
     float spec=.044;
     float3 L=YardBeam(normalize(float3(-.42,1,-.295))),h=normalize(L+v);
@@ -55,8 +57,21 @@ Shader "Nightjar/Second Wash"{
     float lambert=saturate(dot(n,L));
     float transmission=0;
     if(k>40){
-        color*=clamp(DeckGrain(_MainTex,i.uv)*2.94,.24,1.74);
+        color*=clamp(DeckGrain(_MainTex,i.uv,i.acrossBoard)*2.94,.24,1.74);
         spec=.119;
+        // Flush strips of grit in pitch. Leave the fasteners and water paths clear.
+        float footprint=fwidth(i.uv.y);
+        if(abs(k-41)<.1 && abs(i.uv.z-3.49)<.045 && a.y<.994 && d<16){
+            float along=min(i.uv.x,i.uv.z-i.uv.x);
+            float across=abs(frac(i.uv.y)-.5);
+            float groove=abs(across-.21);
+            float aa=max(.006,.56*footprint);
+            float pitch=1-smoothstep(.044-aa,.044+aa,groove);
+            float runoff=smoothstep(.24,.265,along)*smoothstep(.022,.041,abs(along-.89));
+            float mask=pitch*runoff*(1-smoothstep(.05,.18,footprint))*(1-smoothstep(8,16,d));
+            color=lerp(color,color*.27+float3(.04,.046,.04)*wear,mask);
+            spec*=1-.82*mask;
+        }
     }else if(k<.5){
         color*=clamp(tex2D(_MainTex,q*float2(.39,.84)).rgb*2.65,.38,1.45);
     }else if(k<1.5){
@@ -121,10 +136,43 @@ Shader "Nightjar/Second Wash"{
     if(d<42)light+=YardLocal(min(.66,LightVolumeAdditiveSH_L0(p,n*.021,n,2))*saturate(1-d/42));
     float3 rgb=color*light;
     float under=saturate((-p.y-.59)*.76);
+    #ifdef _SOUNDING_ROOM
+    // Only the dry side of the pressure case. A swimmer still sees the
+    // hull through water. Keep the long optical path through each window.
+    float run=-1444.2-p.z;
+    float floorY=.329-saturate(run/13.)*6.;
+    float eyeRun=-1444.2-_WorldSpaceCameraPos.z;
+    float eyeAbove=_WorldSpaceCameraPos.y-(.329-saturate(eyeRun/13.)*6.);
+    bool inRoom=eyeRun>=-.02 && eyeRun<18.32 && eyeAbove>-.19 && eyeAbove<3.10 &&
+       abs(_WorldSpaceCameraPos.x-998.)<(eyeRun<13.?1.32:2.65);
+    bool interior=run>=-.12 && run<=18.28 && p.y>floorY-.15 && p.y<floorY+3.09 &&
+       abs(p.x-998.)<(run<12.88?1.27:2.56);
+    if (interior) {
+       // The seven successive lamps along the handrail, then the two on
+       // the seat wall. Nearest lamp and a soft fill for brass and wood.
+       float station=clamp(round(run/2.2)*2.2,.14,12.91);
+       float3 v1=float3(996.996,2.819-station*(6./13.),-1444.2-station)-p;
+       float3 v2=float3(995.72,-3.801,-1444.2-(run<15.625?14.12:17.13))-p;
+       float3 toLamp=dot(v1,v1)<dot(v2,v2)?v1:v2;
+       float r2=dot(toLamp,toLamp);
+       float bounce=(.20+.80*saturate(dot(n,toLamp)*rsqrt(.025+r2)))/(.55+r2);
+       rgb=color*(light*.58+YardLocal(float3(.032,.043,.055)+float3(1.68,.87,.32)*bounce));
+       under=0.;
+    }
+    #endif
     rgb=lerp(rgb,float3(.023,.092,.085),under*.82);
     rgb+=spec*(sun*float3(1.25,.85,.59)*pow(saturate(dot(n,h)),48)+float3(.21,.25,.28)*pow(1-saturate(dot(n,v)),4));
+    // Wet-trade bronze carries a static pool from its nearest real lamp.
+    // Keep this term local to the substrate, before sightline extinction.
+    if(abs(i.uv.w-21)<.1)
+       rgb+=YardLocal((color+.064)*float3(.94,.78,.52)*i.uv.y);
+
     if(abs(k-6)<.1&&i.col.r>.58)rgb+=YardLocal(color*float3(2.18,1.39,.64));
     rgb=lerp(rgb,float3(.23,.39,.48),1-exp(-d*.00046));
+    #ifdef _SOUNDING_ROOM
+    if(inRoom&&interior)rgb=YardLit(rgb);
+    else
+    #endif
     rgb=YardLit(BasinSightline(rgb,p));
     #ifdef UNITY_COLORSPACE_GAMMA
     rgb=LinearToGammaSpace(rgb);
@@ -133,6 +181,6 @@ Shader "Nightjar/Second Wash"{
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
 }

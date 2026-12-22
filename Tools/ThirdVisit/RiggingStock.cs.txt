@@ -1,0 +1,35 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var fs=roots.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.isReadable&&f.GetComponent<MeshRenderer>()).ToArray();
+var gs=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.lodCount>=2&&g.gameObject.activeInHierarchy).ToArray();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{d});
+var folder="Tools/ThirdVisit/Output/Rigging/";System.IO.Directory.CreateDirectory(folder);
+var lines=new List<string>();
+var tags=new[]{"Turnmouth","Lee trumpet","Scallop"};
+
+var targets=new[]{648,652,653,654,1365,1366,1367,1368,1369,1370};
+var groups=targets.ToDictionary(i=>i,i=>gs.Single(g=>g.name=="Long view "+i));
+var inventory=new Dictionary<int,Renderer>();
+foreach(int id in targets)inventory[id]=groups[id].GetLODs().Last().renderers.Single();
+foreach(int id in new[]{180,521,522})inventory[-id]=d.distant[id];
+var rows=new Dictionary<Renderer,string>();
+foreach(var target in groups){
+ var level=target.Value.GetLODs();
+ for(int k=0;k<level.Length;k++)for(int j=0;j<level[k].renderers.Length;j++)rows[level[k].renderers[j]]=target.Key+"_"+k+"_"+j;
+}
+foreach(int i in new[]{180,521,522}){
+ rows[d.distant[i]]="Q"+i;
+ for(int j=d.starts[i];j<d.starts[i+1];j++)if(!rows.ContainsKey(d.details[j]))rows[d.details[j]]="D"+j;
+}
+foreach(var z in rows){
+ var r=z.Key;var m=r.GetComponent<MeshFilter>().sharedMesh;var path=AssetDatabase.GetAssetPath(m);
+ var p=m.vertices;var t=m.triangles;
+ lines.Add(string.Join("\t",z.Value,r.name,m.name,p.Length,t.Length/3,r.sharedMaterial.name,r.transform.lossyScale.ToString("F3"),r.transform.rotation.ToString("F4"),r.bounds.center.ToString("F3"),r.bounds.size.ToString("F3"),string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute+":"+a.dimension)),fs.Count(f=>f.sharedMesh==m),r.GetComponent<Collider>()!=null,EditorUtility.IsDirty(m),path));
+ using(var w=new System.IO.BinaryWriter(System.IO.File.Create(folder+z.Value+".bin"))){
+ w.Write(p.Length);foreach(var v in p){var u=r.transform.TransformPoint(v);w.Write(u.x);w.Write(u.y);w.Write(u.z);}foreach(var j in t)w.Write(j);
+ }
+}
+System.IO.File.WriteAllLines(folder+"Stock.tsv",lines);
+return new{sc.isDirty,lines.Count};

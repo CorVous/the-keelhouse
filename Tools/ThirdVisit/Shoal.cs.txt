@@ -1,0 +1,49 @@
+ var held=outdir.Contains("Return")||outdir.Contains("Reverse");
+ var floorLog=new List<string>();
+ Physics.SyncTransforms();
+ void Road(string tag,Vector3 first,Vector3 last,int count,float yaw,float tilt,float fov,float high,string kind){
+  for(int n=0;n<=count;n++){
+   int m=held?count-n:n;
+   var center=Vector3.Lerp(first,last,m/(float)count);
+   if(held)center+=Vector3.Cross((last-first).normalized,Vector3.up)*.38f;
+   var hits=Physics.RaycastAll(center+Vector3.up*26,Vector3.down,28,~0,QueryTriggerInteraction.Ignore).Where(h=>h.normal.y>.73f&&kind.Split('|').Contains(h.collider.name)).OrderByDescending(h=>h.point.y).ToArray();
+   if(hits.Length==0)throw new Exception("Foot "+tag+" "+center);
+   var hit=hits[0];var eye=hit.point+Vector3.up*(held?1.29f:high);
+   floorLog.Add(string.Join("\t",tag+n,hit.collider.name,hit.point.ToString("F4"),hit.normal.y,hits.Length));
+   var gaze=eye+Quaternion.Euler(held?tilt+3:tilt,held?yaw+(tag=="Stair"?-18:23):yaw,0)*Vector3.forward*25;
+   paths.Add(string.Join("\t",tag+n,eye.x,eye.y,eye.z,gaze.x,gaze.y,gaze.z,held?104:fov,n==0));
+  }
+ }
+ if(outdir.Contains("Loom")){
+  var map=new List<string>();
+  for(int i=0;i<members.Length;i++){
+   if(!members[i].Any(l=>l.renderers.Any(r=>r&&r.name.StartsWith("Slings ")&&Math.Abs(r.bounds.center.z+1480)<60)))continue;
+   foreach(var l in members[i])foreach(var r in l.renderers)if(r)map.Add(string.Join("\t",i,pool[i].name,r.name,r.GetComponent<MeshFilter>().sharedMesh.name,centersLocal[i],sizes[i]/l.screenRelativeTransitionHeight,r.forceRenderingOff));
+  }
+  for(int i=0;i<distant.Length;i++)for(int j=starts[i];j<starts[i+1];j++){
+   var r=driver.details[j];var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+   if(!mesh.name.Contains("Slings ")||Math.Abs(r.bounds.center.z+1480)>60)continue;
+   map.Add(string.Join("\t","Q"+i,r.name,mesh.name,driver.distant[i].name,driver.distant[i].GetComponent<MeshFilter>().sharedMesh.name,centers[i],Mathf.Sqrt(enterSquared[i]),Mathf.Sqrt(leaveSquared[i]),r.bounds.center));
+  }
+  System.IO.File.WriteAllLines(outdir+"Map.tsv",map);
+  for(int q=0;q<3;q++)for(int n=0;n<=32;n++){
+    var eye=Vector3.Lerp(new Vector3(424,157.18f,-1493),new Vector3(424,157.18f,-1465),n/32f);
+    if(q==1)eye=Vector3.Lerp(new Vector3(440.7f,155.66f,-1506),new Vector3(424,157.18f,-1489),n/32f);
+    if(q==2)eye=new Vector3(424.01f,157.18f,-1487.11f)+Vector3.forward*n*.05f;
+    var g=q==0?eye+new Vector3(-7,4,1):q==1?new Vector3(417.5f,161,-1479):new Vector3(417.18f,161.79f,-1490.98f);
+    paths.Add(string.Join("\t","Rig"+q+"V"+n,eye.x,eye.y,eye.z,g.x,g.y,g.z,q==0?92:70,n==0));
+  }
+ }else{
+  string walk="11  Walking network";
+  Road("Yera",P(0,-5.5f),P(0,17.2f),27,24,0,80,1.63f,"Station deck|Promenade|Passing place|Turnout|Cultivation crossroad");
+  Road("Bend",P(1,17.5f),P(9,25),11,56,0,85,1.63f,"Promenade|Passing place|Turnout|Cultivation crossroad");
+  Road("Quay",P(9,25),P(86,25),66,73,0,84,1.63f,"Promenade|Passing place|Turnout|Cultivation crossroad");
+  Road("Crane",P(86.5f,25),P(86.5f,47),21,63,-7,85,1.63f,"Promenade|Passing place|Turnout|Cultivation crossroad|Crane wharf");
+  Road("Cloth",P(86.5f,47),P(86.5f,160),78,69,-5,85,1.63f,walk+"|Crane wharf|Meridian traffic deck");
+  Road("Shore",P(86.5f,160),P(204,160),89,130,-5,84,1.63f,walk+"|Meridian traffic deck");
+  Road("Road",P(204,160),P(204,55),73,218,-3,85,1.63f,walk+"|Meridian traffic deck");
+  Road("Stair",P(209.8f,56.3f),P(207,90.8f),40,290,9,82,1.63f,"Sound LOCKWATER stair deck");
+  Road("Upper",P(207,91.2f),P(207,108),20,280,11,82,1.63f,"Sound LOCKWATER landing");
+ }
+ System.IO.File.WriteAllLines(outdir+"Foot.tsv",floorLog);
+

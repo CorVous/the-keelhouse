@@ -20,7 +20,7 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 2900
   stringTagMap:
-    MochieWaterMap: 351e5a30ace58fc2|e6d00976557bfe5ecb840ef723157355
+    MochieWaterMap: f82dcb44dc099392|a4abff2b0449c37ff8dc97001fc48920
   disabledShaderPasses:
   - SHADOWCASTER
   m_LockedProperties: 
@@ -255,6 +255,7 @@ Material:
     - _GodRaysLightmapThresholdMin: 0
     - _IndirectSaturation: 1
     - _IndirectStrength: 1
+    - _KeelPalette: 1
     - _LTCGI: 0
     - _LTCGIRoughness: 1
     - _LTCGISpecularOcclusion: 0

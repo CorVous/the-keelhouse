@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var a=new List<string>();
+foreach(var r in filters.Where(f=>f.name=="08  Gallery corbels"||f.name=="Landward collector frames"||f.name.EndsWith("air walk frames")||f.name.EndsWith("collector deck"))){
+ var c=r.GetComponent<MeshCollider>();
+ foreach(var m in new[]{r.sharedMesh,c?c.sharedMesh:null}){
+   if(!m)continue;
+   a.Add(string.Join("\t",r.name,m.name,m.vertexCount,m.triangles.Length/3,m.GetVertexBufferStride(0),AssetDatabase.GetAssetPath(m),filters.Count(p=>p.sharedMesh==m),cols[m].Count(),r.sharedMesh==m));
+ }
+ if(r.name=="08  Gallery corbels"){
+   a.Add("transform "+r.transform.localToWorldMatrix.ToString());
+   var b=r.GetComponent<MeshCollider>().sharedMesh;
+   var vs=b.vertices.Select(v=>r.transform.TransformPoint(v)).ToArray();var tr=b.triangles;
+   var map=new List<string>();
+   for(int k=0;k<tr.Length;k+=3){
+      int i=tr[k],j=tr[k+1],l=tr[k+2];var ext=new Bounds(vs[i],Vector3.zero);ext.Encapsulate(vs[j]);ext.Encapsulate(vs[l]);
+      if(ext.max.x<1200||ext.min.y>190||ext.max.y<90||ext.max.z< -1600||ext.min.z> -990)continue;
+      map.Add(string.Join("\t",k/3,i,j,l,"-",vs[i].ToString("F3"),vs[j].ToString("F3"),vs[l].ToString("F3")));
+   }
+   System.IO.File.WriteAllLines(directory+"DraftSolid.tsv",map);
+ }
+}
+System.IO.File.WriteAllLines(directory+"DraftBindings.tsv",a);return a.Count;

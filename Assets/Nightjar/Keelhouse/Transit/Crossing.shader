@@ -48,6 +48,7 @@ Shader "Nightjar/Chain ferry" {
    }
    ENDCG
   }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  Fallback Off
 }

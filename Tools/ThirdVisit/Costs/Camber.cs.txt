@@ -1,0 +1,37 @@
+ string folder141="Tools/ThirdVisit/Evidence/Camber/";
+ var target141=new Dictionary<int,MeshRenderer>();
+ var table141=new List<string>{"id\trole\tname\tmaterial\tmesh\tfaces\torigin\tcenter\tsize\tactive\tenabled\thidden\tbatch\tgroup\tlevel\tpivot\tthreshold\tclearance\tdistrict\tenter\tleave"};
+ var allGroups141=batches.Concat(entries.Select(x=>x.g)).Distinct().ToArray();
+ var rows141=System.IO.File.ReadAllLines(folder141+"Roster.tsv").Select(line=>line.Split('\t')).ToArray();
+ var sources141=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(x=>x.sharedMesh).ToArray();
+ var ids141=new HashSet<int>();
+ void Describe141(int key,string role,Renderer r){
+  var mf=r.GetComponent<MeshFilter>();var m=mf.sharedMesh;
+  var g=allGroups141.FirstOrDefault(q=>q.GetLODs().Any(level=>level.renderers.Contains(r)));
+  var center=g?g.transform.TransformPoint(g.localReferencePoint):r.bounds.center;
+  var size=g?g.size*Mathf.Max(g.transform.lossyScale.x,g.transform.lossyScale.y,g.transform.lossyScale.z):0f;
+  int level141=g?Array.FindIndex(g.GetLODs(),q=>q.renderers.Contains(r)):-1;
+  float boundary=g?size/g.GetLODs()[level141].screenRelativeTransitionHeight:0;
+  int district=Array.IndexOf(distant,r);
+  if(district<0){
+   int idx=Array.IndexOf(details,r);
+   if(idx>=0)district=Array.FindLastIndex(starts,n=>n<=idx);
+  }
+  if(district>=0)ids141.Add(district);
+  table141.Add(string.Join("\t",key,role,r.name,r.sharedMaterial.name,m.name,m.GetIndexCount(r.isPartOfStaticBatch?((MeshRenderer)r).subMeshStartIndex:0)/3,r.transform.position.ToString("F4"),r.bounds.center.ToString("F3"),r.bounds.size.ToString("F3"),r.gameObject.activeInHierarchy,r.enabled,r.forceRenderingOff,r.isPartOfStaticBatch,g?g.name:"-",level141,center.ToString("F4"),boundary,boundary*.5f/Mathf.Tan(56*Mathf.Deg2Rad)-((r.bounds.center-center).magnitude+r.bounds.extents.magnitude),district,district<0?0:Mathf.Sqrt(enterSquared[district]),district<0?0:Mathf.Sqrt(leaveSquared[district])));
+ }
+ var cols141=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh&&c.sharedMesh.name==rows141[0][1]).ToArray();
+ if(cols141.Length!=1||AssetDatabase.GetAssetPath(cols141[0].sharedMesh)!=rows141[0][4])throw new Exception("Tail collider");
+ foreach(var row in rows141.Skip(1)){
+  int key=int.Parse(row[0]);
+  var f=sources141.Single(x=>{
+   var orig=origBuffers.TryGetValue(x,out var source)?source:x.sharedMesh;
+   return orig.name==row[1]&&AssetDatabase.GetAssetPath(orig)==row[4];
+  });
+  var rend=f.GetComponent<MeshRenderer>();
+  Describe141(key,"saved",rend);
+  if(pairs.TryGetValue(rend,out var mirror141)){rend=mirror141;Describe141(key,"paired",rend);}
+  target141.Add(key,rend);
+ }
+ foreach(int id in ids141.ToArray())Describe141(id,"district",distant[id]);
+ System.IO.File.WriteAllLines(outdir+"Ownership.tsv",table141);

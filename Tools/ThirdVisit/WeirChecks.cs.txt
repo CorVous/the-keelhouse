@@ -1,0 +1,72 @@
+ var pass9=new List<string>{"lane\tsteps\tblocked\tfirst obstruction"};
+ void Lane9(string name,Vector3 a,Vector3 b){
+  var heading9=Quaternion.LookRotation(b-a,Y);
+  int steps=Mathf.CeilToInt(Vector3.Distance(a,b)/.15f);int bad=0;string reason="";
+  for(int i=0;i<=steps;i++){
+   var pt=Vector3.Lerp(a,b,(float)i/steps);
+   var hits=Physics.OverlapBox(pt,P(1.22f,2.061f,2.955f),heading9,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+   if(hits.Length==0)continue;
+   bad++;if(reason.Length==0)reason=pt.ToString("F3")+" "+string.Join(",",hits.Select(h=>h.name).Distinct());
+  }
+  pass9.Add(string.Join("\t",name,steps+1,bad,reason));
+ }
+ Lane9("Beside",P(1017.75f,0.844f,-1438.83f),P(1017.75f,0.844f,-1432.1f));
+ foreach(float z9 in new[]{-1430.32f,-1409.03f,-1387.75f})
+   Lane9("Fairway "+z9,P(1018.55f,0.844f,z9),P(988.55f,0.844f,z9));
+ System.IO.File.WriteAllLines(outdir+"Traffic.tsv",pass9);
+ var positions9=new[]{
+   P(1084,1.31f,-1428.15f),P(1071.88f,1.951f,-1428.15f),P(1063,1.951f,-1428.15f),
+   P(1054.56f,1.951f,-1425),P(1054.56f,1.951f,-1409),P(1046.51f,0,-1409),P(1046.51f,.02f,-1413.78f),
+   P(1041,.14f,-1415.85f),P(1039,.14f,-1417.96f),P(1039,.14f,-1428),P(1039,.14f,-1443),
+   P(1030,.33f,-1443),P(1025,.33f,-1443),P(1020.66f,.33f,-1443),P(1003,.33f,-1443)};
+ var sight9=new List<string>{"pose\teye\torigin\tvisible samples\tcount"};
+ int num9=0;
+ var apex9=P(1021.4f,1.36f,-1439.5f);
+ foreach(var pt in positions9){
+  foreach(float eye in new[]{1.1f,1.65f}){
+   var pos=pt+Y*eye;int count9=0;
+   // Any hit on the boat within the sampling prism counts once. Deck and pontoon geometry occlude.
+   for(int u=0;u<9;u++)for(int v=0;v<8;v++){
+    var tip=apex9+P(.33f*(u-4),.31f*(v-3),0);
+    if(Physics.Raycast(pos,(tip-pos).normalized,out var hit,Vector3.Distance(pos,tip)+2.4f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
+     &&hit.collider.name==cohort9[0]&&hit.point.x<1022.89f&&hit.point.z> -1441.8f&&hit.point.z< -1435.5f&&hit.point.y>.32f)count9++;
+   }
+   sight9.Add(string.Join("\t",num9,eye,pos.ToString("F3"),count9,72));
+   if(eye>1.5f||num9%3==0)Shot("Sight"+num9+(eye<1.5f?"Low":"High"),pos,apex9,74);
+  }
+  num9++;
+ }
+ System.IO.File.WriteAllLines(outdir+"Sight.tsv",sight9);
+ Shot("Return",P(1006,1.53f,-1443),P(1020.66f,1.32f,-1440),72);
+ Shot("Catch",P(1020.6f,1.87f,-1438.13f),P(1022.59f,1.21f,-1439.48f),60);
+ Shot("Port",P(1017.75f,.62f,-1436),P(1020.72f,.659f,-1439.45f),70);
+ Shot("Stem",P(1020.66f,1.95f,-1438.7f),P(1020.6f,.86f,-1436.5f),68);
+ Shot("LowBow",P(1017.8f,-.16f,-1435.2f),P(1020.56f,-.023f,-1438.64f),70);
+ Shot("Below",P(1018.24f,-1.85f,-1436.26f),P(1020.66f,-.23f,-1439.55f),78);
+ var float9=filters.Single(z=>z.name==cohort9[0]);
+ var levels9=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Single(g=>g.gameObject.activeInHierarchy&&g.enabled&&g.GetLODs().Any(l=>l.renderers.Contains(float9.GetComponent<Renderer>())));
+ try{
+  for(int j=0;j<4;j++){
+   levels9.ForceLOD(j);
+   Shot("Level"+j,P(1007,3.16f,-1434),P(1020.57f,0.844f,-1439.45f),38);
+  }
+ }finally{levels9.ForceLOD(-1);}
+
+ if(tag=="WeirSave"){
+  if(sc.isDirty||drifts.Count!=0||walk.Count!=12||re.Count!=4||swaps9.Count!=1||pass9.Count!=5||
+   pass9.Skip(1).Any(row=>row.Split('\t')[2]!="0")||re.Any(kv=>!EditorUtility.IsPersistent(kv.Value)||EditorUtility.IsDirty(kv.Value)))
+    throw new Exception("Unexpected boat result");
+  foreach(var kv in re){
+   var path=AssetDatabase.GetAssetPath(kv.Value);
+   if(!path.StartsWith("Assets/Nightjar/Keelhouse/")||kv.Value.GetVertexBufferStride(0)!=44)throw new Exception("Unexpected asset");
+   System.IO.File.Copy(path,outdir+kv.Value.name+".asset");
+  }
+  foreach(var kv in re){
+   var dest=kv.Value;var src=kv.Key.sharedMesh;var uv=new List<Vector4>();
+   src.GetUVs(3,uv);
+   dest.Clear();dest.vertices=src.vertices;dest.normals=src.normals;dest.colors32=src.colors32;dest.SetUVs(3,uv);
+   dest.triangles=src.triangles;dest.RecalculateBounds();
+   EditorUtility.SetDirty(dest);AssetDatabase.SaveAssetIfDirty(dest);
+  }
+ }
+

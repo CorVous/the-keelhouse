@@ -1,0 +1,128 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var names=new[]{"REEF","DRAFT","POOLS","CLAY","BELL","NORTH","COMB","LOOM"};
+Vector3 At(string name){
+ var f=filters.Single(r=>r.name==name+" passage deck");var b=f.GetComponent<Renderer>().bounds;
+ return new Vector3(b.min.x,b.max.y,b.center.z);
+}
+var tag="CoveTest";var save=tag=="CoveFit";bool edit=save||tag=="CoveTest"||tag=="CovePilot";
+var original=new Dictionary<MeshFilter,Mesh>();var changes=new Dictionary<MeshFilter,Mesh>();
+var lines=new List<string>();var paths=new List<string>();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Landing test",HideFlags.HideAndDontSave);
+var ctl=host.AddComponent<CharacterController>();ctl.enabled=false;ctl.radius=.24f;ctl.height=1.58f;ctl.center=Vector3.up*.79f;ctl.stepOffset=.23f;ctl.minMoveDistance=0;ctl.skinWidth=.02f;
+var num=tag=="CovePilot"?1:5;
+var X=Vector3.right;var Y=Vector3.up;var Z=Vector3.forward;
+try{
+for(int j=0;j<num;j++){
+ string name=names[j];var p=At(name);
+ var f0=filters.Single(e=>e.name==name+" passage frames");
+ var edge=filters.Single(e=>e.name=="Feeder "+name+" frames");
+ var fence=cols[f0.sharedMesh].Single();
+ var spans=new[]{f0,filters.Single(e=>e.name=="Horizon detail"&&e.transform.IsChildOf(f0.transform))};
+ foreach(var f in spans){
+   var m=f.sharedMesh;bool near=f==f0;
+   if(!m.isReadable||EditorUtility.IsDirty(m)||m.GetVertexBufferStride(0)!=28||m.vertexBufferCount!=1||m.subMeshCount!=1||filters.Count(r=>r.sharedMesh==m)!=1||cols[m].Count()!=(near?1:0))throw new Exception("Unexpected binding "+m.name);
+   paths.Add(AssetDatabase.GetAssetPath(m));
+   
+   int inputCount=(near?new[]{9874,9896,9874,9874,9860}[j]:new[]{4908,4926,4908,4908,4908}[j]);if(!edit){if(tag=="CoveLive"&&m.vertexCount!=inputCount+(near?3120:224))throw new Exception("Live mesh count "+m.name);continue;}
+   if(m.vertexCount!=inputCount)throw new Exception("Expected 159abe0a "+m.name);
+   var vs=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var ids=m.triangles.ToList();
+   var rust=new Color32(180,106,58,255);var brass=new Color32(211,148,72,255);var iron=new Color32(34,54,61,255);var blue=new Color32(38,79,84,255);
+   // TUBE
+   foreach(int sign in new[]{-1,1}){
+     var side=Z*sign;
+     Vector3 P(float z,float x,float y)=>p+X*x+side*z+Y*y;
+     var marks=vs.Select(q=>f.transform.TransformPoint(q)-p).Where(v=>Mathf.Abs(v.x)<.07f&&Mathf.Abs(v.z-6.93f*sign)<.08f&&v.y>1).ToArray();
+     if(marks.Length<3)throw new Exception("No parent rail "+m.name);
+     var end=edge.sharedMesh.vertices.Select(q=>edge.transform.TransformPoint(q)-p).Where(v=>Mathf.Abs(v.x+.096f)<.001f&&Mathf.Abs(v.z-sign*3.05f)<.06f&&v.y>1).ToArray();
+     if(end.Length<4)throw new Exception("No feeder rail "+edge.name);
+     void Axis(Vector3 a,Vector3 b,float rad,Color32 color,int n=6){
+       var d=b-a;turn(a,d.normalized,new[]{0f,d.magnitude},new[]{rad,rad},new[]{color},near?n:4);
+     }
+     void Band(Vector3 a,Vector3 d,float r,float l){
+       turn(a,d,new[]{-l,-l*.71f,l*.71f,l},new[]{r*.66f,r,r,r*.66f},new[]{iron,brass,iron},8);
+     }
+     foreach(float h in new[]{.49f,1.06f}){
+       bool upper=h>1;var a=P(3.05f,-.106f,h);var b=P(3.28f,.086f,h);var c=P(6.77f,.086f,h);var d=P(6.93f,0,h);
+       float r=upper?.052f:.03f;var color=upper?rust:iron;
+       if(!near){Axis(a,b,r,color);Axis(b,c,r,color);Axis(c,d,r,color);}
+       else{
+         // Tangent-aligned rings carry the rail through both bends without exposing a tube end.
+         var incoming=(b-a).normalized;var outgoing=(d-c).normalized;
+         Vector3[] last=null;
+         void Ring(Vector3 pos,Vector3 tangent,float rad,Color32 tint){
+           var axis=Vector3.Cross(tangent,Y).normalized;
+           var ring=new Vector3[8];
+           for(int e=0;e<8;e++){
+              float angle=(e+.5f)*Mathf.PI/4;
+              ring[e]=pos+rad*(axis*Mathf.Cos(angle)-Y*Mathf.Sin(angle));
+           }
+           if(last!=null)for(int e=0;e<8;e++){
+              int u=(e+1)%8;
+              var norm=Vector3.Cross(last[u]-last[e],ring[e]-last[e]).normalized;
+              if(norm.sqrMagnitude<.9f)throw new Exception("Elbow face");
+              int start=vs.Count;
+              foreach(var pt in new[]{last[e],last[u],ring[u],ring[e]}){vs.Add(f.transform.InverseTransformPoint(pt));ns.Add(f.transform.InverseTransformDirection(norm));cs.Add(tint);}
+              ids.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
+           }
+           last=ring;
+         }
+         Ring(a,incoming,r,color);
+         Ring(b-incoming*.103f,incoming,r,color);
+         Ring(b-incoming*.086f,incoming,r*1.33f,iron);
+         Ring(b,(incoming+side).normalized,r*1.36f,brass);
+         Ring(b+side*.086f,side,r*1.33f,brass);
+         Ring(b+side*.103f,side,r,iron);
+         Ring(c-side*.098f,side,r,color);
+         Ring(c-side*.082f,side,r*1.33f,iron);
+         Ring(c,(outgoing+side).normalized,r*1.36f,brass);
+         Ring(c+outgoing*.082f,outgoing,r*1.33f,brass);
+         Ring(c+outgoing*.098f,outgoing,r,iron);
+         Ring(d,outgoing,r,color);
+         Band(P(5.025f,.086f,h),side,r*1.41f,.097f);
+         foreach(var elbow in new[]{a,d}){
+            float h0=r;
+            turn(elbow,Y,new[]{-h0,-h0*.61f,h0*.61f,h0},new[]{.009f,r*1.16f,r*1.16f,.009f},new[]{iron,blue,iron},8);
+         }
+       }
+     }
+     var q=P(5.025f,.086f,0);
+     Axis(q-Y*.055f,q+Y*1.054f,near?.047f:.055f,blue);
+     if(near){
+       turn(q,Y,new[]{-.032f,.042f,.062f,.158f,.183f,.199f},new[]{.104f,.104f,.077f,.077f,.079f,.046f},new[]{iron,blue,blue,brass,iron},8);
+       Band(q+.99f*Y,Y,.061f,.048f);
+     }
+   }
+   var mesh=UnityEngine.Object.Instantiate(m);mesh.name=m.name;original[f]=m;changes[f]=mesh;mesh.Clear();mesh.SetVertices(vs);mesh.SetNormals(ns);mesh.SetColors(cs);mesh.SetTriangles(ids,0);mesh.RecalculateBounds();
+   if(mesh.vertexCount!=inputCount+(near?3120:224)||mesh.triangles.Length!=ids.Count||mesh.GetVertexBufferStride(0)!=28||mesh.vertexCount>=65535||mesh.vertexCount!=mesh.colors32.Length)throw new Exception("Layout "+m.name);
+   if(!save){f.sharedMesh=mesh;if(near)fence.sharedMesh=mesh;}
+ }
+ if(save)continue;
+ Physics.SyncTransforms();
+ // TESTS
+}
+if(save){
+ if(changes.Count!=10||!System.IO.File.ReadAllLines(directory+"CoveTest.tsv").Last().Equals("PASS"))throw new Exception("Test first");
+ foreach(var kv in changes){
+    var m=original[kv.Key];var mesh=kv.Value;m.SetTriangles(Array.Empty<int>(),0);m.SetVertices(mesh.vertices);m.SetNormals(mesh.normals);m.SetColors(mesh.colors32);m.SetTriangles(mesh.triangles,0);m.RecalculateBounds();
+    foreach(var c in cols[m]){try{c.sharedMesh=null;}finally{c.sharedMesh=m;}}
+    EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+ }
+}else{
+ // VIEWS
+}
+}finally{
+ foreach(var kv in changes){
+   var m=original[kv.Key];if(kv.Key.sharedMesh==kv.Value)kv.Key.sharedMesh=m;
+   foreach(var c in cols[m])if(c.sharedMesh==kv.Value)c.sharedMesh=m;
+   UnityEngine.Object.DestroyImmediate(kv.Value);
+ }
+ UnityEngine.Object.DestroyImmediate(host);Physics.SyncTransforms();
+}
+if(lines.Count==num&&lines.All(s=>s.EndsWith("\tOK")))lines.Add("PASS");
+System.IO.File.WriteAllLines(directory+tag+".tsv",lines);
+System.IO.File.WriteAllLines(directory+"covepaths.txt",paths);
+return new{sc.isDirty,tag,n=changes.Count,lines};

@@ -1,0 +1,23 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();var lines=new List<string>();
+var f=GameObject.Find("Slings Between the shells").GetComponent<MeshFilter>();
+var mat=f.GetComponent<MeshRenderer>().sharedMaterial;
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+foreach(var q in filters){
+  var m=q.sharedMesh;
+  if(!m||!m.isReadable||!q.GetComponent<Renderer>()||q.GetComponent<Renderer>().sharedMaterial!=mat||!q.GetComponent<Renderer>().bounds.Intersects(f.GetComponent<Renderer>().bounds))continue;
+  var vs=m.vertices.Select(v=>q.transform.TransformPoint(v)).ToArray();var ids=m.triangles;var uvs=new List<Vector4>();m.GetUVs(3,uvs);
+  float top=0,deck=0,side=0;int t=0;
+  for(int k=0;k<ids.Length;k+=3){
+    var a=vs[ids[k]];var b=vs[ids[k+1]];var c=vs[ids[k+2]];var cen=(a+b+c)/3;
+    if(cen.z< -1309.1f||cen.z> -1067.9f)continue;
+    var n=Vector3.Cross(b-a,c-a)*.5f;
+    if(Mathf.Abs(n.normalized.y)<.11f)side+=n.magnitude;
+    if(n.normalized.y<.92f||n.magnitude<.1f)continue;
+    top+=n.magnitude;
+    if(uvs.Count>0&&uvs[ids[k]].w>40)deck+=n.magnitude;
+    if(t++<4)lines.Add(m.name+" "+a.ToString("F3")+" "+b.ToString("F3")+" "+c.ToString("F3")+" "+(uvs.Count>0?uvs[ids[k]].ToString("F3"):"-"));
+  }
+  if(top+side>1)lines.Add(string.Join("\t",q.name,m.name,m.vertexCount,t,top,deck,side,uvs.Count,AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SlingInspect.tsv",lines);
+return new{sc.isDirty,mat=mat.name,shader=AssetDatabase.GetAssetPath(mat.shader),n=lines.Count,components=f.GetComponents<Component>().Select(b=>b.GetType().Name).ToArray(),chain=f.GetComponentsInParent<Component>().Select(b=>b.GetType().Name).Take(14).ToArray()};

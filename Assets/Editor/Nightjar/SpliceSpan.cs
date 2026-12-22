@@ -142,7 +142,12 @@ namespace Nightjar {
                     Beam(q-X*5.3f,q+X*5.3f,.41f,.45f,inkLay);
                     Beam(fork+X*5-Y*2,fork-X*5-Y*2,.232f,.312f,gun);
                 }else Bar(p,q,.118f,bronze);
-                Bar(p-X*.69f,p+X*.69f,.892f,bronze,10);
+                // The cable changes pitch at the clamp. Bisect the adjacent
+                // runs while leaving the suspender plumb.
+                var incoming=(p-U(Max(0,j-1)/32f)).normalized;
+                var outgoing=(U(Min(32,j+1)/32f)-p).normalized;
+                var axis=(incoming+outgoing).normalized*.69f;
+                Bar(p-axis,p+axis,.892f,bronze,10);
                 Beam(q+Z*t*.53f,q-Z*t*4.96f,.873f,.828f,metalT);
             }
             foreach(int s in sides){

@@ -1,0 +1,77 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+
+
+string tag="HeelSurvey";
+var outdir=directory+tag+"/";System.IO.Directory.CreateDirectory(outdir);
+var rows=new List<string>();
+var report=new List<string>();
+Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Concert survey",HideFlags.HideAndDontSave);
+var cam=holder.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.035f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(800,450,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
+var img=new Texture2D(800,450,TextureFormat.RGB24,false);
+void Shot(string key,Vector3 pos,Vector3 look,float fov=68){
+ cam.targetTexture=rt;cam.aspect=16f/9;cam.fieldOfView=fov;
+ holder.transform.position=pos;holder.transform.LookAt(look);cam.Render();cam.Render();RenderTexture.active=rt;img.ReadPixels(new Rect(0,0,800,450),0,0);img.Apply();
+ System.IO.File.WriteAllBytes(outdir+key+".jpg",img.EncodeToJPG(96));
+ rows.Add(string.Join("\t",key,pos.ToString("F4"),look.ToString("F4"),fov));
+}
+
+var roster=new List<string>();
+var mark=new List<string>();
+var runs=filters.Where(el=>el.name.StartsWith("Heel ")&&(el.name.Contains("run")||el.name.Contains("deck"))).ToArray();
+try{
+ foreach(var run in runs){
+   var parent=run.GetComponentInParent<LODGroup>();
+   var items=parent?parent.GetLODs().SelectMany(level=>level.renderers).Select(r=>r.GetComponent<MeshFilter>()).Where(m=>m&&m.sharedMesh).ToArray():new[]{run};
+   var related=run.GetComponents<MeshCollider>().Select(c=>c.sharedMesh).Where(m=>m).ToArray();
+   int index=0;
+   foreach(var m in items.Select(m=>m.sharedMesh).Concat(related).Distinct()){
+     string tagName=run.name.Replace(" ","")+"_"+index++;
+     roster.Add(string.Join("\t",tagName,run.name,m.name,AssetDatabase.GetAssetPath(m),m.vertexCount,m.triangles.Length/3,related.Contains(m),parent?parent.name:"none",run.transform.localToWorldMatrix==Matrix4x4.identity,items.Length));
+     using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+tagName+".bin"))){
+      var vv=m.vertices;var tt=m.triangles;
+      file.Write(vv.Length);file.Write(tt.Length);
+      foreach(var point in vv){file.Write(point.x);file.Write(point.y);file.Write(point.z);}
+      foreach(var v in tt)file.Write(v);
+     }
+   }
+ }
+ System.IO.File.WriteAllLines(outdir+"Roster.tsv",roster);
+ Vector3 Heel(float a,float r,float y)=>new Vector3(125+Mathf.Cos(a*Mathf.Deg2Rad)*r,y,-3250+Mathf.Sin(a*Mathf.Deg2Rad)*r);
+ foreach(var sample in new[]{(85,25,"Oil",1),(210,5,"Oil",-1),(265,25,"Upper",1),(390,45,"Upper",-1)}){
+   var (a,y,which,way)=sample;
+   var start=Heel(a,26,y);var end=Heel(a+5,26,y);
+   var n=which+y;
+   Shot(n+"Run",Heel(a+2.5f+way*14,26,y+1.57f+way*(which=="Oil"?-1:1)*1.9f),Heel(a+2.5f,26,y+.65f),84);
+   Shot(n+"Cross",Heel(a+2.5f,25.8f,y+1.59f),Heel(a+2.5f,31,y-.43f),79);
+   Shot(n+"Eye",Heel(a+2.5f,33.3f,y+1.58f),Heel(a+2.5f,27,y-.49f),75);
+   var ramp=runs.SingleOrDefault(m=>m.name=="Heel "+which+" run");
+   var deck=runs.SingleOrDefault(m=>m.name=="Heel deck "+y);
+   var ca=ramp?ramp.GetComponent<MeshCollider>():null;var cb=deck?deck.GetComponent<MeshCollider>():null;
+   if(!ca||!cb)continue;
+   int both=0,gaps=0,inLane=0;float worst=0;
+   for(int i=0;i<32;i++)for(int j=0;j<128;j++){
+     var k=(i+.5f)/32;
+     var r=30.78f+(j+.5f)*.48f/128;
+     var point=Vector3.Lerp(Heel(a,r,y),Heel(a+5,r,y),k);
+     var ray=new Ray(point+Y*.25f,-Y);
+     bool p=ca.Raycast(ray,out var h1,.5f),q=cb.Raycast(ray,out var h2,.5f);
+     if(p&&q)both++;if(!p&&!q)gaps++;else worst=Mathf.Max(worst,Mathf.Abs(y-(p?h1.point.y:h2.point.y)));
+     if(k>.09f&&k<.91f&&(!p&&!q))inLane++;
+   }
+   mark.Add(string.Join("\t",n,both,gaps,inLane,worst));
+ }
+ System.IO.File.WriteAllLines(outdir+"Cross.tsv",mark);
+ System.IO.File.WriteAllLines(outdir+"Views.tsv",rows);
+}finally{
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(img);UnityEngine.Object.DestroyImmediate(holder);
+}
+return new{sc.isDirty,mark,count=roster.Count};
+

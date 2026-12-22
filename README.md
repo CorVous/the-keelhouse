@@ -9,7 +9,7 @@ Open [Keelhouse](Assets/Scenes/Keelhouse.unity) for the world. Use **Tools → N
 - List earlier files with `git ls-tree -r --name-only archive/scene-shelf -- Assets/Scenes`. To inspect a snapshot, run `git archive --format=zip --output="../Yoke-review.zip" archive/scene-shelf -- "Assets/Scenes/Keelhouse Yoke.unity" "Assets/Scenes/Keelhouse Yoke.unity.meta"` from this directory with an unused output filename. Extract outside Unity. Keep duplicate GUIDs out of Assets.
 - Some one-off editor generators refer to historical scenes. Use the working scenes directly for normal editing and testing.
 
-A VRChat world set in a working reef yard. Lockwater sits along the interior waterline. Start with the [creative brief](Concepts/Keelhouse/Creative%20brief.md) and [asset ledger](Concepts/Keelhouse/Asset%20ledger.md).
+A VRChat world set in a working reef yard. Lockwater sits along the interior waterline. Start with the [creative brief](Concepts/Keelhouse/Creative%20brief.md), [first playable route](Concepts/Keelhouse/First%20walk.md) and [asset ledger](Concepts/Keelhouse/Asset%20ledger.md).
 
 ## Lockwater
 

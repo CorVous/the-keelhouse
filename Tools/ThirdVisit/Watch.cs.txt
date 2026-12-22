@@ -1,0 +1,9 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var rows=new List<string>();var names=new[]{"Upper gates and bridge","Inverted hull lantern","Six tides stair","Bathing steps and sunshade","Swim walk","Oilskins and tea"};
+var root=sc.GetRootGameObjects();var all=root.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).ToArray();
+foreach(var nm in names){
+ var f=all.Single(x=>x.name==nm);var m=f.sharedMesh;var r=f.GetComponent<Renderer>();var mat=r.sharedMaterial;
+ var lod=f.GetComponentInParent<LODGroup>();var levels=lod.GetLODs();
+ rows.Add(string.Join("\t",nm,f.transform.position.ToString("F4"),f.transform.lossyScale,m.vertexCount,m.triangles.Length/3,m.GetVertexBufferStride(0),m.subMeshCount,all.Count(t=>t.sharedMesh==m),mat.shader.name,AssetDatabase.GetAssetPath(mat.shader),mat.HasProperty("_Cull")?mat.GetFloat("_Cull"):-1,lod.name,lod.size,string.Join(",",levels.Select(l=>l.screenRelativeTransitionHeight)),string.Join(",",levels.SelectMany(l=>l.renderers).Select(t=>t.GetComponent<MeshFilter>().sharedMesh.name)),AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Watch.tsv",rows);return new{sc.isDirty,n=rows.Count};

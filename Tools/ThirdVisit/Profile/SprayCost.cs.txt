@@ -1,0 +1,55 @@
+
+var tests=new[]{"Baseline","Spray","NoFinish","PlainHull","BaselineB"};
+var candidates=registry.Where(r=>r.sharedMaterials.Length==1&&(r.sharedMaterial.shader.name=="Mochie/Water (Keelhouse runoff)"||r.sharedMaterial.shader.name=="Nightjar/Keelhouse Clay")).ToDictionary(r=>r,r=>r.sharedMaterial);
+var programs=new List<Shader>();var copies=new List<Material>();var arms=new Dictionary<int,Dictionary<MeshRenderer,Material>>();
+var prevAsync=ShaderUtil.allowAsyncCompilation;
+try{
+ShaderUtil.allowAsyncCompilation=false;
+for(int idx=1;idx<=3;idx++){
+ string from=idx==1?"Mochie/Water (Keelhouse runoff)":"Nightjar/Keelhouse Clay";
+ var code=System.IO.File.ReadAllText("Assets/Nightjar/"+(idx==1?"KeelRunoff":"Keelhouse")+".shader").Replace(from,"Hidden/ThirdVisit/"+tests[idx]);
+ if(idx==1)code=code.Replace("#include \"Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc\"", @"#define _DepthEffectsToggle 0
+#define _EdgeFadeToggle 0
+#define _EmissionToggle 0
+#define _BaseColorStochasticToggle 0
+#define _SpecularOcclusionToggle 0
+#define _SubsurfaceToggle 0
+#define _VertOffsetToggle 0
+#define _FlowToggle 0
+#define _Normal0StochasticToggle 0
+#define _Normal1StochasticToggle 0
+"+"#include \"Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc\"");
+ else if(idx==2)code=code.Replace("washed*=KeelFinish(i.world,n,i.tint,range,eye);","");else code=code.Replace("if(_FinishKind>.5&&_Water<.5)","if(false)");
+ var program=ShaderUtil.CreateShaderAsset(code,false);programs.Add(program);
+ if(!program||ShaderUtil.ShaderHasError(program))throw new Exception("Compilation "+tests[idx]);
+ var map=new Dictionary<Material,Material>();arms[idx]=new Dictionary<MeshRenderer,Material>();
+ foreach(var pair in candidates.Where(p=>p.Value.shader.name==from)){
+  var m=pair.Value;
+  if(!map.ContainsKey(m)){
+   var clone=new Material(m){hideFlags=HideFlags.HideAndDontSave,shader=program,shaderKeywords=m.shaderKeywords,renderQueue=m.renderQueue};
+   copies.Add(clone);map[m]=clone;
+  }
+  arms[idx][pair.Key]=map[m];
+ }
+ if(arms[idx].Count==0)throw new Exception("No materials");
+}
+foreach(var name in new[]{"Water_Backwash","ReverseCrest","Pier"}){
+ var v=views.Single(t=>t[0]==name);aim(v,shot);ready=false;set(host.transform.position,name);
+ for(int run=0;run<4;run++)for(int t=0;t<tests.Length;t++){
+  int j=run%2==1?tests.Length-1-t:t;
+  try{
+   if(arms.ContainsKey(j))foreach(var p in arms[j])p.Key.sharedMaterial=p.Value;
+   Sample(name+"\t"+tests[j]+"\t"+run,52);
+   if(run==0){
+    cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();System.IO.File.WriteAllBytes(outdir+name+tests[j]+".png",pic.EncodeToPNG());
+   }
+  }finally{if(arms.ContainsKey(j))foreach(var p in arms[j])p.Key.sharedMaterial=candidates[p.Key];}
+ }
+}
+foreach(var program in programs)if(ShaderUtil.ShaderHasError(program))throw new Exception("Failed "+program.name);
+}finally{
+ ShaderUtil.allowAsyncCompilation=prevAsync;
+ foreach(var m in copies)UnityEngine.Object.DestroyImmediate(m);
+ foreach(var s in programs)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+}
+System.IO.File.WriteAllLines(outdir+"Samples.tsv",sampling);

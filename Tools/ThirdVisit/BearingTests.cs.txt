@@ -1,0 +1,88 @@
+var tests=new List<string>();
+var active=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+var towers=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelCounterlift>(true)).Where(g=>g.transform.parent.name=="The Long Splice").ToArray();
+var liftBoxes=new List<Bounds>();
+foreach(var lift in towers){
+ var box=new Bounds(lift.transform.position,Vector3.one*.5f);
+ foreach(var car in lift.cars){
+    var floor=lift.transform.position;
+    foreach(var r in car.GetComponentsInChildren<Renderer>(true)){
+       var b=r.bounds;
+       b.center+=Vector3.up*(floor.y-car.position.y);
+       box.Encapsulate(b);b.center+=Vector3.up*lift.height;box.Encapsulate(b);
+    }
+ }
+ foreach(var f in lift.falls.Concat(new[]{lift.sheave})){
+    foreach(var r in f.GetComponentsInChildren<Renderer>(true)){
+       var b=r.bounds;
+       if(f!=lift.sheave)box.Encapsulate(b);
+       else box.Encapsulate(new Bounds(f.position,Vector3.one*(2*(b.extents.magnitude+Vector3.Distance(f.position,b.center)))));
+    }
+ }
+ // Fall ropes scale along the vertical. Include both landings, guide pulleys and open doors.
+ box.Expand(new Vector3(.32f,5f,.32f));liftBoxes.Add(box);
+ tests.Add("motion\t"+lift.name+"\t"+lift.height+"\t"+box);
+}
+var liftCandidates=new int[liftBoxes.Count];
+var arches=GameObject.Find("05  Transverse frames").GetComponent<LODGroup>().GetLODs();
+var detailed=arches.First().renderers;
+var holes=0;int rimErrors=0;int probes=0;int rings=0;
+var allTest=new List<(MeshFilter f,Mesh m)>();
+foreach(var entry in store)allTest.Add((entry.Key,entry.Value));
+var dataFiles=new List<string>();
+using(var file=new System.IO.BinaryWriter(System.IO.File.Create(output+tag+".bin"))){
+ int pos=0;
+ foreach(var item in allTest){
+   var f=item.f;var m=item.m;var name=f.name;
+   var p=m.vertices;var tri=m.triangles;
+   bool screen=f.GetComponent<MeshRenderer>()&&name!="Horizon detail";
+   bool sheet=name.Contains("Daylight vault");
+   var start=pos;
+   var arm=new Bounds(new Vector3(530,295,-2480),new Vector3(1680,681,994));
+   for(int j=0;j<tri.Length;j+=3){
+      var a=p[tri[j]];var b=p[tri[j+1]];var c=p[tri[j+2]];
+      var bb=new Bounds(a,Vector3.zero);bb.Encapsulate(b);bb.Encapsulate(c);
+      for(int k=0;k<liftBoxes.Count;k++)if(bb.Intersects(liftBoxes[k]))liftCandidates[k]++;
+      if(!screen||!arm.Intersects(bb))continue;
+      foreach(var v in new[]{a,b,c}){file.Write(v.x);file.Write(v.y);file.Write(v.z);}
+      pos++;
+   }
+   tests.Add("triangles\t"+name+"\t"+p.Length+"\t"+tri.Length/3+"\t"+start+"\t"+pos);
+   if(install)continue;
+   probe.sharedMesh=null;probe.sharedMesh=m;Physics.SyncTransforms();
+   foreach(int s in new[]{-1,1})foreach(int t in new[]{-1,1}){
+      if((name.EndsWith("west")&&s>0)||(name.EndsWith("east")&&s<0))continue;
+      var foot=new Vector3(530+659*s,116,-2480+398*t);var head=new Vector3(530+420*s,512,-2480);
+      var q=(head-foot).normalized;var e=Vector3.Cross(Y,q).normalized;var u=Vector3.Cross(q,e);
+      var h=e*(-s*t);
+      Vector3 At(float x,float y,float z)=>foot+h*x+u*y+q*z;
+      int total=0,bad=0,ring=0,miss=0;
+      float lo=t==1?113:6;float hi=t==1?501:401;
+      for(int x=-48;x<=66;x+=2)for(int y=-39;y<=39;y+=2){
+         if(Mathf.Abs(x-9)+Mathf.Abs(y)>93)continue;
+         foreach(int dir in new[]{-1,1}){
+           total++;
+           if(probe.Raycast(new Ray(At(x,y,dir<0?hi:lo),dir*q),out var hit,hi-lo))bad++;
+         }
+      }
+      if(sheet){
+        foreach(int dir in new[]{-1,1})foreach(int l in new[]{-1,1}){
+          for(int x=-43;x<=43;x+=2)for(int j=1;j<=17;j+=2){
+            foreach(int ax in new[]{0,1}){
+              float xd=ax==0?9+x:9+l*(58+j);
+              float yd=ax==0?l*(40+j):x*.7f;
+              if(!probe.Raycast(new Ray(At(xd,yd,dir<0?hi:lo-29),dir*q),out var hit,hi-lo+29))miss++;
+              ring++;
+            }
+          }
+        }
+      }
+      probes+=total;holes+=bad;rings+=ring;rimErrors+=miss;
+      tests.Add(string.Join("\t","shaft",name,s,t,total,bad,ring,miss));
+   }
+ }
+}
+probe.sharedMesh=null;
+tests.Add("lift broad phase\t"+string.Join("\t",liftCandidates));
+tests.Add(string.Join("\t","summary",probes,holes,rings,rimErrors));
+System.IO.File.WriteAllLines(output+tag+"Tests.tsv",tests);

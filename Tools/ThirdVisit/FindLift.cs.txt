@@ -1,0 +1,4 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var b=s.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<VRC.Udon.UdonBehaviour>(true)).Where(q=>q.programSource&&q.programSource.name.Contains("Counterlift")).ToArray();
+var f=typeof(Nightjar.KeelCounterlift).GetMethod("CrossedSill",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+return new{s.isDirty,method=f!=null,runtime=b.Length,names=b.Select(q=>q.name).Take(6).ToArray(),proxies=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelCounterlift>().Length,components=b.Take(1).SelectMany(q=>q.GetComponents<Component>()).Select(q=>q.GetType().Name).ToArray()};

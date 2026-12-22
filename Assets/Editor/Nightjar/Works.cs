@@ -48,11 +48,18 @@ namespace Nightjar {
         audio.minDistance=near;audio.maxDistance=far;audio.rolloffMode=AudioRolloffMode.Linear;
     }
     // Continuous level-cross-section walkway. End rails stop at open junctions.
-    void Span(string label,Vector3[] path,float w,float drop,int map,float spacing=0,float bed=-9,Func<int,int,bool> gap=null){
+    void Span(string label,Vector3[] path,float w,float drop,int map,float spacing=0,float bed=-9,Func<int,int,bool> gap=null,float endBearing=0){
         routes.Add((label,path));var right=new Vector3[path.Length];
         for(int j=0;j<path.Length;j++)right[j]=Vector3.Cross(Y,path[Min(path.Length-1,j+1)]-path[Max(j-1,0)]).normalized;
         Vector3 Edge(int i,int s)=>path[i]+right[i]*s*(w*.5f);
-        Vector3[] Profile(int i)=>new[]{Edge(i,-1)-drop*Y,Edge(i,1)-drop*Y,Edge(i,1),Edge(i,-1)};
+        Vector3[] Profile(int i){
+            // A bearing continues underneath the receiving sill. Keep the top
+            // edge exactly at the join and avoid two coplanar vertical caps.
+            var foot=-drop*Y;
+            if(endBearing>0 && i==path.Length-1)
+                foot+=Vector3.ProjectOnPlane(path[i]-path[i-1],Y).normalized*endBearing;
+            return new[]{Edge(i,-1)+foot,Edge(i,1)+foot,Edge(i,1),Edge(i,-1)};
+        }
         for(int j=1;j<path.Length;j++)Join(Profile(j-1),Profile(j),bone,new[]{iron,stone,map==0?plank:bone,stone});
         Cap(Profile(0),stone,false);Cap(Profile(path.Length-1),stone,true);
         FinishPart(label+" deck",map);

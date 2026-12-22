@@ -1,0 +1,30 @@
+var notes=new List<string>();
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+for(int i=0;i<3;i++){
+ string tag=new[]{"Turnmouth","Lee trumpet","Scallop"}[i];
+ var t=GameObject.Find(tag+" air walk deck").transform.Find("Inspection edge");
+ var o=t.position+Vector3.right*new[]{245f,222f,254f}[i];
+ foreach(var c in Physics.OverlapBox(o+Vector3.up*.6f,new Vector3(1f,.5f,2.35f),Quaternion.identity,~0,QueryTriggerInteraction.Ignore)){
+    notes.Add(tag+" "+c.name+" "+c.GetType().Name+" "+(c.bounds.center-o).ToString("F3")+" "+c.bounds.size.ToString("F3")+(c is MeshCollider mc?" "+mc.sharedMesh.name:""));
+ }
+ foreach(var side in new[]{-1,1}){
+    int hits=0;
+    for(int n=-10;n<70;n++){
+      var start=o+new Vector3(.01f*n,1.06f,0f);
+      if(Physics.Raycast(start,Vector3.forward*side,2.3f,~0,QueryTriggerInteraction.Ignore))hits++;
+    }
+    int blocked=0,free=0;
+    foreach(float radius in new[]{.17f,.22f,.30f}){
+      for(int n=0;n<65;n++){
+        var p=o+Vector3.right*(.01f*n);
+        var dir=Vector3.forward*side;
+        if(Physics.CheckCapsule(p+Vector3.up*(radius+.04f),p+Vector3.up*(1.14f-radius),radius,~0,QueryTriggerInteraction.Ignore)||
+           Physics.CapsuleCast(p+Vector3.up*(radius+.04f),p+Vector3.up*(1.14f-radius),radius,dir,out var h,2.32f,~0,QueryTriggerInteraction.Ignore))blocked++;
+        if(n<30&&!Physics.CheckCapsule(p+dir*1.64f+Vector3.up*(radius+.04f),p+dir*1.64f+Vector3.up*(1.14f-radius),radius,~0,QueryTriggerInteraction.Ignore))free++;
+      }
+    }
+    notes.Add(tag+" "+side+" guard "+hits+" of 80, capsules "+blocked+" of 195, lane "+free+" of 90");
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Sides.txt",notes);
+return new{sc.isDirty,n=notes.Count};

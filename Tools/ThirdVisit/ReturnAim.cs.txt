@@ -1,0 +1,34 @@
+  var allLODs=Resources.FindObjectsOfTypeAll<LODGroup>().Where(x=>x&&x.gameObject.scene.IsValid()).ToList();
+  var entitiesR=new[]{deckR,supportR,tubeR};
+  var relevantR=allLODs.Where(x=>x.GetLODs().Any(l=>l.renderers.Any(y=>entitiesR.Contains(y)))).ToList();
+  var captureInfo=new List<string>{"name\tgroup\tlevels\tsize\tspan\tanchor\treference"};
+  foreach(var gR in relevantR){
+    foreach(var lR in gR.GetLODs()){
+     captureInfo.Add(string.Join("\t",string.Join(";",lR.renderers.Select(y=>y?y.name:"-")),gR.name,gR.lodCount,gR.size,lR.screenRelativeTransitionHeight,gR.transform.position,gR.localReferencePoint));
+    }
+  }
+  var probeLog=new List<string>{"label\tindex\tvisible\ton\toff\tshader\tcenter\tsize\tlayer\tmesh\tquality\tmark"};
+  var viewR=centers[450]+902*(Quaternion.Euler(-24,49.75f,0)*Vector3.forward);
+  host.transform.position=viewR;host.transform.LookAt(centers[450]);
+  cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=60;
+  ready=false;set(viewR,"Watch");
+  void markR(string tagR){
+   captureR(tagR);
+   foreach(var rR in entitiesR){
+    var fR=rR.GetComponent<MeshFilter>();
+    probeLog.Add(string.Join("\t",tagR,Array.IndexOf(details,rR),rR.isVisible,rR.enabled,rR.forceRenderingOff,rR.sharedMaterial.shader.name,rR.bounds.center,rR.bounds.size,rR.gameObject.layer,fR.sharedMesh.name,QualitySettings.lodBias,rR.shadowCastingMode));
+   }
+  }
+  markR("Automatic");
+  cam.useOcclusionCulling=false;markR("WithoutOcclusion");
+  try{
+   foreach(var gR in relevantR)gR.ForceLOD(0);
+   markR("Forced");
+   host.transform.LookAt(new Vector3(159,28,670));
+   markR("Aim");
+   cam.fieldOfView=20;markR("Tight");
+  }finally{foreach(var gR in relevantR)gR.ForceLOD(-1);}
+  markR("TightNormal");
+  host.transform.LookAt(centers[450]);cam.fieldOfView=60;cam.useOcclusionCulling=true;markR("Restored");
+  System.IO.File.WriteAllLines(outdir+"Groups.tsv",captureInfo);
+  System.IO.File.WriteAllLines(outdir+"States.tsv",probeLog);

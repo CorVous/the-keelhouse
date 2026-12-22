@@ -1,0 +1,7 @@
+  var keys=new[]{"Pier","Harp","Right","ReverseHomes","West","Arc","Orchard","LineSalt","Water_Diving","Start","ReverseNursery","Low","ReverseCrest","Lark"};
+  foreach(var key in keys){
+   var v=views.Single(x=>x[0]==key);aim(v,shot);ready=false;set(host.transform.position,key);
+   for(int i=0;i<5;i++)cam.Render();
+   RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,1920,1080),0,0);pic.Apply();
+   System.IO.File.WriteAllBytes(outdir+key+"Default.png",pic.EncodeToPNG());
+  }

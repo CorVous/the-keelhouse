@@ -1,0 +1,86 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Busy";
+var lines=UnityEngine.Object.FindObjectsOfType<Nightjar.KeelRailway>().OrderBy(r=>r.name).ToArray();
+var logs=new List<string>{"Line\tCar\tLeg\tRate\tVR\tStall\tFrames\tSends\tPeakY\tMaxYError\tPeakWalkError\tYawWrite\tDepartSpeed\tLandSpeed\tLandOffset\tDropped\tGate\tRegroupError\tFail"};
+bool pilot="$RUN"=="Pilot";
+foreach(var railway in lines){
+ if(pilot&&railway.name!="Sound")continue;
+ var clock=railway.clock;var route=railway.route;var starts=railway.starts;
+ int stopCount=railway.stopCount;float period=railway.period,offset=railway.offset;
+ int count=railway.cars.Length;
+ bool validSeats=railway.cars.All(c=>c.Find("Seat A")&&c.GetComponentsInChildren<Nightjar.KeelPassenger>().Length==4);
+ if(!validSeats)throw new Exception("Seat count");
+ var cars=new Transform[count];
+ var pointers=new Quaternion[railway.pointers.Length];
+ var doors=new float[count];var volume=new float[count];var pitch=new float[count];
+ var holder=EditorUtility.CreateGameObjectWithHideFlags("Route test",HideFlags.HideAndDontSave);
+ try{
+  for(int id=0;id<count;id++){
+   cars[id]=EditorUtility.CreateGameObjectWithHideFlags("Dummy car",HideFlags.HideAndDontSave).transform;
+   cars[id].SetParent(holder.transform,false);
+  }
+  for(int run=0;run<Mathf.Max(2*stopCount,count);run++)
+  foreach(int hz in new[]{30,72,90})
+  foreach(bool vr in new[]{true,false})foreach(bool stall in new[]{false,true}){
+   if(pilot&&(run!=0||hz!=72||!vr))continue;
+   int target=run%count,section=run%(2*stopCount);
+   int sends=0,dropped=0;double now=0;
+   float dt=1f/hz,yawWrite=0;
+   var probe=new Vector3(0,9000,0);
+   var head=Quaternion.identity;
+   var roomRot=Quaternion.Euler(0,27,0);
+   (Vector3 position,Quaternion rotation) room=(probe,roomRot);
+   void Send(Vector3 at,Quaternion q,bool tracked,bool aligned){
+    if(tracked!=vr||!aligned)throw new Exception("Mode mismatch");
+    if(vr)yawWrite=Mathf.Max(yawWrite,Mathf.Abs(Mathf.DeltaAngle(roomRot.eulerAngles.y,q.eulerAngles.y)));
+    probe=tracked?probe+(at-room.position):at;sends++;
+   }
+   $FIELDS
+   $MATH
+   $SAMPLE
+   $INIT
+   // Step in near the end of the dwell. Measure the next full crossing.
+   double server=period*4+clock[section]+13.25-offset-target*(double)(period/count);
+   now=server;Sample();
+   var car=cars[target];
+   if(doors[target]<2.25f)throw new Exception("No entry");
+   float spanSeconds=clock[section+1]-clock[section]-16f;
+   float jumpAt=2.75f+.5f*spanSeconds;
+   int frames=(int)((spanSeconds+6)*hz);
+   var feet=new Vector3(-1.23f,0,vr?.32f:-.32f);
+   probe=car.TransformPoint(feet);
+   float maxHeight=0,maxYErr=0,peakError=0,departure=0,landingVelocity=0,landOffset=0;
+   bool flew=false;
+   for(int frame=1;frame<=frames;frame++){
+    dt=stall&&frame==(int)((jumpAt+.12f)*hz)?.52f:1f/hz;
+    now+=dt;
+    float elapsed=frame/(float)hz;
+    float age=elapsed-jumpAt;
+    bool airborne=age>=0&&age<6f/9.81f;
+    float y=airborne?age*(3f-4.905f*age):0;
+    var desired=new Vector3(Mathf.Lerp(-1.23f,.57f,elapsed/1.4f),y,(vr?.32f:-.32f)+.36f*Mathf.Sin(.49f*elapsed));
+    var walk=car.TransformDirection(desired-feet);
+    probe+=walk;feet=desired;
+    room=(probe+new Vector3(.425f,0,-.32f),roomRot);
+    head=Quaternion.Euler(0,125*Mathf.Sin(elapsed*.68f),0);
+    Sample();
+    if(aboard!=target)dropped++;
+    var local=car.InverseTransformPoint(probe);
+    maxHeight=Mathf.Max(maxHeight,local.y);
+    maxYErr=Mathf.Max(maxYErr,Mathf.Abs(local.y-y));
+    peakError=Mathf.Max(peakError,Vector3.Distance(local,desired));
+    if(airborne&&!flew)departure=3-9.81f*age;
+    if(!airborne&&flew){landingVelocity=3-9.81f*(age-1f/hz);landOffset=local.y;}
+    flew=airborne;
+   }
+   var arrival=Vector3.Distance(car.position,route[starts[section+1]]);
+   bool open=doors[target]>2.25f;
+   probe=car.TransformPoint(new Vector3(-2.36f,0,.31f));now+=dt;Sample();
+   bool left=aboard==-1;
+   bool ok=left&&dropped==0&&open&&arrival<.01f&&maxYErr<.01f&&yawWrite<.001f&&departure>2.5f&&landingVelocity< -2.5f&&sends>0;
+   logs.Add(string.Join("\t",railway.name,target,section,hz,vr,stall,frames,sends,maxHeight,maxYErr,peakError,yawWrite,departure,landingVelocity,landOffset,dropped,open,arrival,ok?0:1));
+  }
+ }finally{UnityEngine.Object.DestroyImmediate(holder);}
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/RailJumps/$RUN.tsv",logs);
+return new{scene.isDirty,runs=logs.Count-1,bad=logs.Count(r=>r.EndsWith("\t1")),one=logs[1],last=logs.Last()};

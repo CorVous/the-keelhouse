@@ -1,0 +1,44 @@
+
+var registry=scene.GetRootGameObjects().Concat(new[]{root}).Distinct().SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>()).Where(r=>r.sharedMaterial&&r.TryGetComponent<MeshFilter>(out var p)&&p.sharedMesh).Distinct().ToArray();
+var membership=scene.GetRootGameObjects().Concat(new[]{root}).Distinct().SelectMany(g=>g.GetComponentsInChildren<LODGroup>()).Where(g=>g.enabled).Distinct().ToDictionary(g=>g,g=>g.GetLODs());
+var hist=new List<string>();
+void Collect(string name){
+ var hide=new HashSet<Renderer>();
+ var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+ foreach(var kv in membership){
+  var g=kv.Key;var pp=g.transform.TransformPoint(g.localReferencePoint);var scale=g.transform.lossyScale;
+  float pixels=g.size*Mathf.Max(scale.x,scale.y,scale.z)*QualitySettings.lodBias/(2*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad/2)*Vector3.Distance(pp,host.transform.position));
+  bool chosen=false;
+  foreach(var lod in kv.Value){
+   if(chosen||pixels<lod.screenRelativeTransitionHeight)hide.UnionWith(lod.renderers);
+   else chosen=true;
+  }
+ }
+ var sect=registry.Where(r=>r.enabled&&!r.forceRenderingOff&&!hide.Contains(r)&&GeometryUtility.TestPlanesAABB(planes,r.bounds)).ToArray();
+ foreach(var r in sect){
+  var m=r.GetComponent<MeshFilter>().sharedMesh;
+  var b=r.bounds;var mat=r.sharedMaterial;
+  hist.Add(string.Join("\t",name,r.name,m.name,mat.name,mat.shader.name,mat.renderQueue,m.vertexCount,m.GetIndexCount(0)/3,b.size.magnitude,b.SqrDistance(host.transform.position),r.isPartOfStaticBatch,r.gameObject.layer));
+ }
+ cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply();System.IO.File.WriteAllBytes(outdir+name+".jpg",pic.EncodeToJPG(94));
+}
+var sampling=new List<string>();
+void Sample(string id,int n,float angle=22){
+ var refRotation=host.transform.rotation;
+ for(int i=0;i<5;i++)cam.Render();
+ sync();
+ var queue=new UnityEngine.Rendering.AsyncGPUReadbackRequest[n];var begin=new double[n];var drawn=new double[n];var doneAt=new double[n];
+ int read=0;int gc=System.GC.CollectionCount(0);
+ sw.Restart();
+ for(int i=0;i<n;i++){
+   host.transform.rotation=Quaternion.AngleAxis(angle*((i+.5f)/n-.5f),Vector3.up)*refRotation;
+   begin[i]=sw.Elapsed.TotalMilliseconds;cam.Render();drawn[i]=sw.Elapsed.TotalMilliseconds;
+   queue[i]=UnityEngine.Rendering.AsyncGPUReadback.Request(cam.targetTexture,0,0,1,0,1,0,1);
+   while(read<=i&&(i-read>=2||i==n-1)){
+    queue[read].WaitForCompletion();if(queue[read].hasError)throw new Exception("Read "+id);doneAt[read++]=sw.Elapsed.TotalMilliseconds;
+   }
+ }
+ sw.Stop();host.transform.rotation=refRotation;
+ int collections=System.GC.CollectionCount(0)-gc;
+ for(int i=0;i<n;i++)sampling.Add(string.Join("\t",id,i,begin[i],drawn[i],doneAt[i],doneAt[i]-(i==0?0:doneAt[i-1]),collections));
+}

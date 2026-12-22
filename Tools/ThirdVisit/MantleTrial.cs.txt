@@ -1,0 +1,8 @@
+if(id=="Slings Mending shell"||id=="Slings Seed case"){
+     if(l.Length==2)l[0].screenRelativeTransitionHeight=Mathf.Min(l[0].screenRelativeTransitionHeight,a.s/700f);
+     l[l.Length-1].screenRelativeTransitionHeight=0;
+    }
+    if(id=="Slings East descent"||id=="Slings Between the shells"||id=="Slings Loop to the lintel"||id=="Slings Seed tunnel"){
+     for(int n=0;n<3;n++)l[n].screenRelativeTransitionHeight=Mathf.Min(l[n].screenRelativeTransitionHeight,a.s/(285+50*n));
+     l[3].screenRelativeTransitionHeight=0;
+    }

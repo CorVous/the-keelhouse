@@ -1,0 +1,37 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var outdir="Tools/ThirdVisit/Output/InlandMap/";System.IO.Directory.CreateDirectory(outdir);
+var root=sc.GetRootGameObjects();var rr=root.SelectMany(r=>r.GetComponentsInChildren<MeshRenderer>(false)).ToArray();
+var lookup=root.SelectMany(r=>r.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var ls=new List<string>();var cs=new List<string>();var pts=new List<string>();
+var X=Vector3.right;var Y=Vector3.up;var Z=Vector3.forward;
+Physics.SyncTransforms();
+foreach(var eye in new[]{new Vector3(207.99f,89.7f,-1673.9f),new Vector3(296.1f,113,-1633),new Vector3(-354,47,1745),new Vector3(191.29f,109,1745),new Vector3(87,2,44)}){
+ var b=new Bounds(eye,new Vector3(eye.x<0?48:14,8,18));
+ foreach(var col in Physics.OverlapBox(eye,b.extents,Quaternion.identity,~0,QueryTriggerInteraction.Ignore)){
+  var mc=col as MeshCollider;
+  cs.Add(string.Join("\t",eye.x,col.name,col.GetType().Name,col.bounds.center.ToString("F3"),col.bounds.size.ToString("F3"),mc?AssetDatabase.GetAssetPath(mc.sharedMesh):"-"));
+ }
+ foreach(var r in rr.Where(r=>r.bounds.Intersects(b))){
+  var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh)continue;
+  var m=f.sharedMesh;if(!m.isReadable)continue;
+  var w=f.transform.localToWorldMatrix;var v=m.vertices.Select(q=>w.MultiplyPoint3x4(q)).ToArray();
+  if(!v.Any(q=>b.Contains(q)))continue;
+  var lod=f.GetComponentInParent<LODGroup>();
+  ls.Add(string.Join("\t",eye.x,r.name,m.name,m.vertexCount,lookup[m].Count(),r.sharedMaterial.name,lod?lod.name:"-",AssetDatabase.GetAssetPath(m),v.Count(q=>b.Contains(q)),f.transform.position.ToString()));
+  if(eye.x>205&&eye.x<210){
+   for(int j=0;j<v.Length;j++){
+    var q=v[j];if(!b.Contains(q)||Mathf.Abs(q.x-eye.x)>2.1f||Mathf.Abs(q.z-eye.z)>4.5f)continue;
+    pts.Add(string.Join("\t",r.name,j,q.x,q.y,q.z));
+   }
+  }
+ }
+}
+var hits=new List<string>();
+for(float z=-1674.9f;z<-1672.6f;z+=.14f){
+ foreach(float h in new[]{.15f,.38f,1f,1.4f}){
+ var start=new Vector3(207.55f,88.9f+h,z);
+ if(Physics.Raycast(start,X,out var hit,1.42f,~0,QueryTriggerInteraction.Ignore))hits.Add(string.Join("\t",hit.collider.name,h,hit.point.ToString("F4"),hit.normal.ToString(),hit.triangleIndex));
+ }}
+System.IO.File.WriteAllLines(outdir+"Hit.tsv",hits);System.IO.File.WriteAllLines(outdir+"Vis.tsv",ls);System.IO.File.WriteAllLines(outdir+"Col.tsv",cs);System.IO.File.WriteAllLines(outdir+"Points.tsv",pts);
+return new{sc.isDirty,start=cs.Count,count=ls.Count,pts=pts.Count,hits=hits.Count};

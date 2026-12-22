@@ -1,0 +1,53 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(s.path!="Assets/Scenes/Keelhouse.unity"||s.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=s.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.sharedMesh.name.StartsWith("Bloom Joined branches ")).ToArray();
+var cols=s.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+var changes=System.IO.File.ReadAllLines(directory+"Boughs/Changes.tsv").Select(t=>t.Split('\t')).ToArray();
+var stamps=System.IO.File.ReadAllLines(directory+"FootSave.tsv").Select(q=>q.Split('\t')).ToDictionary(q=>q[0],q=>q.Last());
+var results=new List<string>();var gaps=new List<string>();
+string Digest(Mesh m){
+ using(var mem=new System.IO.MemoryStream())using(var w=new System.IO.BinaryWriter(mem))using(var sha=System.Security.Cryptography.SHA256.Create()){
+  foreach(var a in new[]{m.vertices,m.normals})foreach(var p in a){w.Write(p.x);w.Write(p.y);w.Write(p.z);}
+  foreach(var i in m.triangles)w.Write(i);
+  foreach(var c in m.colors32){w.Write(c.r);w.Write(c.g);w.Write(c.b);w.Write(c.a);}
+  foreach(var p in m.uv){w.Write(p.x);w.Write(p.y);}
+  w.Flush();return Convert.ToBase64String(sha.ComputeHash(mem.ToArray()));
+ }
+}
+
+foreach(var f in filters.OrderBy(f=>f.sharedMesh.name)){
+ var m=f.sharedMesh;
+ if(Digest(m)!=stamps[m.name]||EditorUtility.IsDirty(m))throw new Exception("Changed source "+m.name);
+ if(m.name.EndsWith(" far"))continue;
+ var c=cols[m].Single();
+ if(!c.enabled||!c.gameObject.activeInHierarchy||c.isTrigger||c.convex||c.transform.localToWorldMatrix!=Matrix4x4.identity)throw new Exception("Unexpected collider "+m.name);
+ try{c.sharedMesh=null;}finally{c.sharedMesh=m;}
+ var t=m.triangles;var p=m.vertices;
+ var ids=new HashSet<int>();
+ foreach(var e in changes.Where(v=>v[0]==m.name.Split(' ')[3]&&v[2]=="0")){
+   int arch=int.Parse(e[1]),end=int.Parse(e[3]),sector=int.Parse(e[4]);
+   int ix=t[((arch*18+end*17)*12+sector)*6+end*5];ids.Add(ix);
+ }
+ int count=0;int retried=0;int direct=0;float worst=0;
+ for(int i=0;i<t.Length;i+=3){
+  if(!(ids.Contains(t[i])||ids.Contains(t[i+1])||ids.Contains(t[i+2])))continue;
+  count++;
+  var a=p[t[i]];var b=p[t[i+1]];var z=p[t[i+2]];
+  var centre=(a+b+z)/3f;var normal=Vector3.Cross(b-a,z-a).normalized;
+  RaycastHit hit=default;float err=1;bool found=false;int attempt=0;
+  for(;attempt<4;attempt++){
+   if(attempt>0)centre=Vector3.Lerp((a+b+z)/3f,attempt==1?a:attempt==2?b:z,.31f);
+   if(!c.Raycast(new Ray(centre+normal*.0025f,-normal),out hit,.005f))continue;
+   err=Vector3.Distance(centre,hit.point);
+   if(hit.triangleIndex==i/3&&err<.00025f){found=true;break;}
+  }
+  worst=Mathf.Max(worst,err);
+  if(found){direct++;if(attempt>0)retried++;}
+  else gaps.Add(string.Join("\t",m.name,i/3,hit.triangleIndex,err,centre.ToString("F5")));
+ }
+ results.Add(string.Join("\t",m.name,count,direct,worst,c.name,c.gameObject.layer,c.sharedMesh==m,retried));
+}
+System.IO.File.WriteAllLines(directory+"FootRefresh.tsv",results);
+System.IO.File.WriteAllLines(directory+"FootRefreshMisses.tsv",gaps);
+return new{s.isDirty,meshes=filters.Length,results.Count,misses=gaps.Count,first=results.First()};

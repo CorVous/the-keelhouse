@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Keelhouse · Pier inspection</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;background:#0d2528;color:#fff2d1;font:16px/1.52 system-ui;padding:4vw}
+header{color:#85c9bd;letter-spacing:.16em;font-size:12px}h1{font:normal clamp(36px,5vw,64px) Georgia;margin:.25em 0}p{color:#cadfd9;max-width:78ch}
+nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:22px 0}button{font:inherit;background:#183a3c;color:inherit;border:1px solid #386364;border-radius:4px;padding:8px 13px;cursor:pointer}button[aria-pressed=true]{background:#f3bd70;color:#081d22}
+figure{position:relative;margin:0;aspect-ratio:16/9}img{position:absolute;width:100%;height:100%;object-fit:cover}#line{position:absolute;top:0;bottom:0;width:2px;background:#fff3c5}
+footer{display:flex;gap:1rem;align-items:center;margin-top:13px}input{flex:1;accent-color:#f3bd70}footer[hidden]{display:none}
+</style>
+<header>THE KEELHOUSE &nbsp; / &nbsp; UNITY DESKTOP &nbsp; / &nbsp; 17 DEC 2026</header>
+<h1>From the watch pier</h1>
+<nav aria-label="Inspection views"></nav>
+<figure><img id="new" alt=""><img id="old" alt=""><span id="line"></span></figure>
+<footer>Before <input aria-label="Before and after split" type="range" min="0" max="100" value="30"> After</footer>
+<p id="note"></p>
+<script>
+const views=[
+ ['Pier','Rose','InstalledRose','Follow the cut between copper and gold toward the centre. Each point now ends at the brass boss.'],
+ ['Pilo','','SecondLow','The first crossing, seen just above the deck.'],
+ ['Market','','InstalledFarMarket','The distant mesh shown close up. All five rosettes retain the fitted tiles.'],
+ ['Lockwater','','Route0','The printed route diagram at Lockwater. The red pin is part of the physical frame.'],
+ ['Notice','','Route1','The two houses mark Lockwater on the local notice.'],
+ ['Rain Comb','','InstalledLetter','The blue line and station name set in Lettersea.'],
+ ['Fog · crossing','BeforeQ','AfterQ','Red marks nearby geometry missing from the depth image used by fog. The crossing fell from 23,242 flagged pixels to 12.'],
+ ['Fog · roof','BeforeMarket','AfterMarket','The market roof went from 10,182 flagged pixels to 10. Green marks foreground geometry present in both depth readings.']]
+const el=s=>document.querySelector(s),r=el('input')
+function split(){el('#old').style.clipPath='inset(0 '+(100-r.value)+'% 0 0)';el('#line').style.left=r.value+'%'}
+r.oninput=split
+for(const [name,before,after,detail] of views){
+ const b=document.createElement('button');b.textContent=name;el('nav').append(b)
+ b.onclick=()=>{
+  for(const item of document.querySelectorAll('button'))item.setAttribute('aria-pressed',item===b)
+  el('#new').src='Output/'+after+'.jpg';el('#new').alt=name+' after'
+  el('#old').hidden=el('#line').hidden=el('footer').hidden=!before
+  if(before){el('#old').src='Output/'+before+'.jpg';el('#old').alt=name+' before';r.value=30;split()}
+  el('#note').textContent=detail
+ }
+}
+el('button').click()
+</script></html>

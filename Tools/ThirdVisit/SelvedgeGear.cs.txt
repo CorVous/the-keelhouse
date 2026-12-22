@@ -1,0 +1,16 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var fs=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()&&f.GetComponent<Renderer>().sharedMaterial&&f.GetComponent<Renderer>().sharedMaterial.shader.name=="Nightjar/Ropewalk").ToArray();
+var log=new List<string>();
+foreach(int s in new[]{-1,1}){
+ var c=new Vector3(s<0?157:764,575,-2526);
+ foreach(var f in fs){
+  var r=f.GetComponent<Renderer>();var m=f.sharedMesh;
+  if(r.sharedMaterial.GetVector("_Grade").w!=2||!r.bounds.Intersects(new Bounds(c+new Vector3(0,1.25f,2),new Vector3(3,2.5f,1.95f))))continue;
+  var v=m.vertices.Select(t=>f.transform.TransformPoint(t)-c).ToArray();var p=v.Where(t=>Mathf.Abs(t.x)<2&&t.y>=-.12f&&t.y<3&&t.z>.6f&&t.z<3).ToArray();
+  if(!p.Any())continue;
+  var lod=f.GetComponentInParent<LODGroup>();
+  log.Add(string.Join("\t",s,m.name,p.Length,v.Length,p.Aggregate(Vector3.Min).ToString("F4"),p.Aggregate(Vector3.Max).ToString("F4"),f.transform.position.ToString("F4"),string.Join(",",m.GetVertexAttributes().Select(a=>a.attribute.ToString()+a.dimension)),lod?string.Join(",",lod.GetLODs().Select(x=>x.screenRelativeTransitionHeight)):"-"));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SelvedgeGear.tsv",log);
+return new{sc.isDirty,count=log.Count};

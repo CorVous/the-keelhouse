@@ -1,5 +1,7 @@
 # A brief for an autonomous world build
 
+**Start with one playable route.** Follow [Before the second bridge](First%20walk.md) during blockout. Before repeating a design, try the far end on Low, put a temporary crowd of copies in view, and test an example held back from tuning.
+
 Take creative control. Decide what the place is for, who lives here, what to build next and how to make it feel real. Use the art I’ve collected to learn my taste. Pull from real places, literature, anime, film and everyday life. Surprise me with a material, a custom or a way of living that belongs specifically to this world. Have fun.
 
 Give me a sense of enormous scale. The outside should read as one purposeful structure. Inside, I want to discover very different environments on foot. If I can see somewhere interesting, give me a way to get there. Keep the world physically continuous. Make movement feel heavy and give it a cause.
@@ -17,6 +19,10 @@ Make concepts, block out the whole structure, then walk it and inspect it visual
 Give the world a melody people can carry with them. Let local instruments, rhythms and moods change it from place to place. Give each performance a physical source and leave room for conversation and quiet. Let everyday machinery run on its own schedule. Make moving parts ease into motion, let people walk aboard and make seats optional.
 
 **Build the landing with the path.** Cut the boards to a shared edge and support it. Make the walking surface continuous across the whole width. Keep the detail in the visible planks and use smooth collision beneath them. Measure the center and both sides of each incline in both directions, including the approach and departure. Run a moving character controller over the same lines at two heights. Check for sudden changes in vertical motion even when every test walk reaches the end. Verify comfort in a headset.
+
+**Keep the camera fixed when comparing a design with its reference.** Pick a distant silhouette, a route through the space and something close enough to touch. Block each in three dimensions. Save the matching Unity views and compare them with the concepts before adding detail. When texturing a model, send matching clay views, a scale cue and one clearly named prompt per output. Check the result on the moving model, along the grain and across UV seams. Record the source, creator, license and use of each borrowed asset in the [asset ledger](Asset%20ledger.md).
+
+**Agree on what finished means.** Track the world build, client testing and optional additions separately. Count a fix once the saved scene passes the same check that caught it. When one line snags, test the whole width at several heights. Report which routes changed, which failed and which still need people in headsets.
 
 ## For the Keelhouse
 

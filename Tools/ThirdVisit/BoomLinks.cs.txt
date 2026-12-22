@@ -1,0 +1,11 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var root=sc.GetRootGameObjects();
+var rows=new List<string>();
+var group=GameObject.Find("05  Transverse frames").GetComponent<LODGroup>();
+var all=root.SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+foreach(var f in all.Where(f=>group.GetLODs().SelectMany(l=>l.renderers).Contains(f.GetComponent<Renderer>())||f.name.Contains("Arch webs 4")||f.name.Contains("caisson wall")||f.name.Contains("Daylight vault ")||f.name.StartsWith("Keel Shell seams "))){
+ var m=f.sharedMesh;var c=f.GetComponent<MeshCollider>();
+ rows.Add(string.Join("\t",f.name,m.indexFormat,m.vertexCount,m.triangles.Length/3,all.Count(r=>r.sharedMesh==m),c?c.sharedMesh.name:"-",c?AssetDatabase.GetAssetPath(c.sharedMesh):"-",f.GetComponent<Renderer>().enabled,AssetDatabase.GetAssetPath(m)));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/BoomLinks.tsv",rows);
+return new{sc.isDirty,n=rows.Count};

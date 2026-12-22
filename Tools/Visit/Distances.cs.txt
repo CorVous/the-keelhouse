@@ -1,0 +1,25 @@
+var s=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(s.path!="Assets/Scenes/Keelhouse.unity"||s.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling)return "Editor busy";
+var tags=new[]{"EndsLife","HeightLife","ShoreLife","LinesLife"};
+var log=new List<string>{"Name\tVertices\tTriangles\tSize\tThreshold\tCutoff60deg\tWitness\tProjectedDiameterPx"};
+var seen=new HashSet<string>();int triangles=0,checks=0;float min=1e6f,max=0;
+foreach(var tag in tags){
+ var group=GameObject.Find("/Overlook "+tag);var rows=System.IO.File.ReadAllLines("Tools/"+tag+"/Sites.tsv").Skip(1).ToArray();int j=0;
+ foreach(var line in rows){
+  var a=line.Split('\t');var name=tag+" "+a[0];var tr=group.transform.Find(name);
+  if(!tr)return "Missing "+name;
+  var lod=tr.GetComponent<LODGroup>();var mesh=tr.GetComponent<MeshFilter>().sharedMesh;var r=tr.GetComponent<MeshRenderer>();
+  var ls=lod.GetLODs();var level=ls[0];var b=mesh.bounds;
+  if(!lod.enabled||ls.Length!=1||level.renderers.Length!=1||!r.enabled||r.forceRenderingOff||level.renderers[0]!=r||!AssetDatabase.Contains(mesh)||Vector3.Distance(lod.localReferencePoint,b.center)>.0001f||!tr.gameObject.activeInHierarchy||ShaderUtil.ShaderHasError(r.sharedMaterial.shader))return name+" invalid bindings";
+  if(seen.Add(name))triangles+=mesh.triangles.Length/3;
+  var cut=QualitySettings.lodBias*lod.size/(2f*level.screenRelativeTransitionHeight*Mathf.Tan(Mathf.Deg2Rad*30));
+  j++;var vp=System.IO.File.ReadAllLines("Tools/Visit/Output/camera.tsv").Single(row=>row.StartsWith(tag+j.ToString("000")+"\t")).Split('\t');
+  var eye=new Vector3(float.Parse(vp[1]),float.Parse(vp[2]),float.Parse(vp[3]));
+  var d=Vector3.Distance(eye,r.bounds.center);
+  if(d>=cut)return "Outside LOD "+name;
+  min=Mathf.Min(min,cut);max=Mathf.Max(max,cut);checks++;
+  log.Add($"{name}\t{mesh.vertexCount}\t{mesh.triangles.Length/3}\t{lod.size}\t{level.screenRelativeTransitionHeight}\t{cut}\t{d}\t{1080*b.size.magnitude/(2*cut*Mathf.Tan(Mathf.Deg2Rad*30))}");
+ }
+}
+System.IO.File.WriteAllLines("Tools/Visit/Evidence/Equipment.tsv",log);
+return new{n=seen.Count,checks,triangles,min,max,QualitySettings.lodBias,s.isDirty};

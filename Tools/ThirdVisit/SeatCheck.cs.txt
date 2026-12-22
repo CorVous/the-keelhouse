@@ -1,0 +1,25 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var lines=new List<string>();int miss=0,dual=0,good=0,centre=0;
+foreach(int x in new[]{298,822}){
+ var deck=GameObject.Find("Splice Boardwalk "+(x==298?"0":"2")).GetComponent<MeshCollider>();
+ var apron=GameObject.Find("Splice Lift apron "+(x==298?"-1":"1")+" 2").GetComponent<MeshCollider>();
+ var pts=apron.sharedMesh.vertices.Select(v=>apron.transform.TransformPoint(v)).ToArray();
+ var tris=apron.sharedMesh.triangles;
+ var vv=deck.sharedMesh.vertices.Select(v=>deck.transform.TransformPoint(v)).ToArray();
+ lines.Add("Extents of top faces "+pts.Where(p=>p.y>=574.9999f).Min(p=>p.z).ToString("F6")+" "+vv.Where(p=>p.y>=574.9999f).Max(p=>p.z).ToString("F6")+" "+apron.sharedMesh.name);
+ for(int i=-108;i<=108;i++){
+    for(int j=-20;j<=20;j++){
+       var v=new Vector3(x+i*.05f,575.14f,-2523f+.003f*j);
+       var ray=new Ray(v,Vector3.down);
+       bool a=deck.Raycast(ray,out var h,.16f)&&Mathf.Abs(h.point.y-575)<.0005f;
+       bool b=apron.Raycast(ray,out var t,.16f)&&Mathf.Abs(t.point.y-575)<.0005f;
+       if(!a&&!b){miss++;if(lines.Count<12)lines.Add("hole "+v.ToString("F4"));}
+       else if(j==0)centre++;
+       else if(a&&b){dual++;if(lines.Count<12)lines.Add("overlap "+v.ToString("F4")+" hit "+t.point.ToString("F5")+" "+t.barycentricCoordinate.ToString("F6")+" "+string.Join(" ",tris.Skip(t.triangleIndex*3).Take(3).Select(k=>pts[k].ToString("F5"))));}
+       else good++;
+    }
+ }
+}
+lines.Add("single "+good+" at seam "+centre+" miss "+miss+" dual "+dual);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/SeatCheck.txt",lines);
+return new{sc.isDirty,good,centre,miss,dual};

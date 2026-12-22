@@ -1,0 +1,98 @@
+var dark=new Color32(40,60,65,255);var gasket=new Color32(24,37,43,255);
+var rust=new Color32(151,66,36,255);var iron=new Color32(85,105,105,255);var brass=new Color32(218,141,65,255);
+var pale=new Color32(230,206,147,255);
+void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 color,Vector3 outwards){
+   int k=vs.Count;Vector3 n=Vector3.Cross(b-a,d-a).normalized;
+   if(Vector3.Dot(n,outwards)<0){var q0=d;d=b;b=q0;n=-n;}
+   if(n.sqrMagnitude<.98f)throw new Exception("Bad facet");
+   vs.Add(a);vs.Add(b);vs.Add(c);vs.Add(d);
+   for(int j=0;j<4;j++){ns.Add(n);cs.Add(color);}
+   ids.AddRange(new[]{k,k+1,k+2,k,k+2,k+3});
+}
+var cache=new Dictionary<Vector2,float>();
+float Vault(Vector2 p){
+  if(!cache.TryGetValue(p,out float depth)){
+     depth=Surface(p.x,p.y,-1);
+     if(depth<0)throw new Exception("Edge "+s+" "+t+" "+p);
+     cache[p]=depth;
+  }
+  return depth;
+}
+Vector2 Corner(int j,float scale){
+ float x=58+scale,y=40+scale,c=3+.42f*scale;
+ return new[]{new Vector2(-x+c,-y),new Vector2(x-c,-y),new Vector2(x,-y+c),new Vector2(x,y-c),new Vector2(x-c,y),new Vector2(-x+c,y),new Vector2(-x,y-c),new Vector2(-x,-y+c)}[j%8]+Vector2.right*9;
+}
+Vector2 Loop(int j,float scale,float z)=>Vector2.Lerp(Corner(j,scale),Corner(j+1,scale),z);
+float thickness=Mathf.Clamp(upper-lower,57,68);
+float Crown(Vector2 p){
+ return 270f-1.64f*p.y+.48f*p.x-.0095f*p.x*p.x;
+}
+Vector3 Here(Vector2 p,int end,float level)=>W(p.x,p.y,(t<0?(end<0?0:Crown(p)):Vault(p)+(end<0?0:thickness))+level*end);
+void Sides(int end,float r0,float w0,float r1,float w1,Color32 color){
+  for(int j=0;j<8;j++){
+    int steps=j%2==0?8:1;
+    for(int n=0;n<steps;n++){
+      var a=Loop(j,r0,(float)n/steps);var b=Loop(j,r0,(n+1f)/steps);
+      var c=Loop(j,r1,(n+1f)/steps);var d=Loop(j,r1,(float)n/steps);
+      var outward=((b.y-a.y)*h-(b.x-a.x)*u).normalized;
+      Face(Here(a,end,w0),Here(b,end,w0),Here(c,end,w1),Here(d,end,w1),color,(r1-r0)*end*q-(w1-w0)*outward);
+    }
+  }
+}
+if(t>0)Sides(1,0,-thickness-14,0,14,gasket);
+else{
+ for(int j=0;j<8;j++){
+   int steps=j%2==0?8:1;
+   for(int n=0;n<steps;n++){
+      Vector2 P(float r,int add)=>Loop(j,r,(n+add)/(float)steps);
+      var a=P(0,0);var b=P(0,1);var outward=((b.y-a.y)*h-(b.x-a.x)*u).normalized;
+      Face(Here(a,-1,14),Here(b,-1,14),Here(b,1,14),Here(a,1,14),gasket,-outward);
+      var c=P(22,0);var d=P(22,1);
+      var m0=Here(c,1,-42);var m1=Here(d,1,-42);
+      Face(Here(c,-1,-12),Here(d,-1,-12),m1,m0,j%2==1?rust:(n==0||n==7?dark:iron),outward);
+      Face(m0,m1,m1+q*6,m0+q*6,brass,outward);
+      Face(m0+q*6,m1+q*6,Here(d,1,-12),Here(c,1,-12),j%2==0?dark:rust,outward);
+      if(j%2==0&&(n==1||n==3||n==5||n==7)){
+         Vector3 LR(Vector2 w,float z,float r)=>Here(w,-1,-z)+outward*r;
+         var middle=Vector2.Lerp(c,d,.18f);
+         float len=Mathf.Min(Crown(c),Crown(middle))-45f;
+         Vector3[] set={LR(c,17,-1),LR(c,19,3),LR(c,len,3),LR(c,len+3,-1)};
+         var ends=set.Select(x=>x+W(middle.x,middle.y,0)-foot-h*c.x-u*c.y).ToArray();
+         for(int k=0;k<3;k++)Face(set[k],set[k+1],ends[k+1],ends[k],k==1?rust:brass,k==1?outward:(k==0?-q:q));
+         Face(set[0],set[1],set[2],set[3],dark,set[0]-ends[0]);
+         Face(ends[0],ends[1],ends[2],ends[3],dark,ends[0]-set[0]);
+      }
+   }
+ }
+}
+foreach(int face in new[]{-1,1}){
+ Sides(face,0,14,2,17,iron);
+ Sides(face,2,17,5,17,brass);
+ Sides(face,5,17,6,14,rust);
+ Sides(face,6,14,7,12,dark);
+ Sides(face,7,12,15,12,iron);
+ Sides(face,15,12,16,10,brass);
+ Sides(face,16,10,20,9,dark);
+ Sides(face,20,9,20,5,rust);
+ Sides(face,20,5,22,4,iron);
+ Sides(face,22,4,22,-12,dark);
+ if(face<0&&t<0)continue;
+ for(int j=0;j<8;j+=2){
+   for(int i=0;i<7;i++){
+     Vector2 center=Loop(j,11,(i+1)/8f);
+     var a=Here(center,face,12);
+     var left=Here(center-Vector2.right,face,12);var right=Here(center+Vector2.right,face,12);
+     var high=Here(center+Vector2.up,face,12);var low=Here(center-Vector2.up,face,12);
+     var x=(right-left).normalized;var normal=Vector3.Cross(x,high-low).normalized;
+     if(Vector3.Dot(normal,q)*face<0)normal=-normal;
+     var y=Vector3.Cross(normal,x);
+     Vector3 At(int n,float rad,float z)=>a+z*normal+rad*(x*Mathf.Cos(n*Mathf.PI/3)+y*Mathf.Sin(n*Mathf.PI/3));
+     for(int n=0;n<6;n++){
+       Face(At(n,2,-1.8f),At(n+1,2,-1.8f),At(n+1,2,.69f),At(n,2,.69f),dark,At(n,1,0)-a);
+       Face(At(n,2,.69f),At(n+1,2,.69f),At(n+1,1.31f,.87f),At(n,1.31f,.87f),rust,normal);
+       Face(At(n,1.31f,.87f),At(n+1,1.31f,.87f),At(n+1,1.31f,1.91f),At(n,1.31f,1.91f),gasket,At(n,1,0)-a);
+     }
+     for(int k=0;k<=3;k+=3)Face(At(k,1.31f,1.91f),At(k+1,1.31f,1.91f),At(k+2,1.31f,1.91f),At(k+3,1.31f,1.91f),i==3?pale:brass,normal);
+   }
+ }
+}

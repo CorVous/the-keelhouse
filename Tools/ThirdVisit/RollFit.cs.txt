@@ -1,0 +1,71 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var names=new[]{"Backstays","Crossing guide rolls","The long splice","Strand combs 0","Strand combs 1","Strand combs 2","Laying top"};
+string tag="RollPilot";
+var original=new Dictionary<MeshFilter,Mesh>();var copies=new Dictionary<MeshFilter,Mesh>();var results=new List<string>();
+var root=filters.Single(f=>f.name=="Splice Crossing guide rolls");
+bool save=tag=="RollSave",trial=tag=="RollPilot";
+try{
+foreach(var f in root.GetComponentsInChildren<MeshFilter>(true)){
+ var m=f.sharedMesh;bool far=f!=root;
+ if(m.vertexCount!=(far?504:2304)||m.GetVertexBufferStride(0)!=28||m.subMeshCount!=1||f.transform.localToWorldMatrix!=Matrix4x4.identity||cols[m].Count()!=(far?0:1))throw new Exception("Check input "+m.name);
+
+ var v=m.vertices.ToList();var norm=m.normals.ToList();var c=m.colors32.ToList();var tr=m.triangles.ToList();
+ foreach(int x in new[]{521,505,539,555}){
+    if(trial&&x!=521)continue;
+    bool high=Math.Abs(x-530)==9;
+    var p=new Vector3(x,575+(high?3.126f:1.281f),-2527.774f);
+    var ids=new HashSet<int>();var next=new List<int>();var col=new Color32();
+    for(int i=0;i<tr.Count;i+=3){
+       int t=tr[i];bool match=c[t].r==(high?191:53)&&c[t].g==(high?121:78);
+       for(int j=0;j<3;j++)match&=Mathf.Abs(v[tr[i+j]].x-x)<.3f;
+       for(int j=0;j<3;j++)if(match){ids.Add(tr[i+j]);col=c[t];}else next.Add(tr[i+j]);
+    }
+    int cut=(tr.Count-next.Count)/3;
+    if(cut!=(far?8:high?72:64)||next.Any(i=>ids.Contains(i)))throw new Exception("check cut "+x+" "+cut);
+    tr=next;
+    int count=far?8:16;
+    float radius=high?.231f:.191f;
+    Vector3 axis=Vector3.forward*(high?.5f:.34f);
+    int Add(Vector3 pos,Vector3 normal){v.Add(pos);norm.Add(normal);c.Add(col);return v.Count-1;}
+    int first=v.Count;
+    for(int i=0;i<count;i++){
+       float a=i*2*Mathf.PI/count;
+       var d=new Vector3(Mathf.Cos(a),Mathf.Sin(a),0);
+       Add(p+d*radius-axis,d);Add(p+d*radius+axis,d);
+       Add(p+d*radius-axis,Vector3.back);Add(p+d*radius+axis,Vector3.forward);
+    }
+    int back=Add(p-axis,Vector3.back),front=Add(p+axis,Vector3.forward);
+    for(int i=0;i<count;i++){
+       int a=first+4*i,b=first+4*((i+1)%count);
+       tr.AddRange(new[]{a,b,b+1,a,b+1,a+1,back,b+2,a+2,front,a+3,b+3});
+    }
+    results.Add(string.Join("\t",m.name,x,cut,count*4,radius));
+ }
+ int[] keep=tr.Distinct().OrderBy(i=>i).ToArray();var index=new int[v.Count];for(int i=0;i<keep.Length;i++)index[keep[i]]=i;
+ var u=UnityEngine.Object.Instantiate(m);original.Add(f,m);copies.Add(f,u);
+ u.Clear();u.vertices=keep.Select(i=>v[i]).ToArray();u.normals=keep.Select(i=>norm[i]).ToArray();u.colors32=keep.Select(i=>c[i]).ToArray();u.triangles=tr.Select(i=>index[i]).ToArray();u.RecalculateBounds();f.sharedMesh=u;
+ foreach(var cl in cols[m])cl.sharedMesh=u;
+}
+if(save){
+ if(results.Count!=8||!System.IO.File.ReadAllLines(directory+"RollTrial.tsv").SequenceEqual(results))throw new Exception("Preview first");
+ foreach(var pair in copies){
+    var m=original[pair.Key];m.Clear();m.vertices=pair.Value.vertices;m.normals=pair.Value.normals;m.colors32=pair.Value.colors32;m.triangles=pair.Value.triangles;m.RecalculateBounds();EditorUtility.SetDirty(m);
+ }
+ foreach(var m in original.Values)AssetDatabase.SaveAssetIfDirty(m);
+}
+// review
+}finally{
+ foreach(var pair in copies){
+    var m=original[pair.Key];pair.Key.sharedMesh=m;
+    foreach(var cl in cols[m])cl.sharedMesh=m;
+    UnityEngine.Object.DestroyImmediate(pair.Value);
+ }
+ Physics.SyncTransforms();
+}
+System.IO.File.WriteAllLines(directory+tag+".tsv",results);return new{sc.isDirty,n=results.Count,first=results.First()};
+

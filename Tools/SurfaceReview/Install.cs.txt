@@ -1,0 +1,24 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||UnityEngine.SceneManagement.SceneManager.sceneCount!=1||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+string folder="Tools/SurfaceReview/Output/";
+var log=new List<string>();
+var calls=new[]{"Keelhouse.BuildShellStudio","Keelhouse.BuildHouseholdKites","Keelhouse.FitRigging","Keelhouse.FitReader","Keelhouse.BuildListeningPoints","HornContact.Apply","GlassDive.Apply"};
+var methods=calls.Select(s=>{
+ var tokens=s.Split('.');
+ var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Nightjar."+tokens[0])).First(t=>t!=null);
+ return type.GetMethod(tokens[1],System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public);
+}).ToArray();
+if(methods.Any(m=>m==null))return "Missing authoring code";
+for(int j=0;j<methods.Length;j++){
+ var method=methods[j];
+ try{
+  Physics.SyncTransforms();
+  method.Invoke(null,method.GetParameters().Select(a=>a.DefaultValue).ToArray());
+  log.Add(calls[j]+" OK");
+ }catch(Exception e){
+  log.Add(calls[j]+" FAILED "+e.GetBaseException().ToString());
+ }
+ System.IO.File.WriteAllLines(folder+"Install.txt",log);
+}
+Physics.SyncTransforms();
+return new{scene.isDirty,log};

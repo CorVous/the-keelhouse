@@ -1,0 +1,83 @@
+ var pilotSites=new[]{"Rain","Backwash","Pier"};
+ var holdSites=new[]{"ReverseCrest","Arc","Water_Backwash","Orchard","Right","Water_Down","ReverseReef","Start"};
+ var keysWake=@sites@;
+ var flagsWake=new[]{"Original","Same","Rest","Again"};
+ var proxyWake=allr.Where(r=>r.sharedMaterials.Any(m=>m&&m.shader.name.StartsWith("Mochie/Water (Keelhouse"))).ToDictionary(r=>r,r=>r.sharedMaterials);
+ var waterSet=proxyWake.Values.SelectMany(ms=>ms).Where(m=>m&&m.shader.name.StartsWith("Mochie/Water (Keelhouse")).Distinct().ToArray();
+ var logWake=new List<string>{"view\tmode\tangle\tpeak\tover2\tover8\tover32\ttotal"};
+ var inventoryWake=new List<string>{"kind\tmaterial\tqueue\tkeywords\tpasses"};
+ var dryCopies=new Dictionary<string,Dictionary<Material,Material>>();
+ var shaderCopies=new List<Shader>();
+ bool asyncWake=ShaderUtil.allowAsyncCompilation;
+ try{
+ ShaderUtil.allowAsyncCompilation=false;
+ foreach(var trialName in new[]{"Same","Rest"}){
+  var swaps=new Dictionary<Material,Material>();
+  dryCopies.Add(trialName,swaps);
+  foreach(var label in new[]{"Sea","Pools","Runoff"}){
+   string original="Mochie/Water (Keelhouse "+label.ToLowerInvariant()+")";
+   var body=System.IO.File.ReadAllText("Assets/Nightjar/Keel"+label+".shader").Replace(original,"Hidden/Nightjar/Study"+trialName+label);
+   string fragment="#include \"Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc\"";
+   if(!body.Contains(fragment))throw new Exception("Unknown package");
+   if(trialName=="Rest")body=body.Replace(fragment,(label=="Runoff"?"#define KEEL_RUNOFF\n":label=="Sea"?"#define KEEL_SEA\n":"")+System.IO.File.ReadAllText("Tools/ThirdVisit/Stillwater.inc.txt")+"\n"+fragment);
+   var ss=ShaderUtil.CreateShaderAsset(body,false);
+   if(!ss)throw new Exception("Shader "+label);
+   shaderCopies.Add(ss);
+   foreach(var m in waterSet.Where(m=>m.shader.name==original)){
+    foreach(var key in new[]{"_VertOffsetToggle","_FlowToggle","_RainToggle","_EmissionToggle","_SpecularOcclusionToggle","_SubsurfaceToggle","_EdgeFadeToggle","_BaseColorStochasticToggle",label=="Runoff"?"_DepthEffectsToggle":label=="Sea"?"_FoamToggle":"_VertOffsetToggle"})
+     if(!m.HasProperty(key)||m.GetFloat(key)!=0)throw new Exception(m.name+" "+key);
+    var q=new Material(m){hideFlags=HideFlags.HideAndDontSave,shader=ss,shaderKeywords=m.shaderKeywords,renderQueue=m.renderQueue};
+    swaps.Add(m,q);
+    var passes=new List<string>();
+    foreach(var pass in new[]{"DEPTH PREPASS","GRABPASS","SHADOWCASTER","FORWARD ADD"}){
+     bool on=m.GetShaderPassEnabled(pass);q.SetShaderPassEnabled(pass,on);if(on)passes.Add(pass);
+    }
+    if(trialName=="Rest")inventoryWake.Add(string.Join("\t",label,m.name,m.renderQueue,string.Join(",",m.shaderKeywords),string.Join(",",passes)));
+   }
+  }
+  if(swaps.Count!=waterSet.Length||swaps.Count<3)throw new Exception("Missing surfaces "+swaps.Count);
+ }
+ System.IO.File.WriteAllLines(outdir+"Material.tsv",inventoryWake);
+ void SelectWake(string trialName){
+  bool change=dryCopies.TryGetValue(trialName,out var replacements);
+  foreach(var pair in proxyWake)pair.Key.sharedMaterials=change?pair.Value.Select(m=>m&&replacements.TryGetValue(m,out var q)?q:m).ToArray():pair.Value;
+ }
+ foreach(string site in keysWake){
+  SelectWake("Original");
+  Ready(site);
+  var center=host.transform.rotation;
+  foreach(int angle in new[]{0,-11,11}){
+   host.transform.rotation=Quaternion.AngleAxis(angle,Vector3.up)*center;
+   Color32[] baseline=null;
+   foreach(string trialName in flagsWake){
+    SelectWake(trialName);
+    cam.Render();cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+    var pixels=pic.GetPixels32();if(baseline==null)baseline=pixels;
+    if(angle==0&&(trialName=="Original"||trialName=="Rest"))System.IO.File.WriteAllBytes(outdir+site+trialName+".jpg",pic.EncodeToJPG(93));
+    int peak=0,d2=0,d8=0,d32=0;long sum9=0;
+    for(int k=0;k<pixels.Length;k++){
+     var x=pixels[k];var y=baseline[k];
+     int d=Math.Max(Math.Abs(x.r-y.r),Math.Max(Math.Abs(x.g-y.g),Math.Abs(x.b-y.b)));
+     if(d>2)d2++;if(d>8)d8++;if(d>32)d32++;peak=Math.Max(d,peak);sum9+=d;
+    }
+    logWake.Add(string.Join("\t",site,trialName,angle,peak,d2,d8,d32,sum9));
+   }
+  }
+  host.transform.rotation=center;
+  foreach(var copy in shaderCopies)if(ShaderUtil.ShaderHasError(copy))throw new Exception(copy.name+" "+string.Join(" ",ShaderUtil.GetShaderMessages(copy).Select(x=>x.message).Take(2)));
+  for(int round=0;round<6;round++){
+   foreach(var trialName in (round%2==0?flagsWake:flagsWake.Reverse().ToArray())){
+    SelectWake(trialName); Measure(site,trialName,round,42);
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Diff.tsv",logWake);
+  System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+ }
+ }finally{
+  foreach(var kv in proxyWake)kv.Key.sharedMaterials=kv.Value;
+  foreach(var dict in dryCopies.Values)foreach(var mat in dict.Values)UnityEngine.Object.DestroyImmediate(mat);
+  foreach(var copy in shaderCopies)UnityEngine.Object.DestroyImmediate(copy);
+  ShaderUtil.allowAsyncCompilation=asyncWake;
+ }
+ if(proxyWake.Any(kv=>!kv.Key.sharedMaterials.SequenceEqual(kv.Value)))throw new Exception("Material restore");
+

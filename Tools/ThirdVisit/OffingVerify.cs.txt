@@ -1,0 +1,46 @@
+  aspect.GetMethod("BindSkyline",methods).Invoke(null,new object[]{previewSky});
+  var testsSky=new List<string>{"group\tpasses\tcalls\tchanges\tmax_m\tteleports\tnear_outside\tfar_inside"};
+  for(int j=0;j<nSky;j++){
+   int q=previewSky.skylineDistricts[j];var centerSky=centers[q];
+   float entrySky=Mathf.Sqrt(previewSky.skylineEntry[j]),exitSky=Mathf.Sqrt(previewSky.skylineExit[j]);
+   var nearSky=previewSky.skylineDetailed[j];var farSky=previewSky.skylineReduced[j];var slotSky=previewSky.skylineFilters[j];
+   int callsSky=0,telesSky=0,changesSky=0;float lag=0;
+   float nearest=10000,farthest=0;
+   for(int k=0;k<8;k++){
+    var dir=Quaternion.Euler(-7*k,k*46+5,0)*Vector3.forward;
+    Vector3 Eye(float dist)=>centerSky+dir*dist;
+    driveSky(Eye(0));if(slotSky.sharedMesh!=nearSky)throw new Exception("Jump in "+q);
+    driveSky(Eye(exitSky+160));if(slotSky.sharedMesh!=farSky)throw new Exception("Jump out "+q);
+    telesSky+=2;
+    float stepSky=new[]{.14f,.65f,.25f,.45f,.98f,.72f,.4f,.33f}[k];
+    int flips=0;
+    for(int leg=0;leg<2;leg++){
+     var lastSky=slotSky.sharedMesh;
+     for(float d=0;d<exitSky-entrySky+150;d+=stepSky){
+      float a=leg==0?exitSky+70-d:entrySky-70+d;
+      driveSky(Eye(a));callsSky++;
+      var nextSky=slotSky.sharedMesh;
+      if(nextSky==lastSky)continue;
+      if((leg==0&&nextSky!=nearSky)||(leg==1&&nextSky!=farSky))throw new Exception("Unstable direction "+q);
+      if(leg==0)nearest=Mathf.Min(a,nearest);else farthest=Mathf.Max(a,farthest);
+      lag=Mathf.Max(lag,Math.Abs(a-(leg==0?entrySky:exitSky)));
+      lastSky=nextSky;flips++;
+     }
+    }
+    if(flips!=2||lag>40)throw new Exception("Transition count or late "+q+" "+flips+" "+lag);
+    changesSky+=flips;
+   }
+   testsSky.Add(string.Join("\t",q,8,callsSky,changesSky,lag,telesSky,nearest,farthest));
+  }
+  System.IO.File.WriteAllLines(outdir+"Controller.tsv",testsSky);
+  foreach(var vSky in views){
+   aim(vSky,shot);ready=false;set(host.transform.position,vSky[0]);
+  }
+  foreach(var siteSky in new[]{"Rain","Pier","LineSound","ReverseCrest","Right","Arc","ReverseHomes","Water_Backwash"}){
+   var vSky=views.Single(x=>x[0]==siteSky);
+   aim(vSky,shot);ready=false;set(host.transform.position,siteSky);
+   cam.Render();cam.Render();sync();
+   pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+   System.IO.File.WriteAllBytes(outdir+siteSky+".jpg",pic.EncodeToJPG(95));
+  }
+

@@ -1,0 +1,36 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var holder=EditorUtility.CreateGameObjectWithHideFlags("Recovery simulation",HideFlags.HideAndDontSave);
+var data=new List<string>();
+try{
+ var cc=holder.AddComponent<CharacterController>();cc.enabled=false;cc.minMoveDistance=0;cc.slopeLimit=45f;cc.stepOffset=.22f;
+ Physics.SyncTransforms();
+ foreach(var o in new[]{new Vector3(208.06f,254.832f,-1144.16f),new Vector3(228.963f,151.982f,-1499.16f)}){
+    foreach(float r in new[]{.24f,.27f,.3f}){
+     cc.radius=r;cc.skinWidth=.025f;cc.height=1.7f;cc.center=Vector3.up*.85f;
+     int escapes=0,entries=0,stuck=0;float best=0;
+     for(int i=0;i<32;i++){
+       var dir=Quaternion.Euler(0,i*11.25f,0)*Vector3.forward;
+       holder.transform.position=o+Vector3.up*.03f;cc.enabled=true;
+       for(int k=0;k<54;k++)cc.Move(dir*.028f-Vector3.up*.024f);
+       float dist=Vector3.Distance(o,holder.transform.position);
+       if(dist>.58f)escapes++;
+       best=Mathf.Max(best,dist);
+       cc.enabled=false;
+       var start=o+dir*1.2f;
+       if(Physics.CheckCapsule(start+Vector3.up*(r+.04f),start+Vector3.up*(1.7f-r),r,~0,QueryTriggerInteraction.Ignore))continue;
+       holder.transform.position=start+Vector3.up*.03f;cc.enabled=true;
+       for(int k=0;k<43;k++)cc.Move(-dir*.028f-Vector3.up*.024f);
+       if(Vector3.Distance(o,holder.transform.position)<.13f){
+         entries++;
+         for(int k=0;k<54;k++)cc.Move(dir*.028f-Vector3.up*.024f);
+         if(Vector3.Distance(o,holder.transform.position)<.58f)stuck++;
+       }
+       cc.enabled=false;
+     }
+     data.Add(string.Join("\t",o,r,escapes,best,entries,stuck));
+    }
+ }
+}finally{UnityEngine.Object.DestroyImmediate(holder);}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Escape.tsv",data);
+return new{sc.isDirty,data};

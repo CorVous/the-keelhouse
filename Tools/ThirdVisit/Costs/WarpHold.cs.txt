@@ -1,0 +1,98 @@
+ var tally=new List<string>();
+ var swaps=new Dictionary<MeshFilter,(Mesh oldMesh,Mesh packed,Mesh tight)>();
+ if(!SystemInfo.SupportsVertexAttributeFormat(UnityEngine.Rendering.VertexAttributeFormat.SNorm16,4))return "Unsupported";
+ int budget=8000000;
+ var positions=new[]{"ReverseCrest","Arc","Pier"};
+ var targets=new HashSet<Mesh>();var lookupMesh=allr.Where(x=>!x.isPartOfStaticBatch&&!x.additionalVertexStreams&&x.sharedMaterial.shader.name.StartsWith("Nightjar/")).ToLookup(x=>x.GetComponent<MeshFilter>().sharedMesh);
+ var activeGroups=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Concat(root.GetComponentsInChildren<LODGroup>(true)).Where(g=>g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>0).Distinct().ToArray();
+ foreach(var key in positions){
+  Ready(key);
+  var planes=GeometryUtility.CalculateFrustumPlanes(cam);
+  var mask=new HashSet<Renderer>();var level=new HashSet<Renderer>();
+  foreach(var g in activeGroups){
+   float dist=Vector3.Distance(host.transform.position,g.transform.TransformPoint(g.localReferencePoint));
+   var scale=g.transform.lossyScale;float size=g.size*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+   float ratio=size*QualitySettings.lodBias/(2*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(.01f,dist));
+   var ll=g.GetLODs();int hit=Array.FindIndex(ll,l=>ratio>=l.screenRelativeTransitionHeight);
+   for(int j=0;j<ll.Length;j++)foreach(var r in ll[j].renderers)if(j!=hit)mask.Add(r);else level.Add(r);
+  }
+  foreach(var r in allr.Where(r=>r.enabled&&!r.forceRenderingOff&&(!mask.Contains(r)||level.Contains(r))&&GeometryUtility.TestPlanesAABB(planes,r.bounds))){
+   if(r.sharedMaterial.renderQueue>2500||!r.sharedMaterial.shader.name.StartsWith("Nightjar/"))continue;
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   if(!m.isReadable||m.subMeshCount!=1||m.vertexCount<256||m.blendShapeCount!=0||m.GetTopology(0)!=MeshTopology.Triangles)continue;
+   if(!targets.Add(m))continue;
+   var a=m.GetVertexAttributes();
+   if(a.Length<2||a[0].attribute!=UnityEngine.Rendering.VertexAttribute.Position||a[0].dimension!=3||a[0].format!=UnityEngine.Rendering.VertexAttributeFormat.Float32||a[1].attribute!=UnityEngine.Rendering.VertexAttribute.Normal||a[1].dimension!=3||a[1].format!=UnityEngine.Rendering.VertexAttributeFormat.Float32)continue;
+   int n=m.vertexCount;
+   if(budget<n)continue;
+   budget-=n;
+   var rows=new byte[m.vertexBufferCount][];
+   using(var d=Mesh.AcquireReadOnlyMeshData(m))for(int j=0;j<rows.Length;j++)rows[j]=d[0].GetVertexData<byte>(j).ToArray();
+   int stride=Enumerable.Range(0,rows.Length).Sum(j=>m.GetVertexBufferStride(j));
+   var inter=new byte[stride*n];
+   int off=0;
+   for(int j=0;j<rows.Length;j++){
+    int w=m.GetVertexBufferStride(j);
+    for(int i=0;i<n;i++)Buffer.BlockCopy(rows[j],i*w,inter,i*stride+off,w);
+    off+=w;
+   }
+   if(m.GetVertexAttributeOffset(a[1].attribute)!=12||a[1].stream!=0)continue;
+   var indices=m.triangles;
+   float err=0;
+   Mesh Pack(int width){
+    var attrs=m.GetVertexAttributes();
+    for(int j=0;j<attrs.Length;j++)attrs[j].stream=j<2?0:1;
+    attrs[1].dimension=4;attrs[1].format=width==8?UnityEngine.Rendering.VertexAttributeFormat.SNorm16:UnityEngine.Rendering.VertexAttributeFormat.SNorm8;
+    int compactStride=12+width;
+    var compact=new byte[n*compactStride];
+    var rest=new byte[n*(stride-24)];
+    int max=width==8?32767:127;
+    for(int i=0;i<n;i++){
+     int src=i*stride,dst=i*compactStride;
+     Buffer.BlockCopy(inter,src,compact,dst,12);
+     for(int j=0;j<3;j++){
+      float v=BitConverter.ToSingle(inter,src+12+4*j);
+      int code=Mathf.RoundToInt(Mathf.Clamp(v,-1,1)*max);
+      err=Mathf.Max(err,Mathf.Abs(v-code/(float)max));
+      int at=dst+12+j*(width/4);
+      compact[at]=unchecked((byte)code);
+      if(width==8)compact[at+1]=unchecked((byte)(code>>8));
+     }
+     if(stride>24)Buffer.BlockCopy(inter,src+24,rest,i*(stride-24),stride-24);
+    }
+    var alt=new Mesh{name=m.name,indexFormat=m.indexFormat};meshes.Add(alt);
+    alt.SetVertexBufferParams(n,attrs);
+    if(alt.GetVertexBufferStride(0)*n!=compact.Length||rest.Length>0&&alt.GetVertexBufferStride(1)*n!=rest.Length)throw new Exception("Layout mismatch");
+    alt.SetVertexBufferData(compact,0,0,compact.Length,0);
+    if(rest.Length>0)alt.SetVertexBufferData(rest,0,0,rest.Length,1);
+    alt.SetIndices(indices,MeshTopology.Triangles,0,false);alt.bounds=m.bounds;
+    return alt;
+   }
+   var packed=Pack(8);
+   if(err>.00002f)continue;
+   var tight=packed;
+   tally.Add(string.Join("\t",key,m.name,r.sharedMaterial.shader.name,n,indices.Length/3,m.vertexBufferCount,stride,err));
+   foreach(var x in lookupMesh[m])swaps[x.GetComponent<MeshFilter>()]=(m,packed,tight);
+  }
+ }
+ System.IO.File.WriteAllLines(outdir+"Study.tsv",tally);
+ var opts=new[]{"normal","shortPair","normal2"};
+ try{
+  foreach(string site in positions){
+   Ready(site);
+   for(int pass=0;pass<7;pass++)foreach(var opt in (pass%2==0?opts.AsEnumerable():opts.Reverse())){
+    foreach(var p in swaps)p.Key.sharedMesh=opt=="bytePair"?p.Value.tight:opt=="shortPair"?p.Value.packed:p.Value.oldMesh;
+    if(pass==0){
+     var home=host.transform.rotation;
+     foreach(var yaw in new[]{0,-11,11}){
+      host.transform.rotation=Quaternion.AngleAxis(yaw,Vector3.up)*home;
+      var file=site+opt+(yaw==0?"":yaw.ToString());
+      cam.Render();sync();SaveFrame(file);System.IO.File.WriteAllBytes(outdir+file+".rgb",pic.GetRawTextureData());
+     }
+     host.transform.rotation=home;
+    }
+    Measure(site,opt,pass,64);
+   }
+  }
+ }finally{foreach(var p in swaps)p.Key.sharedMesh=p.Value.oldMesh;}
+ System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);

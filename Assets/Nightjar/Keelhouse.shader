@@ -2,6 +2,7 @@ Shader "Nightjar/Keelhouse Clay"
 {
  Properties
  {
+ [HideInInspector] _KeelSolidCull ("Checked faces", Float) = 0
  [NoScaleOffset] _VaultSkin("Lime and shell",2D)="white"{}
  [NoScaleOffset] _PaintSkin("Marine paint",2D)="white"{}
  [NoScaleOffset] _GripSkin("Polished bronze",2D)="white"{}
@@ -18,7 +19,7 @@ Shader "Nightjar/Keelhouse Clay"
   Pass
   {
    Tags { "LightMode"="ForwardBase" }
-   Cull Off
+   Cull [_KeelSolidCull]
    CGPROGRAM
    #pragma vertex vert
    #pragma fragment frag
@@ -121,7 +122,7 @@ Shader "Nightjar/Keelhouse Clay"
    }
    ENDCG
   }
-  UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+  UsePass "Hidden/Nightjar/Solid Depth/SHADOWCASTER"
  }
  FallBack "Diffuse"
 }

@@ -1,0 +1,11 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer||EditorApplication.isCompiling||EditorApplication.isUpdating)return "Check scene";
+var shader=Shader.Find("Nightjar/Second Wash");
+if(!shader||ShaderUtil.ShaderHasError(shader))return "Check Second Wash shader";
+var fs=GameObject.Find("Eleven wet trades").GetComponentsInChildren<MeshFilter>();
+if(fs.Length!=11||fs.Any(f=>f.GetComponent<MeshCollider>().sharedMesh!=f.sharedMesh||f.GetComponent<MeshRenderer>().sharedMaterial.shader!=shader))return "Check geometry";
+var method=typeof(Nightjar.BelowWorks).GetMethod("ReflectLamps");
+if(method==null)return "Refresh first";
+foreach(var f in fs)method.Invoke(null,new object[]{f.sharedMesh});
+AssetDatabase.SaveAssets();
+return new{sc.isDirty,n=fs.Length,errors=ShaderUtil.ShaderHasError(shader)};

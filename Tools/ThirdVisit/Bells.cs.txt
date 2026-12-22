@@ -1,0 +1,32 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var driver=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var reach=(float[][])typeof(Nightjar.KeelArrival).GetMethod("Ranges",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{driver});
+var rows=new List<string>();
+var paths=new HashSet<string>();
+foreach(int k in new[]{493,494}){
+ var pieces=new List<Renderer>{driver.distant[k]};
+ for(int j=driver.starts[k];j<driver.starts[k+1];j++)pieces.Add(driver.details[j]);
+ foreach(var r in pieces){
+   var m=r.GetComponent<MeshFilter>().sharedMesh;
+   string path=AssetDatabase.GetAssetPath(m);
+   string pos=r.transform.position.ToString("F2");
+   var uv=new List<Vector4>();m.GetUVs(3,uv);
+   rows.Add(string.Join("\t",k,Mathf.Sqrt(reach[0][k]),Mathf.Sqrt(reach[1][k]),r.name,m.name,m.vertexCount,m.triangles.Length/3,pos,r.transform.rotation.eulerAngles.ToString("F2"),r.transform.lossyScale.ToString("F2"),m.GetVertexBufferStride(0),m.subMeshCount,uv.Count,path));
+   if(r.name.StartsWith("Quarter")||r.name.StartsWith("Long view"))paths.Add(path);
+   if(r.name=="Horizon detail"||r.name=="Draft Riveted scoop 0"){
+    var p=m.vertices;var tr=m.triangles;var col=m.colors32;
+    var inx=Enumerable.Range(0,p.Length).ToArray();
+    int T(int a){while(inx[a]!=a){inx[a]=inx[inx[a]];a=inx[a];}return a;}
+    for(int i=0;i<tr.Length;i+=3){inx[T(tr[i+1])]=T(tr[i]);inx[T(tr[i+2])]=T(tr[i]);}
+    var islands=Enumerable.Range(0,p.Length).GroupBy(i=>T(i)).OrderByDescending(g=>g.Count()).ToArray();
+    foreach(var set in islands.Take(9)){
+      var b=new Bounds(p[set.First()],Vector3.zero);foreach(var index in set)b.Encapsulate(p[index]);
+      rows.Add(string.Join("\t","Island",islands.Length,set.Count(),b.center.ToString("F2"),b.size.ToString("F2"),col.Length>0?col[set.First()].ToString():"-",uv.Count>0?uv[set.First()].ToString():"-"));
+    }
+   }
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Bells.tsv",rows);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/bellpaths.txt",paths);
+return new{sc.isDirty,n=rows.Count,assets=paths.Count};

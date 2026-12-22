@@ -1,0 +1,5 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var copies=Resources.FindObjectsOfTypeAll<Nightjar.KeelDistance>().Where(d=>d&&d.gameObject.name=="Offing test").Count();
+var drivers=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).ToArray();
+var source=drivers.Single();
+return new{sc.isDirty,copies,drivers=drivers.Length,districts=source.distant.Length,temporary=source.skylineFilters?.Length,visible=source.distant.Count(x=>x.enabled),detailOff=source.details.Count(x=>!x.enabled||x.forceRenderingOff)};

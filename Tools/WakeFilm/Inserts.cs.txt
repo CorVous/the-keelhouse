@@ -1,0 +1,48 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.path!="Assets/Scenes/Keelhouse.unity"||scene.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+const string home="Tools/WakeFilm/Output/RedSail/";
+var moves=System.IO.File.ReadAllLines(home+"moves.tsv");
+const bool scout=false;
+int width=scout?768:1920,height=width*9/16;
+var host=EditorUtility.CreateGameObjectWithHideFlags("Keelhouse insert camera",HideFlags.HideAndDontSave);
+var cam=host.AddComponent<Camera>();cam.enabled=false;cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.055f;cam.farClipPlane=18000;cam.allowHDR=true;cam.depthTextureMode=DepthTextureMode.Depth;
+var prior=RenderTexture.active;
+var rt=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var pic=new Texture2D(width,height,TextureFormat.RGB24,false);
+var buffer=new UnityEngine.Rendering.CommandBuffer{name="Insert water phase"};
+var prevBias=QualitySettings.lodBias;int count=0;
+try{
+ QualitySettings.lodBias=3;
+ cam.targetTexture=rt;cam.aspect=16f/9;
+ cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.BeforeDepthTexture,buffer);
+ cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.BeforeForwardOpaque,buffer);
+ cam.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.BeforeForwardAlpha,buffer);
+ foreach(var line in moves){
+  var row=line.Split('\t');if(row.Length!=17)throw new Exception("Invalid camera row");
+  var path=home+(scout?"scout/":"frames/")+row[0]+"/";System.IO.Directory.CreateDirectory(path);
+  int first=int.Parse(row[1]),frames=int.Parse(row[2]);
+  var a=row.Skip(3).Select(v=>float.Parse(v,System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+  Func<int,Vector3> V=i=>new Vector3(a[i],a[i+1],a[i+2]);
+  for(int i=0;i<frames;i++){
+   if(scout&&i!=0&&i!=frames/2&&i!=frames-1)continue;
+   float u=(float)i/(frames-1);float r=u-.055f*Mathf.Sin(2*Mathf.PI*u);
+   var eye=Vector3.Lerp(V(0),V(7),r);
+   var aim=Vector3.Lerp(V(3),V(10),r);
+   host.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
+   cam.fieldOfView=Mathf.Lerp(a[6],a[13],r);
+   float s=60f+(first+i)/24f;
+   buffer.Clear();buffer.SetGlobalVector("_Time",new Vector4(s/20f,s,s*2,s*3));
+   buffer.SetGlobalVector("_SinTime",new Vector4(Mathf.Sin(s/8),Mathf.Sin(s/4),Mathf.Sin(s/2),Mathf.Sin(s)));
+   buffer.SetGlobalVector("_CosTime",new Vector4(Mathf.Cos(s/8),Mathf.Cos(s/4),Mathf.Cos(s/2),Mathf.Cos(s)));
+   if(i==0){cam.Render();cam.Render();}
+   cam.Render();RenderTexture.active=rt;pic.ReadPixels(new Rect(0,0,width,height),0,0,false);
+   System.IO.File.WriteAllBytes(path+i.ToString("D4")+".jpg",pic.EncodeToJPG(scout?92:97));count++;
+  }
+ }
+}finally{
+ QualitySettings.lodBias=prevBias;cam.RemoveAllCommandBuffers();buffer.Release();
+ cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);
+ UnityEngine.Object.DestroyImmediate(pic);UnityEngine.Object.DestroyImmediate(host);
+}
+return new{count,scene.isDirty,width,height};
+

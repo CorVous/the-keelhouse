@@ -1,0 +1,43 @@
+ var probes=new[]{"Pier","ReverseCrest","Backwash"};
+ var colNames=new[]{"base","water","beds","close","district","frame","hull","allFar","fern","bank","depth","control"};
+ var bedOnly=gs.Where(g=>g.name.StartsWith("Bloom Tuning beds ")).SelectMany(g=>g.GetLODs()).SelectMany(l=>l.renderers).ToHashSet();
+ bedOnly.Add(distant[9]);
+ var roster=new List<string>();
+ foreach(var key in probes){
+   Ready(key);
+   var p=host.transform.position;
+   var candidates=allr.Where(r=>r.enabled&&!r.forceRenderingOff).ToArray();
+   var hidden=new Dictionary<string,MeshRenderer[]>();
+   foreach(string option in colNames){
+    hidden[option]=candidates.Where(r=>{
+     string sh=r.sharedMaterial.shader.name;
+     float rad=r.bounds.SqrDistance(p);
+     switch(option){
+      case "water":return sh.StartsWith("Mochie/Water");
+      case "beds":return bedOnly.Contains(r);
+      case "close":return sh=="Nightjar/Outer Works"&&rad<100*100;
+      case "district":return sh=="Nightjar/Outer Works"&&rad>=100*100;
+      case "frame":return sh=="Nightjar/Outer Works";
+      case "hull":return sh=="Nightjar/Keelhouse Clay";
+      case "allFar":return rad>900*900;
+      case "fern":return sh=="Nightjar/Red Fen"||sh=="Nightjar/Catchment"||sh=="Nightjar/White Forest";
+      case "bank":return sh=="Nightjar/Bank nacre";
+     }
+     return false;
+    }).ToArray();
+    roster.Add(string.Join("\t",key,option,hidden[option].Length));
+   }
+   for(int pass=0;pass<3;pass++)foreach(string modeTest in pass==1?colNames.Reverse():pass==2?colNames.Skip(5).Concat(colNames.Take(5)):colNames.AsEnumerable()){
+    try{
+     if(modeTest=="depth")cam.depthTextureMode=DepthTextureMode.None;
+     foreach(var r in hidden[modeTest])r.forceRenderingOff=true;
+     Measure(key,modeTest,pass,54);
+    }finally{
+     cam.depthTextureMode=DepthTextureMode.Depth;
+     foreach(var r in hidden[modeTest])r.forceRenderingOff=false;
+    }
+    System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+   }
+ }
+ System.IO.File.WriteAllLines(outdir+"Roster.tsv",roster);
+

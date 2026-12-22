@@ -1,0 +1,80 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var data=new List<string>();
+var groupIds=new[]{1366,648,1365,1367,1368};
+var groups=groupIds.Select(k=>GameObject.Find("Long view "+k).GetComponent<LODGroup>()).ToArray();
+var host=EditorUtility.CreateGameObjectWithHideFlags("Distance endpoint test",HideFlags.HideAndDontSave);
+var map=new Dictionary<MeshFilter,List<MeshFilter>>();
+var versions=new Dictionary<MeshFilter,Mesh>();
+var patches=new Dictionary<MeshFilter,Mesh>();
+var actions=new List<string>();
+var output="Tools/ThirdVisit/Output/";
+string label="Before";bool install=false;
+try{
+ var probe=host.AddComponent<MeshCollider>();
+ foreach(var group in groups){
+    var ls=group.GetLODs();
+    var detail=ls[0].renderers.Select(r=>r.GetComponent<MeshFilter>()).ToArray();
+    var last=ls.Last().renderers.Single().GetComponent<MeshFilter>();
+    map[last]=detail.ToList();
+    foreach(var src in detail){
+      int j=Array.IndexOf(d.details,src.GetComponent<Renderer>());if(j<0)continue;
+      var q=d.distant[Enumerable.Range(0,d.starts.Length-1).First(k=>d.starts[k]<=j&&j<d.starts[k+1])].GetComponent<MeshFilter>();
+      if(!map.ContainsKey(q))map.Add(q,new List<MeshFilter>());
+      map[q].Add(src);
+    }
+ }
+ if(map.Count!=7)throw new Exception("Proxy set changed");
+ // BUILD
+ foreach(var group in groups){
+   var ls=group.GetLODs();
+   foreach(var src in ls[0].renderers.Select(r=>r.GetComponent<MeshFilter>())){
+     var m=src.sharedMesh;var p=m.vertices.Select(v=>src.transform.TransformPoint(v)).ToArray();var ids=m.triangles;
+     var uv=new List<Vector4>();m.GetUVs(3,uv);
+     var pts=new List<Vector3>();
+     for(int i=0;i<ids.Length;i+=3){
+       int a=ids[i],b=ids[i+1],c=ids[i+2];if(Mathf.Min(uv[a].w,uv[b].w,uv[c].w)<40)continue;
+       if(Vector3.Cross(p[b]-p[a],p[c]-p[a]).normalized.y<.82f)continue;
+       foreach(var weights in new[]{new Vector3(.34f,.33f,.33f),new Vector3(.92f,.04f,.04f),new Vector3(.04f,.92f,.04f),new Vector3(.04f,.04f,.92f),new Vector3(.46f,.08f,.46f),new Vector3(.46f,.46f,.08f),new Vector3(.08f,.46f,.46f)})pts.Add(p[a]*weights.x+p[b]*weights.y+p[c]*weights.z);
+     }
+     var targets=ls.Select(l=>l.renderers.Select(r=>r.GetComponent<MeshFilter>()).ToArray()).ToList();
+     foreach(var q in map.Where(k=>k.Key.name.StartsWith("Quarter")&&k.Value.Contains(src)))targets.Add(new[]{q.Key});
+     for(int level=0;level<targets.Count;level++){
+        var nearest=Enumerable.Repeat(1000f,pts.Count).ToArray();
+        foreach(var f in targets[level]){
+           if(!f.GetComponent<Renderer>().bounds.Intersects(src.GetComponent<Renderer>().bounds))continue;
+           var mesh=patches.ContainsKey(f)?patches[f]:f.sharedMesh;
+           host.transform.position=f.transform.position;host.transform.rotation=f.transform.rotation;host.transform.localScale=f.transform.lossyScale;
+           probe.sharedMesh=mesh;Physics.SyncTransforms();
+           for(int n=0;n<pts.Count;n++){
+             if(probe.Raycast(new Ray(pts[n]+Vector3.up*.27f,Vector3.down),out var hit,1.7f))nearest[n]=Mathf.Min(nearest[n],Mathf.Abs(hit.point.y-pts[n].y));
+           }
+        }
+        data.Add(string.Join("\t",group.name,src.name,level,pts.Count,nearest.Count(x=>x>.025f),nearest.Count(x=>x>.18f),nearest.Count(x=>x>=999)));
+     }
+   }
+ }
+ probe.sharedMesh=null;
+ // RENDER
+ if(install){
+    if(patches.Count!=7)throw new Exception("Expected 7 profiles");
+    if(data.Count!=46||data.Any(row=>int.Parse(row.Split('\t')[6])!=0))throw new Exception("Incomplete coverage");
+    if(groups[0].GetComponent<MeshFilter>().sharedMesh.vertexCount!=220)throw new Exception("Profiles already repaired");
+    foreach(var pair in patches){
+      var orig=pair.Key.sharedMesh;var m=pair.Value;
+      var u=new List<Vector4>();m.GetUVs(3,u);
+      orig.SetTriangles(Array.Empty<int>(),0);orig.SetVertices(m.vertices);orig.SetNormals(m.normals);orig.SetColors(m.colors32);orig.SetUVs(3,u);orig.SetTriangles(m.triangles,0);
+      orig.RecalculateBounds();
+      EditorUtility.SetDirty(orig);AssetDatabase.SaveAssetIfDirty(orig);
+    }
+ }
+}finally{
+ foreach(var pair in versions)pair.Key.sharedMesh=pair.Value;
+ foreach(var m in patches.Values)UnityEngine.Object.DestroyImmediate(m);
+ UnityEngine.Object.DestroyImmediate(host);
+}
+System.IO.File.WriteAllLines(output+"Elm"+label+".tsv",data);
+if(actions.Count>0)System.IO.File.WriteAllLines(output+"Changes"+label+".tsv",actions);
+return new{sc.isDirty,install,n=data.Count,items=map.Count,first=data.Take(5).ToArray()};

@@ -1,12 +1,13 @@
 Shader "Nightjar/White Forest"{
  Properties{
+ [HideInInspector] _KeelSolidCull ("Checked faces", Float) = 0
  _Growth("Shell plate relief",2D)="gray"{}
  }
  SubShader{
  Tags{"RenderType"="Opaque" "Queue"="Geometry"}
  Pass{
  Tags{"LightMode"="ForwardBase"}
- Cull Off
+ Cull [_KeelSolidCull]
  CGPROGRAM
  #pragma target 4.5
  #pragma vertex vert
@@ -66,7 +67,7 @@ Shader "Nightjar/White Forest"{
       rgb=lerp(rgb,dot(rgb,float3(.25,.65,.1)).xxx,.24);rgb*=light*light*(1-.38*root);
     float patina=1-smoothstep(-.4,2.8,p.y+.52*cloud.a);
     rgb*=lerp(float3(1,1,1),float3(.42,.84,.76),patina);
-    if(d<65)rgb+=YardLocal(min(KeelLocalL0(p,n*.025,n,2),3)*(.21+rgb)*saturate(1-d/65));
+    [branch] if(d<65)rgb+=YardLocal(min(KeelLocalL0(p,n*.025,n,2),3)*(.21+rgb)*saturate(1-d/65));
     // Use the same wavelength-dependent water column as the silt shelf.
     // Only the submerged part of a ray contributes to absorption.
     float dz=-.608-p.y;
@@ -99,6 +100,6 @@ Shader "Nightjar/White Forest"{
  }
  ENDCG
  }
- UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+ UsePass "Hidden/Nightjar/Solid Depth/SHADOWCASTER"
  }
 }

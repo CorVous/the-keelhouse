@@ -1,0 +1,85 @@
+ var wallList=gs.Where(g=>g&&(g.name.StartsWith("Rivetwork - Starboard ")||g.name.StartsWith("Rivetwork - Port "))).OrderBy(g=>g.name).ToArray();
+ if(wallList.Length!=14)throw new Exception("Expected 14 assemblies.");
+ var meters=new List<string>();var register=new List<string>();var observations=new List<string>();
+ var srcMeshes=AssetDatabase.LoadAllAssetsAtPath("Assets/Nightjar/Keelhouse/Swifts/Rivetwork.asset").OfType<Mesh>().ToArray();
+ Color32[] Photo(){
+   cam.Render();RenderTexture.active=shot;pic.ReadPixels(new Rect(0,0,960,540),0,0,false);pic.Apply(false);
+   return pic.GetPixels32();
+ }
+ void StorePhoto(string k,Color32[] pixels){
+   pic.SetPixels32(pixels);pic.Apply(false);
+   System.IO.File.WriteAllBytes(outdir+k+".jpg",pic.EncodeToJPG(95));
+ }
+ int Changed(Color32[] a,Color32[] b){
+   int n=0;
+   for(int j=0;j<b.Length;j++)if(Math.Abs(a[j].r-b[j].r)+Math.Abs(a[j].g-b[j].g)+Math.Abs(a[j].b-b[j].b)>60)n++;
+   return n;
+ }
+ foreach(var wall in wallList){
+   var id=wall.name.Replace("Rivetwork - ","").Replace(" ","");
+   var slots=wall.GetLODs();
+   var hi=(MeshRenderer)slots[0].renderers.Single();
+   var low=(MeshRenderer)slots[1].renderers.Single();
+   var mf=low.GetComponent<MeshFilter>();
+   var installed=mf.sharedMesh;
+   var barrier=hi.GetComponent<MeshCollider>();
+   var oldMesh=barrier.sharedMesh;
+   var raw=srcMeshes.Single(x=>x.name+"~"==oldMesh.name);
+   if(!barrier.enabled||barrier.isTrigger||!EditorUtility.IsPersistent(oldMesh)||oldMesh==installed||low.isPartOfStaticBatch||pairs.ContainsKey(low)||!installed.name.Contains("rolled drain"))throw new Exception("Unexpected binding "+id+" "+installed.name);
+   var world=hi.localToWorldMatrix;var org=raw.vertices;var norms=raw.normals;var tris=raw.triangles;
+   var positions=installed.vertices;var normals=installed.normals;var colors=installed.colors32;
+   var oldColors=raw.colors32;
+   var match=new HashSet<(Vector3,Vector3,Color32)>();
+   for(int k=0;k<org.Length;k++)match.Add((org[k],norms[k],oldColors[k]));
+   int missing=0;
+   for(int k=0;k<positions.Length;k++)if(!match.Contains((positions[k],normals[k],colors[k])))missing++;
+   var anchors=new List<(Vector3 first,Vector3 last,Vector3 outwards)>();
+   // Independent recognition by geometry. Each bed backing is exactly 8.90 m wide.
+   for(int k=0;k<tris.Length;k+=3){
+     var a=org[tris[k]];var b=org[tris[k+1]];var c=org[tris[k+2]];
+     if((b-a).magnitude<25||Mathf.Abs(Mathf.Abs(c.z-b.z)-8.90f)>.006f)continue;
+     var normal=world.MultiplyVector(-norms[tris[k]]).normalized;
+     anchors.Add((world.MultiplyPoint3x4(a+(c-b)*.5f),world.MultiplyPoint3x4((c+b)*.5f),normal));
+   }
+   // The backing's two faces are in opposite pairs. The first is its buried side.
+   if(anchors.Count==0||anchors.Count%2!=0)throw new Exception(id+" anchors "+anchors.Count);
+   var drains=anchors.Where((v,k)=>k%2==0).OrderBy(v=>v.first.z).ToArray();
+   register.Add(string.Join("\t",id,drains.Length,raw.triangles.Length/3,oldMesh.triangles.Length/3,installed.triangles.Length/3,positions.Length,missing,barrier.sharedMesh==oldMesh,oldMesh.name,installed.name,low.sharedMaterial.name));
+   var targets=new List<string[]>();
+   int pick=0;
+   foreach(int orient in new[]{-1,1}){
+    var arr=drains.Where(v=>v.outwards.x*orient>0).ToArray();
+    if(arr.Length<2)throw new Exception(id+" visible surfaces");
+    foreach(var a in new[]{arr.First(),arr.Last()}){
+      float t=(pick%2==0)?.26f:.72f;
+      var centre=Vector3.Lerp(a.first,a.last,t);
+      var eyePoint=centre+a.outwards*(pick%2==0?97f:190f)+Vector3.forward*(pick%2==0?-34f:55f)-Vector3.up*11f;
+      targets.Add(new[]{id+"V"+pick,eyePoint.x.ToString(),eyePoint.y.ToString(),eyePoint.z.ToString(),centre.x.ToString(),centre.y.ToString(),centre.z.ToString(),pick%2==0?"92":"75"});
+      pick++;
+    }
+   }
+   if(id=="Starboard05")foreach(var s in System.IO.File.ReadAllLines("Tools/ThirdVisit/Evidence/Passages/BellGrade/Eyes.tsv")){
+    var c=s.Split('\t');if(c[0]=="Rise33"||c[0]=="Return107"||c[0]=="Rise67")targets.Add(c);
+   }
+   bool wasOff=low.forceRenderingOff;
+   try{
+    foreach(var pose in targets){
+     string key=pose[0];aim(pose,shot);ready=false;set(host.transform.position,key);
+     cam.Render();
+     wall.ForceLOD(0);var close=Photo();
+     wall.ForceLOD(1);var current=Photo();
+     mf.sharedMesh=oldMesh;var old=Photo();
+     low.forceRenderingOff=true;var absent=Photo();
+     mf.sharedMesh=installed;low.forceRenderingOff=wasOff;var second=Photo();
+     wall.ForceLOD(-1);
+     meters.Add(string.Join("\t",key,id,Changed(close,old),Changed(close,current),Changed(close,absent),Changed(old,absent),Changed(current,absent),Changed(current,second)));
+     observations.Add(string.Join("\t",pose));
+     StorePhoto(key+"Full",close);StorePhoto(key+"Far",old);StorePhoto(key+"Fit",current);
+    }
+   }finally{wall.ForceLOD(-1);mf.sharedMesh=installed;low.forceRenderingOff=wasOff;}
+   if(barrier.sharedMesh!=oldMesh)throw new Exception("Changed collider");
+ }
+ System.IO.File.WriteAllLines(outdir+"Register.tsv",register);
+ System.IO.File.WriteAllLines(outdir+"Metrics.tsv",meters);
+ System.IO.File.WriteAllLines(outdir+"WallEyes.tsv",observations);
+

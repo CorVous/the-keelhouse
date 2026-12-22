@@ -69,10 +69,19 @@ namespace Nightjar {
         }
         // These sources belong to this listener only. The water stays on its
         // own level while the two diffuse, stereo beds overlap at the shell.
-        swell.transform.position = new Vector3(p.x + 1.75f, waterHere ? plane : -.608f, p.z - 1.05f);
-        swell.volume = nearWater * (.34f - .085f * wet);
-        chamber.volume = airGain * (.21f - .15f * outside) * (1 - .57f * wet);
-        draft.volume = airGain * (.039f + .173f * outside) * (1 - .90f * wet);
+        // Give the watch room a fixed source at the outer face of Yera's gauge pile.
+        // Through the doorway the source stays put. Return to the local water
+        // surface beyond the pier, or on a dive. Keep the open weather intact.
+        float dx = p.x, dz = p.z + 7f;
+        float watch = (1f - Ease(144f, 900f, dx*dx + dz*dz))
+            * (1f - Ease(4f, 12f, Mathf.Abs(p.y))) * (1f - wet);
+        float waterY = waterHere ? plane : -.608f;
+        swell.transform.position = new Vector3(
+            Mathf.Lerp(p.x, -4.7f, watch), waterY, Mathf.Lerp(p.z, 3.26f, watch));
+        float sheltered = (1f - outside) * (1f - wet);
+        swell.volume = nearWater * (.34f - .085f * wet) * (1f - .16f * sheltered) * (1f - .55f * watch);
+        chamber.volume = airGain * (.21f - .15f * outside) * (1f - .57f * wet) * (1f - .49f * watch);
+        draft.volume = airGain * (.039f + .173f * outside) * (1f - .90f * wet) * (1f - .33f * watch);
     }
  }
 }

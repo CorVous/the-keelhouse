@@ -1,0 +1,20 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+var b=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static;
+var q=(Vector3)b.GetMethod("WsLead",flags).Invoke(null,null);
+var rows=new List<string>();var cam=new List<string>();
+foreach(var f in sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true))){
+ var r=f.GetComponent<Renderer>();
+ if(!r||!r.sharedMaterial||r.sharedMaterial.shader.name!="Nightjar/Weather"||!f.sharedMesh)continue;
+ var mesh=f.sharedMesh;var vs=mesh.vertices;var cs=mesh.colors32;var uv=mesh.uv;
+ var data=vs.Select((v,i)=>new{p=f.transform.TransformPoint(v)-q,s=cs[i].a==7,u=uv[i].x}).ToArray();
+ rows.Add(string.Join("\t",f.name,mesh.name,data.Length,data.Min(v=>v.p.x),data.Max(v=>v.p.y),data.Count(v=>v.p.x< -8&&v.p.y>10),data.Count(v=>v.s),data.Where(v=>v.s).Select(v=>v.u).DefaultIfEmpty(0f).Max(),AssetDatabase.GetAssetPath(mesh)));
+}
+for(int i=0;i<5;i++){
+ var p=(Vector3)b.GetMethod("WsWingCentre",flags).Invoke(null,new object[]{i});
+ var a=q+new Vector3(-2,-4.1f,-8);
+ cam.Add(string.Join("\t","Ray"+i,a.x,a.y,a.z,p.x,p.y,p.z,i==0?59:34));
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Weather.tsv",rows);
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/camera.tsv",cam);
+return new{lead=q.ToString("F4"),sc.isDirty,n=rows.Count,first=rows.FirstOrDefault()};

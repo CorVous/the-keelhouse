@@ -1,0 +1,13 @@
+ var trialRig=outdir.Contains("Trial")||outdir.Contains("Pilot");
+ if(trialRig){
+  var receivers=new Dictionary<int,MeshFilter>();var proof=new List<string>();
+  var replacements=RebuildSlings(gs,driver,receivers,proof,outdir.Contains("Pilot"));
+  foreach(var pair in replacements){
+   meshes.Add(pair.Value);
+   var recipient=pair.Key<0?distant[-pair.Key].GetComponent<MeshFilter>():receivers[pair.Key];
+   rigOld.Add(recipient,recipient.sharedMesh);recipient.sharedMesh=pair.Value;
+   if(pair.Key<0)distant[-pair.Key].ResetLocalBounds();
+  }
+  System.IO.File.WriteAllLines(outdir+"Parts.tsv",proof);
+ }
+

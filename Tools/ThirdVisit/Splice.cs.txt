@@ -1,0 +1,164 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var tag="$MODE";
+var dir="Tools/ThirdVisit/Output/Splice/"+tag+"/";System.IO.Directory.CreateDirectory(dir);
+var backup="Tools/ThirdVisit/Output/Splice/Backup/";System.IO.Directory.CreateDirectory(backup);
+var Y=Vector3.up;
+Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+var joints=new[]{
+ (2,P(433.15f,165,-1443.052f),P(432.8962f,165,-1442.49f),true),
+ (4,P(618.805f,115,-1054.052f),P(619.0596f,115,-1053.599f),false),
+ (5,P(629.805f,104,-967.948f),P(630.0368f,104,-968.2856f),false)
+};
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToArray();
+var old=new List<(MeshFilter,MeshCollider,Mesh,Mesh)>();
+var meshes=new List<string>{"Index\tFile\tBefore\tAfter\tWidth\tRenderers\tColliders"};
+bool apply=tag=="Apply",read=tag=="Rebind"||tag=="HoldSaved"||tag=="Saved"||tag=="Final",baseline=tag=="HoldBefore"||tag=="Before"||tag=="DiagonalBefore",diag=tag.StartsWith("Hold")||tag=="Angle"||tag=="Diagonal"||tag=="Final"||tag=="DiagonalBefore";
+var user=EditorUtility.CreateGameObjectWithHideFlags("Opening check",HideFlags.HideAndDontSave);
+string outdir=dir;
+$VIEWS
+try{
+ foreach(var pair in joints){
+  var (id,a,b,post)=pair;
+  var f=filters.Single(v=>v.name=="Slings Saddle "+id);
+  var m=f.sharedMesh;var col=cols.Single(c=>c.sharedMesh==m);
+  string path=AssetDatabase.GetAssetPath(m);
+  if(!path.EndsWith("/Slings Saddle "+id+".asset")||filters.Count(v=>v.sharedMesh==m)!=1||m.subMeshCount!=1||m.vertexCount<(read?929:928)||(!read&&m.vertexCount!=928)||EditorUtility.IsDirty(m))throw new Exception("Unexpected mesh "+path);
+  var snap=backup+id+".asset";
+  if(tag=="Before"&&!System.IO.File.Exists(snap))System.IO.File.Copy(path,snap);
+  if(!read&&!System.IO.File.ReadAllBytes(snap).SequenceEqual(System.IO.File.ReadAllBytes(path)))throw new Exception("Changed "+path);
+  if(tag=="Rebind"){
+   var pos=m.vertices;var normal=m.normals;var colors=m.colors32;var idx=m.triangles;
+   m.Clear();m.SetVertices(pos);m.SetNormals(normal);m.SetColors(colors);m.SetTriangles(idx,0);m.RecalculateBounds();
+   col.sharedMesh=null;col.sharedMesh=m;
+   if(!m.vertices.SequenceEqual(pos)||!m.triangles.SequenceEqual(idx)||!m.normals.SequenceEqual(normal)||!m.colors32.SequenceEqual(colors))throw new Exception("Changed mesh data");
+   EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+  }
+  var next=m;
+  if(!baseline&&!read){
+   next=UnityEngine.Object.Instantiate(m);next.name=m.name;
+   var ps=m.vertices.ToList();var ns=m.normals.ToList();var cs=m.colors32.ToList();var tris=m.triangles.ToList();
+   var blue=new Color32(53,78,82,255);var oak=new Color32(191,121,72,255);var gold=new Color32(241,187,106,255);
+   void rod(Vector3 start,Vector3 end,float r,Color32 color,int n=8){
+    Vector3 axis=(end-start).normalized;
+    var u=Vector3.Cross(axis,Mathf.Abs(axis.y)>.95f?Vector3.right:Y).normalized;
+    var v=Vector3.Cross(axis,u).normalized;
+    Vector3 Edge(int k)=>u*Mathf.Cos(k*2*Mathf.PI/n)+v*Mathf.Sin(k*2*Mathf.PI/n);
+    void Vert(Vector3 p,Vector3 normal){
+     ps.Add(f.transform.InverseTransformPoint(p));ns.Add(f.transform.localToWorldMatrix.transpose.MultiplyVector(normal).normalized);cs.Add(color);
+    }
+    for(int k=0;k<n;k++){
+     var d=Edge(k);var e=Edge(k+1);var normal=(d+e).normalized;
+     int j=ps.Count;
+     Vert(start+d*r,normal);Vert(start+e*r,normal);Vert(end+e*r,normal);Vert(end+d*r,normal);
+     tris.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
+    }
+    for(int s=0;s<2;s++){
+     var p=s==0?start:end;int j=ps.Count;
+     for(int k=0;k<n;k++)Vert(p+Edge(s==0?-k:k)*r,s==0?-axis:axis);
+     for(int k=1;k<n-1;k++)tris.AddRange(new[]{j,j+k,j+k+1});
+    }
+   }
+   // Socket both ends of the splice, anchored to the landing on the side missing a post.
+   if(!post){
+    rod(a-Y*.093f,a+Y*1.064f,.057f,blue);
+    rod(a-Y*.019f,a+Y*.093f,.087f,blue);
+    rod(a+Y*.83f,a+Y*.96f,.062f,gold);
+   }
+   if(id==5){
+    rod(b-Y*.081f,b+Y*1.06f,.058f,blue);
+    rod(b+Y*.83f,b+Y*.96f,.063f,gold);
+   }
+   var dAxis=(b-a).normalized;
+   foreach(float h in new[]{.49f,1.06f}){
+    var p=a+Y*h;var q=b+Y*h;
+    rod(p,q,.043f,h>.8f?oak:blue);
+    rod(p-dAxis*.018f,p+dAxis*.094f,.055f,blue);
+    rod(q-dAxis*.094f,q+dAxis*.018f,.055f,blue);
+    rod(p+dAxis*.074f,p+dAxis*.088f,.058f,gold);
+    rod(q-dAxis*.088f,q-dAxis*.074f,.058f,gold);
+   }
+   if(tag!="Trial"&&tag!="Diagonal"){
+    // The flat sill and the skew bridge leave a triangle of open water
+    // on the outside of the bend. Carry the deck all the way to both posts.
+    var centre=id==2?P(431,165,-1443.06f):id==4?P(621,115,-1054.04f):P(632,104,-967.96f);
+    var along=id==5?Vector3.back:Vector3.forward;
+    var side=id==2?Vector3.right:Vector3.left;
+    var inside=centre+side*.74f;
+    var corners=new[]{inside-along*.15f,a+side*.084f-along*.15f,b+side*.08f+along*.12f,inside+along*(id==2?.36f:.29f)};
+    if(Vector3.Cross(corners[1]-corners[0],corners[2]-corners[0]).y<0)Array.Reverse(corners);
+    Vector3 Mid(int k)=>corners[k%4];
+    var deck=new Color32(96,119,114,255);
+    void face(Vector3 p,Vector3 q,Vector3 v,Vector3 w,Color32 paint){
+     var normal=Vector3.Cross(q-p,v-p).normalized;
+     int j=ps.Count;
+     foreach(var h in new[]{p,q,v,w}){
+      ps.Add(f.transform.InverseTransformPoint(h));ns.Add(f.transform.localToWorldMatrix.transpose.MultiplyVector(normal).normalized);cs.Add(paint);
+     }
+     tris.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
+    }
+    var up=Y*.016f;var low=-Y*.145f;
+    face(Mid(0)+up,Mid(1)+up,Mid(2)+up,Mid(3)+up,deck);
+    face(Mid(3)+low,Mid(2)+low,Mid(1)+low,Mid(0)+low,blue);
+    for(int i=0;i<4;i++){
+     var p=Mid(i);var q=Mid(i+1);
+     face(q+up,p+up,p+low,q+low,blue);
+    }
+    foreach(var end in new[]{a,b}){
+     var at=end-side*.11f;
+     rod(at+Y*.013f,at+Y*.021f,.028f,gold,6);
+    }
+   }
+   next.SetVertices(ps);next.SetNormals(ns);next.SetColors(cs);next.SetTriangles(tris,0);next.RecalculateBounds();
+   if(apply){
+    m.Clear();m.SetVertices(ps);m.SetNormals(ns);m.SetColors(cs);m.SetTriangles(tris,0);m.RecalculateBounds();
+    col.sharedMesh=null;col.sharedMesh=m;EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);
+    UnityEngine.Object.DestroyImmediate(next);next=m;
+   }else{
+    old.Add((f,col,m,next));f.sharedMesh=next;col.sharedMesh=next;
+   }
+  }
+  meshes.Add(string.Join("\t",id,path,928,next.vertexCount,(b-a).magnitude,1,1));
+ }
+ Physics.SyncTransforms();
+ System.IO.File.WriteAllLines(dir+"Meshes.tsv",meshes);
+ if(apply)return new{sc.isDirty,saved=meshes.Count-1};
+$TEST
+ var through=new List<string>{"Saddle\tRadius\tOffset\tSign\tAir\tBlock\tPeak\tDrift"};
+ foreach(var pair in joints){
+  int id=pair.Item1;
+  var centre=id==2?P(431,165,-1443.06f):id==4?P(621,115,-1054.04f):P(632,104,-967.96f);
+  var along=id==5?Vector3.back:Vector3.forward;
+  foreach(float radius in new[]{.21f,.27f,.31f})
+  foreach(float offset in new[]{-1.32f,-1.16f,-.805f,-.5f,0,.5f,.805f,1.16f,1.32f})
+  foreach(int sign in new[]{1,-1}){
+   var start=centre+Vector3.right*offset-along*sign*1.12f;
+   ctl.enabled=false;ctl.radius=radius;user.transform.position=start+Y*.28f;ctl.enabled=true;Physics.SyncTransforms();ctl.Move(-Y*.48f);
+   int air=0,block=0;float peak=0,drift=0;
+   for(int i=0;i<64;i++){
+    var pos=user.transform.position;
+    var flags=ctl.Move(along*sign*.035f-Y*.063f);
+    if((flags&CollisionFlags.Below)==0)air++;
+    if((flags&CollisionFlags.Sides)!=0)block++;
+    peak=Mathf.Max(peak,Mathf.Abs(pos.y-user.transform.position.y));
+    drift=Mathf.Max(drift,Vector3.ProjectOnPlane(user.transform.position-start-along*sign*.035f*(i+1),Y).magnitude);
+   }
+   through.Add(string.Join("\t",id,radius,offset,sign,air,block,peak,drift));
+  }
+ }
+ ctl.enabled=false;
+ System.IO.File.WriteAllLines(dir+"Forward.tsv",through);
+ ctl.enabled=false;
+ Shot("Tow",P(431.15f,166.6f,-1445.7f),P(432.33f,165.3f,-1442.87f),73);
+ Shot("West",P(621,116.56f,-1056),P(619,115.62f,-1053.8f),73);
+ Shot("Bed",P(632.6f,105.56f,-966),P(630,104.65f,-968),72);
+ System.IO.File.WriteAllLines(dir+"Views.tsv",rows);
+ System.IO.File.WriteAllLines(dir+"Cross.tsv",results);
+ return new{sc.isDirty,n=results.Count-1,drop=results.Skip(1).Count(x=>float.Parse(x.Split('\t')[8])>.3f)};
+}finally{
+ UnityEngine.Object.DestroyImmediate(user);
+ foreach(var (f,col,prev,temp) in old){f.sharedMesh=prev;col.sharedMesh=prev;UnityEngine.Object.DestroyImmediate(temp);}
+ Physics.SyncTransforms();
+$CLEAN
+

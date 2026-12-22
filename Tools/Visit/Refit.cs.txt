@@ -1,0 +1,42 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer||EditorApplication.isUpdating||EditorApplication.isCompiling)return "Check scene";
+var manager=UnityEngine.Object.FindObjectOfType<VRCLightVolumes.LightVolumeManager>();
+var lights=manager.PointLightVolumeInstances;
+var placed=GameObject.Find("Under the sounding lines").GetComponentsInChildren<VRCLightVolumes.PointLightVolumeInstance>();
+if(lights.Length!=125||placed.Length!=42||placed.Any(l=>l.LightVolumeManager!=manager||lights[l.RegistryOrder]!=l||!UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l)))return "Check lamps";
+var jobs=new List<Action>();int total=0;
+foreach(var source in new[]{"Freight","Mending"}){
+ bool freight=source=="Freight";
+ var root=GameObject.Find(freight?"The things we carry":"Mended with scraps").transform;
+ using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead("Tools/Visit/"+source+".bin"))){
+ Vector3 Point()=>new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+ int count=reader.ReadInt32();
+ if(count!=root.childCount)return "Unexpected group size";
+ for(int i=0;i<count;i++){
+    var label=(freight?"Carried ":"Mending ")+reader.ReadString();var path="Assets/Nightjar/Keelhouse/Spool/"+label+".asset";
+    var origin=Point();int n=reader.ReadInt32(),k=reader.ReadInt32();
+    var v=new Vector3[n];var t=new int[k];var c=new Color32[n];
+    for(int j=0;j<n;j++)v[j]=Point();
+    for(int j=0;j<n;j++)c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),255);
+    for(int j=0;j<k;j++)t[j]=reader.ReadUInt16();
+    var m=AssetDatabase.LoadAssetAtPath<Mesh>(path);var go=root.Find(label);
+    if(!m||!go||m!=go.GetComponent<MeshFilter>().sharedMesh||t.Any(j=>j>=n)||Vector3.Distance(go.position,origin)>(label.StartsWith("Mending Between turns ")||new[]{"Carried On duty 43","Carried On duty 45","Carried On duty 47","Carried On duty 49"}.Contains(label)?1f:.001f))return "Verify mesh "+label;
+    total+=k/3;
+    if(Vector3.Distance(go.position,origin)<.0001f&&m.vertices.SequenceEqual(v)&&m.colors32.SequenceEqual(c)&&m.triangles.SequenceEqual(t))continue;
+    var g=go.GetComponent<LODGroup>();if(!g)return label;
+    jobs.Add(()=>{
+       go.position=origin;EditorUtility.SetDirty(go);m.Clear();m.vertices=v;m.triangles=t;m.colors32=c;m.RecalculateNormals();m.RecalculateBounds();EditorUtility.SetDirty(m);
+       g.localReferencePoint=m.bounds.center;g.size=Mathf.Clamp(m.bounds.size.magnitude*.23f,1.05f,3.4f);EditorUtility.SetDirty(g);
+    });
+ }
+ if(reader.BaseStream.Position!=reader.BaseStream.Length)return "Bad geometry file";
+ }
+}
+foreach(var job in jobs)job();
+if(jobs.Count>0){
+ UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sc);
+ AssetDatabase.SaveAssets();if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sc))return "Save failed";
+}
+return new{changed=jobs.Count,total,lamps=placed.Length,sc.isDirty};
+
+

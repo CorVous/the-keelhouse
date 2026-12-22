@@ -88,6 +88,7 @@ Shader "Nightjar/Almanac" {
  }
  ENDCG
  }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

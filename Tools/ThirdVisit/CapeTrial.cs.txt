@@ -1,0 +1,84 @@
+  var allGroupsR=Resources.FindObjectsOfTypeAll<LODGroup>().Where(x=>x&&!EditorUtility.IsPersistent(x)&&x.enabled&&x.gameObject.activeInHierarchy).Concat(shadowRoot.GetComponentsInChildren<LODGroup>(true)).Distinct().ToList();
+  var savedR=new List<(LODGroup g,LOD[] old,LOD[] trial,float size,Vector3 center)>();
+  var cutoffsR=new List<string>{"binding\tgroup\tlevels\told\ttrial\tfaces\tmembers\tsize\tanchor"};
+  var rosterR=renderers.Where(x=>x.name=="North return deck"||x.name=="North return frames"||x.name=="Pressure frames"||x.name=="Immersed tube and dry ramps").ToArray();
+  var targetR=SpanRanges(rosterR,driver,distant,batches,pairs);
+  foreach(var unitR in allGroupsR){
+   var oldR=unitR.GetLODs();
+   if(oldR.Length==0)continue;
+   var membersR=oldR.SelectMany(x=>x.renderers).Where(x=>x&&targetR.ContainsKey(x)).ToList();
+   if(membersR.Count==0)continue;
+   var cR=unitR.transform.TransformPoint(unitR.localReferencePoint);
+   var scaleR=unitR.size*Span17(unitR);
+   var reachR=membersR.Max(r=>targetR[r]+3f*Vector3.Distance(cR,r.bounds.center));
+   var trialR=oldR.ToArray();
+   int lastR=trialR.Length-1;
+   var priorR=trialR[lastR].screenRelativeTransitionHeight;
+   trialR[lastR].screenRelativeTransitionHeight=Mathf.Min(priorR,scaleR/reachR);
+   var topR=membersR[0];
+   var meshR=topR.GetComponent<MeshFilter>().sharedMesh;
+   cutoffsR.Add(string.Join("\t",meshR.name,unitR.name,oldR.Length,scaleR/priorR,scaleR/trialR[lastR].screenRelativeTransitionHeight,meshR.GetIndexCount(0)/3,membersR.Count,scaleR,cR));
+   if(trialR[lastR].screenRelativeTransitionHeight<priorR)savedR.Add((unitR,oldR,trialR,unitR.size,unitR.localReferencePoint));
+  }
+  System.IO.File.WriteAllLines(outdir+"Changes.tsv",cutoffsR);
+  void changeModeR(bool modeR){
+   foreach(var editR in savedR){
+    editR.g.SetLODs(modeR?editR.trial:editR.old);
+    editR.g.size=editR.size;editR.g.localReferencePoint=editR.center;
+   }
+  }
+  float presetR=QualitySettings.lodBias;
+  Color32[] takeR(string idR){
+   cam.Render();RenderTexture.active=shot;
+   pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false,false);
+   if(idR!="")System.IO.File.WriteAllBytes(outdir+idR+".jpg",pic.EncodeToJPG(96));
+   return pic.GetPixels32();
+  }
+  int changeR(Color32[] aR,Color32[] bR){
+   int cR=0;
+   for(int jR=0;jR<aR.Length;jR++)if(Math.Abs(aR[jR].r-bR[jR].r)+Math.Abs(aR[jR].g-bR[jR].g)+Math.Abs(aR[jR].b-bR[jR].b)>60)cR++;
+   return cR;
+  }
+  var deckR=rosterR.Single(x=>x.name=="North return deck");
+  var tubeR=rosterR.Single(x=>x.name=="Immersed tube and dry ramps");
+  var toolsR=new Renderer[]{deckR,distant[84],tubeR,distant[18]};
+  var reportedR=new List<string>{"pose\tbias\tfov\tdistance\tchange\tredraw\tdeck\tposts\ttube\tpressure\tmissingDeck\tmissingPosts\tmissingTube\tmissingPressure"};
+  void inspectR(string nameR,Vector3 atR,Vector3 lookR,float fovR,float biasR,bool detailedR){
+   QualitySettings.lodBias=biasR;
+   host.transform.position=atR;host.transform.LookAt(lookR);cam.targetTexture=shot;cam.fieldOfView=fovR;cam.aspect=16f/9;
+   ready=false;set(atR,nameR);
+   changeModeR(false);
+   var origR=takeR(detailedR?nameR+"Old":"");
+   changeModeR(true);
+   var trialR=takeR(detailedR?nameR+"New":"");
+   var signalsR=new List<int>();var missedR=new List<int>();
+   foreach(var rR in toolsR){
+    if(!rR.enabled||rR.forceRenderingOff){signalsR.Add(-1);missedR.Add(-1);continue;}
+    var gR=allGroupsR.Single(x=>x.GetLODs().Any(l=>l.renderers.Contains(rR)));
+    try{
+     rR.forceRenderingOff=true;
+     signalsR.Add(changeR(trialR,takeR("")));
+     rR.forceRenderingOff=false;gR.ForceLOD(0);
+     missedR.Add(changeR(trialR,takeR("")));
+    }finally{gR.ForceLOD(-1);rR.forceRenderingOff=false;}
+   }
+   var redrawR=takeR("");
+   reportedR.Add(string.Join("\t",nameR,biasR,fovR,Vector3.Distance(atR,deckR.bounds.center),changeR(origR,trialR),changeR(trialR,redrawR),string.Join("\t",signalsR),string.Join("\t",missedR)));
+  }
+  try{
+   var farR=centers[450]+902*(Quaternion.Euler(-24,49.75f,0)*Vector3.forward);
+   var originR=deckR.bounds.center;
+   inspectR("Watch",farR,centers[450],60,2,true);
+   inspectR("Broad",farR,originR,112,1,true);
+   inspectR("Approach",new Vector3(254,76,571),originR,63,2,true);
+   inspectR("Crossing",new Vector3(220,29.68f,670),new Vector3(98,28,670),75,2,false);
+   foreach(float biasR in new[]{1f,2f}){
+    float angleR=biasR<2?112:91;
+    float factorR=biasR/(2*Mathf.Tan(Mathf.Deg2Rad*angleR*.5f));
+    foreach(int arcR in new[]{0,1,2,3})foreach(int signR in new[]{1,-1}){
+     var dirR=Quaternion.Euler(-9-arcR*4,21+arcR*90,0)*Vector3.forward;
+     inspectR("Gate"+biasR+"D"+arcR+"S"+signR,originR+(factorR*targetR[deckR]+signR*3)*dirR,originR,angleR,biasR,false);
+    }
+   }
+  }finally{QualitySettings.lodBias=presetR;changeModeR(false);}
+  System.IO.File.WriteAllLines(outdir+"Trial.tsv",reportedR);

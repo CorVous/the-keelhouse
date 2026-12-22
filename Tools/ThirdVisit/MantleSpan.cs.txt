@@ -1,0 +1,11 @@
+if(id=="Slings Mending shell"||id=="Slings Seed case"){
+     if(l.Length==2)l[0].screenRelativeTransitionHeight=Mathf.Min(l[0].screenRelativeTransitionHeight,a.s/700f);
+     l[l.Length-1].screenRelativeTransitionHeight=0;
+    }
+    if(id=="Slings East descent"||id=="Slings Between the shells"||id=="Slings Loop to the lintel"||id=="Slings Seed tunnel"){
+     var anchor=g.transform.TransformPoint(a.c);
+     float extent=l.SelectMany(t=>t.renderers).Max(r=>Vector3.Distance(r.bounds.center,anchor)+r.bounds.extents.magnitude);
+     float span=(extent+20f)*3f;
+     for(int n=0;n<3;n++)l[n].screenRelativeTransitionHeight=Mathf.Min(l[n].screenRelativeTransitionHeight,a.s/(span+48*n));
+     l[3].screenRelativeTransitionHeight=0;
+    }

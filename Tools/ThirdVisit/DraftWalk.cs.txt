@@ -1,0 +1,52 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var outData=new List<string>();var sweep=new List<string>();var y=Vector3.up;
+var host=EditorUtility.CreateGameObjectWithHideFlags("Draft full length",HideFlags.HideAndDontSave);
+var ctl=host.AddComponent<CharacterController>();ctl.enabled=false;ctl.height=1.66f;ctl.center=y*.83f;ctl.skinWidth=.019f;ctl.stepOffset=.16f;ctl.minMoveDistance=0;
+try{
+foreach(var n in new[]{"Landward collector","Turnmouth air walk","Lee trumpet air walk","Scallop air walk"}){
+ var f=filters.Single(x=>x.name==n+" deck");var box=f.GetComponent<Renderer>().bounds;
+ bool longZ=box.size.z>box.size.x;var dir=longZ?Vector3.forward:Vector3.right;var side=Vector3.Cross(y,dir);
+ var start=box.center+y*box.extents.y;float half=Vector3.Dot(box.extents,dir)-1.05f;float w=Mathf.Abs(Vector3.Dot(box.extents,side))-.63f;
+ int steps=Mathf.CeilToInt(2*half/.079f);
+ foreach(float lane in new[]{-w,-.555f,0,.555f,w})foreach(int along in new[]{1,-1}){
+    var a=start+side*lane-dir*along*half;var b=start+side*lane+dir*along*half;
+    ctl.radius=along==1?.265f:.21f;host.transform.position=a+y*.23f;ctl.enabled=true;ctl.Move(-y*.42f);
+    int lost=0,count=0;float error=0,peak=0;var first=Vector3.zero;
+    for(int i=1;i<=steps;i++){
+       var v=Vector3.Lerp(a,b,(float)i/steps);
+       var old=host.transform.position;
+       var flags=ctl.Move(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(v-old,y),.085f)-y*.073f);count++;
+       if((flags&CollisionFlags.Below)==0)lost++;
+       error=Mathf.Max(error,Vector3.ProjectOnPlane(v-host.transform.position,y).magnitude);peak=Mathf.Max(peak,Mathf.Abs(host.transform.position.y-old.y));
+       if(error>.32f){first=v;break;}
+    }
+    outData.Add(string.Join("\t",n,lane,along,count,lost,error,peak,first.ToString("F3"),count==steps&&lost==0&&error<.16f?"OK":"CHECK"));ctl.enabled=false;
+ }
+}
+var cl=filters.Single(f=>f.name=="08  Gallery corbels").GetComponent<MeshCollider>();
+for(int i=0;i<3;i++){
+  var box=filters.Single(f=>f.name=="Draft Sleeve "+i).GetComponent<Renderer>().bounds;
+  int bad=0,rows=0,load=0;float closest=100;
+  for(int k=0;k<107;k++){
+    float a=(k+.371f)*2*Mathf.PI/107;
+    var radial=new Vector3(0,Mathf.Sin(a),Mathf.Cos(a));
+    foreach(float s in new[]{.42f,.94f,1f,1.06f})foreach(int sign in new[]{-1,1}){
+       var src=box.center+radial*box.extents.z*s+Vector3.right*box.extents.x*sign;
+       if(cl.Raycast(new Ray(src,Vector3.left*sign),out var hit,box.size.x))bad++;
+       rows++;
+    }
+  }
+  for(int k=0;k<61;k++){
+    var p=box.center+Vector3.right*(k*2.2f-153);
+    if(cl.Raycast(new Ray(p,y),out var hit,60)){closest=Mathf.Min(closest,hit.distance-box.extents.z);load++;}
+  }
+  sweep.Add(string.Join("\t",i,rows,bad,load,closest,bad==0&&load>10&&closest>2.65f?"OK":"CHECK"));
+}
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+System.IO.File.WriteAllLines(directory+"DraftWalk.tsv",outData);
+System.IO.File.WriteAllLines(directory+"DraftBores.tsv",sweep);return new{sc.isDirty,sweep,runs=outData.Count,issues=outData.Where(v=>v.EndsWith("CHECK")).Take(3).ToArray()};

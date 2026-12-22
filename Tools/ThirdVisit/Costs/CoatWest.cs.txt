@@ -1,0 +1,83 @@
+string phase="West";
+var folder="Tools/ThirdVisit/Output/SpanScan/";
+var candidate=new Mesh(){name="Market Calcite",hideFlags=HideFlags.HideAndDontSave};
+using(var input=new System.IO.BinaryReader(System.IO.File.OpenRead(folder+phase+"/Coat.dat"))){
+ int vc=input.ReadInt32(),tc=input.ReadInt32();
+ var pts=new Vector3[vc];var ns=new Vector3[vc];var cs=new Color32[vc];var ix=new int[3*tc];
+ for(int i=0;i<vc;i++)pts[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+ for(int i=0;i<vc;i++){
+  ns[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+  cs[i]=new Color32(input.ReadByte(),input.ReadByte(),input.ReadByte(),input.ReadByte());
+ }
+ for(int i=0;i<ix.Length;i++)ix[i]=input.ReadInt32();
+ if(input.BaseStream.Position!=input.BaseStream.Length)throw new Exception("Unexpected mesh length");
+ candidate.vertices=pts;candidate.normals=ns;candidate.colors32=cs;candidate.triangles=ix;candidate.RecalculateBounds();
+}
+meshes.Add(candidate);
+var oldCover=splits.Where(r=>r.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Market Calcite ")).ToArray();
+if(oldCover.Length!=8)throw new Exception("Existing cover");
+var rep=(List<Mesh>)create.Invoke(null,new object[]{candidate});
+var newCover=new List<MeshRenderer>();
+foreach(var piece in rep){
+ meshes.Add(piece);
+ var obj=new GameObject(piece.name){hideFlags=HideFlags.HideAndDontSave,layer=oldCover[0].gameObject.layer};
+ obj.transform.SetParent(root.transform,false);
+ obj.AddComponent<MeshFilter>().sharedMesh=piece;
+ var renderer=obj.AddComponent<MeshRenderer>();renderer.sharedMaterial=oldCover[0].sharedMaterial;
+ newCover.Add(renderer);
+}
+var lime=oldCover[0].sharedMaterial;
+var iron=splits.First(r=>r.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Market pierced toe ")).sharedMaterial;
+var early=new Material(lime){renderQueue=iron.renderQueue-1,hideFlags=HideFlags.HideAndDontSave};
+var late=new Material(lime){renderQueue=iron.renderQueue+1,hideFlags=HideFlags.HideAndDontSave};
+var coverageLog=new List<string>{"view\tshift\tversion\tvisible\torder8\torder32\tparts\ttriangles"};
+try{
+ byte[] Grab(string label){
+  cam.Render();sync();pic.ReadPixels(new Rect(0,0,1920,1080),0,0,false);pic.Apply(false);
+  if(label!=null)System.IO.File.WriteAllBytes(outdir+label+".jpg",pic.EncodeToJPG(94));
+  return pic.GetRawTextureData();
+ }
+ int CountDiff(byte[] a,byte[] b,int eps){
+  int qty=0;
+  for(int i=0;i<a.Length;i+=3)if(Math.Abs(a[i]-b[i])>eps||Math.Abs(a[i+1]-b[i+1])>eps||Math.Abs(a[i+2]-b[i+2])>eps)qty++;
+  return qty;
+ }
+ void Compare(string label,Vector3 eye,Vector3 target){
+  cam.targetTexture=shot;cam.aspect=16f/9;cam.fieldOfView=62;
+  foreach(int s in new[]{0,-1,1}){
+   host.transform.position=eye+new Vector3(s*.28f,.11f*s,0);host.transform.LookAt(target);
+   ready=false;set(host.transform.position,label);
+   foreach(var r in oldCover)r.enabled=false;
+   foreach(var r in newCover)r.enabled=false;
+   cam.Render();cam.Render();
+   var bare=Grab(null);
+   foreach(string ver in new[]{"old","new"}){
+    var group=ver=="old"?oldCover:newCover.ToArray();
+    foreach(var r in group){r.enabled=true;r.sharedMaterial=lime;}
+    var normal=Grab(s==0?label+ver:null);
+    foreach(var r in group)r.sharedMaterial=early;
+    var front=Grab(null);
+    foreach(var r in group)r.sharedMaterial=late;
+    var back=Grab(null);
+    foreach(var r in group){r.enabled=false;r.sharedMaterial=lime;}
+    coverageLog.Add(string.Join("\t",label,s,ver,CountDiff(normal,bare,8),CountDiff(front,back,8),CountDiff(front,back,32),group.Length,candidate.triangles.Length/3));
+   }
+  }
+ }
+ Compare("Rail",new Vector3(184.762f,35.62f,-688.09f),new Vector3(-138,65,-727));
+ Compare("Yard",new Vector3(-39,18,-861),new Vector3(-119,58,-689));
+ Compare("Lip",new Vector3(-104,91,-742),new Vector3(-138,67,-727));
+ Compare("Toe",new Vector3(-86,49,-773),new Vector3(-109,30,-737));
+ Compare("Side",new Vector3(-59,76,-594),new Vector3(-140,82,-672));
+ if(phase=="All"){
+  Compare("EastRail",new Vector3(1847.62f,79.64f,-981.66f),new Vector3(1250,110,-685));
+  Compare("EastYard",new Vector3(993,42,-923),new Vector3(1242,98,-685));
+  Compare("EastLip",new Vector3(1175,81,-754),new Vector3(1200,64,-727));
+  Compare("EastToe",new Vector3(1140,50,-774),new Vector3(1170,32,-737));
+  Compare("EastSide",new Vector3(1170,80,-549),new Vector3(1230,99,-680));
+ }
+ System.IO.File.WriteAllLines(outdir+"Checks.tsv",coverageLog);
+}finally{
+ UnityEngine.Object.DestroyImmediate(early);UnityEngine.Object.DestroyImmediate(late);
+}
+

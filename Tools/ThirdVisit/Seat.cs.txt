@@ -1,0 +1,164 @@
+var roots=sc.GetRootGameObjects();
+var d=roots.SelectMany(g=>g.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var group=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Single(g=>g.name=="Long view 653"&&g.enabled);
+var targets=group.GetLODs().Select(l=>l.renderers.Single().GetComponent<MeshFilter>()).Concat(new[]{d.distant[180].GetComponent<MeshFilter>()}).ToArray();
+string Sha(string path){using(var sha=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(sha.ComputeHash(System.IO.File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant();}
+void Record(int j,MeshFilter f,Mesh m){
+ var tr=f.transform;var p=m.vertices;var n=m.normals;var c=m.colors32;var t=m.triangles;
+ if(p.Length!=n.Length||p.Length!=c.Length||tr.rotation!=Quaternion.identity||tr.lossyScale!=Vector3.one||m.GetVertexAttributes().Length!=3||m.subMeshCount!=1||t.Length==0)throw new Exception("Stock "+m.name);
+ using(var file=new System.IO.BinaryWriter(System.IO.File.Create(outdir+j+".bin"))){
+  file.Write(p.Length);file.Write(t.Length);
+  for(int i=0;i<p.Length;i++){
+   var pt=tr.TransformPoint(p[i]);file.Write(pt.x);file.Write(pt.y);file.Write(pt.z);
+   file.Write(n[i].x);file.Write(n[i].y);file.Write(n[i].z);
+   file.Write(c[i].r);file.Write(c[i].g);file.Write(c[i].b);file.Write(c[i].a);
+  }
+  foreach(int a in t)file.Write(a);
+ }
+ var path=AssetDatabase.GetAssetPath(f.sharedMesh);
+ report.Add(string.Join("\t",j,f.name,m.name,p.Length,t.Length/3,path,Sha(path),Sha(outdir+j+".bin"),tr.position.ToString("F6"),cols[f.sharedMesh].Count(),m.indexFormat,EditorUtility.IsDirty(f.sharedMesh),filters.Count(x=>x.sharedMesh==f.sharedMesh)));
+}
+var site=new[]{"SeatOne","SeatFit","SeatSave"}.Contains(tag);
+var oldList=tag=="SeatStart"?null:System.IO.File.ReadAllLines(directory+"SeatStart/Mesh.tsv").Select(s=>s.Split('\t')).ToArray();
+Mesh Make(int i){
+ var f=targets[i];var m=f.sharedMesh;
+ var path=AssetDatabase.GetAssetPath(m);
+ if(path!=oldList[i][5]||Sha(path)!=oldList[i][6]||m.vertexCount.ToString()!=oldList[i][3]||m.triangles.Length/3!=int.Parse(oldList[i][4])||m.indexFormat!=UnityEngine.Rendering.IndexFormat.UInt16||EditorUtility.IsDirty(m))throw new Exception("Source changed "+path);
+ var dir=tag=="SeatOne"?tag:"SeatFit";
+ using(var reader=new System.IO.BinaryReader(System.IO.File.OpenRead(directory+dir+"/Add"+i+".bin"))){
+  int count=reader.ReadInt32(),total=reader.ReadInt32();
+  var p=new Vector3[count];var n=new Vector3[count];var c=new Color32[count];var t=new int[total];
+  var old=m.vertices;
+  for(int j=0;j<count;j++){
+   var w=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+   p[j]=j<old.Length&&Vector3.Distance(f.transform.TransformPoint(old[j]),w)<.0002f?old[j]:f.transform.InverseTransformPoint(w);
+   n[j]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+   c[j]=new Color32(reader.ReadByte(),reader.ReadByte(),reader.ReadByte(),reader.ReadByte());
+  }
+  for(int j=0;j<total;j++)t[j]=reader.ReadInt32();
+  if(count>=65535||reader.BaseStream.Position!=reader.BaseStream.Length||!t.Take(m.triangles.Length).SequenceEqual(m.triangles))throw new Exception("Malformed "+path);
+  var obj=new Mesh{name=m.name};obj.vertices=p;obj.normals=n;obj.colors32=c;obj.triangles=t;obj.RecalculateBounds();
+  return obj;
+ }
+}
+var draft=new List<Mesh>();
+try{
+if(site){
+ for(int k=0;k<4;k++)draft.Add(Make(k));
+ if(tag=="SeatSave"){
+  var expected=System.IO.File.ReadAllLines(directory+"SeatFit/Mesh.tsv").Select(s=>s.Split('\t')).ToArray();
+  var paths=new List<string>();
+  if(!System.IO.File.ReadAllLines(directory+"SeatFit/Pairs.tsv").All(s=>s.Split('\t').Last()=="0"))throw new Exception("Conflict");
+  for(int j=0;j<4;j++){
+   var asset=targets[j].sharedMesh;
+   var path=AssetDatabase.GetAssetPath(asset);
+   if(!path.StartsWith("Assets/Nightjar/Keelhouse/")||filters.Count(f=>f.sharedMesh==asset)!=1||cols[asset].Count()!=(j==0?1:0)||AssetDatabase.LoadAllAssetsAtPath(path).Any(x=>x&&EditorUtility.IsDirty(x)))throw new Exception("Unexpected source "+path);
+   paths.Add(path);
+   Record(j,targets[j],draft[j]);
+   if(Sha(outdir+j+".bin")!=expected[j][7])throw new Exception("Changed preview "+j);
+   var backup=outdir+"Original"+j+".asset";
+   if(!System.IO.File.Exists(backup))System.IO.File.Copy(path,backup);
+   if(Sha(backup)!=oldList[j][6])throw new Exception("Prior backup differs");
+  }
+  report.Clear();
+  AssetDatabase.StartAssetEditing();
+  try{
+   for(int j=0;j<4;j++){
+    var target=targets[j].sharedMesh;var model=draft[j];
+    target.Clear();target.vertices=model.vertices;target.normals=model.normals;target.colors32=model.colors32;
+    target.triangles=model.triangles;target.bounds=model.bounds;target.UploadMeshData(false);EditorUtility.SetDirty(target);
+   }
+   foreach(var f in targets)AssetDatabase.SaveAssetIfDirty(f.sharedMesh);
+  }finally{AssetDatabase.StopAssetEditing();}
+  foreach(var path in paths)AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+  site=false;
+ }
+}
+for(int i=0;i<4;i++)Record(i,targets[i],site?draft[i]:targets[i].sharedMesh);
+if(site)for(int i=0;i<4;i++){re.Add(targets[i],targets[i].sharedMesh);targets[i].sharedMesh=draft[i];}
+Shot("Pilot",P(488.5f,129,-1319.5f),P(485,127.7f,-1316),53);
+Shot("Side",P(479,129,-1313),P(485,127.8f,-1316),48);
+Shot("Walk",P(491,129.6f,-1309),P(485,127.8f,-1316),66);
+Shot("Crown",P(500,164,-1289),P(493,161.8f,-1284.5f),50);
+Shot("Across",P(490,132,-1323),P(495,147,-1287),64);
+Shot("Closer",P(486.8f,129.5f,-1316.3f),P(485.22f,128.8f,-1314.5f),62);
+Shot("CrownSide",P(486,164,-1280),P(493,161.8f,-1284.5f),43);
+Shot("Over",P(491,151,-1316),P(491,128,-1315.9f),55);
+Shot("Outer",P(482,131,-1310),P(485,128,-1316),48);
+
+if(tag!="SeatStart"&&tag!="SeatOne"){
+Shot("EndB",P(622,116.5f,-1067),P(616,116,-1062),55);
+Shot("EndBR",P(622,116.5f,-1067),P(626,116,-1062),55);
+Shot("EndAR",P(495,129.5f,-1315),P(497,128.9f,-1314.3f),63);
+Shot("EndTip",P(610,152,-1086),P(619,148.8f,-1088),40);
+Shot("EndTipR",P(630,150,-1093),P(623,148.8f,-1088),45);
+Shot("EndTipA",P(506,165,-1288),P(497,162,-1286),47);
+Shot("OtherEnd",P(620,119,-1075),P(620,115,-1061),58);
+
+Shot("EndTipClear",P(620,146,-1082),P(618.7f,148.56f,-1088),46);
+Shot("Under",P(489,123,-1312),P(485,127,-1316),64);
+var joints=System.IO.File.ReadAllLines(directory+"SeatFit/Joints.tsv").Take(4).Select(line=>line.Split('\t').Select(float.Parse).ToArray()).ToArray();
+var clearance=new List<string>();
+var steel=targets[0].sharedMesh;
+var geo=steel.vertices.Select(targets[0].transform.TransformPoint).ToArray();var ids=steel.triangles;
+var go=new GameObject("Socket test"){hideFlags=HideFlags.HideAndDontSave};
+var backface=Physics.queriesHitBackfaces;
+try{
+ Physics.queriesHitBackfaces=true;
+ var temp=go.AddComponent<MeshCollider>();temp.sharedMesh=steel;
+ int walked=0;
+ foreach(var locate in new[]{P(491,128,-1316),P(621,115,-1061)}){
+  int side=locate.x<600?1:-1;
+  int blocked=0,miss=0;
+  for(int lane=-6;lane<=6;lane++)for(int dz=-4;dz<=30;dz++){
+   var foot=locate+P(lane*.25f,0,dz*.25f*side);
+   if(!Physics.RaycastAll(foot+Y*.15f,-Y,.28f,~0,QueryTriggerInteraction.Ignore).Any(h=>h.normal.y>.9f&&Mathf.Abs(h.point.y-foot.y)<.04f))miss++;
+   if(temp.Raycast(new Ray(foot+Y*2.4f,-Y),out var hit,2.37f))blocked++;
+   walked++;
+  }
+  clearance.Add(string.Join("\t","route",locate.x,455,blocked,miss));
+ }
+ foreach(var j in joints){
+  var pin=P(j[9],j[10],j[11]);var side=P(j[18],j[19],j[20]);var top=P(j[6],j[7],j[8]);
+  foreach(var pos in new[]{pin,top}){
+   foreach(int dir in new[]{1,-1}){
+    float dist=temp.Raycast(new Ray(pos+dir*side*1.6f,-dir*side),out var hit,1.55f)?1.6f-hit.distance:-1;
+    clearance.Add(string.Join("\t","shaft",j[1],pos.y,dir,dist));
+   }
+  }
+ }
+ var boxes=joints.SelectMany(j=>new[]{new Bounds(P(j[6],j[7],j[8]),Vector3.one*4),new Bounds(P(j[9],j[10],j[11]),Vector3.one*5)}).ToArray();
+ int start=int.Parse(oldList[0][4])*3;
+ foreach(var f in filters){
+  var mr=f.GetComponent<MeshRenderer>();if(!f.sharedMesh||!mr.sharedMaterial||!mr.gameObject.activeInHierarchy||!boxes.Any(b=>mr.bounds.Intersects(b)))continue;
+  var mat=mr.sharedMaterial.name;
+  if(mat=="Hardware"||mat=="Elm"||!f.sharedMesh.isReadable)continue;
+  var pts=f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray();var ii=f.sharedMesh.triangles;
+  int nearby=0,crossings=0;
+  for(int k=0;k<ii.Length;k+=3){
+   var a=pts[ii[k]];var b=pts[ii[k+1]];var c=pts[ii[k+2]];
+   var bounds=new Bounds(a,Vector3.zero);bounds.Encapsulate(b);bounds.Encapsulate(c);
+   if(!boxes.Any(test=>test.Intersects(bounds)))continue;
+   nearby++;
+   for(int e=0;e<3;e++){
+    var x=pts[ii[k+e]];var y=pts[ii[k+(e+1)%3]];
+    if(temp.Raycast(new Ray(x,y-x),out var hit,(y-x).magnitude)&&hit.triangleIndex>=start/3)crossings++;
+   }
+  }
+  if(nearby==0)continue;
+  var subj=new GameObject("Shell sample"){hideFlags=HideFlags.HideAndDontSave};
+  try{
+   subj.transform.position=f.transform.position;subj.transform.rotation=f.transform.rotation;subj.transform.localScale=f.transform.lossyScale;
+   var shell=subj.AddComponent<MeshCollider>();shell.sharedMesh=f.sharedMesh;Physics.SyncTransforms();
+   int strikes=0;
+   for(int k=start;k<ids.Length;k+=3)for(int e=0;e<3;e++){
+    var x=geo[ids[k+e]];var y=geo[ids[k+(e+1)%3]];
+    if(shell.Raycast(new Ray(x,y-x),out var hit,(y-x).magnitude))strikes++;
+   }
+   clearance.Add(string.Join("\t","near",f.name,mat,nearby,crossings,strikes));
+  }finally{UnityEngine.Object.DestroyImmediate(subj);}
+ }
+}finally{UnityEngine.Object.DestroyImmediate(go);Physics.queriesHitBackfaces=backface;}
+System.IO.File.WriteAllLines(outdir+"Clear.tsv",clearance);
+
+}

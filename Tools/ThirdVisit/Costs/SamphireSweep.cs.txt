@@ -1,0 +1,19 @@
+   foreach(var p114 in new[]{(bias:1f,fov:115f),(bias:1.5f,fov:98f),(bias:2f,fov:84f)}){
+    Bias112(p114.bias);
+    foreach(int id in family112){
+     var center=centersLocal[id];
+     for(int k=0;k<members[id].Length;k++){
+       var threshold=members[id][k].screenRelativeTransitionHeight;
+       if(threshold<=0)continue;
+       float radius=sizes[id]*QualitySettings.lodBias/(2*Mathf.Tan(p114.fov*.5f*Mathf.Deg2Rad)*threshold);
+       foreach(int angle in new[]{71,163,228,304,19}){
+        var dir=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.forward;
+        var dy=angle==19?.31f*radius:Mathf.Clamp((angle==71?1.31f:2.05f)-center.y,-.68f*radius,.68f*radius);
+        var delta=dir*Mathf.Sqrt(radius*radius-dy*dy)+Vector3.up*dy;
+        string label="N"+id+"F"+(int)p114.fov+"A"+angle;
+        View112(id,label+"L"+k,center+delta*.995f,center,p114.fov,p114.bias,k,k+1<members[id].Length?k+1:-1,id==2443&&angle==304&&k==0);
+       }
+     }
+     System.IO.File.WriteAllLines(outdir+"Angles.tsv",scores112);
+    }
+   }

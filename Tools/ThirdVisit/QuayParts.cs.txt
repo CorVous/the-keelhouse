@@ -1,0 +1,45 @@
+ var itemP=gs.Single(g=>g.name=="Long view 493");
+ var levelsP=itemP.GetLODs();
+ var nearP=levelsP[0].renderers;
+ var finalP=levelsP.Last().renderers.Single();
+ var farP=distant[12];
+ var filterP=finalP.GetComponent<MeshFilter>();
+ var biasP=QualitySettings.lodBias;
+ var lookP=views.First(v=>v[0]=="Pier");
+ aim(lookP,shot);var fromP=host.transform.position;var angleP=host.transform.rotation;
+ var centerP=itemP.transform.TransformPoint(itemP.localReferencePoint);
+ var aimP=Vector3.Scale(fromP-centerP,new Vector3(1,0,1)).normalized;
+ var srcP=filterP.sharedMesh;
+ var reportP=new List<string>{"view\tpose\tcut\tfaces\tvertices\tpeak\tn2\tn8\tn32"};
+ var stateP=new List<string>{biasP+" match "+(farP.localToWorldMatrix==finalP.localToWorldMatrix)+" "+finalP.localToWorldMatrix+" "+farP.localToWorldMatrix+" "+farP.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3+" "+farP.sharedMaterial.name+" "+finalP.sharedMaterial.name+" "+Mathf.Sqrt(enterSquared[12])+" "+Mathf.Sqrt(leaveSquared[12])};
+ var joinP=skyType.GetMethod("JoinWash",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+ var posesP=new Dictionary<string,Vector3>(){{"Pier",fromP},{"Kiosk",new Vector3(-.57f,1.7f,-9.4f)},{"High",new Vector3(0,14,-29)},{"Out",new Vector3(0,17,-74)},{"Water",new Vector3(0,.45f,-51)}};
+ var comparisonP=new Dictionary<string,byte[]>();
+ try{
+ foreach(int cutP in new[]{-4,-3,-2,-1,6,10,15,20,25,30,40,60}){
+  using(var partScopeP=(IDisposable)Activator.CreateInstance(skyType,true)){
+   if(cutP>0)joinP.Invoke(partScopeP,new object[]{finalP,nearP,"Test row",false,cutP*.1f,null});
+   foreach(int fovP in new[]{80,112})foreach(var pairP in posesP){
+    var posP=pairP.Value;
+    string tagP=fovP+"_"+pairP.Key;
+    QualitySettings.lodBias=fovP==80?biasP:1f;cam.fieldOfView=fovP;
+    host.transform.position=posP;host.transform.rotation=angleP;
+    if(pairP.Key!="Pier")host.transform.LookAt(centerP);
+    ready=false;set(posP,tagP);
+    if(distant[12].enabled)throw new Exception("District replaced");
+    itemP.ForceLOD(cutP==-4?0:cutP==-3?1:2);
+    try{
+     if(cutP==-1)finalP.forceRenderingOff=true;
+     cam.Render();sync();byte[] snapP=take105();
+     if(cutP==-4){comparisonP.Add(tagP,snapP);snapP=take105();}
+     var diffP=Score105(comparisonP[tagP],snapP);
+     var shownP=levelsP[cutP==-4?0:cutP==-3?1:2].renderers.Where(r=>r.enabled&&!r.forceRenderingOff).Select(r=>r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+     reportP.Add(string.Join("\t",fovP,pairP.Key,cutP,shownP.Sum(m=>(int)m.GetIndexCount(0)/3),shownP.Sum(m=>m.vertexCount),diffP.peak,diffP.n2,diffP.n8,diffP.n32));
+     if((pairP.Key=="Pier"&&fovP==80)||(pairP.Key=="High"&&fovP==112)||(pairP.Key=="Out"&&fovP==80))System.IO.File.WriteAllBytes(outdir+tagP+"_"+cutP+".jpg",pic.EncodeToJPG(96));
+    }finally{finalP.forceRenderingOff=false;itemP.ForceLOD(-1);}
+   }
+  }
+  if(filterP.sharedMesh!=srcP)throw new Exception("Undo row");
+  System.IO.File.WriteAllLines(outdir+"Scores.tsv",reportP);System.IO.File.WriteAllLines(outdir+"State.txt",stateP);
+ }
+ }finally{QualitySettings.lodBias=biasP;itemP.ForceLOD(-1);cam.fieldOfView=80f;}

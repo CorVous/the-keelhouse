@@ -105,8 +105,8 @@ namespace Nightjar {
                 float t=k/7f;
                 span.Add(P(a.x+12+(run-47)*t,Lerp(a.y,b.y,t),z));
             }
-            span.Add(b-X*23);span.Add(b+X*1.1f);
-            Span("Feeder "+seaCalls[i],span.ToArray(),6.1f,1.1f,1,108,-14);
+            span.Add(b-X*23);span.Add(b);
+            Span("Feeder "+seaCalls[i],span.ToArray(),6.1f,1.1f,1,108,-14,endBearing:.025f);
             routes.Add((seaCalls[i]+" arterial turn",new[]{p,a+X*7}));
             routes.Add((seaCalls[i]+" gallery joint",new[]{b-X*14,b+X*14}));
         }

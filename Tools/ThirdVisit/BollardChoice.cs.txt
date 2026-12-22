@@ -1,0 +1,12 @@
+   foreach(var pair in attached){
+    var r=pair.Key;
+    var b=inventory72[r];
+    float d=Mathf.Sqrt(b.SqrDistance(host.transform.position));
+    float radius=b.extents.magnitude;
+    foreach(var m in pair.Value.Where(m=>m&&sets["All"].ContainsKey(m)))study72.Add(string.Join("\t",place72,r.name,m.name,d,d+radius*2,m.shader.name));
+    foreach(var key72 in new[]{"Long","Middle","Short"}){
+     float cutoff=key72=="Long"?Mathf.Clamp(radius*12,80,1200):key72=="Middle"?Mathf.Clamp(radius*8,48,650):Mathf.Clamp(radius*5,32,380);
+     maps72[key72][r]=d<cutoff?maps72["Recompile"][r]:maps72["All"][r];
+    }
+   }
+   System.IO.File.WriteAllLines(outdir+"Choice.tsv",study72);

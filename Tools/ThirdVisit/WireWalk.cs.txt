@@ -1,0 +1,51 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var f=GameObject.Find("Slings Between the shells").GetComponent<MeshFilter>();
+var mesh=f.sharedMesh;var cc=f.GetComponent<MeshCollider>();
+var deck=new List<Vector4>();mesh.GetUVs(3,deck);
+var points=mesh.vertices.Select(p=>f.transform.TransformPoint(p)).ToArray();
+var tri=mesh.triangles;var spans=new List<(Vector3 a,Vector3 b)>();
+for(int j=0;j<tri.Length;j+=3)for(int s=0;s<3;s++){
+  int q=tri[j+s],r=tri[j+(s+1)%3];
+  if(deck[q].w<40||deck[r].w<40||Mathf.Abs(deck[q].y-deck[r].y)>.01f)continue;
+  if(Mathf.Abs(Vector3.Distance(points[q],points[r])-3.86f)>.004f)continue;
+  if(points[q].x<points[r].x){int z=q;q=r;r=z;}
+  if(!spans.Any(t=>Vector3.Distance(t.a,points[q])<.012f))spans.Add((points[q],points[r]));
+}
+var rings=spans.OrderBy(g=>g.a.z+g.b.z).ToArray();
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/WireRings.tsv",rings.Select(t=>t.a.ToString("F4")+" "+t.b.ToString("F4")));
+var lines=new List<string>();
+if(rings.Length<120)return new{n=rings.Length,pts=points.Length};
+int unsupported=0,bad=0,total=0;float height=0;
+var host=EditorUtility.CreateGameObjectWithHideFlags("Between two shells",HideFlags.HideAndDontSave);
+try{
+ var c=host.AddComponent<CharacterController>();c.radius=.254f;c.height=1.73f;c.center=Vector3.up*.865f;c.stepOffset=.27f;c.skinWidth=.025f;c.minMoveDistance=0;
+ foreach(float fraction in new[]{.14f,.315f,.5f,.783f,.86f})foreach(bool reverse in new[]{false,true}){
+   var run=rings.Select(g=>Vector3.Lerp(g.a,g.b,fraction)).ToArray();
+   if(reverse)Array.Reverse(run);
+   c.enabled=false;host.transform.position=run[0]+Vector3.up*.065f;c.enabled=true;c.Move(Vector3.down*.15f);
+   int walls=0,air=0,n=0;float worst=0,drift=0;int where=0;
+   for(int i=1;i<run.Length;i++){
+     int count=Mathf.CeilToInt(Vector3.Distance(run[i-1],run[i])/.081f);
+     for(int k=1;k<=count;k++){
+       var p=Vector3.Lerp(run[i-1],run[i],(float)k/count);
+       total++;n++;
+       if(!cc.Raycast(new Ray(p+Vector3.up*.24f,Vector3.down),out var h,.48f)){unsupported++;continue;}
+       float delta=Mathf.Abs(h.point.y-p.y);height=Mathf.Max(height,delta);if(delta>.04f)bad++;
+       var before=host.transform.position;
+       var move=Vector3.ProjectOnPlane(p-before,Vector3.up);
+       var flags=c.Move(Vector3.ClampMagnitude(move,.105f)-Vector3.up*.043f);
+       if((flags&CollisionFlags.Sides)!=0)walls++;
+       if((flags&CollisionFlags.Below)==0)air++;
+       var after=host.transform.position;
+       var err=Mathf.Abs(after.y-before.y-(run[i].y-run[i-1].y)/count);
+       if(err>worst){worst=err;where=i;}
+       drift=Mathf.Max(drift,Vector3.ProjectOnPlane(p-after,Vector3.up).magnitude);
+     }
+   }
+   lines.Add(string.Join("\t",fraction,reverse,n,walls,air,worst,where,drift,host.transform.position.ToString("F3")));
+ }
+}finally{UnityEngine.Object.DestroyImmediate(host);}
+lines.Add(string.Join("\t","samples",total,"missing",unsupported,"above 4cm",bad,"max delta",height,"same mesh",cc.sharedMesh==mesh));
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/WireWalk.tsv",lines);
+return new{sc.isDirty,n=rings.Length,unsupported,bad,total,height,same=cc.sharedMesh==mesh};

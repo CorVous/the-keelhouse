@@ -1,0 +1,71 @@
+ var panel=new[]{"KeelPools","KeelRunoff"};
+ var originalShaders=panel.ToDictionary(t=>t,t=>AssetDatabase.LoadAssetAtPath<Shader>("Assets/Nightjar/"+t+".shader"));
+ var attached=allr.Where(r=>r.sharedMaterials.Any(m=>m&&originalShaders.Values.Contains(m.shader))).ToDictionary(r=>r,r=>r.sharedMaterials);
+ var available=attached.Values.SelectMany(v=>v).Where(m=>m&&originalShaders.Values.Contains(m.shader)).Distinct().ToArray();
+ System.IO.File.WriteAllLines(outdir+"Properties.tsv",available.Select(m=>string.Join("\t",m.name,m.shader.name,string.Join(" ",m.shaderKeywords),string.Join(" ",m.GetTexturePropertyNames().Where(s=>m.GetTexture(s)).Select(s=>s+"="+m.GetTexture(s).name)))));
+ var owns=new List<Shader>();var made=new List<Material>();
+ var sets=new Dictionary<string,Dictionary<Material,Material>>();
+ void NewVariant(string modeName,string t,Func<string,string> edit){
+  var originalShader=originalShaders[t];
+  if(!sets.TryGetValue(modeName,out var swaps))sets.Add(modeName,swaps=new Dictionary<Material,Material>());
+  string source=System.IO.File.ReadAllText("Assets/Nightjar/"+t+".shader");
+  string edited=edit(source.Replace("\r",""));
+  if(edited==source)throw new Exception("Missing anchor "+modeName);
+  var shader=ShaderUtil.CreateShaderAsset(edited.Replace("\""+originalShader.name+"\"","\"Hidden/Nightjar/Probe"+t+modeName+"\""),false);
+  owns.Add(shader);
+  if(!shader||shader.name==originalShader.name||ShaderUtil.ShaderHasError(shader))throw new Exception("Shader "+t+" "+modeName+" "+string.Join(" ",ShaderUtil.GetShaderMessages(shader).Select(m=>m.message).Take(4)));
+  foreach(var material in available.Where(m=>m.shader==originalShader)){
+   var clone=new Material(material){hideFlags=HideFlags.HideAndDontSave};made.Add(clone);
+   clone.shader=shader;clone.shaderKeywords=material.shaderKeywords;clone.renderQueue=material.renderQueue;
+   swaps.Add(material,clone);
+  }
+ }
+ var oldAsync=ShaderUtil.allowAsyncCompilation;
+ try{
+  ShaderUtil.allowAsyncCompilation=false;
+  sets["Standard"]=new Dictionary<Material,Material>();
+  // All overrides exist only within the preview. Use the same paths as the desktop materials.
+  string inc="#include \"Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc\"";
+  string lake="KeelPools";
+  NewVariant("Recoded",lake,s=>s.Replace(inc,"// recompiled\n"+inc));
+  string fragment=System.IO.File.ReadAllText("Packages/com.mochie.shaders/Water Shader/WaterFrag.cginc");
+  string tag="float4 frag (v2f i, bool isFrontFace : SV_IsFrontFace) : SV_Target {";
+  if(!fragment.Contains(tag))throw new Exception("WaterFrag changed");
+  string flat=fragment.Replace(tag,tag+"\n return float4(.2,.64,.9,1);\n");
+  NewVariant("Flat",lake,s=>s.Replace(inc,flat));
+  NewVariant("SkipCopy",lake,s=>s.Replace(inc,flat).Replace("GrabPass {","/* GrabPass {").Replace("\"_NightjarPoolScene\"\n        }","\"_NightjarPoolScene\"\n        } */"));
+  foreach(string label in new[]{"UnlitGrid","Depth","Foam","Cube","Subset","Both"}){
+   var substitutes=new Dictionary<Material,Material>();
+   sets.Add(label,substitutes);
+   foreach(var m in available.Where(m=>m.shader==originalShaders[lake])){
+    var copy=new Material(m){hideFlags=HideFlags.HideAndDontSave};made.Add(copy);
+    if(label=="UnlitGrid"||label=="Both")copy.DisableKeyword("_LIGHTVOLUMES_ON");
+    if(label=="Depth")copy.SetFloat("_DepthEffectsToggle",0);
+    if(label=="Foam"||label=="Both")copy.SetFloat("_FoamToggle",0);
+    if(label=="Cube")copy.SetFloat("_ReflectionsToggle",0);
+    if(label=="Subset"&&m.renderQueue>3000)copy.SetShaderPassEnabled("GrabPass",false);
+    substitutes[m]=copy;
+   }
+  }
+  sets["Repeat"]=new Dictionary<Material,Material>();
+  var arrays=sets.ToDictionary(z=>z.Key,z=>attached.ToDictionary(p=>p.Key,p=>p.Value.Select(m=>m&&z.Value.TryGetValue(m,out var c)?c:m).ToArray()));
+  void ApplySet(string label){foreach(var pair in arrays[label])pair.Key.sharedMaterials=pair.Value;}
+  var order44=sets.Keys.ToArray();
+  foreach(string key in new[]{"Rain","Water_Down"}){
+   Ready(key);
+   foreach(var item in order44){ApplySet(item);for(int j=0;j<5;j++)cam.Render();sync();}
+   if(owns.Any(s=>ShaderUtil.ShaderHasError(s)))throw new Exception("Shader compile failed "+string.Join(" ",owns.SelectMany(sh=>ShaderUtil.GetShaderMessages(sh)).Select(m=>m.message).Take(4)));
+   for(int j=0;j<5;j++)foreach(var item in (j==1||j==2)?order44.Reverse():order44.AsEnumerable()){
+    ApplySet(item);
+    if(j==0){cam.Render();sync();SaveFrame(key+item);System.IO.File.WriteAllBytes(outdir+key+item+".rgb",pic.GetRawTextureData());}
+    Measure(key,item,j,48);
+   }
+   System.IO.File.WriteAllLines(outdir+"Probe.tsv",results);
+  }
+ }finally{
+  ShaderUtil.allowAsyncCompilation=oldAsync;
+  foreach(var pair in attached)pair.Key.sharedMaterials=pair.Value;
+  foreach(var m in made)if(m)UnityEngine.Object.DestroyImmediate(m);
+  foreach(var s in owns)if(s&&!EditorUtility.IsPersistent(s))UnityEngine.Object.DestroyImmediate(s);
+ }
+

@@ -1,0 +1,25 @@
+// Keelhouse water has scrolling normals but no vertex displacement.
+// Keep Mochie's full desktop shading, depth, reflections and light volumes.
+WaterSurface KeelRestSurface(){
+ WaterSurface s=(WaterSurface)0;
+ s.tangent=float3(1,0,0);
+ s.binormal=float3(0,0,1);
+ return s;
+}
+#define GetWaterSurface(waves,rest,lod,slopes) KeelRestSurface()
+#define FilterPixelWaves(waves,dx,dy) 0.0
+#define IsFlowOn() false
+#define IsRainOn() false
+#define IsEmissionOn() false
+#define _VertOffsetToggle 0
+#define _EmissionToggle 0
+#define _SubsurfaceToggle 0
+#define _SpecularOcclusionToggle 0
+#define _EdgeFadeToggle 0
+#define _BaseColorStochasticToggle 0
+#if defined(KEEL_SEA)
+ #define IsFoamOn() false
+#elif defined(KEEL_RUNOFF)
+ #define _DepthEffectsToggle 0
+#endif
+

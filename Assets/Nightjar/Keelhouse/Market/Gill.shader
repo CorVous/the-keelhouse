@@ -125,6 +125,7 @@ Shader "Nightjar/Low market" {
  }
  ENDCG
  }
+ UsePass "Hidden/Nightjar/Yard Depth/SHADOWCASTER"
  }
  FallBack Off
 }

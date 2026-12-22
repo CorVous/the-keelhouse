@@ -1,0 +1,20 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var rs=sc.GetRootGameObjects();
+var fs=rs.SelectMany(o=>o.GetComponentsInChildren<MeshFilter>(true)).ToArray();
+var coll=rs.SelectMany(o=>o.GetComponentsInChildren<MeshCollider>(true)).ToArray();
+var details=new List<string>();
+foreach(var f in fs.Where(f=>f.sharedMesh&&f.name.StartsWith("Splice ")&&f.gameObject.activeInHierarchy)){
+ var m=f.sharedMesh;if(!m.isReadable)continue;
+ var v=m.vertices.Select(p=>f.transform.TransformPoint(p)).ToArray();var indices=m.triangles;
+ for(int j=0;j<indices.Length;j+=3){
+  var a=v[indices[j]];var b=v[indices[j+1]];var c=v[indices[j+2]];
+  var lo=Vector3.Min(Vector3.Min(a,b),c);var hi=Vector3.Max(Vector3.Max(a,b),c);
+  if(hi.z<-2536||lo.z>-2519)continue;
+  bool low=hi.y>74&&lo.y<80&&((lo.x<219&&hi.x>198)||(lo.x<897&&hi.x>873)||(lo.x<307&&hi.x>289)||(lo.x<831&&hi.x>813));
+  bool up=hi.y>574&&lo.y<581&&((lo.x<307&&hi.x>289)||(lo.x<831&&hi.x>813));
+  if(low||up)details.Add(string.Join("\t",f.name,j/3,a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/Reach/Anchors.tsv",details);
+return new{sc.isDirty,details.Count};

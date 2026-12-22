@@ -1,0 +1,28 @@
+  var twinTrace=new List<string>{"source\tname\tmesh\tgroup\tlevel\tcount\tfaces\trange\toriginal\tmirror\tcopyRange\tcopyOriginal\tposition\tcollider"};
+  foreach(var candidate in rosterR.Where(r=>r.name.EndsWith(" deck",StringComparison.Ordinal)||r.name.EndsWith(" frames",StringComparison.Ordinal)||r.name=="Immersed tube and dry ramps")){
+   int districtIndex=zoneR(candidate);
+   foreach(var original in new Renderer[]{candidate,districtIndex<0?null:distant[districtIndex]}){
+    if(!original)continue;
+    if(!groupMapR.TryGetValue(original,out var g)){twinTrace.Add(candidate.name+"\t"+original.name+"\t-\tnone");continue;}
+    var levelsA=g.GetLODs();
+    int tierIndex=-1;
+    foreach(var levelA in levelsA){
+     tierIndex++;
+     foreach(var mrA in levelA.renderers.OfType<MeshRenderer>()){
+      var binding=mrA.GetComponent<MeshFilter>().sharedMesh;
+      float originalA=g.size*Span17(g)/levelsA.Last().screenRelativeTransitionHeight;
+      float originalB=0,trialB=0;
+      bool mirrorA=pairs.TryGetValue(mrA,out var twinA);
+      targetR.TryGetValue(g,out float trialA);
+      if(mirrorA){
+       var g2=mirrors[twinA];
+       originalB=g2.size*Span17(g2)/g2.GetLODs().Last().screenRelativeTransitionHeight;
+       targetR.TryGetValue(g2,out trialB);
+       if(trialA!=trialB)throw new Exception("Unpaired "+g.name);
+      }
+      twinTrace.Add(string.Join("\t",candidate.name,mrA.name,binding.name,g.name,tierIndex,levelsA.Length,binding.GetIndexCount(0)/3,trialA,originalA,mirrorA,trialB,originalB,mrA.bounds.center,!!candidate.GetComponent<Collider>()));
+     }
+    }
+   }
+  }
+  System.IO.File.WriteAllLines(outdir+"Trace.tsv",twinTrace);

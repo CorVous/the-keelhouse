@@ -1,0 +1,51 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var filters=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshFilter>(true)).Where(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>()).ToArray();
+var cols=sc.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MeshCollider>(true)).Where(c=>c.sharedMesh).ToLookup(c=>c.sharedMesh);
+var directory="Tools/ThirdVisit/Output/";
+
+var manifest=new List<string>();var rays=new List<string>();var hits=new List<string>();
+var ducts=Enumerable.Range(0,3).Select(i=>filters.Single(f=>f.name=="Draft Sleeve "+i)).Select(f=>f.GetComponent<Renderer>().bounds).ToArray();
+foreach(var b in ducts)manifest.Add("Duct "+b.ToString("F4"));
+var radii=new float[]{12.4f,9.8f,14.1f};
+var zone=new Bounds(new Vector3(1470,115,-1292),new Vector3(440,52,295));
+foreach(var f in filters.Where(f=>f.GetComponent<Renderer>().bounds.Intersects(zone))){
+ var m=f.sharedMesh;var ren=f.GetComponent<Renderer>();var b=ren.bounds;var mat=ren.sharedMaterial;
+ if(!m.isReadable||!mat||!mat.shader)continue;
+ var vs=m.vertices.Select(v=>f.transform.TransformPoint(v)).ToArray();var tr=m.triangles;
+ bool any=false;int near=0;
+ for(int q=0;q<3;q++){
+    var origin=ducts[q].center;var r=radii[q];var box=new Bounds(origin,new Vector3(320,2*r+4,2*r+4));
+    if(!box.Intersects(b))continue;
+    var pts=vs.Select(v=>v-origin).ToArray();
+    int n=0;var bounds=new Bounds();float minR=20000,maxR=0;
+    for(int k=0;k<tr.Length;k+=3){
+      var a=pts[tr[k]];var u=pts[tr[k+1]];var v=pts[tr[k+2]];
+      var ext=new Bounds(a,Vector3.zero);ext.Encapsulate(u);ext.Encapsulate(v);
+      if(ext.max.x< -158||ext.min.x>158||ext.SqrDistance(new Vector3(ext.center.x,0,0))>(r+2)*(r+2))continue;
+      if(n++==0)bounds=ext;else bounds.Encapsulate(ext);
+      var e=u-a;var g=v-a;
+      float det=e.y*g.z-e.z*g.y;
+      if(Mathf.Abs(det)<.00001f)continue;
+      for(int h=0;h<48;h++){
+        var angle=2*Mathf.PI*(h+.29f)/48;
+        float y=Mathf.Cos(angle),z=Mathf.Sin(angle);
+        foreach(float dist in new[]{r*.97f,r+.58f,r+1.35f}){
+           float dy=y*dist-a.y,dz=z*dist-a.z;
+           float s=(dy*g.z-dz*g.y)/det,t=(dz*e.y-dy*e.z)/det;
+           if(s<0||t<0||s+t>1)continue;
+           float dx=a.x+s*e.x+t*g.x;
+           if(dx< -158||dx>158)continue;
+           minR=Mathf.Min(minR,dist);maxR=Mathf.Max(maxR,dist);
+           if(dist<r&&!f.name.Contains("Sleeve")&&h%4==0)rays.Add(string.Join("\t",q,m.name,k/3,h,dx));
+        }
+      }
+    }
+    if(n>0){any=true;hits.Add(string.Join("\t",q,m.name,n,minR,maxR,bounds.min.ToString("F2"),bounds.max.ToString("F2")));}
+ }
+ if(any||f.name.Contains("collector")||f.name.Contains("air walk")||f.transform.parent&&f.transform.parent.name.Contains("collector")){
+   var c=f.GetComponent<MeshCollider>();var mc=c?c.sharedMesh:null;
+   manifest.Add(string.Join("\t",f.name,m.name,ren.enabled,b.center.ToString("F3"),b.size.ToString("F3"),m.vertexCount,m.GetVertexBufferStride(0),mat.shader.name,mc?mc.name:"-",AssetDatabase.GetAssetPath(m)));
+ }
+}
+System.IO.File.WriteAllLines(directory+"DraftMeshes.tsv",manifest);System.IO.File.WriteAllLines(directory+"DraftFaces.tsv",hits);System.IO.File.WriteAllLines(directory+"DraftRays.tsv",rays);return new{sc.isDirty,n=manifest.Count};

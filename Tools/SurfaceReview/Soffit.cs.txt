@@ -1,0 +1,27 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isUpdating||EditorApplication.isCompiling||BuildPipeline.isBuildingPlayer)return "Editor busy";
+var type=AppDomain.CurrentDomain.GetAssemblies().Select(z=>z.GetType("Nightjar.Keelhouse")).Single(t=>t!=null);
+var walk=type.GetMethod("ByWalk",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var report=System.IO.File.ReadAllLines("Tools/SurfaceReview/Evidence/Cradles.tsv");
+var tasks=new List<Action>();int total=0;
+foreach(var line in report){
+ var fields=line.Split('\t');
+ var m=AssetDatabase.LoadAllAssetsAtPath(fields[6]).OfType<Mesh>().Single(u=>u.name==fields[0]);
+ var v=m.vertices;var t=m.triangles;
+ var owned=t.Skip(t.Length-int.Parse(fields[5])).Distinct().ToArray(); // 16 tris per 48 raw corners
+ if(t.Take(t.Length-int.Parse(fields[5])).Intersect(owned).Any())return "Mixed";
+ var buffer=new Dictionary<float,Vector3>();int changes=0;
+ foreach(int j in owned){
+  var z=v[j].z;
+  if(!buffer.TryGetValue(z,out Vector3 point))buffer[z]=point=((Vector3)walk.Invoke(null,new object[]{z,0f,-.205f}));
+  if(Mathf.Abs(point.x-v[j].x)>4)continue;
+  float limit=point.y;
+  if(v[j].y<=limit)continue;
+  if(v[j].y>limit+1.1f)return "Range "+fields[0];
+  v[j].y=limit;changes++;
+ }
+ total+=changes;
+ tasks.Add(()=>{m.vertices=v;m.RecalculateNormals();m.RecalculateBounds();EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);});
+}
+if(tasks.Count==21&&total>0)foreach(var a in tasks)a();
+return new{total,sc.isDirty};

@@ -1,0 +1,35 @@
+ int free=0,falls=0,lanes=0,block=0,probes=0,miss=0;
+ float worst=0;
+ foreach(int sign in new[]{-1,1}){
+  for(int k=0;k<=75;k++){
+   float z=sign*(3.1f+k*.05f);
+   foreach(float h in new[]{.49f,1.06f}){
+      probes++;
+      if(!Physics.Raycast(p+new Vector3(.64f,h,z),-X,1f,~0,QueryTriggerInteraction.Ignore))miss++;
+   }
+  }
+  foreach(float height in new[]{.92f,1.72f}){
+   for(int k=0;k<=17;k++){
+    var start=p+new Vector3(1,.08f,sign*(3.25f+k*.203f));
+    ctl.enabled=false;ctl.height=height;ctl.center=Y*(height*.5f);
+    host.transform.position=start;ctl.enabled=true;
+    for(int a=0;a<36;a++)ctl.Move(-X*.04f-Y*.061f);
+    if(host.transform.position.x<p.x-.10f)falls++;
+    free++;
+    ctl.enabled=false;
+   }
+  }
+ }
+ foreach(int sign in new[]{-1,1})foreach(float z in new[]{-2.64f,-2.26f,-1.4f,0f,1.4f,2.26f,2.64f}){
+   var start=p+new Vector3(sign*-3,.08f,z);
+   ctl.enabled=false;host.transform.position=start;ctl.enabled=true;
+   bool err=false;
+   for(int a=0;a<150;a++){
+     ctl.Move(X*(sign*.04f)-Y*.061f);
+     var e=host.transform.position;
+     if(a>1){worst=Mathf.Max(worst,Mathf.Abs(p.y-e.y));if(Mathf.Abs(p.y-e.y)>.04f)err=true;}
+   }
+   lanes++;if(err||Mathf.Abs(host.transform.position.x-p.x-sign*3)>.07f)block++;
+   ctl.enabled=false;
+ }
+ lines.Add(string.Join("\t",name,free,falls,lanes,block,worst,probes,miss,falls+block+miss==0?"OK":"CHECK"));

@@ -1,0 +1,23 @@
+var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(sc.path!="Assets/Scenes/Keelhouse.unity"||sc.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||BuildPipeline.isBuildingPlayer||EditorApplication.isCompiling||EditorApplication.isUpdating)return "Check scene";
+var names=new[]{"Harbour visit","Carried measures","Eleven wet trades","Work over water","The high watch","Outside workshops","The things we carry","Leave for the next hand","Hand to hand","Mended with scraps","South settling slip","West return nosing"};
+var list=new List<string>{"Root\tFilters\tTriangles\tColliders\tLOD groups"};
+int count=0,triangles=0,cases=0;
+foreach(var name in names){
+ var root=sc.GetRootGameObjects().Single(r=>r.name==name);
+ var fs=root.GetComponentsInChildren<MeshFilter>(true);
+ if(fs.Length==0||fs.Any(f=>!f.sharedMesh||!AssetDatabase.Contains(f.sharedMesh)||!f.GetComponent<MeshRenderer>()||f.GetComponent<MeshRenderer>().sharedMaterials.Any(m=>!m||!m.shader||ShaderUtil.ShaderHasError(m.shader))))return "Check geometry and materials at "+name;
+ var coll=root.GetComponentsInChildren<Collider>(true);
+ if(coll.OfType<MeshCollider>().Any(c=>!c.sharedMesh))return "Check colliders at "+name;
+ var groups=root.GetComponentsInChildren<LODGroup>(true);
+ if(groups.Any(g=>g.GetLODs().Any(l=>l.renderers.Any(r=>!r))))return "Check renderer references at "+name;
+ count+=fs.Length;int n=fs.Sum(f=>f.sharedMesh.triangles.Length/3);
+ triangles+=n;cases+=coll.Length;
+ list.Add($"{name}\t{fs.Length}\t{n}\t{coll.Length}\t{groups.Length}");
+}
+var manager=UnityEngine.Object.FindObjectOfType<VRCLightVolumes.LightVolumeManager>();
+var lights=manager.PointLightVolumeInstances;
+var placed=GameObject.Find("Under the sounding lines").GetComponentsInChildren<VRCLightVolumes.PointLightVolumeInstance>();
+if(lights.Length!=125||placed.Length!=42||placed.Any(l=>l.LightVolumeManager!=manager||lights[l.RegistryOrder]!=l||!UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(l)))return "Check lamps";
+System.IO.File.WriteAllLines("Tools/Visit/Evidence/Inventory.tsv",list);
+return new{sc.isDirty,count,triangles,cases,lights=lights.Length,added=placed.Length};

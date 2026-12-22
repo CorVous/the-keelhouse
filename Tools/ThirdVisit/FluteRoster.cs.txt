@@ -1,0 +1,17 @@
+var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+if(scene.isDirty||EditorApplication.isCompiling||scene.path!="Assets/Scenes/Keelhouse.unity")return "Busy";
+var roots=scene.GetRootGameObjects();
+var d=roots.SelectMany(r=>r.GetComponentsInChildren<Nightjar.KeelDistance>(true)).Single();
+var groups=roots.SelectMany(g=>g.GetComponentsInChildren<LODGroup>(true)).Where(g=>g&&g.enabled&&g.gameObject.activeInHierarchy&&g.lodCount>1).ToArray();
+var clock=groups.Select(g=>(name:g.name,levels:g.GetLODs())).SelectMany(q=>q.levels.SelectMany((l,j)=>l.renderers.Select(r=>(r,q.name,j,n:q.levels.Length)))).Where(a=>a.r).ToLookup(a=>a.r);
+var log=new List<string>{"zone\trenderer\tmesh\tfaces\tgroup\tlevel\ttotal\tmat\tvertices\tcenter\tfirst\tlast"};
+foreach(int ix in new[]{3,6,8,9,238,497,64,67}){
+ var list=d.details.Skip(d.starts[ix]).Take(d.starts[ix+1]-d.starts[ix]).Concat(new Renderer[]{d.distant[ix]});
+ foreach(var r in list){
+  var m=r.GetComponent<MeshFilter>().sharedMesh;var l=clock[r].SingleOrDefault();
+  var tri=m.triangles;
+  log.Add(string.Join("\t",ix,r.name,m.name,tri.Length/3,l.name,l.j,l.n,r.sharedMaterial.name,m.vertexCount,r.bounds.center.ToString("F3"),string.Join(" ",tri.Take(6)),string.Join(" ",tri.Skip(tri.Length-6))));
+ }
+}
+System.IO.File.WriteAllLines("Tools/ThirdVisit/Output/FluteRoster.tsv",log);
+return log.Count;

@@ -1,0 +1,70 @@
+string ReviewDepth(){
+var code=@"Shader ""Hidden/Nightjar/GlassTest"" {
+SubShader {
+CGINCLUDE
+#include ""UnityCG.cginc""
+UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
+struct app {float4 pos:SV_POSITION;float4 proj:TEXCOORD0;};
+app vert(uint i:SV_VertexID){
+ app o;
+ o.pos=float4(float2(i==1?3:-1,i==2?3:-1), (1.0/40-_ZBufferParams.w)/_ZBufferParams.z,1);
+ o.proj=ComputeScreenPos(o.pos);
+ return o;
+}
+float4 clear(app i):SV_Target{return float4(0,0,0,1);}
+float4 test(app i):SV_Target{
+ float d=LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture,UNITY_PROJ_COORD(i.proj)));
+ return d>41?float4(1,0,0,1):float4(0,1,0,1);
+}
+ENDCG
+Cull Off ZWrite Off
+Pass { ZTest Always
+CGPROGRAM
+#pragma target 4.5
+#pragma vertex vert
+#pragma fragment clear
+ENDCG
+}
+Pass { ZTest Greater
+CGPROGRAM
+#pragma target 4.5
+#pragma vertex vert
+#pragma fragment test
+ENDCG
+}
+}}";
+var sh=ShaderUtil.CreateShaderAsset(code,false);
+if(ShaderUtil.ShaderHasError(sh))return string.Join("|",ShaderUtil.GetShaderMessages(sh).Select(m=>m.message));
+var mat=new Material(sh){hideFlags=HideFlags.HideAndDontSave};
+var go=EditorUtility.CreateGameObjectWithHideFlags("Depth survey",HideFlags.HideAndDontSave);
+var c=go.AddComponent<Camera>();c.enabled=false;c.clearFlags=CameraClearFlags.Skybox;c.nearClipPlane=.05f;c.farClipPlane=18000;c.allowHDR=true;c.depthTextureMode=DepthTextureMode.Depth;
+int w=800,h=450;
+var orig=RenderTexture.active;var rt=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+var check=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+var tex=new Texture2D(w,h,TextureFormat.RGB24,false);
+var cmd=new UnityEngine.Rendering.CommandBuffer();
+try{
+ c.targetTexture=rt;c.fieldOfView=68;
+ for(int i=0;i<2;i++)cmd.DrawProcedural(Matrix4x4.identity,mat,i,MeshTopology.Triangles,3,1);
+ cmd.Blit(UnityEngine.Rendering.BuiltinRenderTextureType.CameraTarget,check);
+ c.AddCommandBuffer(UnityEngine.Rendering.CameraEvent.AfterForwardOpaque,cmd);
+ var result=new List<string>();
+ Action<string,Vector3,Vector3> aim=(n,p,t)=>{
+ go.transform.position=p;go.transform.LookAt(t); ready=false;set(p,n);
+ c.Render();c.Render();RenderTexture.active=check;tex.ReadPixels(new Rect(0,0,w,h),0,0);tex.Apply();
+ var col=tex.GetPixels32();var red=col.Count(x=>x.r>200);var green=col.Count(x=>x.g>200);
+ result.Add(n+"\t"+red+"\t"+green);
+ System.IO.File.WriteAllBytes(outdir+"Depth"+n+".jpg",tex.EncodeToJPG(94));};
+ aim("Pier",new Vector3(0,1.6f,-6.8f),new Vector3(0,1,3));
+ aim("Room",new Vector3(.2f,1.6f,-5.4f),new Vector3(0,2,-11));
+ aim("Market",new Vector3(22,6.66f,56),new Vector3(32,8.41f,56));
+ aim("Fog",new Vector3(-46.1f,6.65f,132),new Vector3(-60,-.6f,121));
+ aim("Harp",new Vector3(530,4.06f,3861),new Vector3(525,22,3744));
+ aim("Station",new Vector3(1947,80,628),new Vector3(1947,81,635));
+ aim("Q",new Vector3(-2,1.63f,15),new Vector3(10,2,28));
+ System.IO.File.WriteAllLines(outdir+"FogDepth.tsv",result);
+ return string.Join(" | ",result);
+}finally{c.RemoveAllCommandBuffers();cmd.Release();c.targetTexture=null;RenderTexture.active=orig;RenderTexture.ReleaseTemporary(rt);RenderTexture.ReleaseTemporary(check);foreach(var o in new UnityEngine.Object[]{tex,go,mat,sh})UnityEngine.Object.DestroyImmediate(o);}
+
+}
+var report=ReviewDepth();System.IO.File.WriteAllText(outdir+"DepthResult.txt",report);
